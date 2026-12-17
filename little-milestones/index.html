@@ -584,21 +584,26 @@ const look = (S, day) => {
 const KEY = "little-milestones";
 const blank = () => ({ v: 1, born: null, since: null, lv: {}, log: {}, wd: {}, wt: 0, done: {}, plus: {}, notes: {}, ask: null, read: {}, safe: {} });
 const newer = (a, b) => (!a ? b : !b ? a : (b.at(-1) ?? 0) > (a.at(-1) ?? 0) ? b : a);
+const stamp = old => Math.max(Date.now(), (old?.at(-1) ?? 0) + 1);   // a new value is the newest, also when the phone's clock went back
 const both = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = newer(o[k], b[k]); return o; };
 const union = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = [...new Set([...(o[k] ?? []), ...b[k]])]; return o; };
 const merge = (a, b) => {
-  const log = { ...a.log }; for (const id in b.log ?? {}) log[id] = { ...log[id], ...b.log[id] };
+  if ((a.gone ?? 0) !== (b.gone ?? 0)) return (b.gone ?? 0) > (a.gone ?? 0) ? { ...blank(), ...b } : a;   // started over in one copy: the other follows
+  // 2 steps on the same day: the one that belongs to the newest level stays
+  const log = {}; for (const id in { ...a.log, ...b.log }) { const x = a.lv?.[id], y = b.lv?.[id]; log[id] = y && newer(x, y) === y ? { ...a.log?.[id], ...b.log?.[id] } : { ...b.log?.[id], ...a.log?.[id] }; }
   const later = (b.wt ?? 0) > (a.wt ?? 0) ? b : a, since = [a.since, b.since].filter(x => x != null);
-  return { v: 1, born: newer(a.born, b.born), since: since.length ? Math.min(...since) : null, lv: both(a.lv, b.lv), log, wd: { ...later.wd }, wt: later.wt ?? 0, done: both(a.done, b.done), plus: union(a.plus, b.plus), notes: both(a.notes, b.notes), ask: newer(a.ask, b.ask), read: { ...a.read, ...b.read }, safe: both(a.safe, b.safe) };
+  return { v: 1, born: newer(a.born, b.born), since: since.length ? Math.min(...since) : null, lv: both(a.lv, b.lv), log, wd: { ...later.wd }, wt: later.wt ?? 0, done: both(a.done, b.done), plus: union(a.plus, b.plus), notes: both(a.notes, b.notes), ask: newer(a.ask, b.ask), read: { ...a.read, ...b.read }, safe: both(a.safe, b.safe), ...(a.gone ? { gone: a.gone } : {}) };
 };
-let S = blank(), canSave = true, sendUp = null;
-try { const t = localStorage.getItem(KEY); if (t) S = merge(S, JSON.parse(t)); } catch { canSave = false; }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); canSave = true; } catch { canSave = false; } sendUp?.(); };
+let S = blank(), canSave = true, sendUp = null, last = null;   // last: the text that this copy has read or written
+try { const t = localStorage.getItem(KEY); if (t) { S = merge(S, JSON.parse(t)); last = t; } } catch { canSave = false; }
+// the app can be open twice (each tap on the widget may open it anew). So first take in what another copy has saved since
+const catchUp = () => { try { const t = localStorage.getItem(KEY); if (t && t !== last) { S = merge(S, JSON.parse(t)); last = t; } } catch {} };
+const keep = () => { catchUp(); try { const t = JSON.stringify(S); localStorage.setItem(KEY, t); last = t; canSave = true; } catch { canSave = false; } sendUp?.(); };
 
 // the saved values in the form that the rules read
 const plain = day => ({ rate: Object.fromEntries(Object.entries(S.lv).filter(([, v]) => v[0]).map(([k, v]) => [k, v[0]])), seen: {}, since: S.since, birth: toDay(S.born?.[0]), done: { d: day, i: S.done[day]?.[0] ?? [] }, plus: { d: day, i: S.plus[day] ?? [] } });
 const lv = x => S.lv[x.id]?.[0] ?? 0;
-const setLevel = (id, n, time = Date.now()) => { const day = dayNow(); S.lv[id] = [n, time]; S.log[id] = { ...S.log[id], [day]: n }; };
+const setLevel = (id, n, time = Date.now()) => { const day = dayNow(); S.lv[id] = [n, Math.max(time, stamp(S.lv[id]))]; S.log[id] = { ...S.log[id], [day]: n }; };
 // a level as it was at the end of a day
 const levelAt = (x, day) => { const l = S.log[x.id]; if (!l) return 0; let best = -1; for (const d in l) if (+d <= day && +d > best) best = +d; return best < 0 ? 0 : l[best]; };
 
@@ -611,7 +616,7 @@ const takeWidget = hash => {
   // only what changed on the widget since its last visit comes in. What was set here stays
   for (const x of ALL) { const w = got[x.id] ?? 0; if (w === (S.wd[x.id] ?? 0)) continue; if (w !== lv(x)) { news++; setLevel(x.id, w, time); } if (w) S.wd[x.id] = w; else delete S.wd[x.id]; }
   S.wt = time; if (/^\d{4,6}$/.test(since) && +since <= day) S.since = Math.min(S.since ?? day, +since);
-  const ids = done.split("-").filter(i => BY.has(i)); if (ids.length) S.done[day] = [[...new Set([...(S.done[day]?.[0] ?? []), ...ids])], time];
+  const ids = done.split("-").filter(i => BY.has(i)); if (ids.length) S.done[day] = [[...new Set([...(S.done[day]?.[0] ?? []), ...ids])], stamp(S.done[day])];
   return { news, place: PLACES[place] ?? "today", open: place === "m" && BY.has(item) ? item : null, item: BY.has(item) ? item : null };
 };
 // set here, and not on the widget yet
@@ -915,7 +920,7 @@ const center = (el, smooth) => { const row = el?.parentElement; row?.scrollTo({ 
 history.scrollRestoration = "manual"; const path = [], spots = new Map();
 const go = first => {
   let fresh = null;
-  if (location.hash.startsWith("#w1_")) { fresh = takeWidget(location.hash); if (fresh) { keep(); if (fresh.item && fresh.place === "today") ui.deck = ui.came = fresh.item; ui.band = null; } history.replaceState(null, "", "#" + (fresh?.open ? "m-" + fresh.open.replace(".", "-") : fresh?.place ?? "today")); path.length = 0; }
+  if (location.hash.startsWith("#w1_")) { catchUp(); fresh = takeWidget(location.hash); if (fresh) { keep(); if (fresh.item && fresh.place === "today") ui.deck = ui.came = fresh.item; ui.band = null; } history.replaceState(null, "", "#" + (fresh?.open ? "m-" + fresh.open.replace(".", "-") : fresh?.place ?? "today")); path.length = 0; }
   const key = route().join(":"), was = path.at(-1), isBack = path.length > 1 && path.at(-2) === key; if (was) spots.set(was, scrollY);
   if (isBack) path.pop(); else if (was !== key) { if (MAIN.includes(key)) path.length = 0; path.push(...(MAIN.includes(key) && key !== "today" ? ["today", key] : [key])); }
   if (key === "today") ui.pushed = false;
@@ -923,7 +928,8 @@ const go = first => {
   if (ui.timer && !key.startsWith("t:")) { ui.timer = null; wake(false); }
   const deep = !MAIN.includes(key), wasDeep = was && !MAIN.includes(was), run = () => { const r = draw(); scrollTo(0, isBack ? spots.get(key) ?? 0 : 0); if (r[0] === "today") showCard(ui.deck, false); if (r[0] === "skills") center(app.querySelector("[data-ages] [aria-pressed=true]")); if (r[0] === "a" && !S.read[r[1]]) { S.read[r[1]] = day; keep(); } };
   run(); if (!first && !calm) { app.dataset.go = ""; void app.offsetWidth; app.dataset.go = isBack && wasDeep ? "out" : deep ? "in" : "tab"; }
-  if (fresh?.news) toast(many(fresh.news, "level") + " came over from the widget");
+  if (fresh?.news) ui.news = fresh.news;
+  if (ui.news && S.born) { toast(many(ui.news, "level") + " came over from the widget"); ui.news = 0; }   // on the first visit: after the birthday
 };
 addEventListener("hashchange", () => go());
 
@@ -956,30 +962,32 @@ const ACT = {
   tab(d, el, e) { const to = el.getAttribute("href").slice(1), at = route()[0]; if (at === to) { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? "instant" : "smooth" }); return; } if (to === "today") ui.deck = null; if (to === "skills") { ui.q = ""; ui.band = null; } if (at === "today") { ui.pushed = true; return; } e.preventDefault(); if (to === "today" && ui.pushed) history.back(); else location.replace("#" + to); },
   back() { if (path.length > 1 && path.at(-2)) { const to = path.at(-2); if (history.length > 1 && ui.inside) history.back(); else location.replace("#" + to.replace(/[:.]/g, "-")); } else location.replace("#today"); },
   card(d, el, e) { e.preventDefault(); showCard(d.i); },
-  done(d) { const ids = new Set(L.done), on = !ids.has(d.i); on ? ids.add(d.i) : ids.delete(d.i); S.since ??= day; S.done[day] = [[...ids], Date.now()]; keep(); buzz(on ? [10, 40, 16] : 6); draw(); if (on && route()[0] === "today") { const next = L.deck.slice(L.deck.findIndex(x => x.id === d.i) + 1).find(x => !ids.has(x.id)) ?? L.deck.find(x => !ids.has(x.id)); setTimeout(() => showCard(next?.id ?? "end"), 420); } },
+  done(d) { const ids = new Set(L.done), on = !ids.has(d.i); on ? ids.add(d.i) : ids.delete(d.i); S.since ??= day; S.done[day] = [[...ids], stamp(S.done[day])]; keep(); buzz(on ? [10, 40, 16] : 6); draw(); if (on && route()[0] === "today") { const next = L.deck.slice(L.deck.findIndex(x => x.id === d.i) + 1).find(x => !ids.has(x.id)) ?? L.deck.find(x => !ids.has(x.id)); setTimeout(() => showCard(next?.id ?? "end"), 420); } },
   plus(d) { S.plus[day] = [...new Set([d.i, ...(S.plus[day] ?? [])])]; ui.deck = d.i; keep(); draw(); toast("Added to today"); },
   band(d) { ui.band = +d.i; ui.area = null; draw(); }, toage(d) { ui.band = +d.i; ui.q = ""; ui.mode = "list"; ui.area = null; },
   area(d) { ui.area = d.c || null; draw(); }, mode(d) { ui.mode = d.m; draw(); }, clear() { ui.q = ""; draw(); const q = document.getElementById("q"); q.value = ""; q.focus(); },
-  safe(d) { S.safe[d.i] = [S.safe[d.i]?.[0] ? 0 : 1, Date.now()]; keep(); buzz(8); draw(); },
-  unnote(d) { S.notes[d.k2] = [...S.notes[d.k2].slice(0, 2), null, Date.now()]; keep(); draw(); },
+  safe(d) { S.safe[d.i] = [S.safe[d.i]?.[0] ? 0 : 1, stamp(S.safe[d.i])]; keep(); buzz(8); draw(); },
+  unnote(d) { S.notes[d.k2] = [...S.notes[d.k2].slice(0, 2), null, stamp(S.notes[d.k2])]; keep(); draw(); },
   run() { const t = ui.timer; if (t.end) { t.left = Math.max(0, (t.end - Date.now()) / 1000); t.end = 0; wake(false); } else { t.end = Date.now() + t.left * 1000; wake(true); } clearTimeout(ticking); draw(); tick(); },
   way() { const t = ui.timer; t.way = (t.way + 1) % 3; draw(); tick(); },
-  finish(d) { if (!L.done.has(d.i)) { S.since ??= day; S.done[day] = [[...L.done, d.i], Date.now()]; keep(); } ui.timer = null; ACT.back(); },
+  finish(d) { if (!L.done.has(d.i)) { S.since ??= day; S.done[day] = [[...L.done, d.i], stamp(S.done[day])]; keep(); } ui.timer = null; ACT.back(); },
   async copycode() { try { const b = await zip(JSON.stringify(S), new CompressionStream("deflate-raw")); copy("LM1." + btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), "Code copied. Keep it somewhere safe"); } catch { toast("That didn’t work"); } },
-  erase() { if (Date.now() - ui.erase > 5000) { ui.erase = Date.now(); draw(); setTimeout(() => route()[0] === "age" && draw(), 5100); return; } S = blank(); ui.erase = 0; ui.kept = []; ui.drop = true; keep(); location.replace("#today"); go(); toast("Everything is erased"); },
+  erase() { if (Date.now() - ui.erase > 5000) { ui.erase = Date.now(); draw(); setTimeout(() => route()[0] === "age" && draw(), 5100); return; } S = { ...blank(), gone: stamp([S.gone ?? 0]) }; ui.erase = 0; ui.kept = []; ui.drop = true; keep(); location.replace("#today"); go(); toast("Everything is erased"); },
   copylist() { copy(listText(), "List copied"); }, share() { navigator.share({ title: "Milestones", text: listText() }).catch(() => {}); }, print() { window.print(); },
   async install() { const p = ui.install; ui.install = null; draw(); try { await p.prompt(); } catch {} },
 };
 document.addEventListener("click", e => { const a = e.target.closest?.("a[href^='#']"); if (a) ui.inside = true; const el = e.target.closest?.("[data-a]"); if (el) ACT[el.dataset.a]?.(el.dataset, el, e); });
 document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target.dataset.f, box = e.target.querySelector("input,textarea"), v = box.value.trim(); if (!v) return;
-  if (f === "born") { const d = toDay(v); if (d == null || d > dayNow()) return toast("That date is in the future"); const first = !S.born; S.born = [v, Date.now()]; S.since ??= dayNow(); keep(); if (first) { location.replace("#today"); ui.drop = true; go(); } else { draw(); toast("Saved"); } box.blur(); }
+  if (f === "born") { const d = toDay(v); if (d == null || d > dayNow()) return toast("That date is in the future"); const first = !S.born; S.born = [v, stamp(S.born)]; S.since ??= dayNow(); keep(); if (first) { location.replace("#today"); ui.drop = true; go(); } else { draw(); toast("Saved"); } box.blur(); }
   if (f === "note") { const t = Date.now(); S.notes[t.toString(36)] = [e.target.dataset.i, day, v, t]; box.value = ""; draft(e.target.dataset.i, ""); keep(); draw(); toast("Note saved"); }
-  if (f === "code") { try { const m = /LM1\.([\w-]+)/.exec(v), b = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), got = JSON.parse(new TextDecoder().decode(await zip(b, new DecompressionStream("deflate-raw")))); if (got.v !== 1) throw 0; S = merge(S, got); keep(); box.value = ""; draw(); toast("Added. The newest values won"); } catch { toast("This is not a code from this app"); } }
+  if (f === "code") { try { const m = /LM1\.([\w-]+)/.exec(v), b = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), got = JSON.parse(new TextDecoder().decode(await zip(b, new DecompressionStream("deflate-raw")))); if (got.v !== 1) throw 0; S = merge(S, { ...got, gone: S.gone }); keep(); box.value = ""; draw(); toast("Added. The newest values won"); } catch { toast("This is not a code from this app"); } }
 });
-document.addEventListener("input", e => { if (e.target.id === "q") { ui.q = e.target.value; draw(); } if (e.target.id === "note") draft(e.target.form.dataset.i, e.target.value); if (e.target.dataset.live === "ask") { S.ask = [e.target.value, Date.now()]; keep(); } });
+document.addEventListener("input", e => { if (e.target.id === "q") { ui.q = e.target.value; draw(); } if (e.target.id === "note") draft(e.target.form.dataset.i, e.target.value); if (e.target.dataset.live === "ask") { S.ask = [e.target.value, stamp(S.ask)]; keep(); } });
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); ui.install = e; if (S.born) draw(); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && dayNow() !== day) { ui.deck = null; go(true); } });
+// back on the screen: a new day may have come, or another copy of the app has saved something
+const wakeUp = () => { if (document.visibilityState !== "visible") return; const was = JSON.stringify(S); catchUp(); if (dayNow() !== day) { ui.deck = null; go(true); } else if (JSON.stringify(S) !== was) draw(); };
+document.addEventListener("visibilitychange", wakeUp); addEventListener("pageshow", e => { if (e.persisted) wakeUp(); });
 addEventListener("storage", e => { if (e.key === KEY && e.newValue) { try { S = merge(S, JSON.parse(e.newValue)); draw(); } catch {} } });
 ui.wait = HOME === "claude" && !S.born && !!window.claude?.use; go(true); setTimeout(() => { ui.drop = false; }, 1200);
 // ON THE PHONE: works with no internet after the first visit, and asks the browser to keep the saved values
