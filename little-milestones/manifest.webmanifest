@@ -9,6 +9,12 @@
  "orientation": "portrait",
  "background_color": "#2B2F66",
  "theme_color": "#464C97",
+ "related_applications": [
+  {
+   "platform": "play",
+   "id": "app.little.milestones"
+  }
+ ],
  "icons": [
   {
    "src": "icon-192.png",

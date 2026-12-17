@@ -6,9 +6,11 @@
 
 ## On your phone
 
-1. Open the address in Chrome.
-2. Tap the 3 dots, then **Install app**.
-3. It opens full screen from then on.
+**As an Android app (best):** get the newest `little-milestones.apk` from [Releases](https://github.com/Misjif/misjif.github.io/releases). Everything is inside, and it has no internet permission. Its source is on the branch `android`.
+
+**Without the APK:** open the address in Chrome, tap the 3 dots, then **Install app**.
+
+The two keep their own levels. **Age > Backup** moves them from one to the other.
 
 ## Your data
 
@@ -19,6 +21,8 @@
 ## Files
 
 Everything is in `little-milestones/`: `index.html` is the whole app, `sw.js` keeps it on the phone, `manifest.webmanifest` and the icons make it installable, `lexend.woff2` is the font.
+
+`.well-known/assetlinks.json` lets the Android app open the widget's link.
 
 To update it, replace the files. The phone loads the new version the next time the app is open with internet, and shows it at the start after that.
 

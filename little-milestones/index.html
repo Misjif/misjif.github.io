@@ -21,7 +21,7 @@
 --act:linear-gradient(light-dark(#454B86,#F7F6FF),light-dark(#23264C,#CFCFF2));--onact:light-dark(#FFFFFF,#1A1C2E);
 --navy:linear-gradient(168deg,light-dark(#4B52A0,#2F3469),light-dark(#2B2F66,#1C1F42) 52%,light-dark(#1F224B,#13152B));
 --slot:light-dark(rgb(255 255 255/.68),rgb(9 10 20/.42));--veil:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--rim:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.12));--knob:light-dark(#FFFFFF,#171929);
---dim:light-dark(rgb(12 10 44/.2),rgb(255 255 255/.3));--ease:cubic-bezier(.2,.8,.2,1);--foot:max(10px,env(safe-area-inset-bottom,0px))}
+--dim:light-dark(rgb(12 10 44/.2),rgb(255 255 255/.3));--ease:cubic-bezier(.2,.8,.2,1);--sat:env(safe-area-inset-top,0px);--foot:max(10px,env(safe-area-inset-bottom,0px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
@@ -37,7 +37,7 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 #app{max-width:700px;margin:0 auto;overflow-x:clip;min-height:100vh;min-height:100dvh;padding-bottom:calc(96px + var(--foot));position:relative}
 
 /* the dark field at the top of each place */
-.top{position:relative;background:var(--navy);color:#fff;padding:max(22px,calc(env(safe-area-inset-top,0px) + 14px)) 20px 26px;border-radius:0 0 34px 34px;overflow:hidden;isolation:isolate}
+.top{position:relative;background:var(--navy);color:#fff;padding:max(22px,calc(var(--sat) + 14px)) 20px 26px;border-radius:0 0 34px 34px;overflow:hidden;isolation:isolate}
 .top::before{content:"";position:absolute;z-index:-1;right:-34%;top:-46%;width:118%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 34%,transparent),transparent);transition:--glow .55s}
 .top .s,.top p{color:light-dark(#E2E4FA,#D3D6F0)}.top b{color:#fff}
 .two{display:flex;justify-content:space-between;gap:18px;align-items:center}.two>:first-child{flex:1}
@@ -141,7 +141,7 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 .day.now{background:var(--well)}.day .row{padding:8px 10px 8px 4px}.day.now .line{background:var(--panel)}
 
 /* the page of 1 milestone, and of 1 text */
-.field{position:relative;overflow:hidden;isolation:isolate;padding:max(24px,calc(env(safe-area-inset-top,0px) + 16px)) 20px 62px;background:var(--wide);color:var(--on)}
+.field{position:relative;overflow:hidden;isolation:isolate;padding:max(24px,calc(var(--sat) + 16px)) 20px 62px;background:var(--wide);color:var(--on)}
 .field>.ic{position:absolute;z-index:-1;right:-44px;top:-18px;font-size:232px;opacity:.2}
 .field h1{margin-top:10px;max-width:15ch;font-size:36px}.field p{font-weight:500}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.tags span{display:inline-flex;gap:7px;align-items:center;padding:7px 13px;border-radius:99px;background:var(--dim);font-size:14px;font-weight:500}.tags .ic{font-size:17px}
@@ -172,7 +172,7 @@ textarea,.box{width:100%;border:2px solid var(--rule);border-radius:20px;backgro
 .mix{display:flex;gap:2px;height:8px;border-radius:9px;overflow:hidden;background:var(--well)}.mix i{background:linear-gradient(var(--a),var(--b));width:calc(var(--p)*1%)}.ages .me .mix{background:color-mix(in srgb,var(--onact) 26%,transparent)}.ages .me .mix i{background:linear-gradient(light-dark(var(--x),var(--a)),light-dark(var(--y),var(--b)))}
 
 /* the 2 minutes */
-.timer{min-height:100vh;min-height:100dvh;margin-bottom:calc(-96px - var(--foot));display:flex;flex-direction:column;gap:22px;padding:max(28px,calc(env(safe-area-inset-top,0px) + 20px)) 22px calc(20px + var(--foot));background:var(--wide);color:var(--on);text-align:center}
+.timer{min-height:100vh;min-height:100dvh;margin-bottom:calc(-96px - var(--foot));display:flex;flex-direction:column;gap:22px;padding:max(28px,calc(var(--sat) + 20px)) 22px calc(20px + var(--foot));background:var(--wide);color:var(--on);text-align:center}
 .timer h1{font-size:30px;margin-inline:auto;max-width:18ch}.clock{position:relative;width:min(64vw,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;font-size:54px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .clock svg{position:absolute;inset:0;transform:rotate(-90deg)}.clock circle{fill:none;stroke-width:15;stroke:color-mix(in srgb,var(--on) 22%,transparent)}.clock circle+circle{stroke:var(--on);stroke-linecap:round}
 .timer .way{font-size:24px;line-height:1.3;font-weight:500;letter-spacing:-.02em;min-height:3.9em;display:grid;place-items:center;text-wrap:balance}
@@ -183,11 +183,12 @@ textarea,.box{width:100%;border:2px solid var(--rule);border-radius:20px;backgro
 .nav{position:fixed;z-index:4;inset:auto 0 0;max-width:700px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);padding:9px 8px calc(2px + var(--foot));background:var(--panel);border-radius:28px 28px 0 0;box-shadow:0 -16px 36px -22px light-dark(rgb(31 34 75/.55),#000)}
 .nav a{display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--soft);padding-bottom:4px}
 .nav i{display:grid;place-items:center;width:58px;height:33px;border-radius:99px;transition:background .25s}.nav .on{color:var(--ink);font-weight:600}.nav .on i{background:var(--act);color:var(--onact)}
+.hand{position:fixed;z-index:9;left:50%;top:calc(var(--sat) + 12px);translate:-50% 0;display:flex;align-items:center;gap:8px;width:max-content;padding:14px 22px;border-radius:99px;background:#FBCB4B;color:#2B1F00;font-weight:600;box-shadow:0 14px 30px -10px rgb(0 0 0/.55)}
 .toast{position:fixed;z-index:9;left:50%;bottom:calc(104px + var(--foot));translate:-50% 0;max-width:calc(100vw - 40px);width:max-content;padding:13px 20px;border-radius:22px;background:light-dark(#1A1C2E,#F4F3FF);color:light-dark(#fff,#1A1C2E);font-weight:500;font-size:15px;line-height:1.35;animation:up .3s var(--ease)}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 
 /* hello */
-.hi{min-height:100vh;min-height:100dvh;margin-bottom:calc(-96px - var(--foot));display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:max(40px,calc(env(safe-area-inset-top,0px) + 30px)) 24px calc(24px + var(--foot));background:var(--navy);color:#fff}
+.hi{min-height:100vh;min-height:100dvh;margin-bottom:calc(-96px - var(--foot));display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:max(40px,calc(var(--sat) + 30px)) 24px calc(24px + var(--foot));background:var(--navy);color:#fff}
 .hi .toy{--u:clamp(.75px,.145vh,1.45px);margin:0 auto}.hi form{display:grid;gap:14px}.hi label{font-weight:500}.hi input{height:58px;border:0;border-radius:20px;background:#fff;color:#1A1C2E;color-scheme:light;padding:0 18px;font-size:18px;width:100%}.hi .s{color:#D5D8F5}.hi .btn.act{background:#FBCB4B;color:#2B1F00;box-shadow:none}
 
 /* a new page glides in. Nothing waits for it: a tap works at once */
@@ -447,7 +448,7 @@ p|Keeps toys and things out of the mouth|Offer a crunchy snack instead.|usually-
 <script>
 (() => {
 "use strict";
-const HOME = "web";
+const HOME = "web", phone = null;
 // ICONS: Phosphor (phosphoricons.com), MIT License, Copyright (c) 2023 Phosphor Icons
 const ICONS = {
 "calendar-blank": "<path d=\"M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z\"/>",
@@ -595,10 +596,12 @@ const merge = (a, b) => {
   return { v: 1, born: newer(a.born, b.born), since: since.length ? Math.min(...since) : null, lv: both(a.lv, b.lv), log, wd: { ...later.wd }, wt: later.wt ?? 0, done: both(a.done, b.done), plus: union(a.plus, b.plus), notes: both(a.notes, b.notes), ask: newer(a.ask, b.ask), read: { ...a.read, ...b.read }, safe: both(a.safe, b.safe), ...(a.gone ? { gone: a.gone } : {}) };
 };
 let S = blank(), canSave = true, sendUp = null, last = null;   // last: the text that this copy has read or written
-try { const t = localStorage.getItem(KEY); if (t) { S = merge(S, JSON.parse(t)); last = t; } } catch { canSave = false; }
+try { const t = localStorage.getItem(KEY); if (t) { S = merge(S, JSON.parse(t)); last = t; } } catch { canSave = !!phone; }
+// the Android app also keeps them in a file of its own: it is there at once, and Android's backup knows it
+try { const t = phone?.load(); if (t) S = merge(S, JSON.parse(t)); } catch {}
 // the app can be open twice (each tap on the widget may open it anew). So first take in what another copy has saved since
 const catchUp = () => { try { const t = localStorage.getItem(KEY); if (t && t !== last) { S = merge(S, JSON.parse(t)); last = t; } } catch {} };
-const keep = () => { catchUp(); try { const t = JSON.stringify(S); localStorage.setItem(KEY, t); last = t; canSave = true; } catch { canSave = false; } sendUp?.(); };
+const keep = () => { catchUp(); try { const t = JSON.stringify(S); phone?.save(t); localStorage.setItem(KEY, t); last = t; canSave = true; } catch { canSave = !!phone; } sendUp?.(); };
 
 // the saved values in the form that the rules read
 const plain = day => ({ rate: Object.fromEntries(Object.entries(S.lv).filter(([, v]) => v[0]).map(([k, v]) => [k, v[0]])), seen: {}, since: S.since, birth: toDay(S.born?.[0]), done: { d: day, i: S.done[day]?.[0] ?? [] }, plus: { d: day, i: S.plus[day] ?? [] } });
@@ -754,7 +757,7 @@ const href = (kind, x) => "#" + kind + "-" + x.id.replace(".", "-");
 const STEPS = ["Not rated yet", "Not yet", "Shows interest", "Tries, with lots of help", "Does it with help", "Sometimes, with a little help", "About half the time, alone", "Often, alone", "Most of the time, alone", "Almost always", "Fully gets it"];
 const ui = { deck: null, band: null, area: null, q: "", mode: "list", timer: null, drop: true, install: null, erase: 0 };
 let day, P, L;   // today, the saved values, and what the rules make of them
-const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+const buzz = (p, kind) => { try { phone ? phone.feel(kind) : navigator.vibrate?.(p); } catch {} };
 const toast = (text, ms = 3200) => { document.querySelector(".toast")?.remove(); const t = document.createElement("div"); t.className = "toast"; t.role = "status"; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), ms); };
 
 // PARTS
@@ -790,7 +793,7 @@ const VIEWS = {
   wait: () => `<main class="hi" style="justify-content:center"><div class="toy drop"><div class="ball">${FACE}</div>${["e:56", "t:70", "s:84", "m:98"].map(q => `<div class="ring c-${q[0]}" style="--rw:${q.slice(2)}%;--p:100"><i></i></div>`).join("")}<div class="base"></div></div></main>`,
   hello: () => `<main class="hi"><div><h1>Little Milestones</h1><p class="s" style="margin-top:10px">218 small steps from birth to kindergarten, 2 or 3 a day.</p></div>
     <div class="toy drop"><div class="ball">${FACE}</div>${["e:56", "t:70", "s:84", "m:98"].map(q => `<div class="ring c-${q[0]}" style="--rw:${q.slice(2)}%;--p:100"><i></i></div>`).join("")}<div class="base"></div></div>
-    <form data-f="born"><label for="born">When was your child born?</label><input id="born" type="date" required max="${toIso(day)}" min="${toIso(after(day, -84))}"><button class="btn act">Start</button><p class="s">${HOME === "web" ? "The date stays on this phone." : "The date is saved with this private page."} Born more than 3 weeks early? Take the due date until age 2.</p></form></main>`,
+    <form data-f="born"><label for="born">When was your child born?</label><input id="born" type="date" required max="${toIso(day)}" min="${toIso(after(day, -84))}"><button class="btn act">Start</button><p class="s">${{ web: "The date stays on this phone.", app: "The date stays in this app. It has no internet access.", claude: "The date is saved with this private page." }[HOME]} Born more than 3 weeks early? Take the due date until age 2.</p></form></main>`,
 
   today: () => {
     const T = L.term(L.b), pct = share(P, of(L.b)), deck = L.deck, shown = deck.find(x => x.id === ui.deck), v = visit(), next = L.turns[weekday(day + 1)], none = of(L.b).filter(x => !lv(x)).length, did = deck.filter(x => L.done.has(x.id)).length, k = dailyRead();
@@ -838,11 +841,11 @@ const VIEWS = {
     return `<header class="top" style="--glow:var(--gk)"><p class="s">Your child is</p><h1 style="margin-top:6px">${age()}</h1><p style="margin-top:10px">${T.over ? "Past all lists here." : `Now: ${BANDS[L.b].name}, until ${sayDay(T.to, { month: "long", day: "numeric" })}.`}</p></header>
     <section class="sec">${head("Birthday")}<div class="panel pad"><form data-f="born" class="two" style="gap:10px"><input id="born" class="box" type="date" required value="${S.born[0]}" max="${toIso(day)}" aria-label="Birthday"><button class="btn" style="flex:none">Save</button></form><p class="s" style="margin-top:10px">All weeks and targets count from it. Born more than 3 weeks early? Take the due date until age 2.</p></div></section>
     <section class="sec">${head("All ages")}<div class="ages">${ageCells()}</div></section>
-    <section class="sec">${head("Your widget")}<div class="panel pad">${HOME === "claude" ? `<p class="s">This private copy in Claude can’t see the widget’s levels. The copy on your own web address can: open it from the widget, and they come over.</p>` : !wt ? `<p class="s">Open this app from the widget, and its levels come over by themselves.</p>` : `<p class="s">Levels last came over ${wt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. The way back isn’t automatic.</p>${diff.length ? `<p style="margin:14px 0 2px;font-weight:500">Set here, not on the widget:</p>${diff.slice(0, 20).map(x => `<div class="links"><a href="${href("m", x)}">${esc(x.t)}<b style="color:var(--ink)">${lv(x) || "cleared"}</b></a></div>`).join("")}<p class="s" style="margin-top:10px">Tap the same numbers on the widget, and both match.</p>` : `<p style="margin-top:8px;font-weight:500">Both match.</p>`}`}</div></section>
-    <section class="sec">${head("Backup")}<div class="panel pad" style="display:grid;gap:12px"><p class="s">${canSave ? HOME === "claude" ? "Saved with this page in Claude, for you alone." : "Everything is saved on this phone only. A code is your copy." : "This browser doesn’t keep anything. Copy a code before you close it."}</p><button class="btn wide" data-a="copycode">${ic("copy")}Copy a backup code</button><form data-f="code" data-k="code" style="display:grid;gap:10px"><textarea id="code" rows="2" placeholder="Paste a code here" aria-label="Backup code"></textarea><button class="btn wide">Add what is in the code</button></form><button class="btn wide" data-a="erase" style="color:light-dark(#A3250F,#FFB4A5)">${ic("trash")}${Date.now() - ui.erase < 5000 ? "Tap again to erase everything" : "Start over"}</button></div></section>
+    <section class="sec">${head("Your widget")}<div class="panel pad">${HOME === "claude" ? `<p class="s">This private copy in Claude can’t see the widget’s levels. The copy on your own web address can: open it from the widget, and they come over.</p>` : !wt ? `<p class="s">Tap the small stacking toy on the widget. It opens this app, and its levels come over by themselves.</p>` : `<p class="s">Levels last came over ${wt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. The way back isn’t automatic.</p>${diff.length ? `<p style="margin:14px 0 2px;font-weight:500">Set here, not on the widget:</p>${diff.slice(0, 20).map(x => `<div class="links"><a href="${href("m", x)}">${esc(x.t)}<b style="color:var(--ink)">${lv(x) || "cleared"}</b></a></div>`).join("")}<p class="s" style="margin-top:10px">Tap the same numbers on the widget, and both match.</p>` : `<p style="margin-top:8px;font-weight:500">Both match.</p>`}`}</div></section>
+    <section class="sec">${head("Backup")}<div class="panel pad" style="display:grid;gap:12px"><p class="s">${canSave ? HOME === "claude" ? "Saved with this page in Claude, for you alone." : HOME === "app" ? "Everything is saved inside this app. It has no internet access, so it can’t send anything. Only Android’s own backup to your Google account includes it, locked with your screen lock. A code is your own copy." : "Everything is saved on this phone only. A code is your copy." : "This browser doesn’t keep anything. Copy a code before you close it."}</p><button class="btn wide" data-a="copycode">${ic("copy")}Copy a backup code</button>${phone ? `<button class="btn wide" data-a="sendcode">${ic("share-network")}Send it somewhere safe</button>` : ""}<form data-f="code" data-k="code" style="display:grid;gap:10px"><textarea id="code" rows="2" placeholder="Paste a code here" aria-label="Backup code"></textarea><button class="btn wide">Add what is in the code</button></form><button class="btn wide" data-a="erase" style="color:light-dark(#A3250F,#FFB4A5)">${ic("trash")}${Date.now() - ui.erase < 5000 ? "Tap again to erase everything" : "Start over"}</button></div></section>
     ${HOME === "web" && alone && !matchMedia("(display-mode:standalone)").matches ? `<section class="sec">${head("On your phone")}<div class="panel pad">${ui.install ? `<button class="btn act wide" data-a="install">${ic("device-mobile")}Install the app</button>` : `<p class="s">In Chrome: tap the 3 dots, then Install app. After that it opens full screen, also with no internet.</p>`}</div></section>` : ""}
     ${HOME === "claude" ? `<section class="sec">${head("Use it together")}<div class="panel pad"><p class="s">Share this page with your partner, and you both work with the same levels and notes.</p><claude-share style="display:block;margin-top:12px"></claude-share></div></section>` : ""}
-    <section class="sec">${head("About")}<div class="panel pad s">The milestones come from Pathways.org and the CDC, in short form. The ideas and the reasons were written for this app with Claude’s help. No doctor has checked them. This is no medical test. Icons: Phosphor. Font: Lexend.</div></section>${nav("age")}`;
+    <section class="sec">${head("About")}<div class="panel pad s">The milestones come from Pathways.org and the CDC, in short form. The ideas and the reasons were written for this app with Claude’s help. No doctor has checked them. This is no medical test. Icons: Phosphor. Font: Lexend.${phone ? " Version " + phone.version() + "." : ""}</div></section>${nav("age")}`;
   },
 
   m: id => {
@@ -871,7 +874,7 @@ const VIEWS = {
   doctor: () => {
     const g = groups(), v = visit(), part = (t, l, c) => (l.length ? `<section class="c-${c}"><h2>${t}</h2><ul>${l.map(x => `<li style="display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--rule)"><span>${esc(x.t)}${x.b === L.b ? "" : ` <span class="s">(by ${BANDS[x.b].by})</span>`}</span><b>${lv(x) || "–"}</b></li>`).join("")}</ul></section>` : "");
     return `<div class="c-s"><header class="field">${ic("stethoscope-duo")}<p>${sayDay(day, { month: "long", day: "numeric", year: "numeric" })}</p><h1>For the ${v ? v.name.replace(/^\S+/, w => `<span class="nb">${w}</span>`) : "doctor"}</h1><div class="tags"><span>${age()}</span></div></header><main class="sheet"><p class="s">Levels from 1 to 10, set at home. List: ${BANDS[L.b].name}, ${sourceOf(BANDS[L.b])}.</p>${part("Going well, 8 to 10", g.good, "m")}${part("Working on it, 4 to 7", g.mid, "t")}${part("Not yet, 1 to 3", g.low, "e")}${part("From earlier ages", g.old, "p")}${part("Not rated", g.none, "s")}
-    <section data-k="ask"><h2>My questions</h2><textarea id="ask" data-live="ask" rows="4" maxlength="2000" placeholder="What worries you? Is any skill gone? What does your child love?">${esc(S.ask?.[0])}</textarea></section>${v && SCREEN[v.v] ? `<p class="s">Screening at this visit: ${SCREEN[v.v]}.</p>` : ""}<div class="noprint" style="display:grid;gap:10px"><button class="btn act wide" data-a="copylist">${ic("copy")}Copy as text</button>${alone && navigator.share ? `<button class="btn wide" data-a="share">${ic("share-network")}Share</button>` : ""}${alone ? `<button class="btn wide" data-a="print">${ic("printer")}Print or save as PDF</button>` : ""}</div></main></div><div class="dock">${back.replace('class="btn"', 'class="btn act"')}</div>`;
+    <section data-k="ask"><h2>My questions</h2><textarea id="ask" data-live="ask" rows="4" maxlength="2000" placeholder="What worries you? Is any skill gone? What does your child love?">${esc(S.ask?.[0])}</textarea></section>${v && SCREEN[v.v] ? `<p class="s">Screening at this visit: ${SCREEN[v.v]}.</p>` : ""}<div class="noprint" style="display:grid;gap:10px"><button class="btn act wide" data-a="copylist">${ic("copy")}Copy as text</button>${phone || (alone && navigator.share) ? `<button class="btn wide" data-a="share">${ic("share-network")}Share</button>` : ""}${alone ? `<button class="btn wide" data-a="print">${ic("printer")}Print or save as PDF</button>` : ""}</div></main></div><div class="dock">${back.replace('class="btn"', 'class="btn act"')}</div>`;
   },
 };
 const ageCells = () => BANDS.map((x, i) => `<a class="${i === L.b ? "me" : ""}" href="#skills" data-a="toage" data-i="${i}"><p><b>${x.short}</b><span class="s">${share(P, of(i))}%</span></p><span class="mix">${areasOf(i).map(c => `<i class="c-${c}" style="--p:${section(c, i).reduce((s, y) => s + lv(y), 0) / of(i).length * 10}"></i>`).join("")}</span></a>`).join("");
@@ -911,7 +914,7 @@ const route = () => { const h = location.hash.slice(1), [p, ...r] = h.split("-")
 const draw = () => {
   day = dayNow(); if (S.born) { P = plain(day); L = look(P, day); if (ui.day !== day) { ui.day = day; ui.kept = []; } const ids = [...ui.kept, ...L.deck.map(x => x.id)]; ui.kept = [...new Set(ui.came && !ids.includes(ui.came) ? [ui.came, ...ids] : ids)]; ui.came = null; L.deck = ui.kept.map(i => BY.get(i)); if (ui.deck !== "end" && !ui.kept.includes(ui.deck)) ui.deck = (L.deck.find(x => !L.done.has(x.id)) ?? L.deck[0])?.id ?? "end"; }
   const r = route(), t = document.createElement("template"); t.innerHTML = VIEWS[r[0]](r[1]); if (app.className !== r[0]) { app.className = r[0]; } morph(app, t.content);
-  document.title = r[0] === "m" || r[0] === "t" ? BY.get(r[1]).t : r[0] === "a" ? LEARN[r[1]].t : "Little Milestones"; return r;
+  document.title = r[0] === "m" || r[0] === "t" ? BY.get(r[1]).t : r[0] === "a" ? LEARN[r[1]].t : "Little Milestones"; ui.drawn?.(r); return r;
 };
 
 // puts a chip in the middle of its row. Only sideways: the page itself does not move
@@ -920,7 +923,7 @@ const center = (el, smooth) => { const row = el?.parentElement; row?.scrollTo({ 
 history.scrollRestoration = "manual"; const path = [], spots = new Map();
 const go = first => {
   let fresh = null;
-  if (location.hash.startsWith("#w1_")) { catchUp(); fresh = takeWidget(location.hash); if (fresh) { keep(); if (fresh.item && fresh.place === "today") ui.deck = ui.came = fresh.item; ui.band = null; } history.replaceState(null, "", "#" + (fresh?.open ? "m-" + fresh.open.replace(".", "-") : fresh?.place ?? "today")); path.length = 0; }
+  if (location.hash.startsWith("#w1_")) { catchUp(); ui.link = location.hash; fresh = takeWidget(location.hash); if (fresh) { keep(); if (fresh.item && fresh.place === "today") ui.deck = ui.came = fresh.item; ui.band = null; } history.replaceState(null, "", "#" + (fresh?.open ? "m-" + fresh.open.replace(".", "-") : fresh?.place ?? "today")); path.length = 0; }
   const key = route().join(":"), was = path.at(-1), isBack = path.length > 1 && path.at(-2) === key; if (was) spots.set(was, scrollY);
   if (isBack) path.pop(); else if (was !== key) { if (MAIN.includes(key)) path.length = 0; path.push(...(MAIN.includes(key) && key !== "today" ? ["today", key] : [key])); }
   if (key === "today") ui.pushed = false;
@@ -941,39 +944,41 @@ document.addEventListener("scroll", e => { if (!e.target.matches?.("[data-deck]"
 // THE LEVEL: a tap sets a number, a tap on the same number clears it, a slide follows the finger
 let drag = null;
 const paint = (el, n) => { if (+el.dataset.n === n) return; el.dataset.n = n; el.style.setProperty("--n", n); const t = document.createElement("template"); t.innerHTML = levelInside(n, +el.dataset.t); morph(el, t.content); };
-const commit = (id, n) => { if (n === lv(BY.get(id))) return draw(); S.since ??= day; setLevel(id, n); keep(); draw(); if (n === 10) { buzz([12, 50, 24]); toast("Fully gets it!", 1800); } };
+const commit = (id, n) => { if (n === lv(BY.get(id))) return draw(); S.since ??= day; setLevel(id, n); keep(); draw(); if (n === 10) { buzz([12, 50, 24], "done"); toast("Fully gets it!", 1800); } };
 const numberAt = e => Math.min(10, Math.max(1, Math.ceil((e.clientX - drag.r.left) / drag.r.width * 10)));
 document.addEventListener("pointerdown", e => { const el = e.target.closest?.(".lv"), bar = e.target.closest?.(".bar"); if (!el || !bar || e.button) return; drag = { el, r: bar.getBoundingClientRect(), was: +el.dataset.n, x: e.clientX, moved: false, pid: e.pointerId }; });
-document.addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.pid) return; if (!drag.moved && Math.abs(e.clientX - drag.x) < 8) return; if (!drag.moved) { drag.moved = true; try { drag.el.setPointerCapture(e.pointerId); } catch {} } const n = numberAt(e); if (n !== +drag.el.dataset.n) { paint(drag.el, n); buzz(5); } });
-document.addEventListener("pointerup", e => { if (!drag || e.pointerId !== drag.pid) return; const d = drag, n = numberAt(e); drag = null; const to = !d.moved && n === d.was ? 0 : n; paint(d.el, to); buzz(8); commit(d.el.dataset.lv, to); });
+document.addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.pid) return; if (!drag.moved && Math.abs(e.clientX - drag.x) < 8) return; if (!drag.moved) { drag.moved = true; try { drag.el.setPointerCapture(e.pointerId); } catch {} } const n = numberAt(e); if (n !== +drag.el.dataset.n) { paint(drag.el, n); buzz(5, "step"); } });
+document.addEventListener("pointerup", e => { if (!drag || e.pointerId !== drag.pid) return; const d = drag, n = numberAt(e); drag = null; const to = !d.moved && n === d.was ? 0 : n; paint(d.el, to); buzz(8, "tap"); commit(d.el.dataset.lv, to); });
 document.addEventListener("pointercancel", e => { if (drag?.pid === e.pointerId) { paint(drag.el, drag.was); drag = null; } });
 document.addEventListener("keydown", e => { const el = e.target.closest?.(".lv"), by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!el || !by) return; e.preventDefault(); commit(el.dataset.lv, Math.min(10, Math.max(0, +el.dataset.n + by))); });
 
 // THE 2 MINUTES
 let lock = null, ticking = 0;
-const wake = async on => { try { if (on) lock = await navigator.wakeLock?.request("screen"); else { await lock?.release(); lock = null; } } catch {} };
-const tick = () => { const t = ui.timer, c = document.getElementById("clock"); if (!t || !c) { ticking = 0; return; } const left = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : t.left; c.textContent = t.over ? "Nice!" : Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2, "0"); document.getElementById("arc").style.strokeDashoffset = 100 - left / 1.2; if (t.end && left <= 0) { t.over = true; t.end = 0; t.left = 0; wake(false); buzz([60, 60, 90]); draw(); } if (t.end) ticking = setTimeout(tick, 200); else { ticking = 0; if (t.over) c.textContent = "Nice!"; } };
+const wake = async on => { if (phone) return phone.awake(on); try { if (on) lock = await navigator.wakeLock?.request("screen"); else { await lock?.release(); lock = null; } } catch {} };
+const tick = () => { const t = ui.timer, c = document.getElementById("clock"); if (!t || !c) { ticking = 0; return; } const left = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : t.left; c.textContent = t.over ? "Nice!" : Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2, "0"); document.getElementById("arc").style.strokeDashoffset = 100 - left / 1.2; if (t.end && left <= 0) { t.over = true; t.end = 0; t.left = 0; wake(false); buzz([60, 60, 90], "time"); draw(); } if (t.end) ticking = setTimeout(tick, 200); else { ticking = 0; if (t.over) c.textContent = "Nice!"; } };
 
 // ACTIONS
 const zip = async (text, how) => new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(how)).arrayBuffer());
-const copy = async (text, said) => { try { await navigator.clipboard.writeText(text); toast(said); } catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); toast(ok ? said : "The browser didn’t allow copying"); } };
+const copy = async (text, said) => { if (phone) { if (!phone.copy(text)) toast(said); return; } try { await navigator.clipboard.writeText(text); toast(said); } catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); toast(ok ? said : "The browser didn’t allow copying"); } };
+const myCode = async () => { const b = await zip(JSON.stringify(S), new CompressionStream("deflate-raw")); return "LM1." + btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const ACT = {
   // from Today a place is 1 step deeper, so Back returns to it. From place to place nothing piles up
   tab(d, el, e) { const to = el.getAttribute("href").slice(1), at = route()[0]; if (at === to) { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? "instant" : "smooth" }); return; } if (to === "today") ui.deck = null; if (to === "skills") { ui.q = ""; ui.band = null; } if (at === "today") { ui.pushed = true; return; } e.preventDefault(); if (to === "today" && ui.pushed) history.back(); else location.replace("#" + to); },
   back() { if (path.length > 1 && path.at(-2)) { const to = path.at(-2); if (history.length > 1 && ui.inside) history.back(); else location.replace("#" + to.replace(/[:.]/g, "-")); } else location.replace("#today"); },
   card(d, el, e) { e.preventDefault(); showCard(d.i); },
-  done(d) { const ids = new Set(L.done), on = !ids.has(d.i); on ? ids.add(d.i) : ids.delete(d.i); S.since ??= day; S.done[day] = [[...ids], stamp(S.done[day])]; keep(); buzz(on ? [10, 40, 16] : 6); draw(); if (on && route()[0] === "today") { const next = L.deck.slice(L.deck.findIndex(x => x.id === d.i) + 1).find(x => !ids.has(x.id)) ?? L.deck.find(x => !ids.has(x.id)); setTimeout(() => showCard(next?.id ?? "end"), 420); } },
+  done(d) { const ids = new Set(L.done), on = !ids.has(d.i); on ? ids.add(d.i) : ids.delete(d.i); S.since ??= day; S.done[day] = [[...ids], stamp(S.done[day])]; keep(); buzz(on ? [10, 40, 16] : 6, on ? "done" : "tap"); draw(); if (on && route()[0] === "today") { const next = L.deck.slice(L.deck.findIndex(x => x.id === d.i) + 1).find(x => !ids.has(x.id)) ?? L.deck.find(x => !ids.has(x.id)); setTimeout(() => showCard(next?.id ?? "end"), 420); } },
   plus(d) { S.plus[day] = [...new Set([d.i, ...(S.plus[day] ?? [])])]; ui.deck = d.i; keep(); draw(); toast("Added to today"); },
   band(d) { ui.band = +d.i; ui.area = null; draw(); }, toage(d) { ui.band = +d.i; ui.q = ""; ui.mode = "list"; ui.area = null; },
   area(d) { ui.area = d.c || null; draw(); }, mode(d) { ui.mode = d.m; draw(); }, clear() { ui.q = ""; draw(); const q = document.getElementById("q"); q.value = ""; q.focus(); },
-  safe(d) { S.safe[d.i] = [S.safe[d.i]?.[0] ? 0 : 1, stamp(S.safe[d.i])]; keep(); buzz(8); draw(); },
+  safe(d) { S.safe[d.i] = [S.safe[d.i]?.[0] ? 0 : 1, stamp(S.safe[d.i])]; keep(); buzz(8, "tap"); draw(); },
   unnote(d) { S.notes[d.k2] = [...S.notes[d.k2].slice(0, 2), null, stamp(S.notes[d.k2])]; keep(); draw(); },
   run() { const t = ui.timer; if (t.end) { t.left = Math.max(0, (t.end - Date.now()) / 1000); t.end = 0; wake(false); } else { t.end = Date.now() + t.left * 1000; wake(true); } clearTimeout(ticking); draw(); tick(); },
   way() { const t = ui.timer; t.way = (t.way + 1) % 3; draw(); tick(); },
   finish(d) { if (!L.done.has(d.i)) { S.since ??= day; S.done[day] = [[...L.done, d.i], stamp(S.done[day])]; keep(); } ui.timer = null; ACT.back(); },
-  async copycode() { try { const b = await zip(JSON.stringify(S), new CompressionStream("deflate-raw")); copy("LM1." + btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), "Code copied. Keep it somewhere safe"); } catch { toast("That didn’t work"); } },
+  async copycode() { try { copy(await myCode(), "Code copied. Keep it somewhere safe"); } catch { toast("That didn’t work"); } },
+  async sendcode() { try { phone.share("Little Milestones backup, " + toIso(day), await myCode()); } catch { toast("That didn’t work"); } },
   erase() { if (Date.now() - ui.erase > 5000) { ui.erase = Date.now(); draw(); setTimeout(() => route()[0] === "age" && draw(), 5100); return; } S = { ...blank(), gone: stamp([S.gone ?? 0]) }; ui.erase = 0; ui.kept = []; ui.drop = true; keep(); location.replace("#today"); go(); toast("Everything is erased"); },
-  copylist() { copy(listText(), "List copied"); }, share() { navigator.share({ title: "Milestones", text: listText() }).catch(() => {}); }, print() { window.print(); },
+  copylist() { copy(listText(), "List copied"); }, share() { if (phone) return phone.share("Milestones", listText()); navigator.share({ title: "Milestones", text: listText() }).catch(() => {}); }, print() { phone ? phone.print() : window.print(); },
   async install() { const p = ui.install; ui.install = null; draw(); try { await p.prompt(); } catch {} },
 };
 document.addEventListener("click", e => { const a = e.target.closest?.("a[href^='#']"); if (a) ui.inside = true; const el = e.target.closest?.("[data-a]"); if (el) ACT[el.dataset.a]?.(el.dataset, el, e); });
@@ -992,6 +997,13 @@ addEventListener("storage", e => { if (e.key === KEY && e.newValue) { try { S = 
 ui.wait = HOME === "claude" && !S.born && !!window.claude?.use; go(true); setTimeout(() => { ui.drop = false; }, 1200);
 // ON THE PHONE: works with no internet after the first visit, and asks the browser to keep the saved values
 if (alone && isSecureContext && "serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(() => {}); navigator.storage?.persist?.().catch(() => {}); }
+// The widget's link belongs to the Android app. Should the browser get it although the app is there: 1 tap leads over, with the levels
+const APP = "app.little.milestones";
+const handOver = () => {
+  const to = ui.link; ui.link = null; if (!to || !navigator.getInstalledRelatedApps) return;
+  navigator.getInstalledRelatedApps().then(list => { if (!list.some(x => x.id === APP)) return; document.querySelector(".hand")?.remove(); const a = document.createElement("a"); a.className = "hand"; a.href = `intent://${location.host}${location.pathname}${to}#Intent;scheme=https;package=${APP};end`; a.innerHTML = ic("device-mobile") + "Open in the app"; a.addEventListener("click", () => setTimeout(() => a.remove(), 600)); document.body.append(a); }).catch(() => {});
+};
+handOver(); addEventListener("hashchange", () => setTimeout(handOver, 0));
 })();
 </script>
 </body>
