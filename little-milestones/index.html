@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Little Milestones</title>
+<meta name="claude:search" content="A milestone app for parents of children from birth to 6 years. It deals out 218 small skills over the days of the week, lets a parent rate each from 1 to 10 by tap or slide, and shows progress as a stacking-ring toy. It has practice ideas, one-minute reads with sources, a 2-minute timer, notes and a list for the doctor. Also known as a baby milestone tracker or toddler development checklist.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#464C97" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#2C3164" media="(prefers-color-scheme:dark)">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="lexend.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Lexend;src:url(lexend.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@property --glow{syntax:"<color>";inherits:true;initial-value:#82D0FF}
+:root{color-scheme:light dark;
+--ground:light-dark(#F2F3FA,#0E101B);--panel:light-dark(#FFFFFF,#1B1E30);--well:light-dark(#E7E8F4,#2B2F49);--ink:light-dark(#1A1C2E,#F2F1FA);--soft:light-dark(#51556E,#B9BCD3);--rule:light-dark(#E3E5F1,#2D3149);
+--act:linear-gradient(light-dark(#454B86,#F7F6FF),light-dark(#23264C,#CFCFF2));--onact:light-dark(#FFFFFF,#1A1C2E);
+--navy:linear-gradient(168deg,light-dark(#4B52A0,#2F3469),light-dark(#2B2F66,#1C1F42) 52%,light-dark(#1F224B,#13152B));
+--slot:light-dark(rgb(255 255 255/.68),rgb(9 10 20/.42));--veil:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--rim:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.12));--knob:light-dark(#FFFFFF,#171929);
+--dim:light-dark(rgb(12 10 44/.2),rgb(255 255 255/.3));--ease:cubic-bezier(.2,.8,.2,1);--foot:max(10px,env(safe-area-inset-bottom,0px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;overscroll-behavior-y:none}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}
+h1{font-size:34px;line-height:1.06;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+a{color:inherit;text-decoration:none}b,strong{font-weight:600}
+button,input,textarea{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid light-dark(#5B62B5,#B9BEFF);outline-offset:2px}
+.ic{width:1em;height:1em;fill:currentColor;flex:none;font-size:22px;display:block}
+.s{color:var(--soft);font-size:14px;line-height:1.45;text-wrap:pretty}.nb{white-space:nowrap}
+#app{max-width:700px;margin:0 auto;overflow-x:clip;min-height:100vh;min-height:100dvh;padding-bottom:calc(96px + var(--foot));position:relative}
+
+/* the dark field at the top of each place */
+.top{position:relative;background:var(--navy);color:#fff;padding:max(22px,calc(env(safe-area-inset-top,0px) + 14px)) 20px 26px;border-radius:0 0 34px 34px;overflow:hidden;isolation:isolate}
+.top::before{content:"";position:absolute;z-index:-1;right:-34%;top:-46%;width:118%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 34%,transparent),transparent);transition:--glow .55s}
+.top .s,.top p{color:light-dark(#E2E4FA,#D3D6F0)}.top b{color:#fff}
+.two{display:flex;justify-content:space-between;gap:18px;align-items:center}.two>:first-child{flex:1}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:99px;background:rgb(255 255 255/.14);color:#fff;font-size:14px;font-weight:500}
+.pill .ic{font-size:18px}
+
+/* the stacking toy: 1 ring for each area, filled as far as its levels go */
+.toy{--u:1px;position:relative;width:calc(150*var(--u));display:grid;justify-items:center;gap:calc(4*var(--u));isolation:isolate}
+.toy::before{content:"";position:absolute;z-index:-1;width:calc(13*var(--u));top:calc(16*var(--u));bottom:calc(6*var(--u));border-radius:99px;background:linear-gradient(90deg,#F4DDB8,#D2A66D)}
+.toy .ball{width:calc(34*var(--u));height:calc(34*var(--u));border-radius:50%;background:radial-gradient(circle at 34% 28%,#FFF1BF,#FBCB4B 52%,#E9A11D);display:grid;place-items:center;margin-bottom:calc(-2*var(--u))}
+.toy .ball svg{width:62%;height:62%;overflow:visible}
+.toy .base{width:100%;height:calc(15*var(--u));border-radius:99px;background:linear-gradient(#F8E4C4,#D2A66D)}
+.ring{position:relative;height:calc(28*var(--u));width:var(--rw);border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--x) 30%,light-dark(#2F3470,#22264C))}
+.ring>i{position:absolute;inset:0 auto 0 0;width:calc(var(--p)*1%);background:linear-gradient(var(--x),var(--y));overflow:hidden;transition:width .6s var(--ease)}
+.ring::after{content:"";position:absolute;inset:14% 7% auto;height:22%;border-radius:99px;background:rgb(255 255 255/.34)}
+.ring>u{position:absolute;top:0;bottom:0}.ring>u::before,.ring>u::after{content:"";position:absolute;left:-1.75px;width:3.5px;height:24%;background:#fff;box-shadow:0 0 0 1.5px rgb(20 22 48/.6)}.ring>u::after{bottom:0}
+.ring em{position:absolute;inset:0 auto 0 0;width:var(--full);display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-style:normal;font-weight:600;font-size:16px;color:#fff}
+.ring i em{color:var(--z)}
+.drop .ring,.drop .ball{animation:fall .62s var(--ease) both}.drop .ball{animation-delay:.36s}.drop .ring:nth-of-type(5){animation-delay:0s}.drop .ring:nth-of-type(4){animation-delay:.09s}.drop .ring:nth-of-type(3){animation-delay:.18s}.drop .ring:nth-of-type(2){animation-delay:.27s}
+@keyframes fall{0%{transform:translateY(-150px);opacity:0}70%{transform:translateY(5px);opacity:1}100%{transform:none}}
+
+.toy.big{--u:1.25px;width:100%;max-width:372px}.toy.big .ring{height:46px}.toy.big .ring::after{height:14%;top:10%}.toy.big::before{width:20px}
+
+/* a tile with the area's sign */
+.tile{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:var(--flat);color:var(--k);flex:none}
+.tile.full{background:linear-gradient(140deg,var(--a),var(--b));color:var(--on)}
+.tile.plain{background:var(--well);color:var(--ink)}
+
+/* a lit ground that small words can stand on, and the field of a page */
+[class*="c-"]{--lit:linear-gradient(90deg,light-dark(color-mix(in srgb,var(--a) 20%,var(--b)),var(--a)),light-dark(var(--b),color-mix(in srgb,var(--a) 40%,var(--b))));--wide:linear-gradient(125deg,light-dark(var(--b),var(--a)) 34%,light-dark(var(--a),var(--b)) 128%)}
+/* the level: tap a number or slide along */
+.lv{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer;border-radius:18px}
+.lv .bar{position:relative;display:grid;grid-template-columns:repeat(10,1fr);height:54px;border-radius:18px;background:var(--slot);overflow:hidden}
+.lv .fill,.lv .knob,.lv .goal{position:absolute;transition:width .26s var(--ease),left .26s var(--ease),opacity .2s}
+.lv .fill{inset:0 auto 0 0;width:calc(var(--n)*10%);background:var(--lit);border-radius:18px}
+.lv .knob,.lv .goal{top:5px;bottom:5px;width:calc(10% - 6px);border-radius:14px}
+.lv .knob{left:calc((var(--n) - 1)*10% + 3px);background:var(--knob);box-shadow:0 3px 9px rgb(10 12 40/.28)}
+.lv .goal{left:calc((var(--t) - 1)*10% + 3px);border:2px solid var(--a)}
+.lv b{position:relative;display:grid;place-items:center;color:var(--soft);font-size:16px;font-weight:500}.lv b.on{font-weight:600}
+.lv b.on{color:var(--on)}.lv b.at,.lv b.to{color:var(--ink);font-weight:600}
+.lv .cap{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px;line-height:1.35;color:var(--soft)}
+.lv .cap span:last-child{flex:none}
+.sheet .lv .bar,.panel .lv .bar{background:var(--well)}
+
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:99px;font-weight:600;font-size:16px;background:var(--well);color:var(--ink);transition:transform .18s var(--ease)}
+.btn:active,.card .open:active,.row:active,.read:active{transform:scale(.975)}
+.btn.act{background:var(--act);color:var(--onact);box-shadow:0 14px 22px -16px light-dark(#1F224B,#000)}
+.btn.veil{background:var(--veil)}.btn.wide{width:100%}
+.btn .ic{font-size:22px}
+
+/* today's cards, side by side */
+.today .top{padding-bottom:136px}
+.deck{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:-116px;padding:0 20px 30px;scrollbar-width:none}.deck::-webkit-scrollbar{display:none}
+.card{flex:0 0 calc(100% - 20px);scroll-snap-align:center;display:flex;flex-direction:column;gap:16px;padding:18px;border-radius:30px;background:linear-gradient(142deg,var(--w),var(--v));box-shadow:inset 0 0 0 1.5px var(--rim),0 22px 26px -20px color-mix(in srgb,var(--b) 72%,transparent)}
+.card:only-child{flex-basis:100%}
+.card .open{display:flex;flex-direction:column;gap:12px;flex:1;transition:transform .18s var(--ease)}
+.card .who{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;font-size:14px;line-height:1.3;color:var(--soft)}
+.card .who b{display:block;font-size:16px;color:var(--k)}
+.card h2{font-size:27px;line-height:1.12;letter-spacing:-.03em;text-wrap:balance}
+.card .tip{font-size:17px;line-height:1.42;color:light-dark(#3C4058,#D3D5E6)}
+.card .acts{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+.card.end{background:linear-gradient(142deg,light-dark(#FFFFFF,#2A2E4C),light-dark(#DDE0F6,#1C1F38));align-items:center;text-align:center;justify-content:center;gap:14px;--b:#3D4270}
+.dots{display:flex;gap:8px;overflow-x:auto;padding:6px 20px;margin-top:-16px;scrollbar-width:none;justify-content:safe center}.dots::-webkit-scrollbar{display:none}
+.dots a{position:relative;flex:none;padding:4px;border-radius:17px}
+.dots .tile{width:38px;height:38px;border-radius:13px;opacity:.75;transition:transform .25s var(--ease),opacity .25s}
+.dots .on .tile{opacity:1;transform:scale(1.13);box-shadow:0 0 0 2.5px var(--ground),0 0 0 5px var(--a)}
+.dots .ok::after,.row .ok::after{content:"";position:absolute;right:0;top:0;width:17px;height:17px;border-radius:50%;border:2.5px solid var(--ground);background:light-dark(#1F224B,#F4F3FF) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3 5 8.6 9.4 3.7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dots .ok::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3 5 8.6 9.4 3.7' fill='none' stroke='%231A1C2E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+
+/* sections and lists */
+.sec{padding:0 20px;margin-top:30px}
+.sec>header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.sec>header a,.sec>header span{color:var(--soft);font-size:14px;font-weight:500}.sec>header a{padding:13px 0 13px 20px;margin:-13px 0}
+.panel{background:var(--panel);border-radius:26px;padding:8px;box-shadow:0 18px 30px -30px light-dark(#3D4270,#000)}
+.panel.pad{padding:18px}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:10px;border-radius:20px;width:100%;text-align:start;transition:transform .18s var(--ease)}
+.row b{display:block;line-height:1.28;font-size:16px;font-weight:500}
+.row .n{font-size:14px;color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.line{position:relative;display:block;height:6px;border-radius:9px;background:var(--well);margin-top:8px}
+.line i{position:absolute;inset:0 auto 0 0;width:calc(var(--p)*1%);border-radius:9px;background:linear-gradient(90deg,var(--a),var(--b));transition:width .4s var(--ease)}
+.line u{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:3px;background:var(--ink)}
+.group{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 12px 4px;font-weight:600;color:var(--k)}.group span{font-weight:500;font-size:14px;color:var(--soft)}
+
+.read{position:relative;display:block;padding:20px 132px 20px 20px;min-height:148px;border-radius:30px;background:linear-gradient(142deg,var(--w),var(--v));overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--rim);transition:transform .18s var(--ease)}
+.read .ic{position:absolute;right:-12px;bottom:-16px;font-size:142px;color:var(--a)}
+.read .s{color:var(--k);font-weight:500}.read b{display:block;font-size:22px;line-height:1.16;letter-spacing:-.025em;margin-top:4px}.read p:last-of-type{margin-top:8px}
+
+/* chips and switches */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 20px;margin-inline:-20px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;background:var(--panel);font-weight:500;font-size:15px}
+.chip .ic{font-size:20px}.chip[aria-pressed=true]{background:var(--act);color:var(--onact)}
+.chip.area[aria-pressed=true]{background:var(--lit);color:var(--on)}
+.top .chip{background:rgb(255 255 255/.13);color:#fff}.top .chip[aria-pressed=true]{background:#fff;color:#1F224B}
+.top .chip.mine::before{content:"";width:8px;height:8px;border-radius:50%;background:#FBCB4B}
+.find{display:flex;align-items:center;gap:10px;height:52px;border-radius:99px;padding:0 18px;background:rgb(255 255 255/.14);color:#fff;margin:18px 0 14px}
+.find input{flex:1;height:100%;border:0;background:none;outline:0;font-size:16px}.find input::placeholder{color:#C9CCEF}.find input::-webkit-search-cancel-button{display:none}
+.find:focus-within{box-shadow:0 0 0 2.5px #fff}
+.switch{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--well);border-radius:99px;padding:4px}
+.switch button{min-height:44px;border-radius:99px;font-weight:500;font-size:15px;color:var(--soft)}.switch [aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 4px 10px -6px rgb(20 22 60/.5)}
+.day{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:8px 4px;border-radius:20px}.day>time{display:grid;align-content:start;justify-items:center;padding-top:12px;font-size:14px;color:var(--soft);line-height:1.25}.day>time b{font-size:20px;color:var(--ink)}
+.day.now{background:var(--well)}.day .row{padding:8px 10px 8px 4px}.day.now .line{background:var(--panel)}
+
+/* the page of 1 milestone, and of 1 text */
+.field{position:relative;overflow:hidden;isolation:isolate;padding:max(24px,calc(env(safe-area-inset-top,0px) + 16px)) 20px 62px;background:var(--wide);color:var(--on)}
+.field>.ic{position:absolute;z-index:-1;right:-44px;top:-18px;font-size:232px;opacity:.2}
+.field h1{margin-top:10px;max-width:15ch;font-size:36px}.field p{font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.tags span{display:inline-flex;gap:7px;align-items:center;padding:7px 13px;border-radius:99px;background:var(--dim);font-size:14px;font-weight:500}.tags .ic{font-size:17px}
+.sheet{position:relative;margin-top:-34px;background:var(--panel);border-radius:34px 34px 0 0;padding:24px 20px 28px;display:grid;gap:30px}
+.sheet h2{margin-bottom:12px}
+.ways{display:grid;gap:10px}.ways li{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:16px;border-radius:22px;background:linear-gradient(142deg,var(--w),var(--v));box-shadow:inset 0 0 0 1.5px var(--rim);font-size:17px;line-height:1.38}
+.ways .ic{font-size:26px;color:var(--a)}
+.why{font-size:19px;line-height:1.42;letter-spacing:-.01em}
+.pts{display:grid}.pts li{display:grid;gap:3px;padding:15px 0}.pts li+li{border-top:1px solid var(--rule)}.pts li:first-child{padding-top:0}.pts li:last-child{padding-bottom:0}.pts b{font-size:18px;letter-spacing:-.015em;color:var(--k)}.pts span{color:var(--soft)}
+.todo{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:18px;border-radius:24px;background:linear-gradient(142deg,var(--w),var(--v));box-shadow:inset 0 0 0 1.5px var(--rim)}.todo .ic{font-size:30px;color:var(--a)}.todo b{display:block;color:var(--k);font-size:14px}
+.links{display:grid;gap:2px}.links a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:46px;color:var(--soft);font-size:15px;border-top:1px solid var(--rule)}.links .ic{font-size:18px}
+.dock{animation:up .26s var(--ease);position:fixed;z-index:5;inset:auto 0 0;max-width:700px;margin:0 auto;display:flex;gap:10px;padding:12px 16px calc(6px + var(--foot));background:linear-gradient(transparent,var(--panel) 26%)}
+.dock .btn:first-child{flex:1}.dock .btn{min-height:56px}
+textarea,.box{width:100%;border:2px solid var(--rule);border-radius:20px;background:none;padding:14px 16px;font-size:16px;line-height:1.45;resize:vertical;min-height:56px}textarea:focus,.box:focus{outline:0;border-color:light-dark(#5B62B5,#B9BEFF)}
+.notes{display:grid;gap:4px;margin:12px 0}.notes li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}.notes p{overflow-wrap:anywhere;white-space:pre-wrap}.notes button{width:44px;height:44px;display:grid;place-items:center;color:var(--soft);margin:-6px -8px 0 0}
+
+/* charts */
+.chart{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;overflow:visible}.chart text{font:500 12px Lexend,system-ui,sans-serif;fill:var(--soft)}
+.bars{display:grid;gap:12px}.bars li{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;font-size:15px;color:var(--soft)}
+.bars .span{position:relative;height:34px;border-radius:12px;background:var(--well)}.bars .span i{position:absolute;top:0;bottom:0;border-radius:12px;background:light-dark(#C9CDEC,#474D7C);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap;padding:0 8px}
+.bars .me{color:var(--ink);font-weight:600}.bars .me .span i{background:var(--lit);color:var(--on)}
+.said{display:grid;gap:10px}.said p{padding:14px 18px;border-radius:24px 24px 24px 6px;background:var(--well);color:var(--soft);justify-self:start;max-width:88%}.said p:last-child{background:var(--lit);color:var(--on);font-weight:600;font-size:18px;border-radius:24px 24px 6px 24px;justify-self:end}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}.four i{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:var(--well);color:var(--soft)}.four i .ic{font-size:40px}.four i.y{background:linear-gradient(140deg,var(--a),var(--b));color:var(--on)}
+.scale{display:grid;gap:8px}.scale li{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center}.scale b{display:grid;place-items:center;height:40px;border-radius:13px;color:var(--ink);background:color-mix(in srgb,var(--a) calc(var(--p)*1%),var(--well))}
+.visits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:13px;line-height:1.3;color:var(--soft)}.visits b{display:grid;place-items:center;height:56px;border-radius:18px;background:var(--well);color:var(--ink);font-size:20px;margin-bottom:6px}.visits .me b{background:var(--lit);color:var(--on)}
+.check{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;min-height:52px;width:100%;text-align:start;border-bottom:1px solid var(--rule)}.check .ic{font-size:28px;color:var(--soft)}.check[aria-pressed=true] .ic{color:var(--a)}.check[aria-pressed=true] span{color:var(--soft)}
+.ages{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ages a{padding:14px 16px;border-radius:22px;background:var(--panel);display:grid;gap:10px}.ages b{font-size:16px;font-weight:500}.ages p{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ages .me{background:var(--act);color:var(--onact)}.ages .me .s{color:inherit;opacity:.85}
+.mix{display:flex;gap:2px;height:8px;border-radius:9px;overflow:hidden;background:var(--well)}.mix i{background:linear-gradient(var(--a),var(--b));width:calc(var(--p)*1%)}.ages .me .mix{background:color-mix(in srgb,var(--onact) 26%,transparent)}.ages .me .mix i{background:linear-gradient(light-dark(var(--x),var(--a)),light-dark(var(--y),var(--b)))}
+
+/* the 2 minutes */
+.timer{min-height:100vh;min-height:100dvh;margin-bottom:calc(-96px - var(--foot));display:flex;flex-direction:column;gap:22px;padding:max(28px,calc(env(safe-area-inset-top,0px) + 20px)) 22px calc(20px + var(--foot));background:var(--wide);color:var(--on);text-align:center}
+.timer h1{font-size:30px;margin-inline:auto;max-width:18ch}.clock{position:relative;width:min(64vw,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;font-size:54px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.clock svg{position:absolute;inset:0;transform:rotate(-90deg)}.clock circle{fill:none;stroke-width:15;stroke:color-mix(in srgb,var(--on) 22%,transparent)}.clock circle+circle{stroke:var(--on);stroke-linecap:round}
+.timer .way{font-size:24px;line-height:1.3;font-weight:500;letter-spacing:-.02em;min-height:3.9em;display:grid;place-items:center;text-wrap:balance}
+.timer .btn{background:var(--dim);color:var(--on)}.timer .btn.main{background:var(--on);color:light-dark(var(--b),var(--a))}
+.timer .lv{text-align:start}.timer .lv .bar{background:var(--dim)}.timer .lv b,.timer .lv .cap{color:var(--on)}.timer .lv .fill{background:var(--on)}.timer .lv b.on{color:var(--b)}.timer .lv .knob{background:var(--b)}.timer .lv b.at{color:var(--on)}.timer .lv .goal{border-color:var(--on)}.timer .lv b.to{color:var(--on)}.timer .lv b.on.to{color:var(--b)}
+
+/* the bar at the foot */
+.nav{position:fixed;z-index:4;inset:auto 0 0;max-width:700px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);padding:9px 8px calc(2px + var(--foot));background:var(--panel);border-radius:28px 28px 0 0;box-shadow:0 -16px 36px -22px light-dark(rgb(31 34 75/.55),#000)}
+.nav a{display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--soft);padding-bottom:4px}
+.nav i{display:grid;place-items:center;width:58px;height:33px;border-radius:99px;transition:background .25s}.nav .on{color:var(--ink);font-weight:600}.nav .on i{background:var(--act);color:var(--onact)}
+.toast{position:fixed;z-index:9;left:50%;bottom:calc(104px + var(--foot));translate:-50% 0;max-width:calc(100vw - 40px);width:max-content;padding:13px 20px;border-radius:22px;background:light-dark(#1A1C2E,#F4F3FF);color:light-dark(#fff,#1A1C2E);font-weight:500;font-size:15px;line-height:1.35;animation:up .3s var(--ease)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+
+/* hello */
+.hi{min-height:100vh;min-height:100dvh;margin-bottom:calc(-96px - var(--foot));display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:max(40px,calc(env(safe-area-inset-top,0px) + 30px)) 24px calc(24px + var(--foot));background:var(--navy);color:#fff}
+.hi .toy{--u:clamp(.75px,.145vh,1.45px);margin:0 auto}.hi form{display:grid;gap:14px}.hi label{font-weight:500}.hi input{height:58px;border:0;border-radius:20px;background:#fff;color:#1A1C2E;color-scheme:light;padding:0 18px;font-size:18px;width:100%}.hi .s{color:#D5D8F5}.hi .btn.act{background:#FBCB4B;color:#2B1F00;box-shadow:none}
+
+/* a new page glides in. Nothing waits for it: a tap works at once */
+#app[data-go=in]>:not(.nav,.dock){animation:in .26s var(--ease)}#app[data-go=out]>:not(.nav,.dock){animation:out .22s var(--ease)}#app[data-go=tab]>:not(.nav){animation:tab .22s var(--ease)}
+@keyframes in{from{transform:translateX(34px);opacity:.2}}@keyframes out{from{transform:translateX(-20px);opacity:.3}}@keyframes tab{from{transform:translateY(8px);opacity:.2}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:359px){h1,.field h1{font-size:30px}.card{padding:14px}.lv b{font-size:14px}.card h2{font-size:24px}.nav i{width:48px}.read{padding-right:108px}.toy{--u:.85px}}
+@media(min-width:720px){#app{padding-bottom:130px}.nav,.dock{bottom:14px;border-radius:28px}.dock{background:var(--panel);box-shadow:0 16px 36px -20px rgb(31 34 75/.6);padding:12px}.top{border-radius:0 0 40px 40px}}
+@media print{.nav,.dock,.noprint,.toast{display:none!important}body,#app{background:#fff;color:#000;padding:0}.sheet,.panel{box-shadow:none;background:#fff;padding:0}.field{background:none;color:#000;padding:0 0 30px}.field>.ic{display:none}}
+/* the areas, with the same tones as on the widget. a b: accent, on: ink on it, w v: card, k: ink on the card, x y z: for dark fields */
+.c-m{--a:light-dark(#038C70,#56F6BE);--b:light-dark(#017558,#16CCA3);--on:light-dark(#FFFFFF,#00241A);--w:light-dark(#EAFBF5,#005541);--v:light-dark(#9EECD3,#003627);--k:light-dark(#035E49,#94E8CD);--flat:light-dark(#9EECD3,#005541);--x:#56F6BE;--y:#16CCA3;--z:#00241A}
+.c-s{--a:light-dark(#7639DC,#B891F9);--b:light-dark(#4F2AB8,#8E67EE);--on:light-dark(#FFFFFF,#1D1737);--w:light-dark(#F7F5FE,#4C4080);--v:light-dark(#DACAFF,#2A264E);--k:light-dark(#513F91,#D6CCFF);--flat:light-dark(#DACAFF,#4C4080);--x:#B891F9;--y:#8E67EE;--z:#1D1737}
+.c-t{--a:light-dark(#008EE7,#82D0FF);--b:light-dark(#186ED7,#4FA9F9);--on:light-dark(#FFFFFF,#041D38);--w:light-dark(#F1F8FF,#1C4A78);--v:light-dark(#A8DAFF,#142C4F);--k:light-dark(#015093,#B2D9FE);--flat:light-dark(#A8DAFF,#1C4A78);--x:#82D0FF;--y:#4FA9F9;--z:#041D38}
+.c-e{--a:light-dark(#DF6004,#FEA660);--b:light-dark(#C93700,#F6712F);--on:light-dark(#FFFFFF,#331104);--w:light-dark(#FEF4F0,#6D3621);--v:light-dark(#FFCDB6,#491E12);--k:light-dark(#872F03,#FEC6AC);--flat:light-dark(#FFCDB6,#6D3621);--x:#FEA660;--y:#F6712F;--z:#331104}
+.c-k{--a:light-dark(#F8C73E,#FEC84B);--b:light-dark(#EE9B0F,#FBB62B);--on:light-dark(#352200,#291A00);--w:light-dark(#FFF6E1,#5F4100);--v:light-dark(#FFE094,#402600);--k:light-dark(#714E00,#EDD18F);--flat:light-dark(#FFE094,#5F4100);--x:#FEC84B;--y:#FBB62B;--z:#291A00}
+.c-p{--a:light-dark(#EC47A7,#FE85A4);--b:light-dark(#D2288E,#F2467A);--on:light-dark(#FFFFFF,#310F21);--w:light-dark(#FFF3F8,#69334E);--v:light-dark(#FFC0D4,#451C31);--k:light-dark(#812A5A,#FEBFDD);--flat:light-dark(#FFC0D4,#69334E);--x:#FE85A4;--y:#F2467A;--z:#310F21}
+.c-d{--a:light-dark(#F7D147,#F8E372);--b:light-dark(#EBA803,#F6C330);--on:light-dark(#322400,#271B00);--w:light-dark(#FFF7DD,#5B4402);--v:light-dark(#FAE295,#3D2800);--k:light-dark(#6C5100,#E8D38F);--flat:light-dark(#FAE295,#5B4402);--x:#F8E372;--y:#F6C330;--z:#271B00}
+.c-f{--a:light-dark(#8C37CD,#BA8CF5);--b:light-dark(#691DAC,#9758E5);--on:light-dark(#FFFFFF,#231433);--w:light-dark(#F9F5FF,#573A78);--v:light-dark(#E5CEFF,#332349);--k:light-dark(#603989,#E1C7FF);--flat:light-dark(#E5CEFF,#573A78);--x:#BA8CF5;--y:#9758E5;--z:#231433}
+:root{--gm:#56F6BE;--gs:#B891F9;--gt:#82D0FF;--ge:#FEA660;--gk:#FEC84B;--gp:#FE85A4;--gd:#F8E372;--gf:#BA8CF5}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/plain" id="milestones">
+#2|0–2 months|p|2 months
+m|Opens closed fists|Touch the palm with your finger. Watch the hand open.|able-to-move-fists-from-closed-to-open|A|Open hands come before reaching and holding.|Stroke the back of the hand. The fingers often spread.|Lay a soft cloth in the palm, then take it away.
+m|Moves arms and legs when excited|Smile, talk and watch for happy kicks.|moves-legs-and-arms-off-of-surface-when-excited|A|Big wiggles build the strength for rolling later.|Skip the swaddle while your baby is awake.|Lay your baby on a blanket and sing from above.
+m|Lifts and holds head up on tummy|Tummy time, awake, with you right there.|while-lying-on-tummy-lifts-and-holds-head-up|F|A strong neck and back are the base for rolling, sitting and crawling.|Lie down face to face, so there is something to look at.|Lay your baby on your chest while you are awake. That counts too.
+s|Calms with rocking and soft sounds|Hold close, rock slowly, hum one song.|able-to-calm-with-rocking-touching-and-gentle-sounds-at-0-3-months|S|Being calmed by you is the first step toward calming alone one day.|Dim the light and try one long, low shhh.|Take a slow walk with your baby on your chest.
+s|Enjoys being moved around|Carry your baby around the room and sway slowly.|enjoys-a-variety-of-movements-at-0-3-months|A|Gentle movement teaches balance and where the body is in space.|Carry your baby upright for a bit, then lying along your arm.|Dance one slow song together. Support the head.
+s|Follows a moving toy with the eyes|Move a bright toy slowly from side to side.|while-lying-on-back-visually-tracks-a-moving-toy-from-side-to-side|F|Eyes that follow together will guide the hands later.|Use your face in place of a toy. Move slowly to one side.|Try a red or a black-and-white card, about 10 inches away.
+e|Drinks 2–4 oz at a feeding|Follow the hunger signs. Ask the doctor about amounts.|drinks-2-oz-to-6-oz-of-liquid-per-feeding-6-times-per-day|M|Steady feeding is a sign that your baby gets enough.|Watch for hands at the mouth. They come before the crying.|Few wet diapers in a day? Call the doctor.
+e|Latches onto nipple or bottle|Touch the nipple to the lips. Wait for a wide mouth.|latches-onto-nipple-or-bottle|M|A deep latch makes feeding easier and hurts less.|Hold your baby close, tummy to tummy, nose at the nipple.|If latching hurts, ask a lactation consultant. Many parents need one.
+e|Moves the tongue to suck|Feed in a calm, quiet spot.|tongue-moves-forward-and-back-to-suck|M|The same tongue moves will handle food and shape sounds later.|Let your baby suck on your clean finger for a moment.|Hold your baby a little upright for feeds.
+e|Sucks and swallows well|Pause for a burp if the feeding gets fast.|sucks-and-swallows-well-during-feeding|M|Suck, swallow, breathe is hard teamwork for a new baby.|Tip the bottle down now and then for a break.|Coughing or choking at many feeds? Call the doctor.
+t|Coos and smiles|When you hear a coo, coo back. Then wait.|coos-and-smiles|D|An answered coo teaches that sounds get answers.|Talk through the diaper change, then leave a gap.|Smile first, close up. Wait for a smile back.
+t|Cries in different ways|Say your guess out loud: Hungry? Tired? Then help.|cries-differently-for-different-needs-eg-hungry-vs-tired|A|Each answered cry teaches that asking for help works.|Listen for a moment: short and low, or sharp and high?|Too much for you? Lay your baby down safely and step away for a few minutes.
+t|Makes eye contact|Hold your face close, about 10 inches away, and smile.|makes-eye-contact|M|Faces are the first thing a baby learns to read.|Feeding time is good for this. The distance is just right.|When your baby looks away, take a break. That means: enough for now.
+t|Quiets or smiles at your voice|Say hello softly, then pick your baby up.|quiets-or-smiles-in-response-to-sound-or-voice|A|A voice that is known makes the world feel safe.|Say the name each time you come into the room.|No reaction to loud sounds? Tell the doctor.
+t|Shows interest in faces|Make slow, big faces: smile, open mouth, eyebrows up.|shows-interest-in-faces|A|Watching faces is how feelings and words get learned.|Stick out your tongue slowly. Some babies copy it.|Let someone in the family come close and smile.
+#4|2–4 months|p|4 months
+m|Brings hands to mouth|Leave the hands free while your baby is awake.|able-to-bring-hands-to-mouth|A|Hands in the mouth are the first step to self-feeding.|Let your baby play lying on one side. Stay close.|Give a soft ring that is easy to hold.
+m|Pushes up on arms on tummy|Put a baby mirror in front during tummy time. Stay close.|while-lying-on-tummy-pushes-up-on-arms|F|Arms that push up will crawl and climb later.|A rolled towel under the chest makes it easier.|Several short turns beat one long one.
+m|Puts weight on legs when held up|Stand your baby up on your lap.|while-standing-with-support-accepts-entire-weight-with-legs|P|Legs learn to carry weight long before standing.|Hold under the arms and let the feet feel a firm surface.|Bounce slowly to a song, with your hands around the chest.
+s|Enjoys new toys|Offer one new rattle. Let your baby look first.|enjoys-new-toys-or-objects|P|New things teach the senses: soft, hard, loud, quiet.|Swap toys every few days instead of buying more.|Let a wooden spoon and a cloth be the toys.
+s|Both eyes move together|Move a toy slowly in a half circle. Watch the eyes.|eyes-track-together-by-3-months|F|Eyes that work as a team judge distance later.|Move your face slowly from left to right while you talk.|Eyes still cross or drift after 4 months? Tell the doctor.
+s|Reaches for a toy above the chest|Hold a rattle over the chest, within reach.|while-lying-on-back-attempts-to-reach-for-a-toy-held-above-their-chest|F|Eyes and hands learn to work together.|Use something with a loop that is easy to catch.|Hold it a little lower when the arms get tired.
+s|Keeps head centered to watch you|Baby on the back, you sing from above.|while-lying-on-back-keeps-head-centered-to-watch-faces-or-toys|F|A centered head helps both sides of the body grow evenly.|Sing from the left one day, from the right the next.|Always turns to the same side? Show it to the doctor.
+e|Drinks 4–6 oz at a feeding|Follow the hunger signs. Ask the doctor about amounts.|eats-4-oz-to-6-oz-of-breast-milk-formula-per-feeding|M|Bigger feeds often mean longer breaks in between.|Let your baby stop. Turning away means full.|Feed without a screen, so you see the signs.
+e|Opens mouth for breast or bottle|Show it first. Wait for the open mouth.|when-hungry-will-open-mouth-for-breast-or-bottle|M|An open mouth shows that your baby sees it coming.|Say the same word each time, like milk.|Touch the lips gently and wait one breath.
+t|Makes different vowel sounds|Say ah, ee, oh slowly. Leave a pause for an answer.|makes-different-vowel-sounds-eg-eee-ooo-ahh-uh|D|Vowels are the first building blocks of words.|Copy the sound you just heard, exactly.|Stretch a vowel up and down like a song.
+t|Notices toys that make sounds|Rattle on one side, then on the other.|notices-toys-that-make-sounds|P|Hearing and looking begin to work together.|Crinkle paper out of sight, then show it.|Let your baby hold the rattle and find out who makes the noise.
+t|Turns head toward a sound|Call softly from one side. Wait for the turn.|turns-head-towards-sound-or-voice|A|Finding a voice is the start of listening to words.|Speak from the next room, then come in.|Never turns to sounds? Ask for a hearing check.
+t|Smiles or moves to get attention|Answer each smile or sound with a smile.|uses-smiles-sounds-or-movement-to-get-attention|A|This is your baby starting a talk with you.|Hold still for a moment. See how your baby gets you back.|Answer as often as you can. You can’t spoil a baby with that.
+#6|4–6 months|p|6 months
+m|Keeps head up when supported|Look at a book together on your lap.|keeps-head-upright-when-in-supported-positions-eg-sitting-standing-being-held|B|A steady head frees the eyes and hands to explore.|Carry your baby facing out for a short walk.|Sit your baby on your lap at the table while you talk.
+m|Reaches for toys on tummy|Put a toy just out of reach during tummy time.|reaches-for-toys-while-on-tummy|F|Leaning on one arm is practice for crawling.|Make a half circle of toys, so each arm has a turn.|Get down on the floor, too. You are the best toy.
+m|Rolls both ways|On the floor, lay a toy to one side of your baby.|rolls-from-back-to-tummy-and-tummy-to-back|F|Rolling is the first way to get somewhere alone.|Help at the hip with one hand. Let the rest follow.|Keep a hand on your baby on beds and changing tables now.
+m|Sits with hands for support|Sit behind your baby on the floor, ready to catch.|uses-hands-to-support-self-while-sitting|F|Propping on the hands trains the balance that sitting needs.|Put a toy between the legs, low and near.|Sit your baby between your legs while you read.
+m|Reaches for feet on the back|Put on bright socks. Wiggle the toes.|while-lying-on-back-reaches-both-hands-to-play-with-feet|D|This makes strong tummy muscles.|Leave the socks off at diaper changes. Toes are a toy.|Clap the feet together and sing.
+m|Pushes up on straight arms|Lie on the floor, face to face, during tummy time.|while-lying-on-tummy-pushes-up-on-straight-arms|F|Straight arms make the shoulders ready to crawl.|Hold a toy a little above eye level.|Try it across your lap, with the hands on the floor.
+s|Brings toys to mouth|Offer a clean, large teether. Check it for loose parts.|brings-hands-and-objects-to-mouth|P|At this age the mouth explores as much as the hands.|Offer different feels: rubber, cloth, smooth wood.|If it fits through a toilet paper roll, it is too small.
+s|Looks at people and objects|Sit by a window. Name three things you see.|looks-at-people-and-objects|O|A long look is how your baby studies the world.|Carry your baby to a mirror. Say both names.|Stop under a tree and watch the leaves together.
+s|Explores toys with both hands|Hold a toy at the middle of the chest.|uses-both-hands-to-explore-toys|P|Two hands together lead to clapping, opening and dressing.|Offer something wide that needs two hands, like a light ball.|Hold out a toy from the left, then from the right.
+e|Starts foods other than milk|Ask the doctor if it is time to start.|begins-to-eat-cereals-and-pureed-foods|M|New textures train the tongue and jaw for chewing.|Good signs: your baby sits with support and leans in for food.|One new food at a time makes a reaction easy to spot.
+e|Plays with food and spoon|Let your baby hold a second spoon while you feed.|experiments-with-food-using-utensils-and-hands|M|Squishing food makes new foods less strange.|Put a dab of puree on the tray to paint with.|Load the spoon and let your baby steer it.
+e|Moves food to the back of the mouth|Give a tiny taste. Wait for the swallow.|moves-pureed-food-from-front-of-mouth-to-back|M|Eating from a spoon is a new skill. It takes practice.|Pushing food out again is normal at first. Try again in a few days.|Keep your baby upright for each bite.
+t|Giggles or laughs|Blow a raspberry on the tummy.|begins-to-giggle-or-laugh|P|Laughing together is an early talk with no words.|Play peekaboo with a cloth over your own face.|Repeat what got the laugh. Again is the best part.
+t|Responds when spoken to|Ask a question. Then wait five seconds.|listens-and-responds-when-spoken-to|A|Your baby learns that talk goes back and forth.|Say the name, wait, then go on.|Say what you do: Now I wash the cup.
+t|Makes sounds to show feelings|Name it out loud: You sound happy!|makes-different-kinds-of-sounds-to-express-feelings|A|Sounds for happy and mad come before the words for them.|Copy the face and the sound together.|When it is a mad sound, say: You want out!
+t|Reacts to sudden noises|Notice what happens when a dog barks.|reacts-to-sudden-noises-or-sounds|H|A startle or a look shows that the sound was heard.|Name the sound: That was the door.|No reaction to loud sounds? Tell the doctor.
+t|Babbles to get attention|Stop and answer the babble, like a real talk.|uses-babbling-to-get-attention|A|Getting an answer makes your baby babble more.|Babble the same thing back, then add one new sound.|Put the phone away for one feeding a day and chat.
+#9|6–9 months|p|9 months
+m|Copies you in simple play|Bang two blocks together. Hand the blocks over.|in-simple-play-imitates-others|P|Copying is how almost everything gets learned.|Tap the table once. Wait. Then tap twice.|Do it big, and in slow motion.
+m|Gets into sitting alone|Place a toy beside the hip. Let your baby push up.|moves-from-tummy-or-back-into-sitting|F|Getting up alone opens the whole room.|Help at the hip, and let the arms do the work.|Lay a toy a little behind, so your baby turns and pushes.
+m|Picks up small things with fingers|Offer soft puffs on the tray, one at a time.|picks-up-small-objects-with-thumbs-and-fingers|M|Small finger moves lead to spoons, buttons and crayons.|Put soft pieces into a muffin tin to pick out.|Turn the pages of a thick book together.
+m|Sits and reaches without falling|Put toys in a half circle around your baby.|sits-and-reaches-for-toys-without-falling|F|Reaching while sitting trains balance.|Put a toy on a low box at the side.|Hide half of it under a cloth and let your baby pull.
+m|Sits without support|Play on a soft floor with your hands close by.|sits-without-support|F|Sitting frees both hands for play.|Put a pillow behind and toys in front.|Sit face to face and roll a ball.
+m|Starts to creep or crawl|Set a favorite toy a few feet away.|starts-to-move-with-alternate-leg-and-arm-movement-eg-creeping-crawling|F|Crawling trains both sides of the body to work together.|Be the goal: lie down a few steps away and call.|Any way of moving counts: scooting, rolling, creeping.
+m|Passes a toy from hand to hand|Offer a second toy when one hand is full.|while-lying-on-back-transfers-toy-from-hand-to-the-other|P|Both hands start to work as a team.|Offer a long spoon that can be held at both ends.|Put a ring in one hand. Wait for the other to come.
+s|Learns how hard to grab|Offer a soft ball, then a wooden block.|experiments-with-the-amount-of-force-needed-to-pick-up-different-objects|P|Too hard, too soft: the hands learn by trying.|Offer crinkly paper, then a wet sponge.|Let your baby hold a soft piece of banana. Squish is fine.
+s|Explores with hands and mouth|Fill a basket with large spoons and cloths.|explores-and-examines-an-object-using-both-hands-and-mouth|P|Everything goes into the mouth now. It is research.|Make a box of safe kitchen things: spoon, cup, whisk.|Check the floor for small things first, down at eye level.
+s|Looks at things near and far|Point at a tree outside, then at a toy in your hand.|focuses-on-objects-near-and-far|O|The eyes learn to switch from near to far.|Blow bubbles and watch them drift off.|Wave to someone across the room.
+s|Feels shapes and textures|Touch a towel, a sponge and a smooth cup together.|investigates-shapes-sizes-and-textures-of-toys-and-surroundings|P|Many textures now can make new foods and clothes less strange.|Put cooked, cooled oats on the tray to squish.|Let bare feet touch grass, wood and carpet.
+s|Looks around from many positions|Try the floor, your lap, the high chair.|observes-environment-from-a-variety-of-positions-while-lying-on-back-or-tummy-sitting-crawling-and-standing-with-assistance|F|Each position shows the world from a new side.|Put toys on a low shelf, not only on the floor.|Change the spot where your baby plays.
+s|Turns several board book pages|Hold a thick book open and wait.|turns-several-pages-of-a-chunky-board-book-at-once|B|Love of books starts with holding, chewing and turning.|Lift one page halfway and wait.|Let your baby pick between two books.
+e|Eats soft finger foods|Offer small, soft pieces, like ripe banana.|able-to-eat-soft-finger-table-foods-eg-yogurt-bananas-ground-beef|M|Picking up food trains the fingers and the chewing at once.|Keep it small, and soft enough to squash with two fingers.|Eat the same food together. Chew big.
+e|Tries to feed self with fingers|Put a few soft pieces on the tray. Expect a mess.|explores-food-and-attempts-to-finger-feed-self|M|Doing it alone builds skill and pride.|Skip the spoon for one snack.|Put a towel under the chair and let the mess be.
+e|Eats 750–900 calories a day|No counting needed. Offer milk and food all day long.|eats-between-750-900-calories-per-day-including-24-oz-of-breast-milk-formula|M|Breast milk or formula still does most of the work in the first year.|Offer something to eat or drink every 2 to 3 hours.|Worried about weight? Ask to have it checked.
+e|Stays full longer|Notice the time between meals today.|stays-full-longer-after-eating|M|A steadier rhythm makes the day easier to plan.|Write down the meal times of two days. Look for a rhythm.|Go by hunger signs, not by the clock alone.
+t|Mixes many sounds in babble|Say ba-ba, da-da. Let your baby watch your mouth.|uses-increased-variety-of-sounds-and-syllable-combinations-in-babbling|A|Ba-da-ga is the practice run for real words.|Sing one song with only la-la.|Say the sound your baby just made, then one new one.
+t|Looks when you name things|Ask: Where is the ball? Wait, then point.|looks-at-familiar-objects-and-people-when-named|H|Understanding comes months before speaking.|Name the same three things at each meal.|Walk around and say hello to the lamp, the cat, the door.
+t|Takes turns with sounds|Make a sound. Wait. Let your baby answer.|participates-in-two-way-communication|A|This is how a conversation works: you, me, you.|Drum on a pot in turns.|Count to five in your head before you fill the silence.
+t|Knows own name|Say the name from behind. Wait for the turn.|recognizes-sound-of-their-name|A|The name is the key to your baby’s attention.|Use the name when something nice comes.|Put the name into a song at bath time.
+t|Knows common words|Say milk each time you bring the milk.|shows-recognition-of-commonly-used-words|A|Words for daily things stick first.|Say bath as you turn on the water, every time.|Use the same word for the same thing.
+t|Uses simple gestures|Wave bye-bye at the door, every time.|uses-simple-gestures-eg-shaking-head-for-no|A|Gestures are first words, made with the hands.|Nod a big yes. Shake a big no.|Raise both arms and say up before you lift.
+#12|9–12 months|p|12 months
+m|Moves around to get toys|Put one toy on the sofa and one on the floor.|moves-in-and-out-of-various-positions-to-explore-environment-and-get-desired-toys|F|Planning a way to a toy is early problem solving.|Build a hill of pillows to climb over.|Put the toy behind you, so your baby has to go around.
+m|Pulls up, walks along furniture|Put a toy at the far end of the sofa.|pulls-to-stand-and-cruises-along-furniture|F|Side steps build the legs and hips for walking.|Line up two steady chairs with a small gap.|Barefoot gives the best grip indoors.
+m|Crawls with opposite arm and leg|Crawl beside your baby around the room.|regularly-moves-with-alternate-leg-and-arm-movement-eg-creeping-crawling|F|Left with right, right with left is also the pattern for walking.|Make a tunnel from a blanket over two chairs.|Chase slowly. Let your baby win.
+m|Drops things into a big container|Set out a bowl and five large blocks.|releases-objects-into-a-container-with-a-large-opening|P|Letting go on purpose is harder than grabbing.|Drop balls into a box and cheer at the sound.|Put the laundry into the basket together.
+m|Picks up tiny things, finger and thumb|Offer small puffs on the tray. Stay close.|uses-thumb-and-pointer-finger-to-pick-up-tiny-objects|M|This pinch will hold spoons, zippers and pencils.|Offer soft-cooked peas, squashed a little.|Check the floor often. Tiny things get found now.
+s|Judges how far things are|Roll a ball back and forth on the floor.|develops-depth-perception|F|Judging distance helps crawlers avoid bumps and falls.|Hold a toy at different distances to reach for.|Crawl down one low step, with you just below.
+s|Explores toys with fingers and mouth|Offer a toy with flaps or big buttons.|explores-toys-with-fingers-and-mouth|P|Poking, turning and chewing each tell something new.|Put a toy in a clear box with a loose lid.|Offer a board book with holes to poke.
+e|Starts to use an open cup|Put one sip of water in a small cup. Help hold it.|begins-to-use-an-open-cup|M|Sipping from a rim trains the lips and tongue.|Sit down for it, with a bib and one sip in the cup.|Drink from your own cup at the same time. Say: sip.
+e|Eats about 1,000 calories a day|No counting. Offer 3 meals and 2 snacks.|consumes-about-1000-calories-a-day|M|Appetite jumps around. Look at a week, not one meal.|Serve one thing that you know gets eaten.|You choose what to serve. Your child chooses how much.
+e|Eats more kinds of food|Put one new food next to a favorite.|eating-an-increasing-variety-of-food|M|A new food can need many tries before it is liked.|Let your child touch it or lick it. That counts.|Eat it yourself and look happy.
+t|Babbles like real talking|Answer the babble. Keep the talk going.|babbling-has-sounds-and-rhythms-of-speech|A|The melody of talking comes before the words.|Answer as if you understood it all.|Hand over a toy phone and have a chat.
+t|Uses hands to ask for things|Wait for the arms to go up before you lift.|begins-using-hand-movements-to-communicate-wants-and-needs-eg-reaches-to-be-picked-up|M|Asking with the hands saves a lot of crying.|Show the sign for more: fingertips together. Say more.|Hold the snack in sight and wait for a hand to come.
+t|Copies speech sounds|Say uh-oh. Wait for a try.|imitates-speech-sounds|P|Copying sounds is the step before copying words.|Play animals: moo, baa, woof.|Make a silly sound in front of a mirror.
+t|Says mama or dada and means it|Ask: Where is Mama? Wait for a look.|meaningfully-uses-mama-or-dada|A|A first word is one that is meant.|Cheer when the right person gets the name.|Point at photos: Who is that? Dada!
+t|Looks where you look or point|Point at a lamp. Say: light.|pays-attention-to-where-you-are-looking-and-pointing|O|Looking at the same thing together is how words get learned.|Look first, say wow, then point.|Point at near things first, then at far ones.
+t|Responds to no|Say no calmly. Then show what to do instead.|responds-to-no|A|Stopping for a second is a win at this age.|Save no for danger. For the rest, say what to do.|Move your child or the thing away, calmly, each time.
+#15|12–15 months|p|15 months
+m|Claps hands|Sing a clapping song. Clap slowly.|claps-hands|P|Clapping brings both hands to the middle of the body.|Clap when something good happens.|Play pat-a-cake. Stop and wait for a clap.
+m|Stands alone and takes steps|Kneel two steps away with open arms.|stands-alone-and-takes-several-independent-steps|F|First steps need balance more than strength.|Let your child push a full laundry basket.|Let go for a second while you play at the sofa.
+s|Stacks two blocks|Build a tower of two. Let your child knock it down.|stacks-two-objects-or-blocks|P|Stacking trains the eyes and hands as a team.|Start with big, light boxes or cups.|Put the first one down and hand over the second.
+e|Gets a spoon to the mouth|Offer thick yogurt and a short spoon.|consistently-gets-a-utensil-to-their-mouth|M|The twist of the wrist takes a lot of practice.|Use a bowl that sticks to the table.|Load the spoon and lay it down. Let your child lift it.
+e|Feeds self with fingers|Put soft pieces on the plate. Sit down together.|finger-feeds-self|M|Eating alone teaches what hungry and full feel like.|Offer two foods and let your child pick.|Always sitting, always watched, even with soft food.
+t|Copies others|Brush your hair. Then hand over the brush.|copies-others|H|Toddlers learn jobs and words by copying you.|Hand over a cloth and wipe the table together.|Copy your child first. Then swap.
+t|Follows a direction with a gesture|Hold out your hand and say: Come here.|responds-to-simple-directions-eg-come-here|A|Words are easier to understand with a gesture.|Point to the shoes and say: shoes, please.|Say thank you as if it were a gift.
+t|Points at pictures you name|Open one short book. Ask: Where is the cat?|points-at-familiar-objects-and-people-in-pictures|B|Pointing shows what your child knows but can’t say yet.|Make a small photo book of people you know.|Name two pictures, then ask for one.
+t|Points to things they want|Hold up two snacks. Wait for the point.|points-to-objects-they-want|A|Pointing is asking without crying.|Put a favorite thing in sight, but out of reach.|Say the word when the finger points: Ball! You want the ball.
+t|Shows interest in pictures|Look at family photos together for two minutes.|shows-interest-in-pictures|B|Looking at pictures together grows words and patience.|Let your child turn the pages, in any order.|Make the sound of what you see: beep, moo, splash.
+t|1–2 words besides mama or dada|Pick one word, like ball. Say it all day.|says-one-or-two-words|A|A sound that always means the same thing can count as a word.|Give a choice: milk or water? Hold both up.|Make a gap: Ready, set … and wait for go.
+#18|15–18 months|p|18 months
+m|Climbs on low furniture|Put a firm cushion on the floor to climb. Stay in reach.|climbs-on-low-furniture|F|Climbing builds strong arms and legs, and planning.|Show the way down: feet first, on the tummy.|Fix shelves and dressers to the wall now.
+m|Walks alone and rarely falls|Take one short walk with no stroller. Keep a hand ready.|walks-independently-and-seldom-falls|O|Each kind of ground trains balance in a new way.|Try grass, a small hill, a soft mat.|Let your child carry something light, like a small bag.
+m|Squats to pick up a toy|Drop soft toys on the floor. Collect them together.|squats-to-pick-up-a-toy|F|Down and up again makes the legs strong for stairs and jumping.|Pick up leaves or pinecones outside.|Clean up by color: first all the red ones.
+s|Helps wash hands|Say one step at a time: wet, soap, rub, rinse.|helps-wash-hands|W|Small steps in the same order become a habit.|Use a stool, so the hands reach the water.|Sing one song while you rub, for about 20 seconds.
+s|Helps get dressed|Hold the shirt open. Wait for an arm to push through.|helps-with-getting-dressed-undressed|D|Dressing teaches body parts, order and patience.|Start with the easy end: pull off socks and hats.|Name it: arm in, head through, pop!
+e|Holds and drinks from a cup|Put a little water in a small open cup.|holds-and-drinks-from-a-cup|M|Tipping a cup slowly takes two hands and a plan.|Use a small cup that is easy to hold.|Spills are practice. Keep a cloth ready.
+t|Says own name|Look in a mirror together. Ask: Who is that?|can-say-their-own-name|A|Saying their own name shows: I know who I am.|Sing a song with the name in it.|Look at photos: That’s you! Say the name.
+t|Follows simple directions|Ask for one thing: Bring me your shoes.|consistently-follows-simple-directions|H|Following one step shows real understanding.|Say it once, at eye level. Then wait.|Give real jobs: trash in the bin, socks in the basket.
+t|Copies simple words and actions|Stir a pretend pot. Say stir and wait.|imitates-simple-words-and-actions|P|What gets copied today gets used tomorrow.|Do a job in slow motion and name it: wipe, wipe.|Copy your child, too. It turns copying into a game.
+t|Repeats words they hear|Say one clear word a few times while you do it.|repeats-words-overheard-in-conversation|A|Repeating is how a word gets from the ear to the mouth.|Put the word last: Here comes the … bus.|Say words that you want to hear again.
+t|Knows the words in and on|Put a toy in a box, then on the box. Say each word.|understands-in-and-on|P|Place words hold later sentences together.|Say it as you go: in the car, on the chair.|Hide a toy in or on something. Ask where it is.
+t|Pretends with words and gestures|Hand over a toy phone and say hello.|uses-gestures-and-words-during-pretend-play|P|Pretending means holding an idea in the head.|Feed a stuffed animal with a spoon. Take turns.|Put a doll to bed together. Say night-night.
+t|Says 3 or more words|Sing a song they know. Stop before one word and wait.|says-3-or-more-words|A|Words that get an answer get said again.|Add one word to theirs: Dog. Big dog.|Offer two things and name both. Wait for a try.
+#24|18–24 months|p|24 months
+m|Goes up and down stairs with help|Hold hands and count each step.|goes-up-and-down-stairs-with-support|O|Stairs train balance on one leg.|Start with one low step, like a curb.|One hand on the rail, the other in yours.
+m|Kicks a large ball|Set a ball still on the floor. Say: kick.|kicks-large-ball|O|A kick means standing on one foot for a moment.|Roll the ball slowly toward the foot.|Line up two shoes as a goal.
+m|Runs|Run to a tree and back together.|runs|O|Running builds strong legs and quick balance.|Play stop and go: run … and freeze.|Chase each other around a tree.
+m|Stands on tiptoes|Hold a toy a little too high. Say: reach.|stands-on-tiptoes|P|Tiptoes make the ankles and feet strong.|Tape a picture up high and touch it.|Walk quietly, like a mouse.
+m|Pulls a toy while walking|Take a pull toy for a walk around the room.|when-walking-able-to-pull-toys-behind-them|F|Walking and looking back are two things at once.|Tie a short string to a box. Put the string away after.|Pull it around the chairs like a train.
+s|Sorts shapes and colors|Sort socks into two colors.|sorts-shapes-and-colors|H|Sorting is an early step toward math.|Sort spoons and forks into the drawer.|Red things in one bowl, blue ones in another.
+s|Stacks 5 or more blocks|Build a tower as high as the knee.|stacks-5-or-more-small-blocks-or-toys-on-top-of-each-other|P|A high tower needs calm hands and a plan.|Count each block out loud.|Use boxes or cups when blocks are too small.
+s|Takes toys apart, puts them together|Offer big bricks that click together.|takes-toys-apart-and-puts-them-back-together|P|Taking things apart shows how they work.|Give a jar with a lid, or cups that nest.|Do a puzzle with three or four pieces.
+s|Makes marks with crayons|Tape paper to the table. Hand over one crayon.|uses-crayons-pens-or-markers-to-make-marks-on-paper|C|Each scribble is practice for drawing and writing.|Use thick, short crayons.|Draw a line, then say: your turn.
+e|Drinks from a cup with one hand|Offer a small cup, a quarter full.|drinks-from-a-cup-with-one-hand|M|One hand drinks, the other is free.|Use a narrow cup that fits a small hand.|Fill it a little more each week.
+e|Uses a spoon|Serve something thick, like oatmeal.|uses-a-spoon|M|Scooping trains the wrist for drawing later.|Scoop sand or water outside.|Let your child stir the batter.
+t|Starts 2-word phrases|Add one word. Ball becomes red ball.|begins-to-use-2-word-phrases|A|Two words make an idea: more milk, daddy go.|Use pairs yourself: big truck, all done.|When you hear milk, answer: more milk?
+t|Knows 1–2 body parts by name|Ask: Where is your nose? Point to yours.|can-identify-1-2-body-parts-when-named|W|Body words help your child to say what hurts.|Wash and name: now the knee, now the toes.|Sing Head, Shoulders, Knees and Toes.
+t|Copies new words often|Use one new word three times today.|consistently-imitates-new-words|A|New words come from hearing them in real moments.|Say it in three places: apple in the bowl, in the store, in a book.|No quiz needed. Just say it again.
+t|Names objects and pictures|Point in a book. Ask: What is this?|names-objects-and-pictures|B|Naming turns pointing into talking.|Wait five seconds before you help.|Let your child be the reader and tell you.
+t|Learns new words quickly|Name one new thing on a walk. Ask about it later.|understands-new-words-quickly|G|A new word sticks when it comes back the same day.|Name the tools while you fix something.|Ask for it later: Where was the big crane?
+t|Says me, you and my|Take turns with a toy. Say: my turn, your turn.|uses-simple-pronouns-me-you-my|P|My is a sign that your child knows: I am me.|Point as you say it: me … you.|Roll a ball: to you, to me.
+#30|24–30 months|p|30 months
+m|Turns book pages one by one|Let your child turn each page at bedtime.|able-to-turn-pages-in-a-book-one-at-a-time|B|Thin pages need gentle, exact fingers.|Lift the corner for your child to grab.|Use an old magazine to practice.
+m|Twists things, like doorknobs|Put a toy in a plastic jar with a loose lid.|able-to-twist-things-with-their-hands-like-doorknobs|H|Twisting trains the wrists for lids, taps and pencils.|Let your child turn off the tap.|Check the locks on outside doors now.
+m|Starts to jump with both feet|Hold hands. Jump over a line of tape.|begins-to-jump-with-both-feet-leaving-the-ground|O|Jumping needs strength, timing and some courage.|Jump down from a low curb, hand in hand.|Jump in puddles.
+s|Takes off some clothes|Start a sock at the heel. Let your child pull.|able-to-take-off-articles-of-clothing|D|Off comes before on. It is the easier half.|Loosen it first, then let your child finish.|Undress for the bath, piece by piece.
+s|Knows at least one color|Pick one color. Find it in three places.|knows-at-least-one-color|O|Colors are a way to sort the world.|Have a blue day: blue cup, blue socks.|Use color in jobs: bring the red towel.
+t|Follows a 2-step direction|Say: Get your cup and bring it to me.|follows-2-step-related-directions-eg-pick-up-your-coat-and-bring-it-to-me|H|Two steps train the memory.|Say first and then: first shoes, then car.|After the first step, ask what comes next.
+t|Knows action words|Play a game: jump, stop, clap.|understands-action-words|P|Action words build the first sentences.|Say what animals do: birds fly, fish swim.|Let your child be the boss and call the moves.
+t|Uses at least 50 words|Talk through one chore, step by step.|uses-at-least-50-words|A|A small store of words is enough to start sentences.|Write down the words you hear. Signs and sounds count.|Far fewer by 30 months? Tell the doctor.
+#36|30–36 months|p|3 years
+m|Strings large beads|Use a thick string and big beads. Stay close.|able-to-string-large-beads-onto-a-string|C|One hand holds, one hand threads. That is teamwork.|Thread big pasta tubes on a shoelace. Stay close.|Put a bit of tape on the end of the string.
+m|Catches a large ball|Stand two steps apart. Toss a soft ball gently.|catches-large-balls|O|Catching trains timing and quick eyes.|Say ready before each throw.|Start with a light beach ball.
+m|Enjoys tag and hide-and-seek|Hide somewhere easy and make a noise.|enjoys-being-active-and-playing-games-like-tag-hide-and-seek-etc|O|These games teach waiting, rules and speed.|Take turns being it.|Count to ten out loud together.
+s|Scribbles and draws simple shapes|Draw a circle. Then pass the crayon.|able-to-scribble-and-draw-simple-shapes|C|Lines and circles are the parts of letters.|Draw in sand or on a foggy window.|Draw half a face and let your child add to it.
+s|Pours from a pitcher into a cup|Practice with water over the sink.|pours-liquid-from-large-pitcher-to-cup|M|Pouring needs a steady hand and a stop.|Mark the stop line on the cup with tape.|Let your child water a plant.
+e|Uses a fork|Serve soft pieces that a fork can pick up.|uses-a-fork|M|Stabbing food is fun, and good for the grip.|Try soft pasta, melon or cooked carrot.|Let your child cut a banana with a butter knife.
+t|Asks what and where|Hide a toy. Ask: Where did it go?|ask-what-and-where-questions|A|A question means: I know there is more to know.|Answer with one fact, then ask one back.|Play: Where is the cat? Under the … bed!
+t|Speech is at least half clear to you|Say back what you heard, in clear words.|at-least-50-of-speech-is-understood-by-caregiver|A|Clear speech grows from being heard and answered.|Don’t correct. Say it back the right way.|If you don’t understand, ask: Can you show me?
+t|Knows what most sentences mean|Ask something silly: Do we eat shoes?|understands-most-simple-sentences|B|Understanding runs ahead of speaking.|Tell the plan for the day in three sentences.|Stop in a book and ask what happened.
+t|Knows what why means|Ask: Why do we wear a coat?|understands-why-questions|A|Why connects a thing with its reason.|Say because often: Coat on, because it’s cold.|Guess together: Why is the dog barking?
+t|Says plurals, like dogs|Count together: one dog, two dogs.|uses-plurals-eg-dogs|O|One small letter, one big idea: there is more than one.|Point at shoes: one shoe, two shoes.|Use odd ones, too: one mouse, two mice.
+#48|3–4 years|c|4 years
+m|Often catches a large ball|Toss a big soft ball from three steps away.||O|Catching takes eyes, arms and timing at once.|Take one step back after three catches.|Let it bounce first, then catch.
+m|Serves food or pours water|Let your child scoop one serving. Stay close.||M|Real jobs build real skill.|Use a small pitcher that is half full.|Let your child serve you first.
+m|Undoes some buttons|Practice on a shirt that lies flat.||D|Buttons train the fingers for writing.|Start with large buttons, low down where the eyes can see them.|Let your child undo your coat.
+m|Holds a crayon with the fingers|Offer short pieces of crayon.||C|A finger grip gives control for shapes and letters.|Tape paper to the wall and draw standing up.|Draw small things: rain, seeds, stars.
+k|Names a few colors|Name the color of each car you pass.||O|Color words sharpen looking and sorting.|Play I spy something green.|Mix two paints and guess the color.
+k|Knows what comes next in a story|Stop in a story. Ask what comes next.||B|Guessing what comes next is thinking ahead.|Tell a known story with one mistake in it.|Put three photos of your day in order.
+k|Draws a person with 3 body parts|Draw a head. Ask what is missing.||C|The drawing shows what your child knows about the body.|Take turns: you draw one part, your child the next.|Look in a mirror first. Count eyes and ears.
+t|Says sentences of 4 or more words|Say it back with one more word.||A|Longer sentences carry whole ideas.|Ask open questions: What happened at the park?|Tell the story of the day at dinner, in turns.
+t|Says words from a song or story|Sing one song. Stop before the last word.||S|Rhythm helps words stay in the memory.|Sing the same song each night for a week.|Act the story out with toys.
+t|Tells one thing about the day|At dinner, ask: What did you play today?||M|Telling trains memory and order.|Start yourself: My best thing was …|Look at one photo from the day and ask.
+t|Answers simple questions|Ask: What is a coat for?||A|An answer takes listening, thinking and speaking.|Ask riddles: It has four legs and says meow.|Give time. Count to five in your head.
+p|Pretends to be someone else|Play vet with a stuffed animal.||P|Pretending lets a child try out how others feel.|Make a box of hats, bags and scarves.|Play shop with things from the kitchen.
+p|Asks to play with other children|Ask: Who do you want to play with?||G|Friends teach sharing, waiting and making up.|Meet one child at a time, for an hour.|Practice the first line at home: Want to play?
+p|Comforts someone hurt or sad|Say: Teddy is sad. Ask what might help.||A|Kindness grows by seeing it.|Say what you see: He is crying. He fell.|Let your child bring the ice pack.
+p|Avoids danger|Say one rule before you go: We hold hands near cars.||O|A few clear rules get remembered.|Ask on the walk: What do we do at the curb?|Praise the stop, every time.
+p|Likes to be a helper|Give one small job, like setting out napkins.||H|Helping builds the feeling: I can.|Cook together: wash, tear, stir.|Let the job get finished, even if you would be faster.
+p|Acts differently in different places|Before the library, practice a quiet voice.||G|Each place has its own rules. That takes practice.|Name two rules before you go in.|Make whispering a secret game.
+#60|4–5 years|c|5 years
+m|Does up some buttons|Start with the big buttons on a coat.||D|Doing up is harder than undoing. Both train the fingers.|Do the first half. Your child pulls it through.|Practice with the coat on a chair.
+m|Hops on one foot|Hop over a line of tape. Hold hands at first.||O|Hopping trains balance and strong legs.|Draw a hopscotch with chalk.|See who can stand on one foot longer.
+k|Counts to 10|Count the steps on the way up.||A|Counting real things gives numbers a meaning.|Count the forks as you set the table.|Count down from ten before a jump.
+k|Names some numbers from 1 to 5|Find a 3 on a sign or a door.||G|Seeing a 3 and saying three is a start at reading numbers.|Play a card or dice game.|Look for house numbers on a walk.
+k|Uses time words, like tomorrow|At bedtime, name one thing for tomorrow.||S|Time words make the day feel less surprising.|Draw the day: morning, lunch, night.|Cross off the days until something nice.
+k|Pays attention for 5–10 minutes|One puzzle, a clear table, no screen.||P|Attention grows with things that are fun and have an end.|Pick a task that gets finished, like a puzzle.|Split it in two and move in between.
+k|Writes some letters of own name|Write the name in dots to trace.||C|Their own name is the best reason to write.|Write it big, with chalk or a wet brush.|Start with the first letter only.
+k|Names some letters|Find the first letter of the name on a cereal box.||B|Letters are everywhere once you start to look.|Put foam letters in the bath.|Find the first letter of each name in the family.
+t|Tells a story with 2 events|Ask: What happened first? And then?||S|A story in order trains thinking and memory.|Use three drawings: first, next, last.|Retell a book in two sentences.
+t|Answers questions about a book|After a story, ask one question about it.||B|Talking about a story matters as much as reading it.|Ask how someone in the story feels.|Let your child ask you one, too.
+t|Keeps a long talk going|Ask about a favorite thing. Then ask one more.||G|Back and forth is how friendships run.|Car rides and walks are good for this.|Repeat the last words as a question.
+t|Uses simple rhymes|Say cat. Ask what sounds like it.||P|Hearing rhymes is an early step to reading.|Make a silly rhyme with the name.|Leave out the rhyme word in a book and wait.
+p|Follows rules and takes turns|Play one short board game.||P|Waiting and losing are skills. They need practice.|Say it out loud: my turn, your turn.|Choose short games, so nobody waits long.
+p|Sings, dances or acts for you|Ask for a two-minute show.||P|Performing grows confidence.|Hang up a blanket as a curtain.|Clap for the try, not for perfect.
+p|Does simple chores|Match the clean socks together.||H|A real chore says: this family needs you.|One job, at the same time each day.|Use pictures for the steps.
+#72|3–6 years|a|6 years
+m|Keeps balance when bumped|Play catch on grass, side by side.|can-maintain-balance-to-catch-ball-or-when-gently-bumped-by-peers-4-6-years|O|Good balance keeps play safe and fun.|Stand on one foot and toss a ball.|Walk along a low curb, hand in hand.
+m|Uses both hands to play|Open a jar together. One hand holds, one twists.|coordinates-both-hands-to-play-such-as-swinging-a-bat-or-opening-a-container-4-6-years|H|Most daily jobs need two hands with different tasks.|Cut paper strips with child scissors.|Stir while the other hand holds the bowl.
+m|Uses fingers well in table games|Do a small puzzle together.|coordinates-hand-and-finger-movement-needed-to-participate-in-table-top-games-and-activities|P|Quick fingers make school work easier.|Move cotton balls with kitchen tongs.|Build with bricks from a picture.
+m|Moves well to play and explore|Lay three cushions down to step across.|coordinates-movements-needed-to-play-and-explore-4-6-years|P|Planning a move is thinking with the body.|Make a path: under the table, over the cushion.|Let your child build a path for you.
+m|Looks for many ways to move|Ask for a silly walk. Then copy it.|enjoys-and-seeks-out-various-ways-to-move-and-play-4-6-years|O|New ways to move keep the body strong and curious.|Roll down a grass hill.|Be animals: crab, bear, frog.
+m|Has the strength to keep up|Play one outside game for ten minutes.|has-adequate-endurance-and-strength-to-play-with-peers-4-6-years|O|Stamina grows a little with each day outside.|Walk to one place where you would drive.|Add a few minutes each week.
+m|Sits up well in a chair|Check that both feet touch the floor or a stool.|is-able-to-maintain-good-sitting-posture-needed-to-sit-in-chair|M|A steady seat frees the hands for writing and eating.|Put a box under the feet if they dangle.|Play on the tummy for a while. It trains the back.
+m|Walks well on uneven ground|Walk on grass, on sand or up a hill.|is-able-to-walk-and-maintain-balance-over-uneven-surfaces-4-6-years|O|Uneven ground trains the ankles and the balance.|Go barefoot on clean sand or grass.|Carry something light while walking.
+m|Throws and tries to catch|Toss a rolled-up sock back and forth.|is-able-to-throw-and-attempt-to-catch-ball-without-losing-balance-4-6-years|O|Throw and catch teaches timing with another person.|Throw into a laundry basket.|Too hard? Take a bigger, softer ball.
+m|Slumps only when tired|Notice the posture during one meal.|only-leans-on-furniture-walls-or-people-and-sits-slumped-over-when-tired-1|M|A strong middle holds the body up with little effort.|Read lying on the tummy, up on the elbows.|Often slumps when rested? Mention it to the doctor.
+m|Uses the right amount of force|Practice gentle hands on a stuffed animal.|uses-appropriate-force-when-playing-with-peers-or-pets-or-when-holding-objects|P|Knowing how hard to push keeps play safe.|Squeeze a sponge: soft, then strong.|Carry an egg on a spoon.
+m|Walks heel first, not on toes|Walk along a line of tape, heel first.|usually-walks-with-heel-toe-pattern-and-not-primarily-on-toes-4-6-years|O|Heel to toe makes a steady, easy walk.|Stomp like a giant, then walk like a bear.|Mostly on the toes? Show it to the doctor.
+m|Walks a new room without bumps|In a new place, let your child lead.|walks-through-a-new-room-without-bumping-into-objects-or-people-4-6-years|G|Eyes and body share a map of the room.|Walk backward slowly, hand in hand.|Set up chairs as a maze.
+f|Notices when hurt|Name it: That hurt. Ask where.|cries-and-notices-when-hurt-4-6-years|A|Feeling and naming pain keeps a child safe.|Ask: a little or a lot? Show it with your hands.|Rarely seems to feel pain? Tell the doctor.
+f|Is used to everyday sounds|Say it before you start a loud machine.|has-grown-accustomed-to-everyday-sounds-and-is-usually-not-startled-by-them-4-6-years|H|A sound that is known is less scary.|Let your child switch on the vacuum.|Play a recording of the sound softly first.
+f|Copes with a surprise change|Say it in one short sentence. Then wait.|is-able-to-cope-with-an-unexpected-change|A|Small surprises are practice for big ones.|Say what stays the same, too.|Breathe out slowly together before you go on.
+f|Enjoys many touches and smells|Smell three spices in the kitchen.|is-able-to-enjoy-a-wide-variety-of-touch-noises-and-smells-4-6-years|H|A child who enjoys many feels and smells has an easier day.|Cook together and smell each thing.|Let your child choose what to touch first.
+f|Pays attention with sounds around|Do a puzzle while soft music plays.|is-able-to-pay-attention-and-is-not-distracted-by-sounds-not-noticed-by-others|P|Classrooms are noisy. Focus can be practiced.|Start in a quiet room, then add one sound.|Praise coming back to the task.
+f|Moves on to a new activity|Say: Two more minutes, then we go.|is-able-to-transition-to-new-environment-or-activity-4-6-years|A|Endings are hard. A warning helps.|Use the same goodbye: Bye-bye, swings.|Give a job for the way: You carry the keys.
+f|Is mostly happy when fed and rested|Notice the best hour of the day.|is-generally-happy-when-not-hungry-or-tired-4-6-years|A|Mood tells a lot about sleep, food and stress.|Keep meals and bedtime steady for a week.|Sad or angry most days? Talk to the doctor.
+d|Drinks from cup and straw, no drips|Practice with water and a short straw.|can-drink-from-a-cup-and-straw-without-dribbling|M|Closed lips help with eating without drips.|Blow bubbles through a straw into water.|Drink something thick, like a smoothie.
+d|Takes a bath or shower|Let your child pick: bath or shower.|can-take-bath-or-shower-although-preference-may-be-present|W|Water on skin and hair is a lot to feel.|Let your child pour the water.|Hold a dry cloth over the eyes.
+d|Eats many foods and textures|Put one new food beside two known ones.|eats-a-diet-rich-in-various-foods-temperatures-and-textures|M|A wider menu grows by one small try at a time.|Change one thing: the shape, the dip or the color.|Let your child pick one new food at the store.
+d|Often wakes up rested|Keep one wake-up time for three days.|frequently-wakes-up-rested-and-ready-for-a-new-day|S|Rest shows in mood and attention.|Keep the room dark and cool.|Loud snoring most nights? Tell the doctor.
+d|Has a steady sleep schedule|Do the same three steps before bed.|has-an-established-and-reliable-sleeping-schedule-4-6-years|S|Sleep comes easier at the same time each day.|Put the steps on a picture list.|Turn screens off an hour before bed.
+d|Is okay with haircuts and nail cuts|Cut one nail. Take a break. Cut the next.|is-able-to-tolerate-haircuts-and-nail-cutting-without-crying|W|Knowing what comes next takes out some of the fear.|Play barber with a doll first.|Cut nails after a bath, when they are soft.
+d|Adapts when the routine changes|Show the new order in three pictures.|is-able-to-adapt-to-changes-in-routine-4-6-years|A|Flexible days start with a clear plan.|Tell it the evening before.|Keep one thing the same, like the morning song.
+d|Picks up food with a fork or spoon|Offer soft food and a small fork.|is-able-to-use-utensils-to-pick-up-pieces-of-food|M|Tools at the table mean less mess and more pride.|Use foods that stay on: pasta, soft vegetables.|Thick handles are easier to hold.
+d|Takes bites of the right size|Put two bites on the plate at a time.|is-able-to-take-appropriate-bites-of-food-does-not-always-stuff-mouth-4-6-years|M|Small bites are safer and calmer.|Use a small spoon.|Say: chew, chew, swallow, next.
+d|Calms down to fall asleep|Dim the light. Breathe slowly together.|is-usually-able-to-self-calm-to-fall-asleep-4-6-years|S|Falling asleep alone is learned, step by step.|Give one thing to hold, the same each night.|Sit by the bed, a little farther away each week.
+d|Wears new clothes and textures|Wash new clothes first. Cut out the tags.|is-able-to-tolerate-and-wear-textures-of-new-and-varied-articles-of-clothes|D|Some children feel seams and tags very strongly.|Try it on at home for five minutes first.|Let your child choose between two.
+d|Can stop crashing and bumping|Jump ten times together. Then sit down.|need-for-crashing-bumping-and-moving-fast-does-not-interfere-with-participation-in-activities-and-family-life|P|Some children look for strong movement to feel settled.|Offer heavy jobs: push a basket, carry books.|Make a crash spot with pillows.
+p|Plays with new toys|Swap one toy with a friend for a week.|enjoys-playing-with-new-toys-4-6-years|P|New toys ask for new ideas.|Borrow from a library or a friend.|Put half of the toys away. Bring them back later.
+p|Enjoys rough but safe play|Wrestle on a soft floor. Agree on a stop word.|enjoys-rough-but-safe-play-with-peers-siblings-or-parents|P|Wild play teaches limits and how to read a face.|Stop the moment somebody says the stop word.|End with something slow.
+p|Likes to sit with a book|Read one short book after lunch.|enjoys-sitting-to-look-at-or-listen-to-a-book-4-6-years|B|A calm body and a story train attention.|Let your child choose, even the same one again.|Read under a blanket with a flashlight.
+p|Enjoys swings|Start with small, slow pushes.|enjoys-swinging-on-playground-swings-4-6-years|O|Swinging trains balance and rhythm.|Let your child push an empty swing first.|Sit on a swing together.
+p|Starts play with another child|Practice one line: Can I play too?|is-able-to-initiate-and-play-with-another-child-of-the-same-age|G|Starting is the hardest part of playing together.|Bring a toy that needs two, like a ball.|Stay near at first, then step back.
+p|Finds what you point to|Point at something far away. Say: look.|is-able-to-locate-objects-you-are-pointing-to-4-6-years|O|Following a point means paying attention together.|Give clues: near the red car.|Let your child point, and you search.
+p|Keeps eye contact with others|Get down to eye level. Never force it.|is-interested-in-aware-and-able-to-maintain-eye-contact-with-others-4-6-years|A|Faces show how others feel. Some children listen better without looking.|Talk side by side while you build something.|Play who blinks first.
+p|Joins messy crafts, like glue|Start with a brush. Fingers can come later.|participates-in-crafts-activities-that-involve-wet-textures-such-as-glue|C|Sticky hands are hard for some children. Slow steps help.|Put a wet cloth right beside the work.|Squish paint inside a taped zip bag.
+p|Turns when called by name|Call once from another spot. Wait.|turns-head-in-response-to-name-being-called-4-6-years|A|Turning to a name shows hearing and attention.|Get close, say it once, touch the shoulder.|Often no response? Ask for a hearing check.
+p|Keeps toys and things out of the mouth|Offer a crunchy snack instead.|usually-does-not-bring-non-food-objects-to-mouth|A|By now the hands can do the exploring.|Give something to squeeze for busy moments.|Still mouths many things? Ask the doctor about it.
+</script>
+<script>
+(() => {
+"use strict";
+const HOME = "web";
+// ICONS: Phosphor (phosphoricons.com), MIT License, Copyright (c) 2023 Phosphor Icons
+const ICONS = {
+"calendar-blank": "<path d=\"M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z\"/>",
+"list-checks": "<path d=\"M228,128a12,12,0,0,1-12,12H128a12,12,0,0,1,0-24h88A12,12,0,0,1,228,128ZM128,76h88a12,12,0,0,0,0-24H128a12,12,0,0,0,0,24Zm88,104H128a12,12,0,0,0,0,24h88a12,12,0,0,0,0-24ZM79.51,39.51,56,63l-7.51-7.52a12,12,0,0,0-17,17l16,16a12,12,0,0,0,17,0l32-32a12,12,0,0,0-17-17Zm0,64L56,127l-7.51-7.52a12,12,0,1,0-17,17l16,16a12,12,0,0,0,17,0l32-32a12,12,0,0,0-17-17Zm0,64L56,191l-7.51-7.52a12,12,0,1,0-17,17l16,16a12,12,0,0,0,17,0l32-32a12,12,0,0,0-17-17Z\"/>",
+"book-open-text": "<path d=\"M232,44H160a43.86,43.86,0,0,0-32,13.85A43.86,43.86,0,0,0,96,44H24A12,12,0,0,0,12,56V200a12,12,0,0,0,12,12H96a20,20,0,0,1,20,20,12,12,0,0,0,24,0,20,20,0,0,1,20-20h72a12,12,0,0,0,12-12V56A12,12,0,0,0,232,44ZM96,188H36V68H96a20,20,0,0,1,20,20V192.81A43.79,43.79,0,0,0,96,188Zm124,0H160a43.71,43.71,0,0,0-20,4.83V88a20,20,0,0,1,20-20h60ZM164,96h32a12,12,0,0,1,0,24H164a12,12,0,0,1,0-24Zm44,52a12,12,0,0,1-12,12H164a12,12,0,0,1,0-24h32A12,12,0,0,1,208,148Z\"/>",
+"chart-bar": "<path d=\"M224,196h-4V40a12,12,0,0,0-12-12H152a12,12,0,0,0-12,12V76H96A12,12,0,0,0,84,88v36H48a12,12,0,0,0-12,12v60H32a12,12,0,0,0,0,24H224a12,12,0,0,0,0-24ZM164,52h32V196H164Zm-56,48h32v96H108ZM60,148H84v48H60Z\"/>",
+"baby": "<path d=\"M92,144a16,16,0,1,1,16-16A16,16,0,0,1,92,144Zm72-32a16,16,0,1,0,16,16A16,16,0,0,0,164,112Zm-14.4,49.85a41,41,0,0,1-43.2,0,12,12,0,1,0-12.8,20.3,65,65,0,0,0,68.8,0,12,12,0,1,0-12.8-20.3ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84.08,84.08,0,0,0-82-83.95c-9.46,14.2-10,27.28-10,28A8,8,0,0,0,136,72a12,12,0,0,1,24,0,32,32,0,0,1-64,0c0-.63.1-10.48,5-23.52A84,84,0,1,0,212,128Z\"/>",
+"check": "<path d=\"M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z\"/>",
+"caret-right": "<path d=\"M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z\"/>",
+"caret-left": "<path d=\"M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z\"/>",
+"caret-down": "<path d=\"M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z\"/>",
+"arrow-left": "<path d=\"M228,128a12,12,0,0,1-12,12H69l51.52,51.51a12,12,0,0,1-17,17l-72-72a12,12,0,0,1,0-17l72-72a12,12,0,0,1,17,17L69,116H216A12,12,0,0,1,228,128Z\"/>",
+"arrow-up-right": "<path d=\"M204,64V168a12,12,0,0,1-24,0V93L72.49,200.49a12,12,0,0,1-17-17L163,76H88a12,12,0,0,1,0-24H192A12,12,0,0,1,204,64Z\"/>",
+"magnifying-glass": "<path d=\"M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z\"/>",
+"flag": "<path d=\"M40.14,46.88A12,12,0,0,0,36,56V224a12,12,0,0,0,24,0V181.72c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2,14.72,0,30.28-4.94,46.38-18.88A12,12,0,0,0,236,176V56a12,12,0,0,0-19.86-9.07c-24.71,21.41-44.53,13.31-74.82-1.68C113.19,31.27,78.17,13.94,40.14,46.88ZM212,170.26c-22.84,17.13-42.1,9.11-70.68-5C118.16,153.76,90.33,140,60,153.87V61.69c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2A63,63,0,0,0,212,78.08Z\"/>",
+"info": "<path d=\"M108,84a16,16,0,1,1,16,16A16,16,0,0,1,108,84Zm128,44A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Zm-72,36.68V132a20,20,0,0,0-20-20,12,12,0,0,0-4,23.32V168a20,20,0,0,0,20,20,12,12,0,0,0,4-23.32Z\"/>",
+"timer": "<path d=\"M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z\"/>",
+"play": "<path d=\"M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z\"/>",
+"pause": "<path d=\"M200,28H160a20,20,0,0,0-20,20V208a20,20,0,0,0,20,20h40a20,20,0,0,0,20-20V48A20,20,0,0,0,200,28Zm-4,176H164V52h32ZM96,28H56A20,20,0,0,0,36,48V208a20,20,0,0,0,20,20H96a20,20,0,0,0,20-20V48A20,20,0,0,0,96,28ZM92,204H60V52H92Z\"/>",
+"note-pencil": "<path d=\"M232.49,55.51l-32-32a12,12,0,0,0-17,0l-96,96A12,12,0,0,0,84,128v32a12,12,0,0,0,12,12h32a12,12,0,0,0,8.49-3.51l96-96A12,12,0,0,0,232.49,55.51ZM192,49l15,15L196,75,181,60Zm-69,99H108V133l56-56,15,15Zm105-7.43V208a20,20,0,0,1-20,20H48a20,20,0,0,1-20-20V48A20,20,0,0,1,48,28h67.43a12,12,0,0,1,0,24H52V204H204V140.57a12,12,0,0,1,24,0Z\"/>",
+"trash": "<path d=\"M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z\"/>",
+"copy": "<path d=\"M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z\"/>",
+"share-network": "<path d=\"M176,156a43.78,43.78,0,0,0-29.09,11L106.1,140.8a44.07,44.07,0,0,0,0-25.6L146.91,89a43.83,43.83,0,1,0-13-20.17L93.09,95a44,44,0,1,0,0,65.94L133.9,187.2A44,44,0,1,0,176,156Zm0-120a20,20,0,1,1-20,20A20,20,0,0,1,176,36ZM64,148a20,20,0,1,1,20-20A20,20,0,0,1,64,148Zm112,72a20,20,0,1,1,20-20A20,20,0,0,1,176,220Z\"/>",
+"printer": "<path d=\"M214.67,68H204V40a12,12,0,0,0-12-12H64A12,12,0,0,0,52,40V68H41.33C25.16,68,12,80.56,12,96v80a12,12,0,0,0,12,12H52v28a12,12,0,0,0,12,12H192a12,12,0,0,0,12-12V188h28a12,12,0,0,0,12-12V96C244,80.56,230.84,68,214.67,68ZM76,52H180V68H76ZM180,204H76V172H180Zm40-40H204v-4a12,12,0,0,0-12-12H64a12,12,0,0,0-12,12v4H36V96c0-2.17,2.44-4,5.33-4H214.67c2.89,0,5.33,1.83,5.33,4Zm-16-44a16,16,0,1,1-16-16A16,16,0,0,1,204,120Z\"/>",
+"stethoscope": "<path d=\"M248,160a40,40,0,1,0-52.64,37.94A28,28,0,0,1,168,220H144a28,28,0,0,1-28-28V154.9c31.73-5.78,56-34.09,56-67.73V40a12,12,0,0,0-12-12H136a12,12,0,0,0,0,24h12V87.17c0,24.4-19.47,44.52-43.41,44.83A44,44,0,0,1,60,88V52H72a12,12,0,0,0,0-24H48A12,12,0,0,0,36,40V88a68,68,0,0,0,56,66.93V192a52.06,52.06,0,0,0,52,52h24a52.06,52.06,0,0,0,51.61-45.72A40.08,40.08,0,0,0,248,160Zm-40,16a16,16,0,1,1,16-16A16,16,0,0,1,208,176Z\"/>",
+"x": "<path d=\"M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z\"/>",
+"plus": "<path d=\"M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z\"/>",
+"minus": "<path d=\"M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z\"/>",
+"sparkle": "<path d=\"M199,125.31l-49.88-18.39L130.69,57a19.92,19.92,0,0,0-37.38,0L74.92,106.92,25,125.31a19.92,19.92,0,0,0,0,37.38l49.88,18.39L93.31,231a19.92,19.92,0,0,0,37.38,0l18.39-49.88L199,162.69a19.92,19.92,0,0,0,0-37.38Zm-63.38,35.16a12,12,0,0,0-7.11,7.11L112,212.28l-16.47-44.7a12,12,0,0,0-7.11-7.11L43.72,144l44.7-16.47a12,12,0,0,0,7.11-7.11L112,75.72l16.47,44.7a12,12,0,0,0,7.11,7.11L180.28,144ZM140,40a12,12,0,0,1,12-12h12V16a12,12,0,0,1,24,0V28h12a12,12,0,0,1,0,24H188V64a12,12,0,0,1-24,0V52H152A12,12,0,0,1,140,40ZM252,88a12,12,0,0,1-12,12h-4v4a12,12,0,0,1-24,0v-4h-4a12,12,0,0,1,0-24h4V72a12,12,0,0,1,24,0v4h4A12,12,0,0,1,252,88Z\"/>",
+"device-mobile": "<path d=\"M176,12H80A28,28,0,0,0,52,40V216a28,28,0,0,0,28,28h96a28,28,0,0,0,28-28V40A28,28,0,0,0,176,12ZM76,76H180V180H76Zm4-40h96a4,4,0,0,1,4,4V52H76V40A4,4,0,0,1,80,36Zm96,184H80a4,4,0,0,1-4-4V204H180v12A4,4,0,0,1,176,220Z\"/>",
+"check-circle": "<path d=\"M176.49,95.51a12,12,0,0,1,0,17l-56,56a12,12,0,0,1-17,0l-24-24a12,12,0,1,1,17-17L112,143l47.51-47.52A12,12,0,0,1,176.49,95.51ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Z\"/>",
+"circle": "<path d=\"M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Z\"/>",
+"gear-six": "<path d=\"M128,76a52,52,0,1,0,52,52A52.06,52.06,0,0,0,128,76Zm0,80a28,28,0,1,1,28-28A28,28,0,0,1,128,156Zm113.86-49.57A12,12,0,0,0,236,98.34L208.21,82.49l-.11-31.31a12,12,0,0,0-4.25-9.12,116,116,0,0,0-38-21.41,12,12,0,0,0-9.68.89L128,37.27,99.83,21.53a12,12,0,0,0-9.7-.9,116.06,116.06,0,0,0-38,21.47,12,12,0,0,0-4.24,9.1l-.14,31.34L20,98.35a12,12,0,0,0-5.85,8.11,110.7,110.7,0,0,0,0,43.11A12,12,0,0,0,20,157.66l27.82,15.85.11,31.31a12,12,0,0,0,4.25,9.12,116,116,0,0,0,38,21.41,12,12,0,0,0,9.68-.89L128,218.73l28.14,15.74a12,12,0,0,0,9.7.9,116.06,116.06,0,0,0,38-21.47,12,12,0,0,0,4.24-9.1l.14-31.34,27.81-15.81a12,12,0,0,0,5.85-8.11A110.7,110.7,0,0,0,241.86,106.43Zm-22.63,33.18-26.88,15.28a11.94,11.94,0,0,0-4.55,4.59c-.54,1-1.11,1.93-1.7,2.88a12,12,0,0,0-1.83,6.31L184.13,199a91.83,91.83,0,0,1-21.07,11.87l-27.15-15.19a12,12,0,0,0-5.86-1.53h-.29c-1.14,0-2.3,0-3.44,0a12.08,12.08,0,0,0-6.14,1.51L93,210.82A92.27,92.27,0,0,1,71.88,199l-.11-30.24a12,12,0,0,0-1.83-6.32c-.58-.94-1.16-1.91-1.7-2.88A11.92,11.92,0,0,0,63.7,155L36.8,139.63a86.53,86.53,0,0,1,0-23.24l26.88-15.28a12,12,0,0,0,4.55-4.58c.54-1,1.11-1.94,1.7-2.89a12,12,0,0,0,1.83-6.31L71.87,57A91.83,91.83,0,0,1,92.94,45.17l27.15,15.19a11.92,11.92,0,0,0,6.15,1.52c1.14,0,2.3,0,3.44,0a12.08,12.08,0,0,0,6.14-1.51L163,45.18A92.27,92.27,0,0,1,184.12,57l.11,30.24a12,12,0,0,0,1.83,6.32c.58.94,1.16,1.91,1.7,2.88A11.92,11.92,0,0,0,192.3,101l26.9,15.33A86.53,86.53,0,0,1,219.23,139.61Z\"/>",
+"heart-straight": "<path d=\"M225.84,54.13A62.07,62.07,0,0,0,138.32,54L128,63.58,117.68,54a62,62,0,0,0-87.58,87.8l89.35,90.65a12,12,0,0,0,17.1,0l89.29-90.59a62,62,0,0,0,0-87.7Zm-17,70.79L128,206.9,47.13,124.85a38,38,0,0,1,53.74-53.74c.1.1.2.2.31.29l18.64,17.36a12,12,0,0,0,16.36,0L154.82,71.4c.11-.09.21-.19.31-.29a38,38,0,1,1,53.68,53.81Z\"/>",
+"arrow-counter-clockwise": "<path d=\"M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z\"/>",
+"shuffle": "<path d=\"M240.49,175.51a12,12,0,0,1,0,17l-24,24a12,12,0,0,1-17-17L203,196h-2.09a76.17,76.17,0,0,1-61.85-31.83L97.38,105.78A52.1,52.1,0,0,0,55.06,84H32a12,12,0,0,1,0-24H55.06a76.17,76.17,0,0,1,61.85,31.83l41.71,58.39A52.1,52.1,0,0,0,200.94,172H203l-3.52-3.51a12,12,0,0,1,17-17Zm-95.62-72.62a12,12,0,0,0,16.93-1.13A52,52,0,0,1,200.94,84H203l-3.52,3.51a12,12,0,0,0,17,17l24-24a12,12,0,0,0,0-17l-24-24a12,12,0,0,0-17,17L203,60h-2.09a76,76,0,0,0-57.2,26A12,12,0,0,0,144.87,102.89Zm-33.74,50.22a12,12,0,0,0-16.93,1.13A52,52,0,0,1,55.06,172H32a12,12,0,0,0,0,24H55.06a76,76,0,0,0,57.2-26A12,12,0,0,0,111.13,153.11Z\"/>",
+"warning": "<path d=\"M240.26,186.1,152.81,34.23h0a28.74,28.74,0,0,0-49.62,0L15.74,186.1a27.45,27.45,0,0,0,0,27.71A28.31,28.31,0,0,0,40.55,228h174.9a28.31,28.31,0,0,0,24.79-14.19A27.45,27.45,0,0,0,240.26,186.1Zm-20.8,15.7a4.46,4.46,0,0,1-4,2.2H40.55a4.46,4.46,0,0,1-4-2.2,3.56,3.56,0,0,1,0-3.73L124,46.2a4.77,4.77,0,0,1,8,0l87.44,151.87A3.56,3.56,0,0,1,219.46,201.8ZM116,136V104a12,12,0,0,1,24,0v32a12,12,0,0,1-24,0Zm28,40a16,16,0,1,1-16-16A16,16,0,0,1,144,176Z\"/>",
+"lock-simple": "<path d=\"M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Z\"/>",
+"person-simple-walk": "<path d=\"M152,84a36,36,0,1,0-36-36A36,36,0,0,0,152,84Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,152,36Zm68,112a12,12,0,0,1-12,12c-37,0-55.27-18.47-70-33.3-1.71-1.72-3.36-3.4-5-5l-8.63,19.85L159,166.23a12,12,0,0,1,5,9.77v56a12,12,0,0,1-24,0V182.17l-25.37-18.12L83,236.78a12,12,0,1,1-22-9.57l50.06-115.13q-10.64.75-25,8.4a159.78,159.78,0,0,0-29.83,21.23,12,12,0,0,1-16.43-17.5c2.61-2.45,64.36-59.67,104.09-25.18,3.94,3.42,7.64,7.16,11.22,10.78C168.43,123.28,181,136,208,136A12,12,0,0,1,220,148Z\"/>",
+"hand": "<path d=\"M188,44a32,32,0,0,0-8,1V44a32,32,0,0,0-60.79-14A32,32,0,0,0,76,60v50.83a32,32,0,0,0-52,36.7C55.82,214.6,75.35,244,128,244a92.1,92.1,0,0,0,92-92V76A32,32,0,0,0,188,44Zm8,108a68.08,68.08,0,0,1-68,68c-35.83,0-49.71-14-82.48-83.14-.14-.29-.29-.58-.45-.86a8,8,0,0,1,13.85-8l.21.35,18.68,30A12,12,0,0,0,100,152V60a8,8,0,0,1,16,0v60a12,12,0,0,0,24,0V44a8,8,0,0,1,16,0v76a12,12,0,0,0,24,0V76a8,8,0,0,1,16,0Z\"/>",
+"chat-circle": "<path d=\"M128,20A108,108,0,0,0,31.85,177.23L21,209.66A20,20,0,0,0,46.34,235l32.43-10.81A108,108,0,1,0,128,20Zm0,192a84,84,0,0,1-42.06-11.27,12,12,0,0,0-6-1.62,12.1,12.1,0,0,0-3.8.62l-29.79,9.93,9.93-29.79a12,12,0,0,0-1-9.81A84,84,0,1,1,128,212Z\"/>",
+"fork-knife": "<path d=\"M68,88V40a12,12,0,0,1,24,0V88a12,12,0,0,1-24,0ZM220,40V224a12,12,0,0,1-24,0V180H152a12,12,0,0,1-12-12,273.23,273.23,0,0,1,7.33-57.82C157.42,68.42,176.76,40.33,203.27,29A12,12,0,0,1,220,40ZM196,62.92C182.6,77,175,98,170.77,115.38A254.41,254.41,0,0,0,164.55,156H196ZM128,39A12,12,0,0,0,104,41l4,47.46a28,28,0,0,1-56,0L56,41A12,12,0,1,0,32,39L28,87c0,.34,0,.67,0,1a52.1,52.1,0,0,0,40,50.59V224a12,12,0,0,0,24,0V138.59A52.1,52.1,0,0,0,132,88c0-.33,0-.66,0-1Z\"/>",
+"lightbulb": "<path d=\"M180,232a12,12,0,0,1-12,12H88a12,12,0,0,1,0-24h80A12,12,0,0,1,180,232Zm40-128a91.51,91.51,0,0,1-35.17,72.35A12.26,12.26,0,0,0,180,186v2a20,20,0,0,1-20,20H96a20,20,0,0,1-20-20v-2a12,12,0,0,0-4.7-9.51A91.57,91.57,0,0,1,36,104.52C35.73,54.69,76,13.2,125.79,12A92,92,0,0,1,220,104Zm-24,0a68,68,0,0,0-69.65-68C89.56,36.88,59.8,67.55,60,104.38a67.71,67.71,0,0,0,26.1,53.19A35.87,35.87,0,0,1,100,184h56.1A36.13,36.13,0,0,1,170,157.49,67.68,67.68,0,0,0,196,104Zm-20.07-5.32a48.5,48.5,0,0,0-31.91-40,12,12,0,0,0-8,22.62,24.31,24.31,0,0,1,16.09,20,12,12,0,0,0,23.86-2.64Z\"/>",
+"basketball": "<path d=\"M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20ZM60,177.28A83.59,83.59,0,0,1,44.87,140H75.14A83.1,83.1,0,0,1,60,177.28ZM44.87,116A83.59,83.59,0,0,1,60,78.72,83.1,83.1,0,0,1,75.14,116ZM116,211.13a83.63,83.63,0,0,1-39-16.46A106.94,106.94,0,0,0,99.34,140H116ZM116,116H99.34A106.94,106.94,0,0,0,77,61.33a83.63,83.63,0,0,1,39-16.46Zm80-37.28A83.59,83.59,0,0,1,211.13,116H180.86A83.1,83.1,0,0,1,196,78.72ZM140,211.13V140h16.66A106.94,106.94,0,0,0,179,194.67,83.63,83.63,0,0,1,140,211.13ZM156.66,116H140V44.87a83.63,83.63,0,0,1,39,16.46A106.94,106.94,0,0,0,156.66,116ZM196,177.28A83.1,83.1,0,0,1,180.86,140h30.27A83.59,83.59,0,0,1,196,177.28Z\"/>",
+"sun": "<path d=\"M116,36V20a12,12,0,0,1,24,0V36a12,12,0,0,1-24,0Zm80,92a68,68,0,1,1-68-68A68.07,68.07,0,0,1,196,128Zm-24,0a44,44,0,1,0-44,44A44.05,44.05,0,0,0,172,128ZM51.51,68.49a12,12,0,1,0,17-17l-12-12a12,12,0,0,0-17,17Zm0,119-12,12a12,12,0,0,0,17,17l12-12a12,12,0,1,0-17-17ZM196,72a12,12,0,0,0,8.49-3.51l12-12a12,12,0,0,0-17-17l-12,12A12,12,0,0,0,196,72Zm8.49,115.51a12,12,0,0,0-17,17l12,12a12,12,0,0,0,17-17ZM48,128a12,12,0,0,0-12-12H20a12,12,0,0,0,0,24H36A12,12,0,0,0,48,128Zm80,80a12,12,0,0,0-12,12v16a12,12,0,0,0,24,0V220A12,12,0,0,0,128,208Zm108-92H220a12,12,0,0,0,0,24h16a12,12,0,0,0,0-24Z\"/>",
+"heart": "<path d=\"M178,36c-20.09,0-37.92,7.93-50,21.56C115.92,43.93,98.09,36,78,36a66.08,66.08,0,0,0-66,66c0,72.34,105.81,130.14,110.31,132.57a12,12,0,0,0,11.38,0C138.19,232.14,244,174.34,244,102A66.08,66.08,0,0,0,178,36Zm-5.49,142.36A328.69,328.69,0,0,1,128,210.16a328.69,328.69,0,0,1-44.51-31.8C61.82,159.77,36,131.42,36,102A42,42,0,0,1,78,60c17.8,0,32.7,9.4,38.89,24.54a12,12,0,0,0,22.22,0C145.3,69.4,160.2,60,178,60a42,42,0,0,1,42,42C220,131.42,194.18,159.77,172.51,178.36Z\"/>",
+"puzzle-piece": "<path d=\"M222.41,155.16a12,12,0,0,0-11.56-.69A16,16,0,0,1,188,139,16.2,16.2,0,0,1,202.8,124a15.83,15.83,0,0,1,8,1.5A12,12,0,0,0,228,114.7V72a20,20,0,0,0-20-20H176a40.15,40.15,0,0,0-12.62-29.16,39.67,39.67,0,0,0-29.94-10.76,40.08,40.08,0,0,0-37.34,37C96,50.07,96,51,96,52H64A20,20,0,0,0,44,72v28a40.15,40.15,0,0,0-29.16,12.62A40,40,0,0,0,41.1,179.9a28.3,28.3,0,0,0,2.9.1v28a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V165.31A12,12,0,0,0,222.41,155.16ZM204,204H68V165.31a12,12,0,0,0-17.15-10.84A15.9,15.9,0,0,1,42.8,156,16.2,16.2,0,0,1,28,141.06a16,16,0,0,1,22.82-15.52A12,12,0,0,0,68,114.7V76h42.7a12,12,0,0,0,10.83-17.15A15.9,15.9,0,0,1,120,50.8,16.19,16.19,0,0,1,134.94,36a16,16,0,0,1,15.53,22.81A12,12,0,0,0,161.31,76H204v24c-1,0-1.93,0-2.9.11A40,40,0,0,0,204,180h0Z\"/>",
+"drop": "<path d=\"M134.88,6.17a12,12,0,0,0-13.76,0,259,259,0,0,0-42.18,39C50.85,77.43,36,111.62,36,144a92,92,0,0,0,184,0C220,66.64,138.36,8.6,134.88,6.17ZM128,212a68.07,68.07,0,0,1-68-68c0-33.31,20-63.37,36.7-82.71A249.35,249.35,0,0,1,128,31.11a249.35,249.35,0,0,1,31.3,30.18C176,80.63,196,110.69,196,144A68.07,68.07,0,0,1,128,212Zm49.62-52.4a52,52,0,0,1-34,34,12.2,12.2,0,0,1-3.6.55,12,12,0,0,1-3.6-23.45,28,28,0,0,0,18.32-18.32,12,12,0,0,1,22.9,7.2Z\"/>",
+"t-shirt": "<path d=\"M246.17,57.9,198.09,29.65h0A11.9,11.9,0,0,0,192,28H160a12,12,0,0,0-12,12,20,20,0,0,1-40,0A12,12,0,0,0,96,28H64a11.9,11.9,0,0,0-6.07,1.66h0L9.83,57.9A20.18,20.18,0,0,0,2,84l17.9,36.8A19.62,19.62,0,0,0,37.67,132H52v76a20,20,0,0,0,20,20H184a20,20,0,0,0,20-20V132h14.32a19.64,19.64,0,0,0,17.75-11.17L254,84A20.18,20.18,0,0,0,246.17,57.9ZM40.37,108,25.16,76.73,52,61v47ZM180,204H76V52h9.67a44,44,0,0,0,84.68,0H180Zm35.62-96H204V61l26.83,15.76Z\"/>",
+"tree": "<path d=\"M201.17,59.62a80,80,0,0,0-146.34,0,76,76,0,0,0,61.17,139V232a12,12,0,0,0,24,0V198.64A76.26,76.26,0,0,0,168,204l1.92,0A76,76,0,0,0,201.17,59.62ZM169.35,180A52,52,0,0,1,140,171.79V135.42l41.37-20.69a12,12,0,1,0-10.74-21.46L140,108.58V88a12,12,0,0,0-24,0v44.58L85.37,117.27a12,12,0,0,0-10.74,21.46L116,159.42v12.37A52.24,52.24,0,0,1,86.65,180c-27.53-.69-50.72-24.56-50.65-52.13a51.81,51.81,0,0,1,32.61-48.1,12,12,0,0,0,6.78-7,56,56,0,0,1,105.22,0,12,12,0,0,0,6.78,7A51.81,51.81,0,0,1,220,127.85C220.08,155.41,196.88,179.29,169.35,180Z\"/>",
+"book-open": "<path d=\"M232,44H160a43.86,43.86,0,0,0-32,13.85A43.86,43.86,0,0,0,96,44H24A12,12,0,0,0,12,56V200a12,12,0,0,0,12,12H96a20,20,0,0,1,20,20,12,12,0,0,0,24,0,20,20,0,0,1,20-20h72a12,12,0,0,0,12-12V56A12,12,0,0,0,232,44ZM96,188H36V68H96a20,20,0,0,1,20,20V192.81A43.79,43.79,0,0,0,96,188Zm124,0H160a43.71,43.71,0,0,0-20,4.83V88a20,20,0,0,1,20-20h60Z\"/>",
+"moon": "<path d=\"M236.37,139.4a12,12,0,0,0-12-3A84.07,84.07,0,0,1,119.6,31.59a12,12,0,0,0-15-15A108.86,108.86,0,0,0,49.69,55.07,108,108,0,0,0,136,228a107.09,107.09,0,0,0,64.93-21.69,108.86,108.86,0,0,0,38.44-54.94A12,12,0,0,0,236.37,139.4Zm-49.88,47.74A84,84,0,0,1,68.86,69.51,84.93,84.93,0,0,1,92.27,48.29Q92,52.13,92,56A108.12,108.12,0,0,0,200,164q3.87,0,7.71-.27A84.79,84.79,0,0,1,186.49,187.14Z\"/>",
+"house": "<path d=\"M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z\"/>",
+"car": "<path d=\"M240,100h-8.2L205.08,39.88A20,20,0,0,0,186.8,28H69.2A20,20,0,0,0,50.92,39.88L24.2,100H16a12,12,0,0,0,0,24h4v76a20,20,0,0,0,20,20H68a20,20,0,0,0,20-20V180h80v20a20,20,0,0,0,20,20h28a20,20,0,0,0,20-20V124h4a12,12,0,0,0,0-24ZM71.8,52H184.2l21.33,48H50.47ZM64,196H44V180H64Zm128,0V180h20v16Zm20-40H44V124H212Z\"/>",
+"paint-brush": "<path d=\"M236,32a12,12,0,0,0-12-12c-44.78,0-90,48.54-115.9,82a64,64,0,0,0-80,62c0,12-3.1,22.71-9.23,31.76A43,43,0,0,1,9.4,206.05a11.88,11.88,0,0,0-4.91,13.38A12.07,12.07,0,0,0,16.11,228h76A64,64,0,0,0,154,148C187.49,122.05,236,76.8,236,32ZM209.62,46.39c-4,12.92-13.15,27.49-26.92,42.91-3,3.39-6.16,6.7-9.35,9.89a104.31,104.31,0,0,0-16.5-16.51c3.19-3.19,6.49-6.32,9.88-9.35C182.15,59.55,196.71,50.43,209.62,46.39ZM92.07,204H42a80.17,80.17,0,0,0,10.14-40,40,40,0,1,1,40,40Zm38.18-91.32c3.12-3.93,6.55-8.09,10.23-12.35a80.52,80.52,0,0,1,15.23,15.24c-4.26,3.68-8.42,7.11-12.35,10.23A64.43,64.43,0,0,0,130.25,112.68Z\"/>",
+"calendar-blank-fill": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z\"/>",
+"list-checks-fill": "<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM117.66,149.66l-32,32a8,8,0,0,1-11.32,0l-16-16a8,8,0,0,1,11.32-11.32L80,164.69l26.34-26.35a8,8,0,0,1,11.32,11.32Zm0-64-32,32a8,8,0,0,1-11.32,0l-16-16A8,8,0,0,1,69.66,90.34L80,100.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM192,168H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Zm0-64H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Z\"/>",
+"book-open-text-fill": "<path d=\"M232,48H168a32,32,0,0,0-32,32v87.73a8.17,8.17,0,0,1-7.47,8.25,8,8,0,0,1-8.53-8V80A32,32,0,0,0,88,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,23.94,7.9,7.9,0,0,0,5.12,7.55A8,8,0,0,0,136,232a24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM208,168H168.27a8.17,8.17,0,0,1-8.25-7.47,8,8,0,0,1,8-8.53h39.73a8.17,8.17,0,0,1,8.25,7.47A8,8,0,0,1,208,168Zm0-32H168.27a8.17,8.17,0,0,1-8.25-7.47,8,8,0,0,1,8-8.53h39.73a8.17,8.17,0,0,1,8.25,7.47A8,8,0,0,1,208,136Zm0-32H168.27A8.17,8.17,0,0,1,160,96.53,8,8,0,0,1,168,88h39.73A8.17,8.17,0,0,1,216,95.47,8,8,0,0,1,208,104Z\"/>",
+"chart-bar-fill": "<path d=\"M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16h8V136a8,8,0,0,1,8-8H72a8,8,0,0,1,8,8v64H96V88a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V200h16V40a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8V200h8A8,8,0,0,1,232,208Z\"/>",
+"baby-fill": "<path d=\"M134.16,24.1a4,4,0,0,0-3.56,1.81C120.3,41.48,120,55.79,120,56a8,8,0,0,0,9.68,7.79A8.24,8.24,0,0,0,136,55.68,8,8,0,0,1,144.8,48a8.14,8.14,0,0,1,7.2,8.23,24,24,0,0,1-48-.27c0-.63.09-10.78,5.44-24a4,4,0,0,0-4.59-5.39A104.16,104.16,0,0,0,24.07,131.66C26,186.72,71.23,231,126.32,231.9a104,104,0,0,0,7.84-207.8ZM80,127.91a12,12,0,1,1,12,12A12,12,0,0,1,80,127.91Zm80.27,54.77a61,61,0,0,1-64.54,0,8,8,0,0,1,8.54-13.54,45,45,0,0,0,47.46,0,8,8,0,0,1,8.54,13.54ZM164,139.91a12,12,0,1,1,12-12A12,12,0,0,1,164,139.91Z\"/>",
+"check-circle-fill": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"/>",
+"flag-fill": "<path d=\"M232,56V176a8,8,0,0,1-2.76,6c-15.28,13.23-29.89,18-43.82,18-18.91,0-36.57-8.74-53-16.85C105.87,170,82.79,158.61,56,179.77V224a8,8,0,0,1-16,0V56a8,8,0,0,1,2.77-6h0c36-31.18,68.31-15.21,96.79-1.12C167,62.46,190.79,74.2,218.76,50A8,8,0,0,1,232,56Z\"/>",
+"person-simple-walk-duo": "<path d=\"M176,48a24,24,0,1,1-24-24A24,24,0,0,1,176,48Z\" opacity=\"0.2\"/><path d=\"M152,80a32,32,0,1,0-32-32A32,32,0,0,0,152,80Zm0-48a16,16,0,1,1-16,16A16,16,0,0,1,152,32Zm64,112a8,8,0,0,1-8,8c-35.31,0-52.95-17.81-67.12-32.12-2.74-2.77-5.36-5.4-8-7.84l-13.43,30.88,37.2,26.57A8,8,0,0,1,160,176v56a8,8,0,0,1-16,0V180.12l-31.07-22.2L79.34,235.19A8,8,0,0,1,72,240a7.84,7.84,0,0,1-3.19-.67,8,8,0,0,1-4.15-10.52l54.08-124.37c-9.31-1.65-20.92,1.2-34.7,8.58a163.88,163.88,0,0,0-30.57,21.77,8,8,0,0,1-10.95-11.66c2.5-2.35,61.69-57.22,98.72-25.08,3.83,3.32,7.48,7,11,10.58C166.19,122.7,179.36,136,208,136A8,8,0,0,1,216,144Z\"/>",
+"hand-duo": "<path d=\"M208,76v76a80,80,0,0,1-80,80c-44.18,0-60.75-21.28-93.32-90a20,20,0,0,1,34.64-20L88,152V60a20,20,0,0,1,40,0V44a20,20,0,0,1,40,0V76a20,20,0,0,1,40,0Z\" opacity=\"0.2\"/><path d=\"M188,48a27.75,27.75,0,0,0-12,2.71V44a28,28,0,0,0-54.65-8.6A28,28,0,0,0,80,60v64l-3.82-6.13a28,28,0,0,0-48.6,27.82c16,33.77,28.93,57.72,43.72,72.69C86.24,233.54,103.2,240,128,240a88.1,88.1,0,0,0,88-88V76A28,28,0,0,0,188,48Zm12,104a72.08,72.08,0,0,1-72,72c-20.38,0-33.51-4.88-45.33-16.85C69.44,193.74,57.26,171,41.9,138.58a6.36,6.36,0,0,0-.3-.58,12,12,0,0,1,20.79-12,1.76,1.76,0,0,0,.14.23l18.67,30A8,8,0,0,0,96,152V60a12,12,0,0,1,24,0v60a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v76a8,8,0,0,0,16,0V76a12,12,0,0,1,24,0Z\"/>",
+"chat-circle-duo": "<path d=\"M224,128A96,96,0,0,1,79.93,211.11h0L42.54,223.58a8,8,0,0,1-10.12-10.12l12.47-37.39h0A96,96,0,1,1,224,128Z\" opacity=\"0.2\"/><path d=\"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z\"/>",
+"fork-knife-duo": "<path d=\"M208,40V168H152S152,64,208,40Z\" opacity=\"0.2\"/><path d=\"M72,88V40a8,8,0,0,1,16,0V88a8,8,0,0,1-16,0ZM216,40V224a8,8,0,0,1-16,0V176H152a8,8,0,0,1-8-8,268.75,268.75,0,0,1,7.22-56.88c9.78-40.49,28.32-67.63,53.63-78.47A8,8,0,0,1,216,40ZM200,53.9c-32.17,24.57-38.47,84.42-39.7,106.1H200ZM119.89,38.69a8,8,0,1,0-15.78,2.63L112,88.63a32,32,0,0,1-64,0l7.88-47.31a8,8,0,1,0-15.78-2.63l-8,48A8.17,8.17,0,0,0,32,88a48.07,48.07,0,0,0,40,47.32V224a8,8,0,0,0,16,0V135.32A48.07,48.07,0,0,0,128,88a8.17,8.17,0,0,0-.11-1.31Z\"/>",
+"lightbulb-duo": "<path d=\"M208,104a79.86,79.86,0,0,1-30.59,62.92A24.29,24.29,0,0,0,168,186v6a8,8,0,0,1-8,8H96a8,8,0,0,1-8-8v-6a24.11,24.11,0,0,0-9.3-19A79.87,79.87,0,0,1,48,104.45C47.76,61.09,82.72,25,126.07,24A80,80,0,0,1,208,104Z\" opacity=\"0.2\"/><path d=\"M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-16,0a72,72,0,0,0-73.74-72c-39,.92-70.47,33.39-70.26,72.39a71.65,71.65,0,0,0,27.64,56.3A32,32,0,0,1,96,186v6h64v-6a32.15,32.15,0,0,1,12.47-25.35A71.65,71.65,0,0,0,200,104Zm-16.11-9.34a57.6,57.6,0,0,0-46.56-46.55,8,8,0,0,0-2.66,15.78c16.57,2.79,30.63,16.85,33.44,33.45A8,8,0,0,0,176,104a9,9,0,0,0,1.35-.11A8,8,0,0,0,183.89,94.66Z\"/>",
+"basketball-duo": "<path d=\"M60,195.88h0l.12.12ZM60,60h0a96.43,96.43,0,0,0,0,135.88,96.09,96.09,0,0,0,28-67.94A96.09,96.09,0,0,0,60,60Zm136,0h0a96.43,96.43,0,0,0,0,135.88A96.43,96.43,0,0,0,196,60Zm0,135.88.12.12-.12-.12Z\" opacity=\"0.2\"/><path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40.37,136H79.63A87.2,87.2,0,0,1,60,183.83,87.54,87.54,0,0,1,40.37,136ZM136,120V40.37a87.59,87.59,0,0,1,48.68,20.37A103.06,103.06,0,0,0,160.3,120Zm-16,0H95.7A103.06,103.06,0,0,0,71.32,60.74,87.59,87.59,0,0,1,120,40.37Zm-40.37,0H40.37A87.54,87.54,0,0,1,60,72.17,87.2,87.2,0,0,1,79.63,120ZM95.7,136H120v79.63a87.59,87.59,0,0,1-48.68-20.37A103.09,103.09,0,0,0,95.7,136Zm40.3,0h24.3a103.09,103.09,0,0,0,24.38,59.26A87.59,87.59,0,0,1,136,215.63Zm40.37,0h39.26A87.54,87.54,0,0,1,196,183.83,87.2,87.2,0,0,1,176.37,136Zm0-16A87.2,87.2,0,0,1,196,72.17,87.54,87.54,0,0,1,215.63,120Z\"/>",
+"sun-duo": "<path d=\"M184,128a56,56,0,1,1-56-56A56,56,0,0,1,184,128Z\" opacity=\"0.2\"/><path d=\"M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z\"/>",
+"heart-duo": "<path d=\"M232,102c0,66-104,122-104,122S24,168,24,102A54,54,0,0,1,78,48c22.59,0,41.94,12.31,50,32,8.06-19.69,27.41-32,50-32A54,54,0,0,1,232,102Z\" opacity=\"0.2\"/><path d=\"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z\"/>",
+"arrows-left-right-duo": "<path d=\"M208,80v96H48V80Z\" opacity=\"0.2\"/><path d=\"M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z\"/>",
+"chat-circle-dots-duo": "<path d=\"M224,128A96,96,0,0,1,79.93,211.11h0L42.54,223.58a8,8,0,0,1-10.12-10.12l12.47-37.39h0A96,96,0,1,1,224,128Z\" opacity=\"0.2\"/><path d=\"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-4-1.08,7.85,7.85,0,0,0-2.53.42L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Zm12-88a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm-44,0a12,12,0,1,1-12-12A12,12,0,0,1,96,128Zm88,0a12,12,0,1,1-12-12A12,12,0,0,1,184,128Z\"/>",
+"hand-pointing-duo": "<path d=\"M216,116v36a80,80,0,0,1-80,80c-44.18,0-55.81-24-93.32-90a20,20,0,0,1,34.64-20L96,152V44a20,20,0,0,1,40,0v56a20,20,0,0,1,40,0v16a20,20,0,0,1,40,0Z\" opacity=\"0.2\"/><path d=\"M196,88a27.86,27.86,0,0,0-13.35,3.39A28,28,0,0,0,144,74.7V44a28,28,0,0,0-56,0v80l-3.82-6.13A28,28,0,0,0,35.73,146l4.67,8.23C74.81,214.89,89.05,240,136,240a88.1,88.1,0,0,0,88-88V116A28,28,0,0,0,196,88Zm12,64a72.08,72.08,0,0,1-72,72c-37.63,0-47.84-18-81.68-77.68l-4.69-8.27,0-.05A12,12,0,0,1,54,121.61a11.88,11.88,0,0,1,6-1.6,12,12,0,0,1,10.41,6,1.76,1.76,0,0,0,.14.23l18.67,30A8,8,0,0,0,104,152V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V100a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0Z\"/>",
+"book-open-duo": "<path d=\"M232,56V200H160a32,32,0,0,0-32,32,32,32,0,0,0-32-32H24V56H96a32,32,0,0,1,32,32,32,32,0,0,1,32-32Z\" opacity=\"0.2\"/><path d=\"M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z\"/>",
+"puzzle-piece-duo": "<path d=\"M204,168a28,28,0,0,0,12-2.69V208a8,8,0,0,1-8,8H64a8,8,0,0,1-8-8V165.31a28,28,0,1,1,0-50.62V72a8,8,0,0,1,8-8h46.69a28,28,0,1,1,50.61,0H208a8,8,0,0,1,8,8v42.69A28,28,0,1,0,204,168Z\" opacity=\"0.2\"/><path d=\"M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.15,36.15,0,0,0-11.36-26.25,36,36,0,0,0-60.55,23.63,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,36.56,36.56,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z\"/>",
+"mask-happy-duo": "<path d=\"M216,48v55.77C216,174.6,176.6,232,128,232S40,174.6,40,103.79V48a8,8,0,0,1,10.89-7.47C66,46.41,95.11,55.71,128,55.71s62-9.3,77.11-15.16A8,8,0,0,1,216,48Z\" opacity=\"0.2\"/><path d=\"M217,34.8a15.94,15.94,0,0,0-14.82-1.71C188.15,38.55,159.82,47.71,128,47.71S67.84,38.55,53.79,33.09A16,16,0,0,0,32,48v55.77c0,35.84,9.65,69.65,27.18,95.18,18.16,26.46,42.6,41,68.82,41s50.66-14.57,68.82-41C214.35,173.44,224,139.63,224,103.79V48A16,16,0,0,0,217,34.8Zm-9,69c0,32.64-8.66,63.23-24.37,86.13C168.54,211.9,148.79,224,128,224s-40.54-12.1-55.63-34.08C56.66,167,48,136.43,48,103.79V48c15.11,5.87,45.58,15.71,80,15.71S192.9,53.87,208,48v55.81Zm-18,18.87A8,8,0,1,1,178,133.33c-2.68-3-8.85-5.33-14-5.33s-11.36,2.34-14,5.33A8,8,0,1,1,138,122.66c5.71-6.38,16.14-10.66,26-10.66S184.25,116.28,190,122.66ZM92,128c-5.19,0-11.36,2.34-14,5.33A8,8,0,1,1,66,122.66C71.75,116.28,82.18,112,92,112s20.25,4.28,26,10.66A8,8,0,1,1,106,133.33C103.36,130.34,97.19,128,92,128Zm76.45,45.19a52.9,52.9,0,0,1-80.9,0A8,8,0,1,1,99.72,162.8a36.89,36.89,0,0,0,56.56,0,8,8,0,0,1,12.17,10.39Z\"/>",
+"person-simple-run-duo": "<path d=\"M176,56a24,24,0,1,1-24-24A24,24,0,0,1,176,56Z\" opacity=\"0.2\"/><path d=\"M152,88a32,32,0,1,0-32-32A32,32,0,0,0,152,88Zm0-48a16,16,0,1,1-16,16A16,16,0,0,1,152,40Zm67.31,100.68c-.61.28-7.49,3.28-19.67,3.28-13.85,0-34.55-3.88-60.69-20a169.31,169.31,0,0,1-15.41,32.34,104.29,104.29,0,0,1,31.31,15.81C173.92,186.65,184,207.35,184,232a8,8,0,0,1-16,0c0-41.7-34.69-56.71-54.14-61.85-.55.7-1.12,1.41-1.69,2.1-19.64,23.8-44.25,36.18-71.63,36.18A92.29,92.29,0,0,1,31.2,208,8,8,0,0,1,32.8,192c25.92,2.59,48.47-7.49,67-30,12.49-15.14,21-33.61,25.25-47C86.13,92.34,61.27,111.63,61,111.84A8,8,0,1,1,51,99.36c1.5-1.2,37.22-29,89.51,6.57,45.47,30.91,71.93,20.31,72.18,20.19a8,8,0,1,1,6.63,14.56Z\"/>",
+"cloud-rain-duo": "<path d=\"M224,92a68,68,0,0,1-68,68H76A44,44,0,1,1,90.2,74.34v.11A68.06,68.06,0,0,1,224,92Z\" opacity=\"0.2\"/><path d=\"M158.66,196.44l-32,48a8,8,0,1,1-13.32-8.88l32-48a8,8,0,0,1,13.32,8.88ZM232,92a76.08,76.08,0,0,1-76,76H132.28l-29.62,44.44a8,8,0,1,1-13.32-8.88L113.05,168H76A52,52,0,0,1,76,64a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,92Zm-16,0A60.06,60.06,0,0,0,96,88.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,80a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,92Z\"/>",
+"star-duo": "<path d=\"M229.06,108.79l-48.7,42,14.88,62.79a8.4,8.4,0,0,1-12.52,9.17L128,189.09,73.28,222.74a8.4,8.4,0,0,1-12.52-9.17l14.88-62.79-48.7-42A8.46,8.46,0,0,1,31.73,94L95.64,88.8l24.62-59.6a8.36,8.36,0,0,1,15.48,0l24.62,59.6L224.27,94A8.46,8.46,0,0,1,229.06,108.79Z\" opacity=\"0.2\"/><path d=\"M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z\"/>",
+"clock-clockwise-duo": "<path d=\"M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z\" opacity=\"0.2\"/><path d=\"M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm88-24a8,8,0,0,0-8,8V82c-6.35-7.36-12.83-14.45-20.12-21.83a96,96,0,1,0-2,137.7,8,8,0,0,0-11-11.64A80,80,0,1,1,184.54,71.4C192.68,79.64,199.81,87.58,207,96H184a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V64A8,8,0,0,0,224,56Z\"/>",
+"moon-stars-duo": "<path d=\"M210.69,158.18A88,88,0,1,1,97.82,45.31,96.08,96.08,0,0,0,192,160,96.78,96.78,0,0,0,210.69,158.18Z\" opacity=\"0.2\"/><path d=\"M240,96a8,8,0,0,1-8,8H216v16a8,8,0,0,1-16,0V104H184a8,8,0,0,1,0-16h16V72a8,8,0,0,1,16,0V88h16A8,8,0,0,1,240,96ZM144,56h8v8a8,8,0,0,0,16,0V56h8a8,8,0,0,0,0-16h-8V32a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16Zm72.77,97a8,8,0,0,1,1.43,8A96,96,0,1,1,95.07,37.8a8,8,0,0,1,10.6,9.06A88.07,88.07,0,0,0,209.14,150.33,8,8,0,0,1,216.77,153Zm-19.39,14.88c-1.79.09-3.59.14-5.38.14A104.11,104.11,0,0,1,88,64c0-1.79,0-3.59.14-5.38A80,80,0,1,0,197.38,167.86Z\"/>",
+"device-mobile-slash-duo": "<path d=\"M192,40V216a16,16,0,0,1-16,16H80a16,16,0,0,1-16-16V40A16,16,0,0,1,80,24h96A16,16,0,0,1,192,40Z\" opacity=\"0.2\"/><path d=\"M213.92,210.62l-160-176A8,8,0,1,0,42.08,45.38L56,60.69V216a24,24,0,0,0,24,24h96a24,24,0,0,0,23.82-21.11l2.26,2.49a8,8,0,1,0,11.84-10.76ZM184,216a8,8,0,0,1-8,8H80a8,8,0,0,1-8-8V78.29l112,123.2ZM68.7,24a8,8,0,0,1,8-8H176a24,24,0,0,1,24,24V150.83a8,8,0,1,1-16,0V40a8,8,0,0,0-8-8H76.7A8,8,0,0,1,68.7,24Z\"/>",
+"shield-check-duo": "<path d=\"M216,56v56c0,96-88,120-88,120S40,208,40,112V56a8,8,0,0,1,8-8H208A8,8,0,0,1,216,56Z\" opacity=\"0.2\"/><path d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>",
+"users-four-duo": "<path d=\"M112,168a32,32,0,1,1-32-32A32,32,0,0,1,112,168ZM80,32a32,32,0,1,0,32,32A32,32,0,0,0,80,32Zm96,104a32,32,0,1,0,32,32A32,32,0,0,0,176,136Zm0-40a32,32,0,1,0-32-32A32,32,0,0,0,176,96Z\" opacity=\"0.2\"/><path d=\"M27.2,126.4a8,8,0,0,0,11.2-1.6,52,52,0,0,1,83.2,0,8,8,0,0,0,11.2,1.59,7.73,7.73,0,0,0,1.59-1.59h0a52,52,0,0,1,83.2,0,8,8,0,0,0,12.8-9.61A67.85,67.85,0,0,0,203,93.51a40,40,0,1,0-53.94,0,67.27,67.27,0,0,0-21,14.31,67.27,67.27,0,0,0-21-14.31,40,40,0,1,0-53.94,0A67.88,67.88,0,0,0,25.6,115.2,8,8,0,0,0,27.2,126.4ZM176,40a24,24,0,1,1-24,24A24,24,0,0,1,176,40ZM80,40A24,24,0,1,1,56,64,24,24,0,0,1,80,40ZM203,197.51a40,40,0,1,0-53.94,0,67.27,67.27,0,0,0-21,14.31,67.27,67.27,0,0,0-21-14.31,40,40,0,1,0-53.94,0A67.88,67.88,0,0,0,25.6,219.2a8,8,0,1,0,12.8,9.6,52,52,0,0,1,83.2,0,8,8,0,0,0,11.2,1.59,7.73,7.73,0,0,0,1.59-1.59h0a52,52,0,0,1,83.2,0,8,8,0,0,0,12.8-9.61A67.85,67.85,0,0,0,203,197.51ZM80,144a24,24,0,1,1-24,24A24,24,0,0,1,80,144Zm96,0a24,24,0,1,1-24,24A24,24,0,0,1,176,144Z\"/>",
+"stethoscope-duo": "<path d=\"M240,160a32,32,0,1,1-32-32A32,32,0,0,1,240,160Z\" opacity=\"0.2\"/><path d=\"M220,160a12,12,0,1,1-12-12A12,12,0,0,1,220,160Zm-4.55,39.29A48.08,48.08,0,0,1,168,240H144a48.05,48.05,0,0,1-48-48V151.49A64,64,0,0,1,40,88V40a8,8,0,0,1,8-8H72a8,8,0,0,1,0,16H56V88a48,48,0,0,0,48.64,48c26.11-.34,47.36-22.25,47.36-48.83V48H136a8,8,0,0,1,0-16h24a8,8,0,0,1,8,8V87.17c0,32.84-24.53,60.29-56,64.31V192a32,32,0,0,0,32,32h24a32.06,32.06,0,0,0,31.22-25,40,40,0,1,1,16.23.27ZM232,160a24,24,0,1,0-24,24A24,24,0,0,0,232,160Z\"/>",
+"phone-call-duo": "<path d=\"M215.94,182.08A48.33,48.33,0,0,1,168,224,136,136,0,0,1,32,88,48.33,48.33,0,0,1,73.92,40.06a8,8,0,0,1,8.3,4.8l21.13,47.2a8,8,0,0,1-.66,7.53L81.32,125a7.93,7.93,0,0,0-.54,7.81c8.27,16.93,25.77,34.22,42.75,42.41a7.92,7.92,0,0,0,7.83-.59l25-21.3a8,8,0,0,1,7.59-.69l47.16,21.13A8,8,0,0,1,215.94,182.08Z\" opacity=\"0.2\"/><path d=\"M144.27,45.93a8,8,0,0,1,9.8-5.66,86.22,86.22,0,0,1,61.66,61.66,8,8,0,0,1-5.66,9.8A8.23,8.23,0,0,1,208,112a8,8,0,0,1-7.73-5.94,70.35,70.35,0,0,0-50.33-50.33A8,8,0,0,1,144.27,45.93Zm-2.33,41.8c13.79,3.68,22.65,12.54,26.33,26.33A8,8,0,0,0,176,120a8.23,8.23,0,0,0,2.07-.27,8,8,0,0,0,5.66-9.8c-5.12-19.16-18.5-32.54-37.66-37.66a8,8,0,1,0-4.13,15.46Zm81.94,95.35A56.26,56.26,0,0,1,168,232C88.6,232,24,167.4,24,88A56.26,56.26,0,0,1,72.92,32.12a16,16,0,0,1,16.62,9.52l21.12,47.15,0,.12A16,16,0,0,1,109.39,104c-.18.27-.37.52-.57.77L88,129.45c7.49,15.22,23.41,31,38.83,38.51l24.34-20.71a8.12,8.12,0,0,1,.75-.56,16,16,0,0,1,15.17-1.4l.13.06,47.11,21.11A16,16,0,0,1,223.88,183.08Zm-15.88-2s-.07,0-.11,0h0l-47-21.05-24.35,20.71a8.44,8.44,0,0,1-.74.56,16,16,0,0,1-15.75,1.14c-18.73-9.05-37.4-27.58-46.46-46.11a16,16,0,0,1,1-15.7,6.13,6.13,0,0,1,.57-.77L96,95.15l-21-47a.61.61,0,0,1,0-.12A40.2,40.2,0,0,0,40,88,128.14,128.14,0,0,0,168,216,40.21,40.21,0,0,0,208,181.07Z\"/>",
+"sliders-horizontal-duo": "<path d=\"M128,80a24,24,0,1,1-24-24A24,24,0,0,1,128,80Zm40,72a24,24,0,1,0,24,24A24,24,0,0,0,168,152Z\" opacity=\"0.2\"/><path d=\"M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z\"/>"
+};
+// THE MILESTONES. One line each: area | name | a thing to try | its page | best moment | why it helps | 2 more ways
+const DAY = 864e5;
+const AREAS = { p: "mste", c: "mktp", a: "mfdp" };   // 4 areas at each age
+const KINDS = {
+  m: ["Moving", "person-simple-walk"], s: ["Senses", "hand"], t: ["Talking", "chat-circle"], e: ["Eating", "fork-knife"],
+  k: ["Thinking", "lightbulb"], p: ["Playing", "basketball"], d: ["Daily life", "sun"], f: ["Feelings", "heart"],
+};
+const MOMENTS = {
+  D: ["Getting dressed", "t-shirt"], M: ["At meals", "fork-knife"], W: ["Washing up", "drop"], F: ["On the floor", "puzzle-piece"], P: ["Play time", "basketball"], C: ["Craft time", "paint-brush"],
+  O: ["Outside", "tree"], G: ["Out and about", "car"], H: ["Around the house", "house"], B: ["Book time", "book-open"], S: ["Bedtime", "moon"], A: ["Any time", "sparkle"],
+};
+const BANDS = document.getElementById("milestones").textContent.trim().split("\n#").map((text, b) => {
+  const [head, ...rows] = text.replace(/^#/, "").split("\n"), [k, name, src, by] = head.split("|");
+  return { k, name, src, by, short: name.replace(/ months$/, " mo").replace(/ years$/, " yr"), list: rows.map((line, i) => { const [c, t, tip, slug, at, why, w2, w3] = line.split("|"); return { id: k + "." + i, b, c, t, slug, at, why, ways: [tip, w2, w3] }; }) };
+});
+const ALL = BANDS.flatMap(b => b.list), BY = new Map(ALL.map(x => [x.id, x])), of = b => BANDS[b].list;
+const ageUrl = b => (b.src === "c" ? "https://www.cdc.gov/act-early/milestones/" + parseInt(b.by) + "-years.html" : "https://pathways.org/explore?ageRange=" + encodeURIComponent(b.name.replace(/ \w/, q => q.toUpperCase())));
+const pageUrl = x => { const b = BANDS[x.b]; return b.src === "c" ? ageUrl(b) : "https://pathways.org/" + (b.src === "a" ? "abilities/" : "milestones/") + x.slug; };
+const sourceOf = b => (b.src === "c" ? "CDC" : "Pathways.org");
+
+// DATES: a day is a count of days
+const dayNow = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
+const FORMATS = {}, sayDay = (day, o) => (FORMATS[JSON.stringify(o)] ??= new Intl.DateTimeFormat("en-US", { ...o, timeZone: "UTC" })).format(day * DAY);
+const toDay = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso ?? ""); return m ? Date.UTC(m[1], m[2] - 1, m[3]) / DAY : null; }, toIso = day => new Date(day * DAY).toISOString().slice(0, 10);
+const after = (day, months) => { const d = new Date(day * DAY), y = d.getUTCFullYear(), m = d.getUTCMonth() + months; return Date.UTC(y, m, Math.min(d.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate())) / DAY; };
+const ageOf = (born, day) => { let m = 0; while (after(born, m + 1) <= day) m++; return [m, day - after(born, m)]; };
+
+// THE PLAN: the same rules as in the widget, so both always agree
+const levelOf = (S, x) => S.rate[x.id] ?? (S.seen[x.id] != null ? 10 : 0);   // 0: not rated yet
+const share = (S, list) => { const n = list.reduce((s, x) => s + levelOf(S, x), 0), all = list.length * 10; return !n ? 0 : n === all ? 100 : Math.min(99, Math.max(1, Math.round(n / all * 100))); };
+const ordered = b => [...AREAS[BANDS[b].src]].flatMap(c => of(b).filter(x => x.c === c)), weekday = day => (day + 3) % 7;   // 0: Monday
+// dealt out area by area, 1 a day: each once a week, days and areas even
+const turnsOf = b => { const days = Array.from({ length: 7 }, () => []); ordered(b).forEach((x, i) => days[i % 7].push(x)); return days; };
+const look = (S, day) => {
+  const since = S.since ?? day, born = S.birth;
+  // the target goes up each week: 0 in the first, 10 when the time is over
+  const term = j => { const from = after(born, j === BANDS.length - 1 ? 36 : j ? +BANDS[j - 1].k : 0), to = after(born, +BANDS[j].k), weeks = Math.round((to - from) / 7), full = Math.floor((day - from) / 7), part = day >= to ? 1 : Math.max(0, full * 7 / (to - from)); return { from, to, weeks, full, week: Math.min(weeks, full + 1), over: day >= to, part, target: Math.ceil(part * 10 - 1e-9) }; };
+  const own = (j => (j < 0 ? BANDS.length - 1 : j))(BANDS.findIndex(x => day < after(born, +x.k))), b = own;
+  // below the target. One with no level yet counts after a week of use in its time (an earlier age: 4 weeks)
+  const behind = BANDS.slice(0, b + 1).flatMap((x, j) => { const t = term(j), had = Math.min(day, t.to) - Math.max(since, t.from) >= (j < b ? 28 : 7); return !t.target ? [] : of(j).map(x => ({ x, n: levelOf(S, x) })).filter(o => o.n < t.target && (o.n || had)).map(o => ({ x: o.x, gap: t.target - o.n })); }).sort((p, q) => q.gap - p.gap).map(o => o.x);
+  const turns = turnsOf(b), today = turns[weekday(day)], done = new Set(S.done?.d === day ? S.done.i : []), deck = [...new Set([...(S.plus?.d === day ? S.plus.i.map(i => BY.get(i)).filter(Boolean) : []), ...behind, ...today])];
+  return { born, term, own, b, behind, turns, today, deck, done, now: deck.find(x => !done.has(x.id)) ?? null };
+};
+
+// WHAT IS SAVED. Each value carries its time, so 2 copies can be merged: the newest wins, and nothing gets lost
+const KEY = "little-milestones";
+const blank = () => ({ v: 1, born: null, since: null, lv: {}, log: {}, wd: {}, wt: 0, done: {}, plus: {}, notes: {}, ask: null, read: {}, safe: {} });
+const newer = (a, b) => (!a ? b : !b ? a : (b.at(-1) ?? 0) > (a.at(-1) ?? 0) ? b : a);
+const both = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = newer(o[k], b[k]); return o; };
+const union = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = [...new Set([...(o[k] ?? []), ...b[k]])]; return o; };
+const merge = (a, b) => {
+  const log = { ...a.log }; for (const id in b.log ?? {}) log[id] = { ...log[id], ...b.log[id] };
+  const later = (b.wt ?? 0) > (a.wt ?? 0) ? b : a, since = [a.since, b.since].filter(x => x != null);
+  return { v: 1, born: newer(a.born, b.born), since: since.length ? Math.min(...since) : null, lv: both(a.lv, b.lv), log, wd: { ...later.wd }, wt: later.wt ?? 0, done: both(a.done, b.done), plus: union(a.plus, b.plus), notes: both(a.notes, b.notes), ask: newer(a.ask, b.ask), read: { ...a.read, ...b.read }, safe: both(a.safe, b.safe) };
+};
+let S = blank(), canSave = true, sendUp = null;
+try { const t = localStorage.getItem(KEY); if (t) S = merge(S, JSON.parse(t)); } catch { canSave = false; }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); canSave = true; } catch { canSave = false; } sendUp?.(); };
+
+// the saved values in the form that the rules read
+const plain = day => ({ rate: Object.fromEntries(Object.entries(S.lv).filter(([, v]) => v[0]).map(([k, v]) => [k, v[0]])), seen: {}, since: S.since, birth: toDay(S.born?.[0]), done: { d: day, i: S.done[day]?.[0] ?? [] }, plus: { d: day, i: S.plus[day] ?? [] } });
+const lv = x => S.lv[x.id]?.[0] ?? 0;
+const setLevel = (id, n, time = Date.now()) => { const day = dayNow(); S.lv[id] = [n, time]; S.log[id] = { ...S.log[id], [day]: n }; };
+// a level as it was at the end of a day
+const levelAt = (x, day) => { const l = S.log[x.id]; if (!l) return 0; let best = -1; for (const d in l) if (+d <= day && +d > best) best = +d; return best < 0 ? 0 : l[best]; };
+
+// THE WIDGET'S LINK: #w1_since_place_milestone_done-done_age.levels_age.levels… (1 digit from 0 to a for each milestone)
+const PLACES = { t: "today", s: "skills", p: "progress", a: "age" };
+const takeWidget = hash => {
+  const p = hash.replace(/^#/, "").split("_"); if (p[0] !== "w1" || p.length < 5) return null;
+  const [, since, place, item, done, ...ages] = p, time = Date.now(), day = dayNow(), got = {}; let news = 0;
+  for (const part of ages) { const [k, digits = ""] = part.split("."), b = BANDS.find(x => x.k === k); if (b && /^[0-9a]+$/.test(digits)) [...digits].forEach((c, i) => { if (b.list[i]) got[b.list[i].id] = parseInt(c, 11); }); }
+  // only what changed on the widget since its last visit comes in. What was set here stays
+  for (const x of ALL) { const w = got[x.id] ?? 0; if (w === (S.wd[x.id] ?? 0)) continue; if (w !== lv(x)) { news++; setLevel(x.id, w, time); } if (w) S.wd[x.id] = w; else delete S.wd[x.id]; }
+  S.wt = time; if (/^\d{4,6}$/.test(since) && +since <= day) S.since = Math.min(S.since ?? day, +since);
+  const ids = done.split("-").filter(i => BY.has(i)); if (ids.length) S.done[day] = [[...new Set([...(S.done[day]?.[0] ?? []), ...ids])], time];
+  return { news, place: PLACES[place] ?? "today", open: place === "m" && BY.has(item) ? item : null, item: BY.has(item) ? item : null };
+};
+// set here, and not on the widget yet
+const ahead = () => (S.wt ? ALL.filter(x => lv(x) !== (S.wd[x.id] ?? 0)) : []);
+// LEARN: one-minute reads. from and to are ages in months. Facts come from the linked sources, said in other words.
+const CDC18 = ["CDC: 18 months, tips and activities", "https://www.cdc.gov/act-early/milestones/18-months.html"];
+const CDC12 = ["CDC: positive parenting tips, ages 1–2", "https://www.cdc.gov/child-development/positive-parenting-tips/toddlers-1-2-years.html"];
+const WHO = ["WHO: movement and sleep under age 5", "https://www.ncbi.nlm.nih.gov/books/NBK541173/"];
+const HARVARD = ["Harvard Center on the Developing Child", "https://developingchild.harvard.edu/resources/5-steps-for-brain-building-serve-and-return"];
+const TOPICS = [
+  ["Talking", "t", ["serve", "words", "gestures", "read"]],
+  ["Playing and moving", "m", ["play", "pretend", "move"]],
+  ["Big feelings", "f", ["feelings", "praise"]],
+  ["Every day", "e", ["routine", "eat", "sleep", "screens", "safe"]],
+  ["Checkups", "s", ["means", "visit", "act"]],
+  ["This app", "k", ["scale"]],
+];
+const LEARN = {
+  serve: { icon: "arrows-left-right", from: 0, to: 72, t: "Serve and return", lead: "Your child looks, points or babbles. You answer. This back and forth builds a strong brain.", pts: [
+    ["Notice", "Where is your child looking? What sound or gesture was that? Look there, too."],
+    ["Answer", "Nod, smile, say “I see!” or hand over the thing. Your child learns: I was heard."],
+    ["Name it", "Point at the feet and say “feet”. Words land long before your child can say them."],
+    ["Wait", "Leave a pause for the next turn. Waiting gives time for ideas, and it trains self-control."],
+    ["Let it end", "Your child drops the toy or walks off? Go along, and catch the next serve."]],
+    todo: "No extra time needed. Do two rounds while you dress your child or wait in a line.", src: [HARVARD] },
+  words: { icon: "chat-circle-dots", from: 10, to: 40, t: "More words, in real moments", lead: "The more talk and stories a toddler hears, the more words start to make sense.", pts: [
+    ["Add a little", "They say “dog”. You say: “Yes, that’s a big dog.”"],
+    ["Keep it short", "Short words and sentences are easier to copy."],
+    ["Do it and say it", "Say “open” while you open the box, “up” while your arms go up."],
+    ["Leave a gap", "Sing a song they know and stop before a word. See if they fill it in."],
+    ["Get down low", "At eye level your child sees your face and mouth, too."]],
+    todo: "Pick one word for today. Use it every time it fits.", src: [["ASHA: 13 to 18 months", "https://www.asha.org/public/developmental-milestones/communication-milestones-13-to-18-months/"], ["Pathways.org: learning new words", "https://pathways.org/how-can-i-help-my-toddler-learn-new-words"], ["HealthyChildren.org: 1-year-olds and language", "https://www.healthychildren.org/English/ages-stages/toddler/Pages/Language-Development-1-Year-Olds.aspx"], CDC18] },
+  gestures: { icon: "hand-pointing", from: 6, to: 26, t: "Pointing is talking", lead: "Children point, wave and reach before they can say many words.", pts: [
+    ["A finger says a lot", "It asks for things, shows things and shares them with you."],
+    ["Show how", "Wave at the door. Hold out both arms for “up”. Shrug for “all gone”."],
+    ["Add the word", "Put one with each gesture: “Bye-bye.” “More?” “All done!”"],
+    ["Make it a party", "Celebrate each new gesture, then keep using it."],
+    ["Bring it up", "Few gestures, no turn to the name, or trouble with simple directions? Tell the doctor."]],
+    todo: "Say “more” with your hands at the next meal: fingertips together.", src: [["ASHA: late talker or language problem", "https://asha.org/public/speech/disorders/Late-Blooming-or-Language-Problem"], ["ASHA: using gestures", "https://www.asha.org/siteassets/early-intervention/ei-toolkit-strategy-spotlight-sheet-using-gestures.pdf"]] },
+  read: { icon: "book-open", from: 0, to: 72, t: "Read a little, every day", lead: "You don’t have to finish the book. A few pages count.", pts: [
+    ["Talk about the pictures", "Simple words are enough."],
+    ["Hand over the pages", "Let your child turn them, in any order."],
+    ["Ask, then wait", "First: “Where is the cat?” Later: “What is this?”"],
+    ["Again is fine", "The same book ten times in a row is still reading."]],
+    todo: "Put one book where you already sit together: the sofa, the car, the bed.", src: [CDC12, CDC18] },
+  play: { icon: "puzzle-piece", from: 14, to: 72, t: "Five minutes, your child leads", lead: "For a few minutes your child is the boss and you are the helper.", pts: [
+    ["Start with five", "At least five minutes, every day if you can."],
+    ["Follow", "Your child picks the toy and the rules. You copy."],
+    ["Talk like a reporter", "Say what you see: “You put the red one on top.”"],
+    ["Hold back", "Fewer questions, fewer instructions, no correcting."],
+    ["Let small stuff go", "Ignore little annoyances. Praise what you like."]],
+    todo: "Put your phone in another room and sit down on the floor.", note: "CDC writes this for ages 2 to 4. With a younger child, keep it shorter.", src: [["CDC: child-led play", "https://www.cdc.gov/parenting-toddlers/communication/child-led-play.html"]] },
+  pretend: { icon: "mask-happy", from: 12, to: 60, t: "Why a teddy needs lunch", lead: "A spoon that feeds a teddy is a big step. Your child acts out an idea that is only in the head.", pts: [
+    ["Start small", "Feed the teddy with a spoon. Then hand over the spoon."],
+    ["Take turns", "“My turn. Your turn.”"],
+    ["Simple props", "A doll and a blanket. A toy phone. A pot and a spoon."],
+    ["Follow the story", "The spoon becomes a plane? Fly along."]],
+    todo: "Put one stuffed animal at the table today.", src: [CDC18] },
+  move: { icon: "person-simple-run", from: 0, to: 60, t: "Three hours of moving, in bits", lead: "At ages 1 and 2, aim for at least 180 minutes of movement a day, spread out. More is better.", chart: "move", pts: [
+    ["Everything counts", "Walking, climbing, dancing, carrying."],
+    ["One hour strapped in, at most", "Then a break from the stroller, the high chair or the carrier."],
+    ["Good sitting", "When you do sit: a book, a story, a song or a puzzle together."]],
+    todo: "Skip the stroller for one short stretch today.", src: [WHO, ["WHO: sit less and play more", "https://www.who.int/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more"]] },
+  feelings: { icon: "cloud-rain", from: 12, to: 72, t: "When feelings get big", lead: "Tantrums are normal in toddlers. With time they get shorter and rarer.", pts: [
+    ["You first", "Three slow breaths. Your child copies your calm."],
+    ["Safe and near", "Move hard things away. Stay close. Say little."],
+    ["Name it", "“Your blocks fell. Are you mad?” A wrong guess is fine."],
+    ["Feeling yes, action no", "“Being mad is okay. Throwing isn’t.” Then offer something else to do."],
+    ["A calm spot", "Set up one place for calming down, and stay nearby."]],
+    todo: "Name one feeling out loud today. Your own counts.", src: [["CDC: noticing and naming emotions", "https://www.cdc.gov/parenting-toddlers/noticing-and-naming/emotion-coaching.html"], CDC18] },
+  praise: { icon: "star", from: 12, to: 72, t: "Praise that teaches", lead: "Say exactly what was good. Then your child knows what to do again.", chart: "praise", pts: [
+    ["Simple and happy", "Few words and a bright voice."],
+    ["Feed what you want", "Attention makes a behavior come back. Give most of it to the things you like."],
+    ["Catch it", "Look for one good thing, and say it out loud."]],
+    todo: "Finish this sentence once today: “I saw that you …”", src: [["CDC: praise and rewards", "https://www.cdc.gov/parenting-toddlers/responding-to-behavior/using-rewards.html"], ["CDC: responding to behavior", "https://www.cdc.gov/parenting-toddlers/responding-to-behavior/index.html"]] },
+  routine: { icon: "clock-clockwise", from: 0, to: 72, t: "Practice inside your day", lead: "You don’t need a program. Hook one skill to something that happens anyway.", chart: "moments", pts: [
+    ["One hook, one skill", "Same moment, same skill. Then you don’t have to remember it."],
+    ["Tiny is fine", "Two minutes while you wait for the bath to fill."],
+    ["Same order", "Steady times for meals and sleep make the day easier to predict."]],
+    todo: "Choose one moment from the list above and start there.", src: [HARVARD, CDC18] },
+  eat: { icon: "fork-knife", from: 6, to: 60, t: "Eating alone, safely", lead: "Let them do it alone, and make the food safe first.", pts: [
+    ["Mess is practice", "A spoon and a cup with no lid, even when it spills."],
+    ["Sit to eat", "Sitting up, and always watched."],
+    ["Cut the round stuff", "Grapes, cherry tomatoes, hot dogs: cut into tiny pieces."],
+    ["Wait with these", "Nuts, popcorn, hard candy, chunks of raw carrot or apple, spoonfuls of nut butter: not before about age 4."],
+    ["Picky is normal", "Toddlers grow more slowly and need less. Offer it again another day. No fights over food."],
+    ["Drinks", "Water and plain milk in place of sweet drinks."]],
+    todo: "Cut the next grapes into quarters, the long way.", src: [["CDC: choking hazards", "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html"], ["HealthyChildren.org: choking prevention", "https://www.healthychildren.org/english/health-issues/injuries-emergencies/pages/choking-prevention.aspx"], CDC12] },
+  sleep: { icon: "moon-stars", from: 0, to: 60, t: "How much sleep is enough?", lead: "Ages 1 and 2 need 11 to 14 hours in 24 hours. Naps count.", chart: "sleep", pts: [
+    ["Same times", "Go for regular times to sleep and to wake up."],
+    ["Same steps", "A steady order each evening, like bath, book, bed."],
+    ["Count it once", "Add up one normal day: the night plus the naps."]],
+    todo: "Count last night and today’s nap.", src: [WHO, CDC12] },
+  screens: { icon: "device-mobile-slash", from: 0, to: 60, t: "Screens before age 2", lead: "For the little ones, video calls with people you love are enough.", pts: [
+    ["Under 18 months", "The American Academy of Pediatrics says no screens, except for video calls."],
+    ["Under 2", "CDC doesn’t recommend screen time."],
+    ["Ages 2 to 4", "WHO says no more than one hour a day. Less is better."],
+    ["What to do with it", "Reading, stories, songs and puzzles with you are the good kind of sitting still."]],
+    todo: "Make one daily moment screen-free for both of you.", src: [CDC12, CDC18, WHO] },
+  safe: { icon: "shield-check", from: 8, to: 48, t: "The safety sweep", lead: "One walk through your home. Tick what is done.", list: [
+    ["gate", "The stairs have a gate"], ["doors", "Garage and basement doors are locked"], ["pool", "The pool has a fence"], ["outlets", "Outlets that nobody uses are covered"], ["stove", "Pot handles point to the back of the stove"], ["hot", "Irons, heaters and kitchen machines are out of reach"], ["sharp", "Knives, scissors and pens are put away"], ["poison", "Medicines and cleaners are locked up"], ["guns", "Guns are stored safely, out of reach"], ["seat", "The car seat faces backward until its height or weight limit"]], pts: [
+    ["Water", "An adult watches, every second. Drowning is the leading cause of injury and death at ages 1 and 2."],
+    ["Car", "Never alone in the car, not even for a moment."]],
+    src: [CDC12] },
+  means: { icon: "users-four", from: 0, to: 72, t: "What a milestone means", lead: "It is something that most children, 75% or more, can do by that age.", chart: "four", pts: [
+    ["Not a test", "Some children get there a little later."],
+    ["Still say it", "One missing at its age, or a skill that got lost? Tell the doctor. Don’t wait."],
+    ["A list is no screening", "The doctor has tested tools for that."],
+    ["Born early?", "More than 3 weeks early: count from the due date until age 2."]],
+    src: [["CDC: milestones", "https://www.cdc.gov/act-early/milestones/index.html"], ["HealthyChildren.org: preemie milestones", "https://www.healthychildren.org/English/ages-stages/baby/preemie/Pages/Preemie-Milestones.aspx"]] },
+  visit: { icon: "stethoscope", from: 6, to: 36, t: "Screening at the checkup", lead: "At some ages the doctor should check development with a tested tool. Ask for it if nobody brings it up.", chart: "visits", pts: [
+    ["Bring four answers", "What do we do together? What does my child love? What worries me? Is any skill gone?"],
+    ["Say it again", "Born early, or special health needs? Mention it, even if it is in the file."]],
+    todo: "Make your list now. It takes a minute.", go: ["doctor", "Open the list for the doctor"], src: [["CDC: if you’re concerned", "https://www.cdc.gov/act-early/families/concerned.html"], CDC18] },
+  act: { icon: "phone-call", from: 0, to: 72, t: "Worried? Act early", lead: "You know your child best. You don’t have to be sure to ask.", pts: [
+    ["Talk to the doctor", "Say what you see, show your list, and ask for a developmental screening."],
+    ["Ask for a specialist", "Still worried after that? Ask for a referral."],
+    ["Call at the same time", "Your state checks children for free. You need no referral and no diagnosis."],
+    ["Under 3", "Call your state’s early intervention program. The number is at cdc.gov/FindEI."],
+    ["3 or older", "Call any public elementary school near you and ask for an evaluation."],
+    ["At home", "Easterseals has the Ages & Stages questionnaire for free."]],
+    go: ["doctor", "Open the list for the doctor"], src: [["CDC: if you’re concerned", "https://www.cdc.gov/act-early/families/concerned.html"]] },
+  scale: { icon: "sliders-horizontal", from: 0, to: 72, t: "What 1 to 10 means here", lead: "Rate what you saw this week, not the best day ever.", chart: "scale", pts: [
+    ["The target", "It starts at 0 and reaches 10 at the end of the age. It goes up each week."],
+    ["Priority", "What is below the target comes up every day until it catches up. A skill with no rating joins after a week."],
+    ["Down is fine", "Children take breaks. A lower number next week is honest, not a failure."]],
+    note: "This scale was made for this app. It is no medical test.", src: [] },
+};
+// SMALL HELPERS
+const app = document.getElementById("app"), alone = (() => { try { return self === top; } catch { return false; } })(), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ic = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 256 256" aria-hidden="true">${ICONS[name]}</svg>`;
+const many = (n, one, more = one + "s") => n + " " + (n === 1 ? one : more), list2 = a => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1));
+const href = (kind, x) => "#" + kind + "-" + x.id.replace(".", "-");
+const STEPS = ["Not rated yet", "Not yet", "Shows interest", "Tries, with lots of help", "Does it with help", "Sometimes, with a little help", "About half the time, alone", "Often, alone", "Most of the time, alone", "Almost always", "Fully gets it"];
+const ui = { deck: null, band: null, area: null, q: "", mode: "list", timer: null, drop: true, install: null, erase: 0 };
+let day, P, L;   // today, the saved values, and what the rules make of them
+const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+const toast = (text, ms = 3200) => { document.querySelector(".toast")?.remove(); const t = document.createElement("div"); t.className = "toast"; t.role = "status"; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), ms); };
+
+// PARTS
+const section = (c, b = L.b) => of(b).filter(x => x.c === c), areasOf = b => [...AREAS[BANDS[b].src]].filter(c => section(c, b).length), low = x => L.behind.includes(x), target = x => L.term(x.b).target;
+const tile = (c, cls = "") => `<i class="tile ${cls}">${ic(KINDS[c][1])}</i>`;
+const FACE = `<svg viewBox="0 0 20 20"><circle cx="6.4" cy="8" r="1.7" fill="#4A2C00"/><circle cx="13.6" cy="8" r="1.7" fill="#4A2C00"/><path d="M5.6 12.4Q10 16.6 14.4 12.4" fill="none" stroke="#4A2C00" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const toy = (b, { cls = "", tick = null, words = false } = {}) => {
+  const cs = areasOf(b).reverse(), rw = [56, 70, 84, 98].slice(4 - cs.length);
+  return `<div class="toy ${cls}"><div class="ball">${FACE}</div>${cs.map((c, i) => { const p = share(P, section(c, b)), em = full => (words ? `<em style="--full:${full}%"><span>${KINDS[c][0]}</span><span>${p}%</span></em>` : ""); return `<div class="ring c-${c}" style="--rw:${rw[i]}%;--p:${p}">${em(100)}<i>${p ? em(10000 / p) : ""}</i>${tick ? `<u style="left:${tick}%"></u>` : ""}</div>`; }).join("")}<div class="base"></div></div>`;
+};
+const level = x => {
+  const n = lv(x), t = target(x);
+  return `<div class="lv" role="slider" tabindex="0" aria-label="Level of ${esc(x.t)}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${n}" data-lv="${x.id}" data-n="${n}" data-t="${t}" style="--n:${n};--t:${t}">${levelInside(n, t)}</div>`;
+};
+const levelInside = (n, t) => `<div class="bar"><i class="fill"></i>${t && t > n ? `<i class="goal"></i>` : ""}<i class="knob" style="opacity:${n ? 1 : 0}"></i>${Array.from({ length: 10 }, (_, i) => `<b class="${i + 1 < n ? "on" : i + 1 === n ? "at" : i + 1 === t ? "to" : ""}">${i + 1}</b>`).join("")}</div><p class="cap"><span>${n ? n + " · " + STEPS[n] : "1 not yet … 10 fully gets it"}</span><span>${t ? "Target " + t : ""}</span></p>`;
+const line = x => { const t = target(x); return `<span class="line" style="--p:${lv(x) * 10}"><i></i>${t && t < 10 ? `<u style="left:${t * 10}%"></u>` : ""}</span>`; };
+const row = (x, more = "") => `<a class="row c-${x.c}" data-k="r${x.id}" href="${href("m", x)}">${tile(x.c)}<span><b>${esc(x.t)}</b>${more ? `<span class="s">${more}</span>` : ""}${line(x)}</span><span class="n">${lv(x) ? lv(x) + "/10" : "–"}</span></a>`;
+const doneBtn = (x, cls = "") => { const on = L.done.has(x.id); return `<button class="btn ${on ? "veil" : "act"} ${cls}" data-a="done" data-i="${x.id}" aria-pressed="${on}">${ic(on ? "check-circle-fill" : "circle")}${on ? "Done today" : "Done"}</button>`; };
+const head = (title, right = "") => `<header>${title ? `<h2>${title}</h2>` : ""}${right}</header>`;
+const TABS = [["today", "Today", "calendar-blank"], ["skills", "Skills", "list-checks"], ["learn", "Learn", "book-open-text"], ["progress", "Progress", "chart-bar"], ["age", "Age", "baby"]];
+const nav = at => `<nav class="nav" data-k="nav">${TABS.map(([id, name, icon]) => `<a href="#${id}" data-a="tab" class="${id === at ? "on" : ""}"${id === at ? ' aria-current="page"' : ""}><i>${ic(id === at ? icon + "-fill" : icon)}</i>${name}</a>`).join("")}</nav>`;
+const back = `<button class="btn" data-a="back">${ic("arrow-left")}Back</button>`;
+const age = () => { const [m, d] = ageOf(L.born, day); return m < 36 ? many(m, "month") + (d ? ", " + many(d, "day") : "") : many(Math.floor(m / 12), "year") + (m % 12 ? ", " + many(m % 12, "month") : ""); };
+const VISITS = [1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 48, 60, 72], SCREEN = { 9: "general development", 18: "general development and autism", 24: "autism", 30: "general development" };
+const visit = () => { const v = VISITS.find(v => after(L.born, v) >= day); if (!v) return null; const at = after(L.born, v), n = at - day; return { v, name: v < 36 ? v + "-month checkup" : v / 12 + "-year checkup", at, when: n === 0 ? "today" : n < 14 ? "in " + many(n, "day") : n < 75 ? "in " + Math.round(n / 7) + " weeks" : "in " + Math.round(n / 30.4) + " months" }; };
+const fits = () => { const m = ageOf(L.born, day)[0]; return Object.keys(LEARN).filter(k => m >= LEARN[k].from && m < LEARN[k].to); };
+const dailyRead = () => { const fit = fits().filter(k => k !== "scale"), fresh = fit.filter(k => !S.read[k] || S.read[k] === day), a = fresh.length ? fresh : fit; return a[day % a.length]; };
+const topicOf = k => TOPICS.find(t => t[2].includes(k));
+const readCard = (k, over) => `<a class="read c-${topicOf(k)[1]}" href="#a-${k}">${ic(LEARN[k].icon + "-duo")}<span class="s">${over}</span><b>${LEARN[k].t}</b><p class="s">${LEARN[k].lead}</p></a>`;
+
+// THE PLACES
+const VIEWS = {
+  wait: () => `<main class="hi" style="justify-content:center"><div class="toy drop"><div class="ball">${FACE}</div>${["e:56", "t:70", "s:84", "m:98"].map(q => `<div class="ring c-${q[0]}" style="--rw:${q.slice(2)}%;--p:100"><i></i></div>`).join("")}<div class="base"></div></div></main>`,
+  hello: () => `<main class="hi"><div><h1>Little Milestones</h1><p class="s" style="margin-top:10px">218 small steps from birth to kindergarten, 2 or 3 a day.</p></div>
+    <div class="toy drop"><div class="ball">${FACE}</div>${["e:56", "t:70", "s:84", "m:98"].map(q => `<div class="ring c-${q[0]}" style="--rw:${q.slice(2)}%;--p:100"><i></i></div>`).join("")}<div class="base"></div></div>
+    <form data-f="born"><label for="born">When was your child born?</label><input id="born" type="date" required max="${toIso(day)}" min="${toIso(after(day, -84))}"><button class="btn act">Start</button><p class="s">${HOME === "web" ? "The date stays on this phone." : "The date is saved with this private page."} Born more than 3 weeks early? Take the due date until age 2.</p></form></main>`,
+
+  today: () => {
+    const T = L.term(L.b), pct = share(P, of(L.b)), deck = L.deck, shown = deck.find(x => x.id === ui.deck), v = visit(), next = L.turns[weekday(day + 1)], none = of(L.b).filter(x => !lv(x)).length, did = deck.filter(x => L.done.has(x.id)).length, k = dailyRead();
+    return `<header class="top" style="--glow:${shown ? `var(--g${shown.c})` : "#FBCB4B"}"><div class="two"><div><p class="s">${sayDay(day, { weekday: "long", month: "long", day: "numeric" })}</p><h1 style="margin:6px 0 10px">${T.over ? "All ages done" : `Week ${T.week}<br>of ${T.weeks}`}</h1><p>${pct ? `<b>${pct}%</b> there${T.over ? "" : ", target " + Math.round(T.part * 100) + "%"}` : "Nothing rated yet"}</p></div><a href="#progress" data-a="tab" aria-label="Show the progress">${toy(L.b, { cls: ui.drop ? "drop" : "" })}</a></div></header>
+    <div class="deck" data-deck>${deck.map((x, i) => `<article class="card c-${x.c}" data-k="${x.id}"><a class="open" href="${href("m", x)}"><span class="who">${tile(x.c, "full")}<span><b>${KINDS[x.c][0]}</b>${low(x) ? "Priority" : "Today"} · ${MOMENTS[x.at][0].toLowerCase()}</span><span>${deck.length > 1 ? i + 1 + " of " + deck.length : ""}</span></span><h2>${esc(x.t)}</h2><p class="tip">${esc(x.ways[0])}</p></a>${level(x)}<div class="acts">${doneBtn(x)}<a class="btn veil" href="${href("t", x)}">${ic("timer")}2 min</a></div></article>`).join("")}<article class="card end" data-k="end"><div class="toy" style="--u:.8px"><div class="ball">${FACE}</div></div><h2>${did === deck.length ? "Done for today" : did ? did + " of " + deck.length + " done" : "That’s today"}</h2><p class="tip">${next.length ? "Tomorrow: " + esc(list2(next.map(x => x.t))) + "." : "Tomorrow is free."}</p><a class="btn" href="#skills" data-a="tab">All skills</a></article></div>
+    <div class="dots">${deck.map(x => `<a class="c-${x.c} ${x === shown ? "on" : ""} ${L.done.has(x.id) ? "ok" : ""}" href="#today" data-a="card" data-i="${x.id}" aria-label="${esc(x.t)}">${tile(x.c, x === shown ? "full" : "")}</a>`).join("")}</div>
+    ${none > 3 ? `<section class="sec"><a class="panel row c-k" href="#rate"><i class="tile full">${ic("sliders-horizontal-duo")}</i><span><b>Rate all ${of(L.b).length} skills on one page</b><span class="s">About a minute. Then the plan fits your child.</span></span>${ic("caret-right")}</a></section>` : ""}
+    <section class="sec">${head("One-minute read", `<a href="#learn" data-a="tab">All reads</a>`)}${readCard(k, topicOf(k)[0])}</section>
+    ${v ? `<section class="sec">${head("Next checkup")}<div class="panel pad c-s"><div class="row" style="padding:0"><i class="tile full">${ic("stethoscope")}</i><span><b>${v.name}</b><span class="s">${sayDay(v.at, { month: "long", day: "numeric" })}, ${v.when}</span></span></div>${SCREEN[v.v] ? `<p class="s" style="margin-top:12px">Ask about the screening for ${SCREEN[v.v]}. It belongs to this visit.</p>` : ""}<div class="two" style="margin-top:14px;gap:10px"><a class="btn act" href="#doctor">Make the list</a><a class="btn" href="#a-visit">How it works</a></div></div></section>` : ""}
+    ${next.length ? `<section class="sec">${head("Tomorrow, " + sayDay(day + 1, { weekday: "long" }))}<div class="panel">${next.map(x => row(x)).join("")}</div></section>` : ""}
+    ${ui.install ? `<section class="sec">${head("On your phone")}<div class="panel pad"><p class="s">Install it once. Then it opens full screen, also with no internet.</p><button class="btn act wide" style="margin-top:14px" data-a="install">${ic("device-mobile")}Install the app</button></div></section>` : ""}${nav("today")}`;
+  },
+
+  skills: () => {
+    const b = ui.band ?? L.b, band = BANDS[b], T = L.term(b), q = ui.q.trim().toLowerCase(), words = q.split(/\s+/), found = q ? ALL.filter(x => words.every(w => (x.t + " " + x.ways.join(" ") + " " + KINDS[x.c][0] + " " + MOMENTS[x.at][0]).toLowerCase().includes(w))) : null, cs = areasOf(b), area = cs.includes(ui.area) ? ui.area : null, mode = b === L.b ? ui.mode : ui.mode === "week" ? "list" : ui.mode;
+    const top = `<header class="top"><h1>Skills</h1><label class="find">${ic("magnifying-glass")}<input id="q" type="search" placeholder="Search all 218 skills" value="${esc(ui.q)}" autocomplete="off" enterkeyhint="search" aria-label="Search all skills">${ui.q ? `<button data-a="clear" aria-label="Clear">${ic("x")}</button>` : ""}</label>${q ? "" : `<div class="chips" data-ages>${BANDS.map((x, i) => `<button class="chip ${i === L.b ? "mine" : ""}" data-a="band" data-i="${i}" aria-pressed="${i === b}">${x.short}</button>`).join("")}</div>`}</header>`;
+    if (found) return top + `<section class="sec">${head(found.length ? many(found.length, "skill") : "Nothing found")}${found.length ? BANDS.map((x, i) => { const l = found.filter(y => y.b === i).slice(0, 40); return l.length ? `<div class="panel" data-k="f${i}" style="margin-bottom:12px"><div class="group">${x.name}</div>${l.map(y => row(y)).join("")}</div>` : ""; }).join("") : `<p class="s">Try one short word, like cup, run or book.</p>`}</section>` + nav("skills");
+    const state = i => (i < L.b ? "an earlier age" : i > L.b ? "starts " + sayDay(T.from, { month: "long", year: "numeric" }) : `week ${T.week} of ${T.weeks}`);
+    const body = mode === "week" ? `<div class="panel">${Array.from({ length: 7 }, (_, i) => { const xs = L.turns[weekday(day + i)]; return `<div class="day ${i ? "" : "now"}"><time><b>${sayDay(day + i, { day: "numeric" })}</b>${sayDay(day + i, { weekday: "short" })}</time><div>${xs.length ? xs.map(x => row(x)).join("") : `<p class="s" style="padding:18px 4px">Free</p>`}</div></div>`; }).join("")}</div>`
+      : mode === "rate" ? `<div class="panel" style="padding:4px 14px 16px">${ordered(b).map(x => `<div class="c-${x.c}" data-k="q${x.id}" style="padding:16px 0 4px"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;color:var(--k)">${ic(KINDS[x.c][1])}<a href="${href("m", x)}" style="color:var(--ink);font-weight:500">${esc(x.t)}</a></div>${level(x)}</div>`).join("")}</div>`
+      : `<div class="chips" style="margin-bottom:14px"><button class="chip" data-a="area" data-c="" aria-pressed="${!area}">All</button>${cs.map(c => `<button class="chip area c-${c}" data-a="area" data-c="${c}" aria-pressed="${c === area}">${ic(KINDS[c][1])}${KINDS[c][0]}</button>`).join("")}</div>${(area ? [area] : cs).map(c => `<div class="panel c-${c}" data-k="g${c}" style="margin-bottom:12px"><div class="group">${KINDS[c][0]}<span>${share(P, section(c, b))}%</span></div>${section(c, b).map(x => row(x)).join("")}</div>`).join("")}`;
+    return top + `<section class="sec">${head(band.name, `<span>${share(P, of(b))}%, ${state(b)}</span>`)}<div class="switch" style="margin-bottom:16px">${[["list", "List"], ["week", "Week"], ["rate", "Rate all"]].filter(m => m[0] !== "week" || b === L.b).map(([m, name]) => `<button data-a="mode" data-m="${m}" aria-pressed="${m === mode}">${name}</button>`).join("")}</div>${body}<div class="links" style="margin-top:14px"><a href="${ageUrl(band)}" target="_blank" rel="noopener">This list on ${sourceOf(band)}${ic("arrow-up-right")}</a></div></section>${nav("skills")}`;
+  },
+
+  learn: () => {
+    const fit = fits(), k = dailyRead(), n = Object.keys(S.read).length;
+    return `<header class="top" style="--glow:var(--gt)"><h1>Learn</h1><p style="margin-top:8px">One-minute reads for ${age().split(",")[0]}. From the CDC, WHO, Harvard and others, with links.</p></header><section class="sec">${readCard(k, "Today’s read")}</section>
+    ${TOPICS.map(([name, c, ks]) => { const a = [...ks].sort((p, q) => fit.includes(q) - fit.includes(p)); return `<section class="sec" data-k="${name}">${head(name)}<div class="panel c-${c}">${a.map(k => `<a class="row" href="#a-${k}"><i class="tile ${S.read[k] ? "" : "full"}">${ic(LEARN[k].icon + "-duo")}</i><span><b>${LEARN[k].t}</b><span class="s">${fit.includes(k) ? (S.read[k] ? "Read" : "1 minute") : `For ${LEARN[k].from < 24 ? LEARN[k].from + " months" : LEARN[k].from / 12 + " years"} and up`}</span></span>${ic("caret-right")}</a>`).join("")}</div></section>`; }).join("")}<section class="sec"><p class="s">${n ? many(n, "text") + " read. " : ""}General information, not medical advice. Your child’s doctor knows your child.</p></section>${nav("learn")}`;
+  },
+
+  progress: () => {
+    const T = L.term(L.b), all = of(L.b), pct = share(P, all), goal = Math.round(T.part * 100), cs = areasOf(L.b), N = T.weeks, rated = all.filter(x => lv(x)).length;
+    const moved = Object.entries(S.log).flatMap(([id, l]) => { const x = BY.get(id), ds = Object.keys(l).map(Number).sort((p, q) => p - q); return x ? ds.map((d, i) => ({ x, d, n: l[d], was: i ? l[ds[i - 1]] : 0 })).filter(m => m.n !== m.was) : []; }).sort((p, q) => q.d - p.d).slice(0, 6);
+    const W = 360, H = 150, gap = N > 30 ? 1 : 5, cw = (W - gap * (N - 1)) / N, bars = Array.from({ length: N }, (_, i) => { const end = Math.min(T.from + i * 7 + 6, day), seen = T.from + i * 7 <= day && Object.values(S.log).some(l => Object.keys(l).some(d => +d <= end)); let y = H; const x = i * (cw + gap), parts = seen ? cs.map(c => { const h = section(c).reduce((s, q) => s + levelAt(q, end), 0) / all.length / 10 * H; if (h < .5) return ""; y -= h; return `<rect class="c-${c}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1, h - 1.5).toFixed(1)}" rx="${Math.min(3, cw / 3).toFixed(1)}" fill="var(--a)"/>`; }).join("") : ""; return `<rect x="${x.toFixed(1)}" y="${H - 4}" width="${cw.toFixed(1)}" height="4" rx="2" fill="var(--well)"/>${parts}${i ? `<rect x="${x.toFixed(1)}" y="${(H - H * i / N - 1.5).toFixed(1)}" width="${cw.toFixed(1)}" height="3" rx="1.5" fill="var(--soft)"/>` : ""}`; }).join("");
+    return `<header class="top" style="--glow:var(--gm)"><h1>${pct}% there</h1><p style="margin-top:8px">${BANDS[L.b].name}${T.over ? "" : `, target ${goal}%`}</p><div style="display:grid;place-items:center;margin-top:20px">${toy(L.b, { cls: "big" + (ui.drop ? " drop" : ""), tick: goal > 1 && goal < 99 ? goal : null, words: true })}</div></header>
+    ${rated ? "" : `<section class="sec"><a class="panel row c-k" href="#rate"><i class="tile full">${ic("sliders-horizontal-duo")}</i><span><b>Rate a few skills</b><span class="s">Then the rings fill up.</span></span>${ic("caret-right")}</a></section>`}
+    <section class="sec">${head("Week by week", `<span>week ${T.week} of ${N}</span>`)}<div class="panel pad"><svg class="chart" viewBox="0 -14 360 184" role="img" aria-label="Overall ${pct} percent now, target ${goal} percent">${bars}<text x="0" y="${H + 18}">${sayDay(T.from, { month: "short", day: "numeric" })}</text><text x="360" y="${H + 18}" text-anchor="end">${sayDay(T.to, { month: "short", day: "numeric" })}</text><text x="${W}" y="-4" text-anchor="end">target</text></svg><p class="s" style="margin-top:10px">Each column is the whole, in the colors of the rings. The small lines are the target.</p></div></section>
+    ${moved.length ? `<section class="sec">${head("What moved")}<div class="panel">${moved.map(m => `<a class="row c-${m.x.c}" href="${href("m", m.x)}">${tile(m.x.c)}<span><b>${esc(m.x.t)}</b><span class="s">${m.d === day ? "Today" : m.d === day - 1 ? "Yesterday" : sayDay(m.d, { month: "short", day: "numeric" })}</span></span><span class="n">${m.was ? m.was + " → " : ""}${m.n || "cleared"}</span></a>`).join("")}</div></section>` : ""}
+    <section class="sec">${head("For the doctor")}<a class="panel row c-s" href="#doctor"><i class="tile full">${ic("stethoscope-duo")}</i><span><b>Make the list</b><span class="s">What goes well, what doesn’t yet, and your questions.</span></span>${ic("caret-right")}</a></section>
+    <section class="sec">${head("All ages", `<span>${share(P, ALL)}% of 218</span>`)}<div class="ages">${ageCells()}</div></section>${nav("progress")}`;
+  },
+
+  age: () => {
+    const T = L.term(L.b), diff = ahead(), wt = S.wt && new Date(S.wt);
+    return `<header class="top" style="--glow:var(--gk)"><p class="s">Your child is</p><h1 style="margin-top:6px">${age()}</h1><p style="margin-top:10px">${T.over ? "Past all lists here." : `Now: ${BANDS[L.b].name}, until ${sayDay(T.to, { month: "long", day: "numeric" })}.`}</p></header>
+    <section class="sec">${head("Birthday")}<div class="panel pad"><form data-f="born" class="two" style="gap:10px"><input id="born" class="box" type="date" required value="${S.born[0]}" max="${toIso(day)}" aria-label="Birthday"><button class="btn" style="flex:none">Save</button></form><p class="s" style="margin-top:10px">All weeks and targets count from it. Born more than 3 weeks early? Take the due date until age 2.</p></div></section>
+    <section class="sec">${head("All ages")}<div class="ages">${ageCells()}</div></section>
+    <section class="sec">${head("Your widget")}<div class="panel pad">${HOME === "claude" ? `<p class="s">This private copy in Claude can’t see the widget’s levels. The copy on your own web address can: open it from the widget, and they come over.</p>` : !wt ? `<p class="s">Open this app from the widget, and its levels come over by themselves.</p>` : `<p class="s">Levels last came over ${wt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. The way back isn’t automatic.</p>${diff.length ? `<p style="margin:14px 0 2px;font-weight:500">Set here, not on the widget:</p>${diff.slice(0, 20).map(x => `<div class="links"><a href="${href("m", x)}">${esc(x.t)}<b style="color:var(--ink)">${lv(x) || "cleared"}</b></a></div>`).join("")}<p class="s" style="margin-top:10px">Tap the same numbers on the widget, and both match.</p>` : `<p style="margin-top:8px;font-weight:500">Both match.</p>`}`}</div></section>
+    <section class="sec">${head("Backup")}<div class="panel pad" style="display:grid;gap:12px"><p class="s">${canSave ? HOME === "claude" ? "Saved with this page in Claude, for you alone." : "Everything is saved on this phone only. A code is your copy." : "This browser doesn’t keep anything. Copy a code before you close it."}</p><button class="btn wide" data-a="copycode">${ic("copy")}Copy a backup code</button><form data-f="code" data-k="code" style="display:grid;gap:10px"><textarea id="code" rows="2" placeholder="Paste a code here" aria-label="Backup code"></textarea><button class="btn wide">Add what is in the code</button></form><button class="btn wide" data-a="erase" style="color:light-dark(#A3250F,#FFB4A5)">${ic("trash")}${Date.now() - ui.erase < 5000 ? "Tap again to erase everything" : "Start over"}</button></div></section>
+    ${HOME === "web" && alone && !matchMedia("(display-mode:standalone)").matches ? `<section class="sec">${head("On your phone")}<div class="panel pad">${ui.install ? `<button class="btn act wide" data-a="install">${ic("device-mobile")}Install the app</button>` : `<p class="s">In Chrome: tap the 3 dots, then Install app. After that it opens full screen, also with no internet.</p>`}</div></section>` : ""}
+    ${HOME === "claude" ? `<section class="sec">${head("Use it together")}<div class="panel pad"><p class="s">Share this page with your partner, and you both work with the same levels and notes.</p><claude-share style="display:block;margin-top:12px"></claude-share></div></section>` : ""}
+    <section class="sec">${head("About")}<div class="panel pad s">The milestones come from Pathways.org and the CDC, in short form. The ideas and the reasons were written for this app with Claude’s help. No doctor has checked them. This is no medical test. Icons: Phosphor. Font: Lexend.</div></section>${nav("age")}`;
+  },
+
+  m: id => {
+    const x = BY.get(id), band = BANDS[x.b], n = lv(x), T = L.term(x.b), turn = L.turns.findIndex(l => l.includes(x)), log = S.log[id] ?? {}, ds = Object.keys(log).map(Number).sort((p, q) => p - q).slice(-12), notes = notesOf(id);
+    const chart = ds.length > 1 ? `<svg class="chart" viewBox="0 0 360 110" role="img" aria-label="Levels so far">${ds.map((d, i) => { const w = Math.min(44, 360 / ds.length - 8), px = i * (w + 8), h = Math.max(3, log[d] * 7); return `<rect x="${px}" y="${84 - h}" width="${w}" height="${h}" rx="6" fill="${i === ds.length - 1 ? "var(--a)" : "var(--flat)"}"/><text x="${px + w / 2}" y="${78 - h}" text-anchor="middle">${log[d]}</text>${ds.length < 8 || i % 2 === 0 ? `<text x="${px + w / 2}" y="102" text-anchor="middle">${sayDay(d, { month: "numeric", day: "numeric" })}</text>` : ""}`; }).join("")}</svg>` : "";
+    return `<div class="c-${x.c}"><header class="field">${ic(KINDS[x.c][1] + "-duo")}<p>${KINDS[x.c][0]}, by ${band.by}</p><h1>${esc(x.t)}</h1><div class="tags">${low(x) ? `<span>${ic("flag-fill")}Priority</span>` : ""}<span>${ic(MOMENTS[x.at][1])}${MOMENTS[x.at][0]}</span>${turn < 0 ? "" : `<span>${ic("calendar-blank")}${sayDay(turn + 4, { weekday: "long" })}s</span>`}</div></header>
+    <main class="sheet"><section>${level(x)}</section>
+    <section><h2>Ways to practice</h2><ul class="ways">${x.ways.map((w, i) => `<li>${ic(i ? "sparkle" : KINDS[x.c][1])}${esc(w)}</li>`).join("")}</ul><div class="two" style="margin-top:12px;gap:10px"><a class="btn" href="${href("t", x)}">${ic("timer")}2 minutes</a>${L.deck.includes(x) ? "" : `<button class="btn" data-a="plus" data-i="${id}">${ic("plus")}Add to today</button>`}</div></section>
+    <section><h2>Why it helps</h2><p class="why">${esc(x.why)}</p></section>
+    <section><h2>How it goes</h2>${chart || `<p class="s">${n ? "Change the level when something changes. The steps show up here." : "Give it a first number, then watch it grow here."}</p>`}${notes.length ? `<ul class="notes">${notes.map(([k, v]) => `<li><div><p>${esc(v[2])}</p><span class="s">${sayDay(v[1], { month: "long", day: "numeric", year: "numeric" })}</span></div><button data-a="unnote" data-k2="${k}" aria-label="Delete this note">${ic("trash")}</button></li>`).join("")}</ul>` : ""}<form data-f="note" data-i="${id}" data-k="note${id}" style="display:grid;gap:10px;margin-top:14px"><textarea id="note" rows="2" maxlength="600" placeholder="Add a note, like where it worked" aria-label="New note">${esc(draft(id))}</textarea><button class="btn wide">${ic("note-pencil")}Save note</button></form></section>
+    <section><h2>${T.over ? "Not there yet?" : "Not there by " + (band.by) + "?"}</h2><p class="s">Each child has their own pace. Still, tell the doctor about it, and right away if a skill got lost.</p><div class="links" style="margin-top:10px"><a href="#a-act">When and how to act early${ic("caret-right")}</a><a href="${pageUrl(x)}" target="_blank" rel="noopener">This one on ${sourceOf(band)}${ic("arrow-up-right")}</a></div></section></main></div><div class="dock">${doneBtn(x)}${back}</div>`;
+  },
+
+  t: id => {
+    const x = BY.get(id), t = (ui.timer?.id === id ? ui.timer : (ui.timer = { id, left: 120, end: 0, way: 0 }));
+    return `<main class="timer c-${x.c}"><p style="font-weight:500">${KINDS[x.c][0]}</p><h1>${esc(x.t)}</h1><div class="clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" style="stroke-width:6"/><circle id="arc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" style="stroke-width:6"/></svg><span id="clock">2:00</span></div>${t.over ? `<p class="way">How did it go?</p>${level(x)}<button class="btn main wide" data-a="finish" data-i="${id}">${ic("check")}Done</button>` : `<p class="way">${esc(x.ways[t.way])}</p><div style="display:grid;gap:10px"><button class="btn main wide" data-a="run">${ic(t.end ? "pause" : "play")}${t.end ? "Pause" : t.left < 120 ? "Go on" : "Start"}</button><div class="two" style="gap:10px"><button class="btn" data-a="way">${ic("shuffle")}Other idea</button><button class="btn" data-a="back">${ic("arrow-left")}Back</button></div></div>`}</main>`;
+  },
+
+  a: k => {
+    const r = LEARN[k], [name, c] = topicOf(k);
+    return `<div class="c-${c}"><header class="field">${ic(r.icon + "-duo")}<p>${name}</p><h1>${r.t}</h1></header><main class="sheet"><p class="why">${r.lead}</p>${r.chart ? CHARTS[r.chart]() : ""}${r.list ? `<div>${r.list.map(([id, t]) => { const on = S.safe[id]?.[0]; return `<button class="check" data-a="safe" data-i="${id}" aria-pressed="${!!on}">${ic(on ? "check-circle-fill" : "circle")}<span>${t}</span></button>`; }).join("")}</div>` : ""}<ul class="pts">${r.pts.map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join("")}</ul>${r.todo ? `<div class="todo">${ic(r.icon + "-duo")}<span><b>Try it today</b>${r.todo}</span></div>` : ""}${r.go ? `<a class="btn act wide" href="#${r.go[0]}">${r.go[1]}</a>` : ""}${r.note ? `<p class="s">${r.note}</p>` : ""}${r.src.length ? `<section><h2>Where this comes from</h2><div class="links">${r.src.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}${ic("arrow-up-right")}</a>`).join("")}</div></section>` : ""}</main></div><div class="dock">${back.replace('class="btn"', 'class="btn act"')}</div>`;
+  },
+
+  rate: () => `<div class="c-k"><header class="field">${ic("sliders-horizontal-duo")}<p>${BANDS[L.b].name}</p><h1>Rate all ${of(L.b).length}</h1><div class="tags"><span>1 not yet</span><span>5 sometimes</span><span>10 fully gets it</span></div></header></div><main class="sheet" style="gap:26px">${ordered(L.b).map(x => `<section class="c-${x.c}" data-k="q${x.id}"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;color:var(--k)">${ic(KINDS[x.c][1])}<b style="color:var(--ink);font-weight:500">${esc(x.t)}</b></div>${level(x)}</section>`).join("")}</main><div class="dock"><button class="btn act" data-a="back">${ic("check")}Done, ${of(L.b).filter(x => lv(x)).length} of ${of(L.b).length} rated</button></div>`,
+
+  doctor: () => {
+    const g = groups(), v = visit(), part = (t, l, c) => (l.length ? `<section class="c-${c}"><h2>${t}</h2><ul>${l.map(x => `<li style="display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--rule)"><span>${esc(x.t)}${x.b === L.b ? "" : ` <span class="s">(by ${BANDS[x.b].by})</span>`}</span><b>${lv(x) || "–"}</b></li>`).join("")}</ul></section>` : "");
+    return `<div class="c-s"><header class="field">${ic("stethoscope-duo")}<p>${sayDay(day, { month: "long", day: "numeric", year: "numeric" })}</p><h1>For the ${v ? v.name.replace(/^\S+/, w => `<span class="nb">${w}</span>`) : "doctor"}</h1><div class="tags"><span>${age()}</span></div></header><main class="sheet"><p class="s">Levels from 1 to 10, set at home. List: ${BANDS[L.b].name}, ${sourceOf(BANDS[L.b])}.</p>${part("Going well, 8 to 10", g.good, "m")}${part("Working on it, 4 to 7", g.mid, "t")}${part("Not yet, 1 to 3", g.low, "e")}${part("From earlier ages", g.old, "p")}${part("Not rated", g.none, "s")}
+    <section data-k="ask"><h2>My questions</h2><textarea id="ask" data-live="ask" rows="4" maxlength="2000" placeholder="What worries you? Is any skill gone? What does your child love?">${esc(S.ask?.[0])}</textarea></section>${v && SCREEN[v.v] ? `<p class="s">Screening at this visit: ${SCREEN[v.v]}.</p>` : ""}<div class="noprint" style="display:grid;gap:10px"><button class="btn act wide" data-a="copylist">${ic("copy")}Copy as text</button>${alone && navigator.share ? `<button class="btn wide" data-a="share">${ic("share-network")}Share</button>` : ""}${alone ? `<button class="btn wide" data-a="print">${ic("printer")}Print or save as PDF</button>` : ""}</div></main></div><div class="dock">${back.replace('class="btn"', 'class="btn act"')}</div>`;
+  },
+};
+const ageCells = () => BANDS.map((x, i) => `<a class="${i === L.b ? "me" : ""}" href="#skills" data-a="toage" data-i="${i}"><p><b>${x.short}</b><span class="s">${share(P, of(i))}%</span></p><span class="mix">${areasOf(i).map(c => `<i class="c-${c}" style="--p:${section(c, i).reduce((s, y) => s + lv(y), 0) / of(i).length * 10}"></i>`).join("")}</span></a>`).join("");
+// a note that is not saved yet is still there after a look at something else
+const draft = (id, text) => { try { if (text == null) return sessionStorage.getItem("draft" + id) ?? ""; text ? sessionStorage.setItem("draft" + id, text) : sessionStorage.removeItem("draft" + id); } catch {} return ""; };
+const notesOf = id => Object.entries(S.notes).filter(([, v]) => v[0] === id && v[2] != null).sort((p, q) => q[1][3] - p[1][3]);
+const groups = () => { const l = ordered(L.b), by = (a, b) => l.filter(x => lv(x) >= a && lv(x) <= b); return { good: by(8, 10), mid: by(4, 7), low: by(1, 3), none: by(0, 0), old: L.behind.filter(x => x.b < L.b && lv(x)) }; };
+const listText = () => { const g = groups(), part = (t, l) => (l.length ? "\n" + t + "\n" + l.map(x => "- " + x.t + (x.b === L.b ? "" : " (by " + (BANDS[x.b].by) + ")") + (lv(x) ? ": " + lv(x) : "")).join("\n") + "\n" : ""); return "Milestones, " + sayDay(day, { month: "long", day: "numeric", year: "numeric" }) + "\nAge: " + age() + "\nList: " + BANDS[L.b].name + ", " + sourceOf(BANDS[L.b]) + ". Levels 1 to 10, set at home.\n" + part("Going well, 8 to 10", g.good) + part("Working on it, 4 to 7", g.mid) + part("Not yet, 1 to 3", g.low) + part("From earlier ages", g.old) + part("Not rated", g.none) + (S.ask?.[0] ? "\nMy questions\n" + S.ask[0] + "\n" : ""); };
+
+// THE PICTURES OF THE TEXTS
+const months = () => ageOf(L.born, day)[0];
+const CHARTS = {
+  sleep: () => `<ul class="bars">${[["0–3 months", 14, 17, 0, 4], ["4–11 months", 12, 16, 4, 12], ["1–2 years", 11, 14, 12, 36], ["3–4 years", 10, 13, 36, 60]].map(([t, a, b, from, to]) => `<li class="${months() >= from && months() < to ? "me" : ""}">${t}<span class="span"><i style="left:${(a - 9) * 11.5}%;width:${(b - a) * 11.5}%">${a}–${b} h</i></span></li>`).join("")}</ul>`,
+  move: () => `<ul class="bars">${[["Under 1", 0, "on the floor, many times a day", 0, 12], ["1–2 years", 100, "180 minutes", 12, 36], ["3–4 years", 100, "180 minutes, 60 of them fast", 36, 60]].map(([t, p, s, from, to]) => `<li class="${months() >= from && months() < to ? "me" : ""}">${t}<span class="span"><i style="left:0;width:100%${p ? "" : ";background:none;color:var(--soft);font-weight:500"}">${s}</i></span></li>`).join("")}</ul>`,
+  praise: () => `<div class="said"><p>Great job!</p><p>You put your toys away!</p></div>`,
+  four: () => `<figure><div class="four">${[1, 1, 1, 0].map(y => `<i class="${y ? "y" : ""}">${ic("baby")}</i>`).join("")}</div><figcaption class="s" style="margin-top:12px;text-align:center">At least 3 of 4 children can do it by that age.</figcaption></figure>`,
+  visits: () => { const next = [9, 18, 24, 30].find(v => v >= months()); return `<div class="visits" style="grid-template-columns:repeat(4,1fr)">${[[9, "general"], [18, "general, autism"], [24, "autism"], [30, "general"]].map(([v, t]) => `<div class="${v === next ? "me" : ""}"><b>${v}</b>${t}</div>`).join("")}</div><p class="s" style="margin-top:-18px">Ages in months, as the American Academy of Pediatrics recommends. The colored one comes next.</p>`; },
+  scale: () => `<ul class="scale">${STEPS.slice(1).map((s, i) => `<li style="--p:${i * 3 + 8}"><b>${i + 1}</b>${s}</li>`).join("")}</ul>`,
+  moments: () => { const by = new Map(); for (const x of ordered(L.b)) by.set(x.at, [...(by.get(x.at) ?? []), x]); return `<div class="panel" style="padding:0;box-shadow:none">${[...by].map(([k, xs]) => `<div class="row" style="padding:9px 0;align-items:start"><i class="tile plain">${ic(MOMENTS[k][1])}</i><span><b>${MOMENTS[k][0]}</b>${xs.map(x => `<a class="s" style="display:block;padding:6px 0" href="${href("m", x)}">${esc(x.t)}</a>`).join("")}</span></div>`).join("")}</div>`; },
+};
+
+// DRAWING: new HTML is compared with what stands there, and only the differences change. So bars can glide and fields keep their words
+const morph = (a, b) => {
+  let o = a.firstChild; const keyed = new Map(); for (let c = o; c; c = c.nextSibling) if (c.dataset?.k) keyed.set(c.dataset.k, c);
+  for (let n = b.firstChild; n;) {
+    const next = n.nextSibling, k = n.dataset?.k; let m = k ? keyed.get(k) : o; while (!k && m?.dataset?.k) m = m.nextSibling;
+    if (m && m.nodeName === n.nodeName && (m.dataset?.k ?? "") === (k ?? "")) {
+      if (m !== o) a.insertBefore(m, o); else o = o.nextSibling;
+      if (n.nodeType === 1) { for (const q of [...m.attributes]) if (!n.hasAttribute(q.name)) m.removeAttribute(q.name); for (const q of n.attributes) if (m.getAttribute(q.name) !== q.value) m.setAttribute(q.name, q.value); if (m.nodeName !== "TEXTAREA") morph(m, n); } else if (m.data !== n.data) m.data = n.data;
+    } else a.insertBefore(n, o);
+    n = next;
+  }
+  while (o) { const x = o.nextSibling; o.remove(); o = x; }
+};
+const PLAIN = ["today", "skills", "learn", "progress", "age", "rate", "doctor"], MAIN = PLAIN.slice(0, 5);
+const route = () => { const h = location.hash.slice(1), [p, ...r] = h.split("-"); if (!S.born) return [ui.wait ? "wait" : "hello"]; if ((p === "m" || p === "t") && BY.has(r.join("."))) return [p, r.join(".")]; if (p === "a" && LEARN[r[0]]) return ["a", r[0]]; return [PLAIN.includes(h) ? h : "today"]; };
+const draw = () => {
+  day = dayNow(); if (S.born) { P = plain(day); L = look(P, day); if (ui.day !== day) { ui.day = day; ui.kept = []; } const ids = [...ui.kept, ...L.deck.map(x => x.id)]; ui.kept = [...new Set(ui.came && !ids.includes(ui.came) ? [ui.came, ...ids] : ids)]; ui.came = null; L.deck = ui.kept.map(i => BY.get(i)); if (ui.deck !== "end" && !ui.kept.includes(ui.deck)) ui.deck = (L.deck.find(x => !L.done.has(x.id)) ?? L.deck[0])?.id ?? "end"; }
+  const r = route(), t = document.createElement("template"); t.innerHTML = VIEWS[r[0]](r[1]); if (app.className !== r[0]) { app.className = r[0]; } morph(app, t.content);
+  document.title = r[0] === "m" || r[0] === "t" ? BY.get(r[1]).t : r[0] === "a" ? LEARN[r[1]].t : "Little Milestones"; return r;
+};
+
+// puts a chip in the middle of its row. Only sideways: the page itself does not move
+const center = (el, smooth) => { const row = el?.parentElement; row?.scrollTo({ left: el.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: smooth && !calm ? "smooth" : "instant" }); };
+// MOVING AROUND: the phone's Back works, and each place keeps its scroll
+history.scrollRestoration = "manual"; const path = [], spots = new Map();
+const go = first => {
+  let fresh = null;
+  if (location.hash.startsWith("#w1_")) { fresh = takeWidget(location.hash); if (fresh) { keep(); if (fresh.item && fresh.place === "today") ui.deck = ui.came = fresh.item; ui.band = null; } history.replaceState(null, "", "#" + (fresh?.open ? "m-" + fresh.open.replace(".", "-") : fresh?.place ?? "today")); path.length = 0; }
+  const key = route().join(":"), was = path.at(-1), isBack = path.length > 1 && path.at(-2) === key; if (was) spots.set(was, scrollY);
+  if (isBack) path.pop(); else if (was !== key) { if (MAIN.includes(key)) path.length = 0; path.push(...(MAIN.includes(key) && key !== "today" ? ["today", key] : [key])); }
+  if (key === "today") ui.pushed = false;
+  if (!first && !fresh && was === key) return void draw();
+  if (ui.timer && !key.startsWith("t:")) { ui.timer = null; wake(false); }
+  const deep = !MAIN.includes(key), wasDeep = was && !MAIN.includes(was), run = () => { const r = draw(); scrollTo(0, isBack ? spots.get(key) ?? 0 : 0); if (r[0] === "today") showCard(ui.deck, false); if (r[0] === "skills") center(app.querySelector("[data-ages] [aria-pressed=true]")); if (r[0] === "a" && !S.read[r[1]]) { S.read[r[1]] = day; keep(); } };
+  run(); if (!first && !calm) { app.dataset.go = ""; void app.offsetWidth; app.dataset.go = isBack && wasDeep ? "out" : deep ? "in" : "tab"; }
+  if (fresh?.news) toast(many(fresh.news, "level") + " came over from the widget");
+};
+addEventListener("hashchange", () => go());
+
+// TODAY'S CARDS
+const showCard = (id, smooth = true) => { const d = app.querySelector("[data-deck]"), c = id && d && [...d.children].find(e => e.dataset.k === id); if (c) d.scrollTo({ left: c.offsetLeft - (d.clientWidth - c.offsetWidth) / 2, behavior: smooth && !calm ? "smooth" : "instant" }); };
+let frame = 0;
+document.addEventListener("scroll", e => { if (!e.target.matches?.("[data-deck]") || frame) return; frame = requestAnimationFrame(() => { frame = 0; const d = e.target, mid = d.scrollLeft + d.clientWidth / 2; let best = null, gap = 1e9; for (const c of d.children) { const g = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (g < gap) { gap = g; best = c.dataset.k; } } if (best !== ui.deck) { ui.deck = best; draw(); center(app.querySelector(".dots .on"), true); } }); }, { capture: true, passive: true });
+
+// THE LEVEL: a tap sets a number, a tap on the same number clears it, a slide follows the finger
+let drag = null;
+const paint = (el, n) => { if (+el.dataset.n === n) return; el.dataset.n = n; el.style.setProperty("--n", n); const t = document.createElement("template"); t.innerHTML = levelInside(n, +el.dataset.t); morph(el, t.content); };
+const commit = (id, n) => { if (n === lv(BY.get(id))) return draw(); S.since ??= day; setLevel(id, n); keep(); draw(); if (n === 10) { buzz([12, 50, 24]); toast("Fully gets it!", 1800); } };
+const numberAt = e => Math.min(10, Math.max(1, Math.ceil((e.clientX - drag.r.left) / drag.r.width * 10)));
+document.addEventListener("pointerdown", e => { const el = e.target.closest?.(".lv"), bar = e.target.closest?.(".bar"); if (!el || !bar || e.button) return; drag = { el, r: bar.getBoundingClientRect(), was: +el.dataset.n, x: e.clientX, moved: false, pid: e.pointerId }; });
+document.addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.pid) return; if (!drag.moved && Math.abs(e.clientX - drag.x) < 8) return; if (!drag.moved) { drag.moved = true; try { drag.el.setPointerCapture(e.pointerId); } catch {} } const n = numberAt(e); if (n !== +drag.el.dataset.n) { paint(drag.el, n); buzz(5); } });
+document.addEventListener("pointerup", e => { if (!drag || e.pointerId !== drag.pid) return; const d = drag, n = numberAt(e); drag = null; const to = !d.moved && n === d.was ? 0 : n; paint(d.el, to); buzz(8); commit(d.el.dataset.lv, to); });
+document.addEventListener("pointercancel", e => { if (drag?.pid === e.pointerId) { paint(drag.el, drag.was); drag = null; } });
+document.addEventListener("keydown", e => { const el = e.target.closest?.(".lv"), by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!el || !by) return; e.preventDefault(); commit(el.dataset.lv, Math.min(10, Math.max(0, +el.dataset.n + by))); });
+
+// THE 2 MINUTES
+let lock = null, ticking = 0;
+const wake = async on => { try { if (on) lock = await navigator.wakeLock?.request("screen"); else { await lock?.release(); lock = null; } } catch {} };
+const tick = () => { const t = ui.timer, c = document.getElementById("clock"); if (!t || !c) { ticking = 0; return; } const left = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : t.left; c.textContent = t.over ? "Nice!" : Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2, "0"); document.getElementById("arc").style.strokeDashoffset = 100 - left / 1.2; if (t.end && left <= 0) { t.over = true; t.end = 0; t.left = 0; wake(false); buzz([60, 60, 90]); draw(); } if (t.end) ticking = setTimeout(tick, 200); else { ticking = 0; if (t.over) c.textContent = "Nice!"; } };
+
+// ACTIONS
+const zip = async (text, how) => new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(how)).arrayBuffer());
+const copy = async (text, said) => { try { await navigator.clipboard.writeText(text); toast(said); } catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); toast(ok ? said : "The browser didn’t allow copying"); } };
+const ACT = {
+  // from Today a place is 1 step deeper, so Back returns to it. From place to place nothing piles up
+  tab(d, el, e) { const to = el.getAttribute("href").slice(1), at = route()[0]; if (at === to) { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? "instant" : "smooth" }); return; } if (to === "today") ui.deck = null; if (to === "skills") { ui.q = ""; ui.band = null; } if (at === "today") { ui.pushed = true; return; } e.preventDefault(); if (to === "today" && ui.pushed) history.back(); else location.replace("#" + to); },
+  back() { if (path.length > 1 && path.at(-2)) { const to = path.at(-2); if (history.length > 1 && ui.inside) history.back(); else location.replace("#" + to.replace(/[:.]/g, "-")); } else location.replace("#today"); },
+  card(d, el, e) { e.preventDefault(); showCard(d.i); },
+  done(d) { const ids = new Set(L.done), on = !ids.has(d.i); on ? ids.add(d.i) : ids.delete(d.i); S.since ??= day; S.done[day] = [[...ids], Date.now()]; keep(); buzz(on ? [10, 40, 16] : 6); draw(); if (on && route()[0] === "today") { const next = L.deck.slice(L.deck.findIndex(x => x.id === d.i) + 1).find(x => !ids.has(x.id)) ?? L.deck.find(x => !ids.has(x.id)); setTimeout(() => showCard(next?.id ?? "end"), 420); } },
+  plus(d) { S.plus[day] = [...new Set([d.i, ...(S.plus[day] ?? [])])]; ui.deck = d.i; keep(); draw(); toast("Added to today"); },
+  band(d) { ui.band = +d.i; ui.area = null; draw(); }, toage(d) { ui.band = +d.i; ui.q = ""; ui.mode = "list"; ui.area = null; },
+  area(d) { ui.area = d.c || null; draw(); }, mode(d) { ui.mode = d.m; draw(); }, clear() { ui.q = ""; draw(); const q = document.getElementById("q"); q.value = ""; q.focus(); },
+  safe(d) { S.safe[d.i] = [S.safe[d.i]?.[0] ? 0 : 1, Date.now()]; keep(); buzz(8); draw(); },
+  unnote(d) { S.notes[d.k2] = [...S.notes[d.k2].slice(0, 2), null, Date.now()]; keep(); draw(); },
+  run() { const t = ui.timer; if (t.end) { t.left = Math.max(0, (t.end - Date.now()) / 1000); t.end = 0; wake(false); } else { t.end = Date.now() + t.left * 1000; wake(true); } clearTimeout(ticking); draw(); tick(); },
+  way() { const t = ui.timer; t.way = (t.way + 1) % 3; draw(); tick(); },
+  finish(d) { if (!L.done.has(d.i)) { S.since ??= day; S.done[day] = [[...L.done, d.i], Date.now()]; keep(); } ui.timer = null; ACT.back(); },
+  async copycode() { try { const b = await zip(JSON.stringify(S), new CompressionStream("deflate-raw")); copy("LM1." + btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), "Code copied. Keep it somewhere safe"); } catch { toast("That didn’t work"); } },
+  erase() { if (Date.now() - ui.erase > 5000) { ui.erase = Date.now(); draw(); setTimeout(() => route()[0] === "age" && draw(), 5100); return; } S = blank(); ui.erase = 0; ui.kept = []; ui.drop = true; keep(); location.replace("#today"); go(); toast("Everything is erased"); },
+  copylist() { copy(listText(), "List copied"); }, share() { navigator.share({ title: "Milestones", text: listText() }).catch(() => {}); }, print() { window.print(); },
+  async install() { const p = ui.install; ui.install = null; draw(); try { await p.prompt(); } catch {} },
+};
+document.addEventListener("click", e => { const a = e.target.closest?.("a[href^='#']"); if (a) ui.inside = true; const el = e.target.closest?.("[data-a]"); if (el) ACT[el.dataset.a]?.(el.dataset, el, e); });
+document.addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target.dataset.f, box = e.target.querySelector("input,textarea"), v = box.value.trim(); if (!v) return;
+  if (f === "born") { const d = toDay(v); if (d == null || d > dayNow()) return toast("That date is in the future"); const first = !S.born; S.born = [v, Date.now()]; S.since ??= dayNow(); keep(); if (first) { location.replace("#today"); ui.drop = true; go(); } else { draw(); toast("Saved"); } box.blur(); }
+  if (f === "note") { const t = Date.now(); S.notes[t.toString(36)] = [e.target.dataset.i, day, v, t]; box.value = ""; draft(e.target.dataset.i, ""); keep(); draw(); toast("Note saved"); }
+  if (f === "code") { try { const m = /LM1\.([\w-]+)/.exec(v), b = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), got = JSON.parse(new TextDecoder().decode(await zip(b, new DecompressionStream("deflate-raw")))); if (got.v !== 1) throw 0; S = merge(S, got); keep(); box.value = ""; draw(); toast("Added. The newest values won"); } catch { toast("This is not a code from this app"); } }
+});
+document.addEventListener("input", e => { if (e.target.id === "q") { ui.q = e.target.value; draw(); } if (e.target.id === "note") draft(e.target.form.dataset.i, e.target.value); if (e.target.dataset.live === "ask") { S.ask = [e.target.value, Date.now()]; keep(); } });
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); ui.install = e; if (S.born) draw(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && dayNow() !== day) { ui.deck = null; go(true); } });
+addEventListener("storage", e => { if (e.key === KEY && e.newValue) { try { S = merge(S, JSON.parse(e.newValue)); draw(); } catch {} } });
+ui.wait = HOME === "claude" && !S.born && !!window.claude?.use; go(true); setTimeout(() => { ui.drop = false; }, 1200);
+// ON THE PHONE: works with no internet after the first visit, and asks the browser to keep the saved values
+if (alone && isSecureContext && "serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(() => {}); navigator.storage?.persist?.().catch(() => {}); }
+})();
+</script>
+</body>
+</html>
