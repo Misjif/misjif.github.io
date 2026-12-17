@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="rate"
+        android:icon="@drawable/s_rate"
+        android:shortcutShortLabel="@string/s_rate"
+        android:shortcutLongLabel="@string/s_rate_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://misjif.github.io/little-milestones/#rate"
+            android:targetPackage="app.little.milestones"
+            android:targetClass="app.little.milestones.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="doctor"
+        android:icon="@drawable/s_doctor"
+        android:shortcutShortLabel="@string/s_doctor"
+        android:shortcutLongLabel="@string/s_doctor_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://misjif.github.io/little-milestones/#doctor"
+            android:targetPackage="app.little.milestones"
+            android:targetClass="app.little.milestones.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="learn"
+        android:icon="@drawable/s_learn"
+        android:shortcutShortLabel="@string/s_learn"
+        android:shortcutLongLabel="@string/s_learn_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://misjif.github.io/little-milestones/#learn"
+            android:targetPackage="app.little.milestones"
+            android:targetClass="app.little.milestones.MainActivity" />
+    </shortcut>
+</shortcuts>

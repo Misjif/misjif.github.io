@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name">Little Milestones</string>
+    <string name="short_name">Milestones</string>
+    <string name="version">1.0</string>
+    <string name="none">No app on this phone can open that</string>
+    <string name="s_rate">Rate all</string>
+    <string name="s_rate_long">Rate all skills of this age</string>
+    <string name="s_doctor">Doctor list</string>
+    <string name="s_doctor_long">List for the next checkup</string>
+    <string name="s_learn">Read</string>
+    <string name="s_learn_long">One-minute reads</string>
+    <string name="site" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://misjif.github.io\"}}]</string>
+</resources>
