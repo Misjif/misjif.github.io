@@ -922,7 +922,9 @@ const center = (el, smooth) => { const row = el?.parentElement; row?.scrollTo({ 
 history.scrollRestoration = "manual"; const path = [], spots = new Map();
 const go = first => {
   let fresh = null;
-  if (location.hash.startsWith("#w1_")) { catchUp(); ui.link = location.hash; fresh = takeWidget(location.hash); if (fresh) { keep(); if (fresh.item && fresh.place === "today") ui.deck = ui.came = fresh.item; ui.band = null; } history.replaceState(null, "", "#" + (fresh?.open ? "m-" + fresh.open.replace(".", "-") : fresh?.place ?? "today")); path.length = 0; }
+  if (location.hash.startsWith("#w1_")) { catchUp(); ui.link = location.hash; fresh = takeWidget(location.hash); if (fresh) { keep(); if (fresh.item && fresh.place === "today") ui.deck = ui.came = fresh.item; ui.band = null; } const to = fresh?.open ? "m-" + fresh.open.replace(".", "-") : fresh?.place ?? "today";
+    // Today lies underneath, so that Back leads there and not out of the app: Android's rule for links from outside
+    history.replaceState(null, "", "#today"); path.length = 0; if (to !== "today") { history.pushState(null, "", "#" + to); path.push("today"); ui.inside = ui.pushed = true; } }
   const key = route().join(":"), was = path.at(-1), isBack = path.length > 1 && path.at(-2) === key; if (was) spots.set(was, scrollY);
   if (isBack) path.pop(); else if (was !== key) { if (MAIN.includes(key)) path.length = 0; path.push(...(MAIN.includes(key) && key !== "today" ? ["today", key] : [key])); }
   if (key === "today") ui.pushed = false;

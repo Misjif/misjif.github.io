@@ -19,13 +19,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.14.3" }
+        with: { gradle-version: "8.14.3", cache-read-only: false }
 
       - name: Build
         run: |
           mkdir -p out/build
           set -o pipefail
-          gradle --no-daemon --console=plain :app:assembleDebug :app:assembleRelease :app:lintRelease 2>&1 | tee out/build/build.txt
+          ok=0; for i in 1 2 3; do   # Maven Central sometimes answers "too many requests": wait and try again
+            if gradle --no-daemon --console=plain :app:assembleDebug :app:assembleRelease :app:lintRelease > out/build/build.txt 2>&1; then ok=1; break; fi
+            grep -A6 "What went wrong" out/build/build.txt | head -8; sleep 60; done
+          tail -4 out/build/build.txt; [ $ok = 1 ]
           T=$(ls -d $ANDROID_HOME/build-tools/3[5-9]* | sort -V | tail -1); echo "T=$T" >> $GITHUB_ENV
           cp app/build/outputs/apk/release/app-release-unsigned.apk out/build/unsigned.apk
           $T/zipalign -c -v -P 16 4 out/build/unsigned.apk | tail -2 | tee out/build/align.txt
@@ -54,11 +57,13 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" android-out
 
       - name: Enable KVM
+        if: ${{ !contains(github.event.head_commit.message, '[build only]') }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
       - name: Use the app on an emulated phone
+        if: ${{ !contains(github.event.head_commit.message, '[build only]') }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -73,7 +78,7 @@ jobs:
           script: bash test/phone.sh
 
       - name: Post the APK under Releases
-        if: hashFiles('dist/little-milestones.apk') != ''
+        if: ${{ hashFiles('dist/little-milestones.apk') != '' && !contains(github.event.head_commit.message, '[build only]') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

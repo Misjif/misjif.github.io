@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
     private void begin(String now) {
         boolean other = !now.equals(room);
         room = now;
-        if (!loaded) { loaded = true; web.loadUrl(first.isEmpty() ? PAGE : PAGE + "#" + first); }
+        if (!loaded) { loaded = true; web.loadUrl(PAGE + "#" + (first.isEmpty() ? "today" : first)); }
         else if (other) web.evaluateJavascript("window.onroom&&onroom('" + now + "')", null);
     }
 
