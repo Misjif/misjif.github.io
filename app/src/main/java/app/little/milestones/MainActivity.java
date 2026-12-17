@@ -1,5 +1,7 @@
 package app.little.milestones;
 
+import android.annotation.SuppressLint;
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -157,6 +159,7 @@ public class MainActivity extends Activity {
     }
 
     /** Android 13 and newer. A class of its own, so that older phones never meet it. */
+    @TargetApi(33)
     private static final class Back {
         static void set(MainActivity a, boolean on) {
             if (a.back == null) a.back = (OnBackInvokedCallback) () -> a.web.goBack();
@@ -167,6 +170,7 @@ public class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
+    @SuppressLint("GestureBackNavigation")   // Android 13 and newer go through Back above; this is for Android 11 and 12
     @Override
     public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }   // Android 11 and 12
 

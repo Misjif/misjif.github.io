@@ -12,8 +12,8 @@ The app as a real Android app: every screen lies inside the APK, the values are 
 | `app/src/main/java/` | What only the phone can do: saving, haptics, Back, sharing, the widget's link |
 | `app/src/main/res/` | Icon, start picture, backup rules, long-press shortcuts |
 | `test/phone.mjs` | Uses the app on an emulated phone, with real touches |
-| `.github/workflows/app.yml` | Builds and tests on every push to `android`. Results go to the branch `android-out` |
-| `dist/` | The signed APK, if there is one. It gets tested and posted under Releases |
+| `.github/workflows/app.yml` | Builds and tests on every push to `android`, on an emulated phone. Results go to the branch `android-out` |
+| `dist/` | The signed APK. Each build checks its signature with Android's own tool, checks that it is the same app as the source, installs it on the emulated phone, and posts it under Releases |
 
 ## Rules
 
