@@ -5,6 +5,8 @@ const D = window.RHQ;
 const CATS = D.cats, PROS = D.pros, ITEMS = D.items, UP_CATS = D.upCats, UPKEEP = D.upkeep, UPMETA = D.upmeta, DEFANCHOR = D.defAnchor, PACK = D.pack;
 
 /* ============ basics ============ */
+/* the Android app hands the page what only a phone can do (saving a file, Back, the screen's edges); on the website this is null */
+const APP = window.RHQAndroid || null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const plain = s => String(s || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
@@ -210,10 +212,10 @@ function addItemToBox(id) {
 async function hydratePhotos() {
   for (const img of document.querySelectorAll("img[data-bx]")) {
     const id = img.dataset.bx; if (img.getAttribute("src")) continue;
-    if (photoCache[id]) { img.src = photoCache[id]; continue; }
+    if (photoCache[id]) { img.src = photoCache[id]; img.alt = img.dataset.alt || ""; continue; }
     let v = await photoGet(id);
     if (!v && sync.on) { v = await pullPhoto(id); if (v) { photoCache[id] = v; photoPut(id, v); } }
-    if (v) { photoCache[id] = v; img.src = v; }
+    if (v) { photoCache[id] = v; img.src = v; img.alt = img.dataset.alt || ""; }
     else img.replaceWith(Object.assign(document.createElement("div"), { className: "noimg", textContent: sync.on ? "Photo not downloaded yet" : "Photo unavailable on this phone" }));
   }
 }
@@ -227,9 +229,9 @@ async function openCamera(room) {
   const ov = document.createElement("div"); ov.className = "camov"; ov.id = "camov";
   ov.innerHTML = `<video id="camvid" playsinline autoplay muted></video><div class="camtip">Frame the open box, then tap the shutter</div>
     <div class="camctl"><button class="camx" data-act="camclose">Cancel</button><button class="camshot" data-act="camshot" aria-label="Take photo"></button><button class="camx" data-act="camflip">Flip</button></div>`;
-  document.body.appendChild(ov); const v = $("#camvid"); v.srcObject = camStream; v.play().catch(() => { });
+  document.body.appendChild(ov); const v = $("#camvid"); v.srcObject = camStream; v.play().catch(() => { }); tellDeep();
 }
-function closeCamera() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } const ov = $("#camov"); if (ov) ov.remove(); }
+function closeCamera() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } const ov = $("#camov"); if (ov) ov.remove(); tellDeep(); }
 async function flipCamera() {
   camFacing = camFacing === "environment" ? "user" : "environment"; if (camStream) camStream.getTracks().forEach(t => t.stop());
   try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFacing } }, audio: false }); const v = $("#camvid"); if (v) { v.srcObject = camStream; v.play().catch(() => { }); } } catch (e) { toast("Couldn't switch camera"); }
@@ -571,7 +573,7 @@ function viewHouse() {
       <button class="setrow" data-act="export"><span class="si">${ic("download")}</span><span class="w"><b>Save a backup file</b><span>Checkmarks, timers, boxes, notes and photos</span></span>${ic("chevron-right", "chev")}</button>
       <label class="setrow" style="cursor:pointer"><span class="si">${ic("upload")}</span><span class="w"><b>Restore from a backup file</b><span>Merges in — nothing here gets overwritten</span></span>${ic("chevron-right", "chev")}<input type="file" accept="application/json,.json" class="sr" data-import></label>
       <div class="setrow"><span class="si">${ic("hard-drive")}</span><span class="w"><b>Photo storage</b><span id="storeline">Checking…</span></span></div>
-    </div><p class="foot">${D.footer}</p><p class="foot">Blackmoor Repair HQ · version 3 · works offline once opened.</p>`;
+    </div><p class="foot">${D.footer}</p><p class="foot">Blackmoor Repair HQ · ${APP ? "Android app " + esc(APP.version()) + " · works offline" : "version 3 · works offline once opened"}.</p>`;
   } else {
     h += `<div class="sec-h"><h2>In an emergency</h2></div>${infoCard(H.shut, "red", "alert")}`;
     h += `<div class="sec-h"><h2>Systems</h2></div>${infoCard(H.systems[0], "blue")}${infoCard(H.systems[1], "orange")}${infoCard(H.systems[2], "teal")}${infoCard(H.systems[3], "slate")}`;
@@ -649,7 +651,7 @@ function upSheet(id) {
 function boxItemHTML(id, i, t) { return `<div class="bx-item"><span>${esc(t)}</span><button class="icbtn plain" data-act="delitem" data-id="${id}" data-i="${i}" aria-label="Remove ${esc(t)}">${ic("x", "sm")}</button></div>`; }
 function boxCard(id, b) {
   return `<div class="bx" id="bx-${id}"><div class="bx-top"><input class="input" value="${esc(b.lbl)}" data-bxlbl="${id}" aria-label="Box label"><time>${b.ts ? fmtDate(b.ts) : ""}</time><button class="icbtn plain" data-act="delbox" data-id="${id}" aria-label="Delete this box">${ic("trash-2")}</button></div>
-    <img data-bx="${id}" alt="Photo of ${esc(b.lbl)}"><div class="bx-items"><div id="items-${id}">${(b.items || []).length ? b.items.map((t, i) => boxItemHTML(id, i, t)).join("") : `<div class="none fine">Nothing listed yet.</div>`}</div>
+    <img data-bx="${id}" data-alt="Photo of ${esc(b.lbl)}" alt=""><div class="bx-items"><div id="items-${id}">${(b.items || []).length ? b.items.map((t, i) => boxItemHTML(id, i, t)).join("") : `<div class="none fine">Nothing listed yet.</div>`}</div>
     <div class="bx-add"><input class="input" id="ii-${id}" placeholder="What went in? e.g. microwave" autocomplete="off" data-additem="${id}"><button class="btn tonal sm" data-act="additem" data-id="${id}">Add</button></div>
     <p class="fine" id="cnt-${id}">${plural((b.items || []).length, "item")} logged</p></div></div>`;
 }
@@ -735,6 +737,7 @@ function openSheet(kind, id, extra) {
   renderSheet(false);
   if (!was) { try { history.pushState({ sheet: true }, "", location.hash || "#" + tab); } catch (e) { } }
   lastFocus = document.activeElement;
+  tellDeep();
   setTimeout(() => { if (kind === "search") { const g = $("#gq"); if (g) g.focus(); } else { const x = $("#sheetRoot .sheet"); if (x) x.focus({ preventScroll: true }); } if (extra) extra(); }, 60);
 }
 let lastFocus = null, closing = false;
@@ -743,7 +746,7 @@ function finishClose() {
   if (!sheet || closing) return; closing = true;
   const root = $("#sheetRoot"), sh = root.querySelector(".sheet"), sc = root.querySelector(".scrim");
   sh.classList.add("closing"); sc.classList.add("closing");
-  setTimeout(() => { root.hidden = true; sh.classList.remove("closing"); sc.classList.remove("closing"); sheet = null; closing = false; document.body.style.overflow = ""; if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) { } if (reloadWhenFree) location.reload(); }, 190);
+  setTimeout(() => { root.hidden = true; sh.classList.remove("closing"); sc.classList.remove("closing"); sheet = null; closing = false; document.body.style.overflow = ""; tellDeep(); if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) { } if (reloadWhenFree) location.reload(); }, 190);
 }
 window.addEventListener("popstate", () => { if (sheet) finishClose(); });
 
@@ -754,7 +757,11 @@ function renderNav() {
     const badge = t === "upkeep" && P.rows ? `<span class="badge${P.behind.length ? "" : " due"}" aria-hidden="true">${P.rows}</span>` : "";
     return `<button class="nb" data-tab="${t}" ${t === tab ? 'aria-current="page"' : ""} aria-label="${label}${t === "upkeep" && P.rows ? ", " + P.rows + " due" : ""}"><span class="pill">${ic(icon)}</span>${label}${badge}</button>`; }).join("")}</div>`;
 }
+let pendingRender = false;
 function render(opt = {}) {
+  const fa = document.activeElement;
+  if (opt.fromSync && fa && fa.closest && fa.closest("#view") && /^(INPUT|TEXTAREA)$/.test(fa.tagName) && fa.id !== "boxq") { renderNav(); paintSync(); tellDeep(); pendingRender = true; return; }
+  pendingRender = false;
   const y = window.scrollY;
   renderNav(); paintSync();
   const fn = { today: viewToday, upkeep: viewUpkeep, repairs: viewRepairs, house: viewHouse, boxes: viewBoxes }[tab];
@@ -764,6 +771,7 @@ function render(opt = {}) {
   if (opt.keepScroll !== false) window.scrollTo(0, opt.top ? 0 : y);
   if (tab === "house" && view.houseSeg === "settings") paintStorage();
   if (tab === "boxes") hydratePhotos();
+  tellDeep();
   if (sheet && !opt.noSheet) { const ae = document.activeElement, typing = ae && $("#sheetRoot").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName); if (!typing || opt.forceSheet) renderSheet(true); }
 }
 async function paintStorage() { const el = $("#storeline"); if (!el) return; const s = await storageInfo(); if (!s) { el.textContent = "Not reported by this browser"; return; } const room = Math.max(0, Math.floor((s.quota - s.used) / (110 * 1024))); el.textContent = fmtMB(s.used) + " used of " + fmtMB(s.quota) + " — room for about " + (room > 999 ? "1000+" : room) + " more box photos"; }
@@ -792,7 +800,7 @@ function confetti(e) {
 
 /* ============ theme ============ */
 const mq = matchMedia("(prefers-color-scheme: dark)");
-function applyTheme() { const dark = ui.theme === "dark" || (ui.theme === "auto" && mq.matches); document.documentElement.dataset.theme = dark ? "dark" : "light"; }
+function applyTheme() { const dark = ui.theme === "dark" || (ui.theme === "auto" && mq.matches); document.documentElement.dataset.theme = dark ? "dark" : "light"; if (APP) try { APP.bars(dark); } catch (e) { } }
 mq.addEventListener ? mq.addEventListener("change", applyTheme) : mq.addListener(applyTheme);
 
 /* ============ backup ============ */
@@ -800,11 +808,16 @@ async function exportBackup() {
   toast("Preparing backup…");
   const photos = {}; for (const id of Object.keys(state.boxes)) { const v = photoCache[id] || await photoGet(id); if (v) photos[id] = v; }
   const data = { app: "blackmoor-repair-hq", v: 3, exported: new Date().toISOString(), state: { ...localShare(), seen: state.seen, install: state.install }, photos };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: "blackmoor-backup-" + new Date().toISOString().slice(0, 10) + ".json" });
+  const name = "blackmoor-backup-" + new Date().toISOString().slice(0, 10) + ".json", text = JSON.stringify(data);
+  backupPhotos = Object.keys(photos).length;
+  if (APP) { APP.saveFile(name, text); return; }   /* Android asks where to keep it, then calls rhqSaved */
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast("💾 Backup saved — " + plural(Object.keys(photos).length, "photo") + " inside");
+  rhqSaved(true);
 }
+let backupPhotos = 0;
+window.rhqSaved = ok => toast(ok ? "💾 Backup saved — " + plural(backupPhotos, "photo") + " inside" : "Backup not saved");
 async function importBackup(file) {
   let data; try { data = JSON.parse(await file.text()); } catch (e) { toast("That file isn't a backup from this app"); return; }
   const inc = data && data.state; if (!inc || typeof inc !== "object") { toast("That file isn't a backup from this app"); return; }
@@ -869,6 +882,7 @@ document.addEventListener("input", e => {
   if (t.id === "boxq") { view.boxQ = t.value; $("#boxResults").innerHTML = boxResults(); return; }
   if (t.id === "gq") { view.gq = t.value; $("#gres").innerHTML = searchResults(); return; }
 });
+document.addEventListener("focusout", e => { if (pendingRender && e.target.closest && e.target.closest("#view")) setTimeout(() => { if (pendingRender) render({ keepScroll: true }); }, 0); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if ($("#camov")) { closeCamera(); return; } if (sheet) { closeSheet(); return; } }
   const t = e.target; if (t && t.dataset && t.dataset.additem && e.key === "Enter") { e.preventDefault(); addItemToBox(t.dataset.additem); }
@@ -896,11 +910,20 @@ window.addEventListener("storage", e => { if (e.key === KEY && e.newValue) { try
 
 /* ============ updates ============ */
 let swReg = null, reloadWhenFree = false;
-if ("serviceWorker" in navigator && window.isSecureContext) {
+if (!APP && "serviceWorker" in navigator && window.isSecureContext) {
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => { });
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (sheet || $("#camov")) reloadWhenFree = true; else location.reload(); });
 }
+
+/* ============ Android ============ */
+/* deep = Back has something to do inside the app: close the camera or a sheet, or go back to Today */
+function tellDeep() { if (APP) try { APP.deep(!!sheet || !!$("#camov") || tab !== "today"); } catch (e) { } }
+window.rhqBack = () => { if ($("#camov")) closeCamera(); else if (sheet) closeSheet(); else if (tab !== "today") go("today"); tellDeep(); };
+/* the bars at the top and foot of the screen, in dp, and 1 while the keyboard is open */
+window.onroom = s => { const [t, b, typing] = String(s).split(",").map(Number), r = document.documentElement;
+  r.style.setProperty("--safe-t", (t || 0) + "px"); r.style.setProperty("--safe-b", (b || 0) + "px"); r.classList.toggle("typing", typing === 1); };
+if (APP) try { onroom(APP.room()); } catch (e) { }
 
 /* ============ start ============ */
 (async function boot() {
@@ -911,6 +934,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const h = (location.hash || "").slice(1); tab = TABS.includes(h) ? h : "today";
   try { history.replaceState({}, "", "#" + tab); } catch (e) { }
   render({ top: true });
+  if (APP) try { APP.ready(); } catch (e) { }
   startSyncLoop();
   setInterval(() => { if (!document.hidden && !sheet) render({ noSheet: true }); }, 10 * 60000);
 })();
