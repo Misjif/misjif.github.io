@@ -1,0 +1,20 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Little Milestones
+V3.0 Signer: certificate SHA-256 digest: bbf01c35c94bc7277c8b06ae4fb1ea497672e2dc35836043f8fcce9a8ab8ad87
+V3.0 Signer: certificate SHA-1 digest: 91c55bd258a680edb7b2bdd179752a4307a61e14
+V3.0 Signer: certificate MD5 digest: 00e82a0ec072d33f14556a8aaaba6dbd
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+V3.0 Signer: public key SHA-256 digest: 5236269b1f98b321f48c108badaab165a156ab3f7f05566ee9362db271b2f4c0
+V3.0 Signer: public key SHA-1 digest: 14e59b0665a85925e235edee3975f4e74b666ee8
+V3.0 Signer: public key MD5 digest: f8ed7dc6749b4f66db8fd61293433aa7
+aligned for 16 KB pages
+same contents as this build: every file the same, built from commit db059e1

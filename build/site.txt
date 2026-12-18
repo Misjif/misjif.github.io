@@ -1,0 +1,34 @@
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.little.milestones",
+      "sha256_cert_fingerprints": ["BB:F0:1C:35:C9:4B:C7:27:7C:8B:06:AE:4F:B1:EA:49:76:72:E2:DC:35:83:60:43:F8:FC:CE:9A:8A:B8:AD:87"]
+    }
+  }
+]
+
+{
+  "statements": [
+    {
+      "source": {
+        "web": {
+          "site": "https://misjif.github.io."
+        }
+      },
+      "relation": "delegate_permission/common.handle_all_urls",
+      "target": {
+        "androidApp": {
+          "packageName": "app.little.milestones",
+          "certificate": {
+            "sha256Fingerprint": "BB:F0:1C:35:C9:4B:C7:27:7C:8B:06:AE:4F:B1:EA:49:76:72:E2:DC:35:83:60:43:F8:FC:CE:9A:8A:B8:AD:87"
+          }
+        }
+      }
+    }
+  ],
+  "maxAge": "2910.185287321s"
+}
