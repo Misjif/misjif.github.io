@@ -40,7 +40,8 @@ The house app: repairs from the Whalen inspection, upkeep routines on timers, mo
 
 **Open it:** https://misjif.github.io/repair-hq/
 
-- **Install:** open the address in Chrome, tap the 3 dots, then **Install app**.
+- **Android app:** `repair-hq.apk` under [Releases](https://github.com/Misjif/misjif.github.io/releases/tag/repair-hq-v3.0). It keeps its own copy of the data, so turn on Sync with the same address and room code, or restore a backup file. Its source is on the branch `repair-hq-android`.
+- **Without the APK:** open the address in Chrome, tap the 3 dots, then **Install app**.
 - **Sync:** House > Settings > Sync with another phone. It takes the same Firebase address and room code as before.
 - **Backup:** House > Settings > Save a backup file. One file holds checkmarks, timers, boxes, notes and photos.
 
