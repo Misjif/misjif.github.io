@@ -126,7 +126,7 @@ await step('backup file', async () => {
   yes('says saved: ' + await text('#toast'), /Backup saved/.test(await text('#toast') ?? ''));
   const files = sh('ls /sdcard/Download/ || true'); yes('file in Downloads: ' + files.replace(/\s+/g, ' '), /blackmoor-backup-.*\.json/.test(files));
   await tap('label.setrow', .5, .5, 3500); await shot('15-open-backup');
-  console.log('opened', await pickIn(/blackmoor-backup-/)); is('back in the app', top(), MAIN); await ensure();
+  console.log('opened', await pickIn(/^blackmoor-backup-.*\.json$/)); is('back in the app', top(), MAIN); await ensure();
   yes('restore merged: ' + await text('#toast'), /merged/.test(await text('#toast') ?? ''));
 });
 

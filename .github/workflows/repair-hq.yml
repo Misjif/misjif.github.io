@@ -78,6 +78,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           grep -q '^RELEASE OK' out/phone/release.txt
+          grep -q ' 0 failed' out/phone/test.txt
           grep -q '^same contents' out/build/signed.txt
           N=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
           if gh release view "repair-hq-v$N" > /dev/null 2>&1; then gh release upload "repair-hq-v$N" dist/repair-hq.apk --clobber
@@ -88,6 +89,8 @@ jobs:
         if: always()
         run: |
           [ -d out/phone ] || exit 0
-          rm -rf /tmp/res2 && git clone -q --depth 1 -b repair-hq-android-out "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" /tmp/res2 && cp -r out/phone /tmp/res2/ && cd /tmp/res2
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -q -m "Phone test of $GITHUB_SHA" && git push -q origin repair-hq-android-out
+          for i in 1 2 3; do   # GitHub sometimes doesn't answer: wait and try again
+            rm -rf /tmp/res2 && git clone -q --depth 1 -b repair-hq-android-out "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" /tmp/res2 && cp -r out/phone /tmp/res2/ && cd /tmp/res2 \
+              && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+              && git add -A && git commit -q -m "Phone test of $GITHUB_SHA" && git push -q origin repair-hq-android-out && exit 0
+            cd /; sleep 30; done; exit 1
