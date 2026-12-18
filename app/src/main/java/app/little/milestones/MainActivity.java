@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
     private volatile boolean ready;
     private volatile String room = "0,0,0";   // in dp: the bar at the top, the bar at the foot, 1 with the keyboard open
     private Object back;   // OnBackInvokedCallback, from Android 13 on
-    private boolean backOn;
+    private boolean backOn, deep;   // deep: the page shows something other than Today
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -150,19 +150,23 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { web.onPause(); store.flush(); super.onPause(); }
     @Override protected void onDestroy() { frame.removeView(web); web.destroy(); super.onDestroy(); }
 
-    // BACK: first through the app's own screens, then out of it
-    private void backState() {
-        boolean on = web.canGoBack();
+    // BACK: on any page but Today, through the app's own Back, which knows where it came from. On Today, out of the app.
+    // (WebView's own history isn't enough: Chrome's engine skips steps that a page added by itself, such as Today
+    // under a page that the widget opened.)
+    private void backState(boolean on) {
+        deep = on;
         if (Build.VERSION.SDK_INT < 33 || on == backOn) return;
         backOn = on;
         Back.set(this, on);
     }
 
+    private void pageBack() { web.evaluateJavascript("window.goBack&&goBack()", null); }
+
     /** Android 13 and newer. A class of its own, so that older phones never meet it. */
     @TargetApi(33)
     private static final class Back {
         static void set(MainActivity a, boolean on) {
-            if (a.back == null) a.back = (OnBackInvokedCallback) () -> a.web.goBack();
+            if (a.back == null) a.back = (OnBackInvokedCallback) a::pageBack;
             OnBackInvokedDispatcher d = a.getOnBackInvokedDispatcher();
             if (on) d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, (OnBackInvokedCallback) a.back);
             else d.unregisterOnBackInvokedCallback((OnBackInvokedCallback) a.back);
@@ -172,7 +176,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @SuppressLint("GestureBackNavigation")   // Android 13 and newer go through Back above; this is for Android 11 and 12
     @Override
-    public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }   // Android 11 and 12
+    public void onBackPressed() { if (deep) pageBack(); else super.onBackPressed(); }   // Android 11 and 12
 
     private void open(Uri u) {
         String s = u.getScheme();
@@ -205,8 +209,6 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        @Override public void doUpdateVisitedHistory(WebView v, String url, boolean again) { backState(); }
-
         /** Android took the page's memory back while the app was away: start it again at the same place. */
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
@@ -219,6 +221,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String room() { return room; }
         @JavascriptInterface public String version() { return getString(R.string.version); }
         @JavascriptInterface public void ready() { ready = true; frame.postInvalidate(); }
+        @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
         @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> web.setKeepScreenOn(on)); }
 
         /** Dark or light signs in the status bar, as the color behind them needs it. */

@@ -1006,7 +1006,12 @@ const edge = () => {
 const edgeSoon = () => { edgeAt ||= requestAnimationFrame(edge); };
 // top, foot, keyboard open: the phone calls this anew when one of them changes
 window.onroom = text => { const [top, foot, typing] = text.split(",").map(Number); root.style.setProperty("--sat", top + "px"); root.style.setProperty("--foot", Math.max(10, foot) + "px"); const was = root.hasAttribute("data-typing"); root.toggleAttribute("data-typing", !!typing); if (typing && !was) { const f = document.activeElement; if (f?.matches("input,textarea")) setTimeout(() => f.scrollIntoView({ block: "center", behavior: "smooth" }), 60); } edge(); };
-window.onroom(phone.room()); ui.drawn = edge; addEventListener("scroll", edgeSoon, { passive: true }); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", edgeSoon);
+// BACK: on any page but Today, the phone's Back gesture goes through the app's own Back. Chrome's engine skips
+// history steps that a page added by itself, such as Today under a page that the widget opened
+let deep = false; window.goBack = () => ACT.back();
+window.onroom(phone.room()); ui.drawn = r => { edge(); const d = !["today", "hello", "wait"].includes(r[0]); if (d !== deep) { deep = d; phone.deep(d); } };
+ui.drawn(route());   // the first page was drawn before this part started
+addEventListener("scroll", edgeSoon, { passive: true }); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", edgeSoon);
 phone.ready();
 })();
 </script>
