@@ -1,0 +1,128 @@
+ok   asks for internet and the camera, nothing else
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+TotalTime: 3193
+ok   Today greets: Good evening. 14 jobs for December.
+room 24.0,24.0,0 | screen 448 x 998 x 3 | Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+ok   knows the bar at the top
+ok   the page moved below the status bar
+ok   no service worker inside the app
+ok   fonts are in
+ok   version
+Failed to write while dumping service activity: Broken pipe
+ok   tab repairs
+ok   repairs count: 17 of 49 banked
+Failed to write while dumping service activity: Broken pipe
+ok   sheet opens
+ok   Back closes the sheet
+ok   Back goes to Today
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   Back on Today leaves the app: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+ok   back where it was
+Failed to write while dumping service activity: Broken pipe
+ok   checked: um4
+ok   Undo shows
+ok   Undo puts it back
+Failed to write while dumping service activity: Broken pipe
+ok   tab house
+Failed to write while dumping service activity: Broken pipe
+after the call button: com.google.android.dialer/com.android.dialer.main.impl.MainActivity
+ok   the dialer opens: com.google.android.dialer/com.android.dialer.main.impl.MainActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   tab upkeep
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   browser: com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity
+ok   the sheet is still open in the app
+Failed to write while dumping service activity: Broken pipe
+ok   pulled the other phone's repair
+ok   and its note
+ok   chip says live: Live
+ok   tab repairs
+ok   this phone's check-off reached the database
+ok   live stream is open
+ok   a change on the other phone arrives live
+ok   tab boxes
+Android asks: While using the app
+ok   the camera is open
+camera picture 480x640
+ok   a box was added
+ok   its photo is saved
+Failed to write while dumping service activity: Broken pipe
+test/box.jpg: 1 file pushed, 0 skipped. 219.4 MB/s (23189 bytes in 0.000s)
+Choose photo at {"x":229,"y":-36.921875,"width":203,"height":46,"top":-36.921875,"right":432,"bottom":9.078125,"left":229}
+Failed to write while dumping service activity: Broken pipe
+picker: com.google.android.photopicker/com.android.photopicker.PhotopickerGetContentActivity
+ok   a picker opens: com.google.android.photopicker/com.android.photopicker.PhotopickerGetContentActivity
+Failed to write while dumping service activity: Broken pipe
+picked Photo taken on Dec 18, 2026 10:17 PM
+ok   back in the app
+Failed to write while dumping service activity: Broken pipe
+ok   the photo became a box
+Failed to write while dumping service activity: Broken pipe
+ok   tab house
+tapped { t: 'SAVE', x: 1170, y: 2848 }
+Failed to write while dumping service activity: Broken pipe
+ok   back in the app
+ok   says saved: 💾 Backup saved — 2 photos inside
+ok   file in Downloads: blackmoor-backup-2026-12-18.json
+Failed to write while dumping service activity: Broken pipe
+opened blackmoor-backup-2026-12-18.json
+Failed to write while dumping service activity: Broken pipe
+ok   back in the app
+ok   restore merged: ✓ Backup merged in
+ok   tab house
+ok   told the page
+ok   the tab bar steps aside
+ok   typed
+ok   Back closes the keyboard first
+ok   the note is saved
+Failed to write while dumping service activity: Broken pipe
+ok   everything is back
+ok   tab today
+Failed to write while dumping service activity: Broken pipe
+ok   dark colors
+ok   tab boxes
+ok   tab repairs
+Failed to write while dumping service activity: Broken pipe
+ok   tab today
+ok   today: nothing sticks out
+ok   tab upkeep
+ok   upkeep: nothing sticks out
+ok   tab repairs
+ok   repairs: nothing sticks out
+ok   tab house
+ok   house: nothing sticks out
+ok   tab boxes
+ok   boxes: nothing sticks out
+ok   tab today
+Failed to write while dumping service activity: Broken pipe
+room 24.0,48.0,0
+ok   knows the bar at the foot
+Failed to write while dumping service activity: Broken pipe
+LOG
+12-18 22:21:55.464  6118  6118 I AndroidRuntime: Leaving lock profiling enabled
+12-18 22:21:55.552  6118  6118 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-18 22:21:56.581  6118  6118 D AndroidRuntime: Shutting down VM
+12-18 22:22:05.661  6169  6169 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:22:05.665  6169  6169 I AndroidRuntime: Using default boot image
+12-18 22:22:05.665  6169  6169 I AndroidRuntime: Leaving lock profiling enabled
+12-18 22:22:05.753  6169  6169 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-18 22:22:06.779  6169  6169 D AndroidRuntime: Shutting down VM
+12-18 22:22:21.027  4220  4220 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-18 22:22:21.983  6280  6301 E chromium: [1218/222221.983159:ERROR:variations_seed_loader.cc(39)] Seed missing signature.
+12-18 22:22:22.813  6303  6356 E chromium: [ERROR:tile_manager.cc(937)] WARNING: tile memory limits exceeded, some content may not draw
+12-18 22:22:22.813  6303  6356 E chromium: [ERROR:tile_manager.cc(937)] WARNING: tile memory limits exceeded, some content may not draw
+12-18 22:22:23.886  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint (unset) for first_image_paint 0.601 s
+12-18 22:22:23.908  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 1.363 s for first_image_paint 0.601 s
+12-18 22:22:28.619  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 1.363 s for first_image_paint 0.601 s
+12-18 22:22:28.619  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 1.363 s for first_image_paint 0.601 s
+12-18 22:22:28.885  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 1.363 s for first_image_paint 0.601 s
+12-18 22:22:29.277  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 1.363 s for first_image_paint 0.601 s
+12-18 22:22:29.703  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 1.363 s for first_image_paint 0.601 s
+12-18 22:22:30.168  6280  6280 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 1.363 s for first_image_paint 0.601 s
+ok   no crash
+
+66 passed, 0 failed
