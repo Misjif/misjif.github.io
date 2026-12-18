@@ -31,3 +31,17 @@ To update it, replace the files. The phone loads the new version the next time t
 - Milestones: [Pathways.org](https://pathways.org) and the [CDC](https://www.cdc.gov/act-early/), in short form. Not affiliated with either.
 - The ideas and reasons were written for this app with Claude's help. No doctor has checked them. This is general information, not medical advice and no medical test.
 - Icons: [Phosphor](https://phosphoricons.com) (MIT). Font: Lexend (SIL Open Font License). See `little-milestones/LICENSES.txt`.
+
+---
+
+# Blackmoor Repair HQ
+
+The house app: repairs from the Whalen inspection, upkeep routines on timers, moving boxes with photos, and the house's facts and pros. Version 3 is a redesign of the app in the Repair-HQ repositories. It reads the same saved data, and it syncs with phones still on the old version.
+
+**Open it:** https://misjif.github.io/repair-hq/
+
+- **Install:** open the address in Chrome, tap the 3 dots, then **Install app**.
+- **Sync:** House > Settings > Sync with another phone. It takes the same Firebase address and room code as before.
+- **Backup:** House > Settings > Save a backup file. One file holds checkmarks, timers, boxes, notes and photos.
+
+Everything is in `repair-hq/`: `app.js` is the app, `data.js` holds the repairs, routines, rooms and pros, `app.css` the look, `sw.js` keeps it on the phone, and the manifest and icons make it installable. Font and icon credits are in `LICENSES.txt`.
