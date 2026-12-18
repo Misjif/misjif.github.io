@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name">Blackmoor Repair HQ</string>
+    <string name="short_name">Repair HQ</string>
+    <string name="version">3.0</string>
+    <string name="none">No app on this phone can open that</string>
+</resources>

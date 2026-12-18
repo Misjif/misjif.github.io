@@ -1,0 +1,163 @@
+// Uses the app on an emulated phone: real touches through Android, and a look into the page (test build only).
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
+const OUT = process.env.OUT ?? 'out', PKG = 'app.blackmoor.repairhq', MAIN = PKG + '/.MainActivity', FB = 'http://127.0.0.1:9333', ROOM = 'bm-emulator-test-1';
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }).trim(), sh = c => adb('shell', c), wait = ms => new Promise(r => setTimeout(r, ms));
+let ok = 0, bad = 0; const is = (what, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g === w) { ok++; console.log('ok  ', what); } else { bad++; console.log('FAIL', what, '\n   got ', g?.slice(0, 400), '\n   want', w?.slice(0, 400)); } }, yes = (w, v) => is(w, !!v, true);
+const shot = async (name, ms = 900) => { await wait(ms); fs.writeFileSync(`${OUT}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
+let ws, n = 0; const open = new Map();
+const attach = async () => { ws?.close(); for (let i = 0; i < 60; i++) { try { const pid = sh('pidof ' + PKG).split(' ')[0]; adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); const list = await (await fetch('http://127.0.0.1:9222/json')).json(), page = list.find(x => x.type === 'page' && x.url.includes('index.html')); if (page) { ws = new WebSocket(page.webSocketDebuggerUrl.replace('localhost', '127.0.0.1')); await new Promise((y, z) => { ws.onopen = y; ws.onerror = z; }); ws.onmessage = e => { const m = JSON.parse(e.data); open.get(m.id)?.(m); open.delete(m.id); }; if (await js('typeof RHQAndroid') === 'object' && await js('!!document.querySelector("#view .mast")')) return; } } catch {} await wait(500); } throw new Error('the page did not come up'); };
+const js = async expression => { const id = ++n, m = await new Promise((y, z) => { open.set(id, y); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); setTimeout(() => z(new Error('no answer: ' + expression.slice(0, 80))), 15000); }); if (m.result?.exceptionDetails) throw new Error(JSON.stringify(m.result.exceptionDetails).slice(0, 400)); return m.result?.result?.value; };
+const text = q => js(`document.querySelector(${JSON.stringify(q)})?.innerText.replace(/\\s+/g,' ').trim() ?? null`), hash = () => js('location.hash');
+const st = async () => JSON.parse(await js(`localStorage.getItem('blackmoor-repairs-v1') || '{}'`));
+const sheetOpen = () => js(`!document.getElementById('sheetRoot').hidden`);
+// a real touch: the page starts at the corner of the screen; things under the bars are first scrolled into view
+const at = async (q, fx = .5, fy = .5) => { const r = await js(`(()=>{const e=document.querySelector(${JSON.stringify(q)});if(!e)return null;const a=e.getBoundingClientRect();const fixed=!!e.closest('.navbar,.topbar,#toast,.camov,.sheet-head,.sheet-foot');if(!fixed&&(a.top<150||a.bottom>innerHeight-120))e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height,devicePixelRatio]})()`); if (!r) throw new Error('not there: ' + q); await wait(250); return [Math.round((r[0] + r[2] * fx) * r[4]), Math.round((r[1] + r[3] * fy) * r[4])]; };
+const tap = async (q, fx, fy, ms = 700) => { const [x, y] = await at(q, fx, fy); await wait(120); sh(`input tap ${x} ${y}`); await wait(ms); }, key = async (k, ms = 900) => { sh('input keyevent ' + k); await wait(ms); };
+const top = () => (sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"').match(/ ([\w.]+\/[\w.$]+)/) ?? [])[1] ?? '';
+const start = async (args = `-n ${MAIN}`) => { const o = sh('am start -W ' + args); await wait(1500); return o; };
+const ensure = async () => { if (top() !== MAIN) { await start(); await attach(); return; } try { await Promise.race([js('1'), new Promise((y, z) => setTimeout(() => z(new Error('slow')), 3000))]); } catch { await attach(); } };
+const step = async (name, f, first = false) => { try { if (!first) await ensure(); await f(); } catch (e) { bad++; console.log('FAIL', name, 'stopped:', String(e.message ?? e).slice(0, 500)); await shot('stopped-' + name.replace(/\W+/g, '-')).catch(() => {}); } };
+// Android's own screens (permission question, file pickers): found by their words
+const ui = () => { try { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); } catch { return ''; } };
+const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) return { t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }; } } return null; };
+const tapWords = async (re, ms = 1500) => { for (let i = 0; i < 12; i++) { const f = find(ui(), re); if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(ms); return f.t; } await wait(800); } throw new Error('no ' + re + ' on the screen'); };
+const fb = async (path, body) => (await fetch(FB + path, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })).json().catch(() => null);
+const goTab = async t => { await tap(`.nb[data-tab=${t}]`); is('tab ' + t, await hash(), '#' + t); };
+
+adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
+const perms = sh(`dumpsys package ${PKG} | grep -A6 -i "requested permissions" | grep -o "android.permission.[A-Z_]*" | sort -u || true`).split('\n').filter(Boolean);
+is('asks for internet and the camera, nothing else', perms, ['android.permission.CAMERA', 'android.permission.INTERNET']);
+console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
+
+await step('first start', async () => {
+  sh('logcat -c'); const o = await start(); console.log(o.match(/TotalTime: \d+/)?.[0]); await attach(); await shot('01-first-start');
+  yes('Today greets: ' + await text('.mast h1'), /^Good (morning|afternoon|evening)/.test(await text('.mast h1')));
+  console.log('room', await js('RHQAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
+  yes('knows the bar at the top', +(await js('RHQAndroid.room()')).split(',')[0] > 10);
+  is('the page moved below the status bar', await js(`getComputedStyle(document.documentElement).getPropertyValue('--safe-t').trim() !== '0px'`), true);
+  is('no service worker inside the app', await js('navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(r => r.length) : 0'), 0);
+  is('fonts are in', await js('document.fonts.ready.then(() => document.fonts.check(\'16px "Atkinson Next"\') && document.fonts.check(\'20px Fraunces\'))'), true);
+  is('version', await js('RHQAndroid.version()'), '3.0');
+}, true);
+
+await step('saved data', async () => {
+  const seed = fs.readFileSync('test/seed.json', 'utf8');
+  await js(`localStorage.setItem('blackmoor-repairs-v1', ${JSON.stringify(seed)}); location.reload(); 1`); await wait(2000); await attach();
+  await goTab('repairs'); yes('repairs count: ' + await text('.mast h1'), (await text('.mast h1')).includes('17 of 49')); await shot('02-repairs');
+});
+
+await step('a sheet and Back', async () => {
+  await tap('.row [data-act=openrep][data-id=s2]', .5, .5, 1200); yes('sheet opens', await sheetOpen()); await shot('03-repair-sheet');
+  await js(`document.querySelector('#sheetScroll').scrollTop = 900`); await shot('04-repair-sheet-scrolled', 400);
+  await key('BACK', 1200); is('Back closes the sheet', [await sheetOpen(), await hash()], [false, '#repairs']);
+  await key('BACK', 1000); is('Back goes to Today', await hash(), '#today');
+  await key('BACK', 1500); yes('Back on Today leaves the app: ' + top(), top() !== MAIN);
+  await start(); await attach(); is('back where it was', await hash(), '#today');
+});
+
+await step('check-off and undo', async () => {
+  const id = await js(`document.querySelector('#view .row [data-act=updone]').dataset.id`);
+  await tap(`#view .row [data-act=updone][data-id=${id}]`, .5, .5, 900); yes('checked: ' + id, (await st()).up?.[id]); await shot('05-checked-off', 100);
+  yes('Undo shows', await js(`!!document.querySelector('#toast.show .tbtn')`)); await tap('#toast .tbtn', .5, .5, 1000);
+  is('Undo puts it back', (await st()).up?.[id] ?? null, null);
+});
+
+await step('call a pro', async () => {
+  await goTab('house'); await tap('[data-seg=pros]'); await shot('06-pros');
+  await tap('#view a.icbtn.call', .5, .5, 2500); const t = top(); console.log('after the call button:', t); yes('the dialer opens: ' + t, t && t !== MAIN); await shot('07-dialer');
+  await key('BACK', 800); if (top() !== MAIN) await key('BACK', 800); if (top() !== MAIN) { await start(); }
+});
+
+await step('a video link opens the browser', async () => {
+  await goTab('upkeep'); await tap('#view .row [data-act=openup][data-id=um1].row-main', .5, .5, 1200);
+  const browser = !/No activity/i.test(sh('pm resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://www.youtube.com/'));
+  await tap('#sheetScroll a.lnk', .5, .5, 4000);
+  if (browser) { yes('browser: ' + top(), top() && top() !== MAIN); await start(); await attach(); } else { console.log('(this phone has no browser)'); is('no browser: the app stays', top(), MAIN); }
+  yes('the sheet is still open in the app', await sheetOpen()); await key('BACK', 1000);
+});
+
+await step('sync with the other phone', async () => {
+  const seed = JSON.parse(fs.readFileSync('test/seed.json', 'utf8')), other = { done: { ...seed.done, s8: '2026-12-01T17:00:00.000Z' }, up: seed.up, pk: seed.pk, boxes: seed.boxes, bn: 'From the other phone: gutter guards in March.', bnMod: '2026-12-20T12:00:00.000Z', tomb: {} };
+  await fetch(`${FB}/_seed?at=/${ROOM}/state`, { method: 'POST', body: JSON.stringify(other) });
+  await js(`localStorage.setItem('blackmoor-sync-cfg', JSON.stringify({ on: true, url: '${FB}', code: '${ROOM}' })); location.reload(); 1`); await wait(2500); await attach();
+  let s = {}; for (let i = 0; i < 20 && !(s = await st()).done?.s8; i++) await wait(500);
+  yes('pulled the other phone\'s repair', s.done?.s8); is('and its note', s.bn, other.bn);
+  yes('chip says live: ' + await text('#syncChip'), /Live|Synced/.test(await text('#syncChip'))); await shot('08-synced');
+  await goTab('repairs'); await tap('.row [data-act=repdone][data-id=w2]', .5, .5, 800);
+  let db; for (let i = 0; i < 24 && !(db = await (await fetch(FB + '/_db')).json())[ROOM]?.state?.done?.w2; i++) await wait(500);
+  yes('this phone\'s check-off reached the database', db[ROOM]?.state?.done?.w2);
+  const log = await (await fetch(FB + '/_log')).json(); yes('live stream is open', log.some(l => l.sse));
+  await fetch(`${FB}/_seed?at=/${ROOM}/state/up/uy11`, { method: 'POST', body: JSON.stringify('2026-12-18T21:00:00.000Z') });
+  for (let i = 0; i < 20 && !(s = await st()).up?.uy11; i++) await wait(500);
+  yes('a change on the other phone arrives live', s.up?.uy11);
+});
+
+let boxesBefore = 0;
+await step('camera', async () => {
+  boxesBefore = Object.keys((await st()).boxes || {}).length;
+  await goTab('boxes'); await tap('#view [data-act=openroom][data-id=garage]', .5, .5, 1200); await shot('09-room');
+  await tap('#sheetScroll [data-act=camera]', .5, .5, 2500);
+  const q = find(ui(), /While using the app|Only this time|^Allow$/i); if (q) { await shot('10-camera-question'); console.log('Android asks:', q.t); await tapWords(/While using the app|^Allow$/i, 3000); }
+  yes('the camera is open', await js(`!!document.getElementById('camov')`)); await wait(2500);
+  console.log('camera picture', await js(`(v => v ? v.videoWidth + 'x' + v.videoHeight : 'none')(document.getElementById('camvid'))`)); await shot('11-camera');
+  await tap('.camshot', .5, .5, 2500);
+  const s = await st(), ids = Object.keys(s.boxes || {}); is('a box was added', ids.length, boxesBefore + 1);
+  const id = ids.find(k => s.boxes[k].r === 'garage' && !/^b[a-z]\d$/.test(k)); yes('its photo is saved', id && await js(`photoGet('${id}').then(v => !!v && v.startsWith('data:image/jpeg'))`)); await shot('12-box-from-camera');
+});
+
+await step('choose a photo', async () => {
+  if (!(await sheetOpen())) { await goTab('boxes'); await tap('#view [data-act=openroom][data-id=garage]', .5, .5, 1200); }
+  await tap('#sheetScroll label.btn.tonal', .5, .5, 3000); const t = top(); yes('a picker opens: ' + t, t && t !== MAIN); await shot('13-photo-picker');
+  await key('BACK', 1500); if (top() !== MAIN) await key('BACK', 1200); is('back in the app', top(), MAIN);
+  await ensure(); await tap('#sheetScroll label.btn.tonal', .5, .5, 3000); yes('the picker opens a second time', top() !== MAIN); await key('BACK', 1500); if (top() !== MAIN) await key('BACK', 1200);
+  await ensure(); await key('BACK', 1000);
+});
+
+await step('backup file', async () => {
+  await goTab('house'); await tap('[data-seg=settings]'); await tap('[data-act=export]', .5, .5, 3500); await shot('14-save-backup');
+  const saved = await tapWords(/^SAVE$|^Save$/i, 3000); console.log('tapped', saved); is('back in the app', top(), MAIN); await ensure();
+  yes('says saved: ' + await text('#toast'), /Backup saved/.test(await text('#toast') ?? ''));
+  const files = sh('ls /sdcard/Download/ || true'); yes('file in Downloads: ' + files.replace(/\s+/g, ' '), /blackmoor-backup-.*\.json/.test(files));
+  await tap('label.setrow', .5, .5, 3500); await shot('15-open-backup');
+  await tapWords(/blackmoor-backup-/, 3000); is('back in the app', top(), MAIN); await ensure();
+  yes('restore merged: ' + await text('#toast'), /merged/.test(await text('#toast') ?? ''));
+});
+
+await step('keyboard', async () => {
+  await goTab('house'); await tap('[data-seg=notes]'); await tap('#bn', .5, .3, 1800);
+  let r = ''; for (let i = 0; i < 16 && (r = (await js('RHQAndroid.room()')).split(',')[2]) !== '1'; i++) await wait(500); is('told the page', r, '1');
+  is('the tab bar steps aside', await js(`getComputedStyle(document.getElementById('navbar')).display`), 'none');
+  await js(`(e => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('bn'))`); await wait(300);
+  sh('input text Gutter%sguards%sin%sMarch'); await wait(1500); is('typed', await js(`document.getElementById('bn').value`), 'Gutter guards in March'); await shot('16-keyboard');
+  await key('BACK', 1200); is('Back closes the keyboard first', [await hash(), (await js('RHQAndroid.room()')).split(',')[2]], ['#house', '0']);
+  await wait(1000); is('the note is saved', (await st()).bn, 'Gutter guards in March');
+});
+
+await step('kept after a stop', async () => {
+  const was = await st(); sh('am force-stop ' + PKG); await start(); await attach();
+  const now = await st(); is('everything is back', [Object.keys(now.done).length, Object.keys(now.boxes).length, now.bn], [Object.keys(was.done).length, Object.keys(was.boxes).length, was.bn]);
+  await goTab('today'); await shot('17-today');
+});
+
+await step('dark', async () => {
+  sh('cmd uimode night yes'); await wait(3000); await attach(); is('dark colors', await js('document.documentElement.dataset.theme'), 'dark'); await shot('18-dark-today');
+  await goTab('boxes'); await shot('19-dark-boxes'); await goTab('repairs'); await tap('.row [data-act=openrep][data-id=w3]', .5, .5, 1200); await shot('20-dark-sheet'); await key('BACK', 1000);
+  sh('cmd uimode night no'); await wait(3000); await attach();
+});
+
+await step('larger letters', async () => {
+  sh('settings put system font_scale 1.3'); await wait(3000); await attach();
+  for (const t of ['today', 'upkeep', 'repairs', 'house', 'boxes']) { await goTab(t); yes(t + ': nothing sticks out', await js('document.documentElement.scrollWidth <= innerWidth')); }
+  await goTab('today'); await shot('21-large-letters'); sh('settings put system font_scale 1.0'); await wait(2500);
+});
+
+await step('3 buttons at the foot', async () => {
+  sh('cmd overlay enable-exclusive com.android.internal.systemui.navbar.threebutton'); await wait(3000); await start(); await attach();
+  const room = await js('RHQAndroid.room()'); console.log('room', room); yes('knows the bar at the foot', +room.split(',')[1] > 30); await shot('22-three-buttons');
+  sh('cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural'); await wait(2500);
+});
+
+await step('home screen', async () => { await key('HOME', 2000); sh('input swipe 672 2600 672 700 250'); await wait(1500); await shot('23-app-list'); await key('HOME'); });
+
+const crash = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|chromium.*(ERROR|Uncaught)" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n'); console.log(crash ? 'LOG\n' + crash : 'no crash in the log'); yes('no crash', !/FATAL EXCEPTION/.test(crash));
+console.log(`\n${ok} passed, ${bad} failed`); process.exit(0);
