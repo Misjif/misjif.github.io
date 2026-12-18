@@ -1,0 +1,98 @@
+ok   asks for no permission
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+TotalTime: 3902
+ok   asks for the birthday
+room 24.0,24.0,0 | screen 448 x 998 x 3 | Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+ok   knows the bar at the top
+Failed to write while dumping service activity: Broken pipe
+ok   still in the app
+Failed to write while dumping service activity: Broken pipe
+ok   week of 13: Week 6 of 13
+ok   in the app’s own file
+Failed to write while dumping service activity: Broken pipe
+ok   a tap sets 7
+ok   a slide sets 9
+ok   Done is saved
+Failed to write while dumping service activity: Broken pipe
+ok   a swipe moves the cards
+Failed to write while dumping service activity: Broken pipe
+ok   all values are back
+ok   and on the screen
+Failed to write while dumping service activity: Broken pipe
+ok   Skills
+ok   Progress
+ok   Back leads to Today
+ok   a page
+ok   Back, 1 step
+ok   Back, 2 steps
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   Back leaves the app: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+ok   keyboard is open
+ok   told the page
+ok   the page made room: 662
+typed "Brought his shoes"
+ok   typed
+ok   the field is in view
+ok   keyboard closes first
+ok   note is saved
+Failed to write while dumping service activity: Broken pipe
+ok   place
+ok   levels
+ok   its page
+ok   its new level
+ok   Back leads to Today
+Failed to write while dumping service activity: Broken pipe
+ok   Rate all
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   share sheet: com.android.intentresolver/.ChooserActivityLauncher
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   print preview: com.android.printspooler/.ui.PrintActivity
+Failed to write while dumping service activity: Broken pipe
+ok   back in the app
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   browser: com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity
+ok   the app is where it was
+ok   screen stays on
+ok   the same place
+Failed to write while dumping service activity: Broken pipe
+ok   nothing sticks out
+Failed to write while dumping service activity: Broken pipe
+room 24.0,48.0,0
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Package @pm@ with result: Success | Package app.little.milestones with result: Success | Backup finished with result: Success
+ok   levels are back after a new install
+LOG
+12-18 00:16:17.833  5133  5152 E chromium: [1218/001617.833076:ERROR:variations_seed_loader.cc(39)] Seed missing signature.
+12-18 00:16:17.921  5133  5156 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/app.little.milestones/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-18 00:16:17.921  5133  5156 E chromium: [ERROR:simple_index_file.cc(613)] Could not reconstruct index from disk
+12-18 00:16:17.921  5133  5156 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/app.little.milestones/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-18 00:16:17.921  5133  5156 E chromium: [ERROR:simple_index_file.cc(613)] Could not reconstruct index from disk
+12-18 00:17:36.951  6146  6146 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 00:17:36.959  6146  6146 I AndroidRuntime: Using default boot image
+12-18 00:17:36.959  6146  6146 I AndroidRuntime: Leaving lock profiling enabled
+12-18 00:17:37.068  6146  6146 D AndroidRuntime: Calling main entry com.android.commands.bmgr.Bmgr
+12-18 00:17:37.086  6146  6146 D AndroidRuntime: Shutting down VM
+12-18 00:17:37.965  6171  6171 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 00:17:37.968  6171  6171 I AndroidRuntime: Using default boot image
+12-18 00:17:37.968  6171  6171 I AndroidRuntime: Leaving lock profiling enabled
+12-18 00:17:38.051  6171  6171 D AndroidRuntime: Calling main entry com.android.commands.bmgr.Bmgr
+12-18 00:17:38.082  6171  6171 D AndroidRuntime: Shutting down VM
+12-18 00:17:42.067  6202  6202 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 00:17:42.070  6202  6202 I AndroidRuntime: Using default boot image
+12-18 00:17:42.070  6202  6202 I AndroidRuntime: Leaving lock profiling enabled
+12-18 00:17:42.155  6202  6202 D AndroidRuntime: Calling main entry com.android.commands.bmgr.Bmgr
+12-18 00:17:42.221  6202  6202 D AndroidRuntime: Shutting down VM
+ok   no crash
+
+42 passed, 0 failed

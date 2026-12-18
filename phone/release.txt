@@ -1,0 +1,32 @@
+ok   Android accepts its signature and installs it
+ok   version
+ok   asks for no permission
+ok   not a test build
+app.little.milestones:
+    ID: 7b2bdf07-20d6-483e-9b04-da493f1b0c0a
+    Signatures: [BB:F0:1C:35:C9:4B:C7:27:7C:8B:06:AE:4F:B1:EA:49:76:72:E2:DC:35:83:60:43:F8:FC:CE:9A:8A:B8:AD:87]
+    Domain verification state:
+      misjif.github.io: verified
+APP LINK VERIFIED
+Status: ok | Activity: app.little.milestones/.MainActivity | TotalTime: 688
+Failed to write while dumping service activity: Broken pipe
+ok   the widget’s link opens the app, with no question
+args: [-p, app.little.milestones, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "app.little.milestones"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="app.little.milestones"
+data="android.intent.category.LAUNCHER"
+Failed to write while dumping service activity: Broken pipe
+ok   starts from its icon
+ok   no crash
+12-18 00:18:03.549  6671  6671 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 00:18:03.552  6671  6671 I AndroidRuntime: Using default boot image
+12-18 00:18:03.552  6671  6671 I AndroidRuntime: Leaving lock profiling enabled
+12-18 00:18:03.635  6671  6671 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-18 00:18:03.756  6671  6671 I AndroidRuntime: VM exiting with result code 0.
+
+7 passed, 0 failed
+RELEASE OK
