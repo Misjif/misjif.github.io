@@ -1,0 +1,20 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Blackmoor Repair HQ
+V3.0 Signer: certificate SHA-256 digest: 42dcc7197dd4511b0c7abd32845572e85de2145fa7b907df041c9baa1e3af2cf
+V3.0 Signer: certificate SHA-1 digest: d6a552b1a0ecac34c2073a3e9a763712e9f89314
+V3.0 Signer: certificate MD5 digest: f4e03c40b69bac7c9b5e6a8b5ce53721
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 3072
+V3.0 Signer: public key SHA-256 digest: ad6b2085782c80a9cd14d2a2ee8d4988d8ead4516c7f3c3ab9d6395ac17d0429
+V3.0 Signer: public key SHA-1 digest: 9a2048c5cb60a031fcee162be7f97c0b59a92557
+V3.0 Signer: public key MD5 digest: dbe1f0af5a3f1ad1f02727f241e73008
+aligned for 16 KB pages
+same contents as this build: every file the same, built from commit 5384e0f
