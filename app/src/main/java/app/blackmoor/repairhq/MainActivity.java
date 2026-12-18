@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         frame.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
-                if (!ready && SystemClock.uptimeMillis() - since < 2500) return false;
+                if (!ready && SystemClock.uptimeMillis() - since < 4000) return false;
                 frame.getViewTreeObserver().removeOnPreDrawListener(this);
                 return true;
             }

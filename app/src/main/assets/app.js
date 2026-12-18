@@ -212,10 +212,10 @@ function addItemToBox(id) {
 async function hydratePhotos() {
   for (const img of document.querySelectorAll("img[data-bx]")) {
     const id = img.dataset.bx; if (img.getAttribute("src")) continue;
-    if (photoCache[id]) { img.src = photoCache[id]; continue; }
+    if (photoCache[id]) { img.src = photoCache[id]; img.alt = img.dataset.alt || ""; continue; }
     let v = await photoGet(id);
     if (!v && sync.on) { v = await pullPhoto(id); if (v) { photoCache[id] = v; photoPut(id, v); } }
-    if (v) { photoCache[id] = v; img.src = v; }
+    if (v) { photoCache[id] = v; img.src = v; img.alt = img.dataset.alt || ""; }
     else img.replaceWith(Object.assign(document.createElement("div"), { className: "noimg", textContent: sync.on ? "Photo not downloaded yet" : "Photo unavailable on this phone" }));
   }
 }
@@ -651,7 +651,7 @@ function upSheet(id) {
 function boxItemHTML(id, i, t) { return `<div class="bx-item"><span>${esc(t)}</span><button class="icbtn plain" data-act="delitem" data-id="${id}" data-i="${i}" aria-label="Remove ${esc(t)}">${ic("x", "sm")}</button></div>`; }
 function boxCard(id, b) {
   return `<div class="bx" id="bx-${id}"><div class="bx-top"><input class="input" value="${esc(b.lbl)}" data-bxlbl="${id}" aria-label="Box label"><time>${b.ts ? fmtDate(b.ts) : ""}</time><button class="icbtn plain" data-act="delbox" data-id="${id}" aria-label="Delete this box">${ic("trash-2")}</button></div>
-    <img data-bx="${id}" alt="Photo of ${esc(b.lbl)}"><div class="bx-items"><div id="items-${id}">${(b.items || []).length ? b.items.map((t, i) => boxItemHTML(id, i, t)).join("") : `<div class="none fine">Nothing listed yet.</div>`}</div>
+    <img data-bx="${id}" data-alt="Photo of ${esc(b.lbl)}" alt=""><div class="bx-items"><div id="items-${id}">${(b.items || []).length ? b.items.map((t, i) => boxItemHTML(id, i, t)).join("") : `<div class="none fine">Nothing listed yet.</div>`}</div>
     <div class="bx-add"><input class="input" id="ii-${id}" placeholder="What went in? e.g. microwave" autocomplete="off" data-additem="${id}"><button class="btn tonal sm" data-act="additem" data-id="${id}">Add</button></div>
     <p class="fine" id="cnt-${id}">${plural((b.items || []).length, "item")} logged</p></div></div>`;
 }
@@ -757,7 +757,11 @@ function renderNav() {
     const badge = t === "upkeep" && P.rows ? `<span class="badge${P.behind.length ? "" : " due"}" aria-hidden="true">${P.rows}</span>` : "";
     return `<button class="nb" data-tab="${t}" ${t === tab ? 'aria-current="page"' : ""} aria-label="${label}${t === "upkeep" && P.rows ? ", " + P.rows + " due" : ""}"><span class="pill">${ic(icon)}</span>${label}${badge}</button>`; }).join("")}</div>`;
 }
+let pendingRender = false;
 function render(opt = {}) {
+  const fa = document.activeElement;
+  if (opt.fromSync && fa && fa.closest && fa.closest("#view") && /^(INPUT|TEXTAREA)$/.test(fa.tagName) && fa.id !== "boxq") { renderNav(); paintSync(); tellDeep(); pendingRender = true; return; }
+  pendingRender = false;
   const y = window.scrollY;
   renderNav(); paintSync();
   const fn = { today: viewToday, upkeep: viewUpkeep, repairs: viewRepairs, house: viewHouse, boxes: viewBoxes }[tab];
@@ -878,6 +882,7 @@ document.addEventListener("input", e => {
   if (t.id === "boxq") { view.boxQ = t.value; $("#boxResults").innerHTML = boxResults(); return; }
   if (t.id === "gq") { view.gq = t.value; $("#gres").innerHTML = searchResults(); return; }
 });
+document.addEventListener("focusout", e => { if (pendingRender && e.target.closest && e.target.closest("#view")) setTimeout(() => { if (pendingRender) render({ keepScroll: true }); }, 0); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if ($("#camov")) { closeCamera(); return; } if (sheet) { closeSheet(); return; } }
   const t = e.target; if (t && t.dataset && t.dataset.additem && e.key === "Enter") { e.preventDefault(); addItemToBox(t.dataset.additem); }

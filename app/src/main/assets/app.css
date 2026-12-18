@@ -456,5 +456,6 @@ details.zone .row:first-of-type { border-top: 0; }
 .typing .navbar { display: none; }
 .typing .body { padding-bottom: 28px; }
 .typing #toast { bottom: 14px; }
+.bx img[data-bx]:not([src]) { aspect-ratio: 4 / 3; }
 
 .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

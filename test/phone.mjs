@@ -20,9 +20,13 @@ const step = async (name, f, first = false) => { try { if (!first) await ensure(
 // Android's own screens (permission question, file pickers): found by their words
 const ui = () => { try { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); } catch { return ''; } };
 const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) return { t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }; } } return null; };
-const tapWords = async (re, ms = 1500) => { for (let i = 0; i < 12; i++) { const f = find(ui(), re); if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(ms); return f.t; } await wait(800); } throw new Error('no ' + re + ' on the screen'); };
+let dumps = 0; const keepDump = xml => { try { fs.writeFileSync(`${OUT}/ui-${++dumps}.xml`, xml); } catch {} };
+const tapWords = async (re, ms = 1500) => { let xml = ''; for (let i = 0; i < 12; i++) { xml = ui(); const f = find(xml, re); if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(ms); return f; } await wait(800); } keepDump(xml); throw new Error('no ' + re + ' on the screen'); };
+// a file or photo in one of Android's pickers: tap its name, then its picture if the picker is still there
+const pickIn = async re => { const f = await tapWords(re, 2500); if (top() === MAIN) return f.t; keepDump(ui()); sh(`input tap ${f.x} ${Math.max(200, f.y - 160)}`); await wait(2500); if (top() === MAIN) return f.t + ' (by its picture)'; keepDump(ui()); throw new Error('the picker stayed open after tapping ' + f.t); };
+const unfocus = async () => { await js('document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1'); await wait(800); };
 const fb = async (path, body) => (await fetch(FB + path, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })).json().catch(() => null);
-const goTab = async t => { await tap(`.nb[data-tab=${t}]`); is('tab ' + t, await hash(), '#' + t); };
+const goTab = async t => { if (await sheetOpen()) { await js('document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1'); await wait(600); await key('BACK', 1000); } await tap(`.nb[data-tab=${t}]`); is('tab ' + t, await hash(), '#' + t); };
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A6 -i "requested permissions" | grep -o "android.permission.[A-Z_]*" | sort -u || true`).split('\n').filter(Boolean);
@@ -77,7 +81,7 @@ await step('a video link opens the browser', async () => {
 });
 
 await step('sync with the other phone', async () => {
-  const seed = JSON.parse(fs.readFileSync('test/seed.json', 'utf8')), other = { done: { ...seed.done, s8: '2026-12-01T17:00:00.000Z' }, up: seed.up, pk: seed.pk, boxes: seed.boxes, bn: 'From the other phone: gutter guards in March.', bnMod: '2026-12-20T12:00:00.000Z', tomb: {} };
+  const seed = JSON.parse(fs.readFileSync('test/seed.json', 'utf8')), other = { done: { ...seed.done, s8: '2026-12-01T17:00:00.000Z' }, up: seed.up, pk: seed.pk, boxes: seed.boxes, bn: 'From the other phone: gutter guards in March.', bnMod: '2026-12-01T12:00:00.000Z', tomb: {} };
   await fetch(`${FB}/_seed?at=/${ROOM}/state`, { method: 'POST', body: JSON.stringify(other) });
   await js(`localStorage.setItem('blackmoor-sync-cfg', JSON.stringify({ on: true, url: '${FB}', code: '${ROOM}' })); location.reload(); 1`); await wait(2500); await attach();
   let s = {}; for (let i = 0; i < 20 && !(s = await st()).done?.s8; i++) await wait(500);
@@ -106,20 +110,23 @@ await step('camera', async () => {
 });
 
 await step('choose a photo', async () => {
+  adb('push', 'test/box.jpg', '/sdcard/Pictures/box.jpg'); try { sh('content call --uri content://media --method scan_volume --arg external_primary'); } catch {} await wait(1500);
   if (!(await sheetOpen())) { await goTab('boxes'); await tap('#view [data-act=openroom][data-id=garage]', .5, .5, 1200); }
-  await tap('#sheetScroll label.btn.tonal', .5, .5, 3000); const t = top(); yes('a picker opens: ' + t, t && t !== MAIN); await shot('13-photo-picker');
-  await key('BACK', 1500); if (top() !== MAIN) await key('BACK', 1200); is('back in the app', top(), MAIN);
-  await ensure(); await tap('#sheetScroll label.btn.tonal', .5, .5, 3000); yes('the picker opens a second time', top() !== MAIN); await key('BACK', 1500); if (top() !== MAIN) await key('BACK', 1200);
-  await ensure(); await key('BACK', 1000);
+  await unfocus(); const before = Object.keys((await st()).boxes || {}).length;
+  const r = await js(`JSON.stringify(document.querySelector('#sheetScroll label.btn.tonal').getBoundingClientRect())`); console.log('Choose photo at', r);
+  await tap('#sheetScroll label.btn.tonal', .5, .5, 3500); const t = top(); console.log('picker:', t); yes('a picker opens: ' + t, t && t !== MAIN); await shot('13-photo-picker');
+  const got = await pickIn(/Photo taken|box\.jpg/i); console.log('picked', got); is('back in the app', top(), MAIN); await ensure(); await wait(2000);
+  const s2 = await st(); is('the photo became a box', Object.keys(s2.boxes || {}).length, before + 1); await shot('14-box-from-gallery');
+  await key('BACK', 1000);
 });
 
 await step('backup file', async () => {
-  await goTab('house'); await tap('[data-seg=settings]'); await tap('[data-act=export]', .5, .5, 3500); await shot('14-save-backup');
+  await goTab('house'); await tap('[data-seg=settings]'); await tap('[data-act=export]', .5, .5, 3500); await shot('14b-save-backup');
   const saved = await tapWords(/^SAVE$|^Save$/i, 3000); console.log('tapped', saved); is('back in the app', top(), MAIN); await ensure();
   yes('says saved: ' + await text('#toast'), /Backup saved/.test(await text('#toast') ?? ''));
   const files = sh('ls /sdcard/Download/ || true'); yes('file in Downloads: ' + files.replace(/\s+/g, ' '), /blackmoor-backup-.*\.json/.test(files));
   await tap('label.setrow', .5, .5, 3500); await shot('15-open-backup');
-  await tapWords(/blackmoor-backup-/, 3000); is('back in the app', top(), MAIN); await ensure();
+  console.log('opened', await pickIn(/blackmoor-backup-/)); is('back in the app', top(), MAIN); await ensure();
   yes('restore merged: ' + await text('#toast'), /merged/.test(await text('#toast') ?? ''));
 });
 
