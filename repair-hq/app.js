@@ -571,7 +571,7 @@ function viewHouse() {
       <div class="setrow" style="display:block"><div style="display:flex;align-items:center;gap:12px"><span class="si">${ic("sun-moon")}</span><span class="w"><b>Appearance</b><span>Follows your phone unless you pick one</span></span></div>
         <div class="seg" style="margin:12px 0 0" role="group" aria-label="Appearance">${[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([k, t]) => `<button data-theme-set="${k}" aria-pressed="${ui.theme === k}">${t}</button>`).join("")}</div></div>
       <button class="setrow" data-act="export"><span class="si">${ic("download")}</span><span class="w"><b>Save a backup file</b><span>Checkmarks, timers, boxes, notes and photos</span></span>${ic("chevron-right", "chev")}</button>
-      <label class="setrow" style="cursor:pointer"><span class="si">${ic("upload")}</span><span class="w"><b>Restore from a backup file</b><span>Merges in — nothing here gets overwritten</span></span>${ic("chevron-right", "chev")}<input type="file" accept="application/json,.json" class="sr" data-import></label>
+      <label class="setrow" for="importIn" style="cursor:pointer"><span class="si">${ic("upload")}</span><span class="w"><b>Restore from a backup file</b><span>Merges in — nothing here gets overwritten</span></span>${ic("chevron-right", "chev")}</label>
       <div class="setrow"><span class="si">${ic("hard-drive")}</span><span class="w"><b>Photo storage</b><span id="storeline">Checking…</span></span></div>
     </div><p class="foot">${D.footer}</p><p class="foot">Blackmoor Repair HQ · ${APP ? "Android app " + esc(APP.version()) + " · works offline" : "version 3 · works offline once opened"}.</p>`;
   } else {
@@ -663,7 +663,7 @@ function roomSheet(id) {
     <div class="card list">${todo.length ? todo.map(x => `<div class="row" style="${kv3(fam)}"><button class="chk" data-act="pkdone" data-id="${id}:${x.i}" aria-label="Mark packed: ${esc(x.it[0])}"><i>${ic("check")}</i></button><div class="row-main" style="cursor:default"><span class="row-t">${esc(x.it[0])}</span>${x.it[1] ? `<span class="fine" style="display:block;margin-top:4px;font-size:14px;color:var(--ink-2)">${esc(x.it[1])}</span>` : ""}</div></div>`).join("") : `<div class="empty"><b>🎉 Every item in ${esc(r.n)} is packed.</b></div>`}</div>
     ${done.length ? `<details class="fold"><summary>${ic("circle-check-big")}Done in this room <span class="chip ok num">${done.length}</span>${ic("chevron-down", "chev")}</summary><div class="fold-in">${done.map(x => `<div class="row" style="${kv3(fam)}"><div class="row-main" style="cursor:default"><span class="row-t">${esc(x.it[0])}</span></div><button class="btn ghost sm" data-act="pkundo" data-id="${id}:${x.i}">Undo</button></div>`).join("")}</div></details>` : ""}
     <div class="sec-h"><h2>Boxes from this room</h2><span class="aside num">${bs.length} · ${Object.keys(state.boxes).length} in all</span></div>
-    <div class="two"><button class="btn primary" data-act="camera" data-id="${id}">${ic("camera")}Take photo</button><label class="btn tonal" style="cursor:pointer">${ic("image")}Choose photo<input type="file" accept="image/*" class="sr" data-roomfile="${id}"></label></div>
+    <div class="two"><button class="btn primary" data-act="camera" data-id="${id}">${ic("camera")}Take photo</button><label class="btn tonal" for="photoIn" data-room="${id}" style="cursor:pointer">${ic("image")}Choose photo</label></div>
     ${bs.length ? bs.map(([bid, b]) => boxCard(bid, b)).join("") : `<p class="note" style="margin-top:12px">No boxes yet — photograph a box before you seal it, then list what went in.</p>`}`;
   return { fam, head: sheetHead(`<span class="e">${PACK[zi].icon}</span>${esc(PACK[zi].z)}`, `${r.icon} ${esc(r.n)}`, `<span class="chip ${s.pct === 100 ? "ok" : ""}">${s.d}/${s.t} packed</span><span class="chip">${plural(bs.length, "box", "boxes")}</span>`, fam), body, foot: "" };
 }
@@ -829,8 +829,10 @@ async function importBackup(file) {
 }
 
 /* ============ events ============ */
+let photoRoom = null;
 document.addEventListener("click", e => {
   const t = e.target;
+  const pl = t.closest("label[for=photoIn]"); if (pl) { photoRoom = pl.dataset.room; return; }
   const nb = t.closest("[data-tab]"); if (nb) { if (sheet) finishClose(); go(nb.dataset.tab); return; }
   const g = t.closest("[data-go]"); if (g) { if (g.dataset.seg) { if (g.dataset.go === "house") view.houseSeg = g.dataset.seg; if (g.dataset.go === "upkeep") view.upSeg = g.dataset.seg; } if (sheet) { history.state && history.state.sheet ? history.back() : finishClose(); setTimeout(() => go(g.dataset.go), 220); } else go(g.dataset.go); return; }
   const sg = t.closest("[data-seg]"); if (sg && !sg.dataset.go) { if (tab === "upkeep") view.upSeg = sg.dataset.seg; else view.houseSeg = sg.dataset.seg; render(); return; }
@@ -889,8 +891,9 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target; if (!t || !t.dataset) return;
-  if (t.dataset.roomfile) { const f = t.files && t.files[0]; const room = t.dataset.roomfile; t.value = ""; if (f) addBoxPhoto(f, room); return; }
-  if (t.hasAttribute("data-import")) { const f = t.files && t.files[0]; t.value = ""; if (f) importBackup(f); }
+  /* the two file fields sit outside the screens, so a redraw while a picker is open (the app coming back, a sync) can't lose the file */
+  if (t.id === "photoIn") { const f = t.files && t.files[0], room = photoRoom || (sheet && sheet.kind === "room" ? sheet.id : null); t.value = ""; if (f && room) addBoxPhoto(f, room); return; }
+  if (t.id === "importIn") { const f = t.files && t.files[0]; t.value = ""; if (f) importBackup(f); }
 });
 document.addEventListener("paste", e => {
   if (!sheet || sheet.kind !== "room") return; const items = e.clipboardData && e.clipboardData.items; if (!items) return;

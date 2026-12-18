@@ -112,7 +112,7 @@ b, strong { font-weight: 700; }
 .mast .lede { color: var(--on-mast-2); font-size: 15px; margin: 0; }
 .mast .lede b { color: var(--on-mast); }
 .mstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
-.mstat { background: var(--mast-glass); border: 1px solid var(--mast-line); border-radius: 18px; padding: 12px 12px 11px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); text-align: left; color: inherit; }
+.mstat { background: var(--mast-glass); border: 1px solid var(--mast-line); border-radius: 18px; padding: 12px 12px 11px; text-align: left; color: inherit; }
 .mstat b { display: block; font: 700 24px/1.05 var(--display); font-variant-numeric: tabular-nums; }
 .mstat span { display: block; font-size: 12.5px; color: var(--on-mast-2); margin-top: 4px; line-height: 1.25; }
 .mstat .bar { height: 5px; border-radius: 9px; background: rgba(255,255,255,.14); margin-top: 9px; overflow: hidden; }
