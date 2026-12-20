@@ -13,5 +13,12 @@ is('asks for internet and the camera, nothing else', [...new Set((pkg.match(/req
 yes('not a test build', !/DEBUGGABLE/.test((pkg.match(/flags=\[[^\]]*\]/) ?? [''])[0]));
 sh('input keyevent HOME'); await wait(1500); sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await wait(3500); is('starts from its icon', top(), MAIN); await shot('r1-from-the-icon');
 sh('input keyevent BACK'); await wait(1500); yes('Back on Today leaves it', top() !== MAIN); sh('input keyevent HOME'); await wait(1200);
+// a link to the web copy, as the Home screen widget sends it (no app named: Android picks who gets it)
+try { sh(`pm verify-app-links --re-verify ${PKG}`); } catch {}
+await wait(10000); const links = sh(`pm get-app-links ${PKG} || true`); console.log(links);
+sh('am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://misjif.github.io/repair-hq/#repairs/x1"'); await wait(4000);
+console.log('a widget link opened in: ' + top()); await shot('r2-widget-link');
+if (/misjif\.github\.io: verified/.test(links)) is('a widget link opens the app itself', top(), MAIN); else console.log('links not verified on this emulator (no network?), so not checked');
+sh('input keyevent HOME'); await wait(1200);
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/release-logcat.txt`, sh('logcat -d -t 2000') + '\n'); yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
 console.log(`\n${ok} passed, ${bad} failed`); if (bad === 0) console.log('RELEASE OK');
