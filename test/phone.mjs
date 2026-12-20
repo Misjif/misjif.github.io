@@ -184,7 +184,7 @@ const checkAll = async tag => { sh(`am start -W --activity-clear-task --activity
   fs.writeFileSync(`${OUT}/widget-check-${tag}.txt`, rep + '\n'); console.log(rep.split('\n').slice(0, 25).join('\n')); return rep; };
 
 await step('home screen widget', async () => {
-  sh(`appwidget grantbind --package ${PKG} --user 0`);
+  console.log(sh(`cmd appwidget grantbind --package ${PKG} --user 0 2>&1 || appwidget grantbind --package ${PKG} --user 0 2>&1 || true`));
   sh('am force-stop ' + PKG); try { sh(`run-as ${PKG} rm -f shared_prefs/widget.xml`); } catch { }
   await lab('374x419'); yes('before the app has run, the widget asks for one start', find(ui(), /Open Repair HQ once/)); await shot('24a-widget-before-the-app');
   await start(); await attach(); let snap = null; for (let i = 0; i < 20 && !(snap = pref('snap')); i++) await wait(500);

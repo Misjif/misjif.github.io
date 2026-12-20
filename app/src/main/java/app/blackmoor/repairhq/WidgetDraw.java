@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.text.LineBreaker;
 import android.net.Uri;
 import android.os.Build;
 import android.text.Layout;
@@ -17,9 +18,9 @@ import android.view.View;
 import android.widget.RemoteViews;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Draws Fix of the Day for one size of the widget, as the Claude widget of the same name lays it out: the weather's heads-up
@@ -613,12 +614,16 @@ final class WidgetDraw {
         final float density;
         private final DisplayMetrics dm;
         private final TextPaint regular = new TextPaint(Paint.ANTI_ALIAS_FLAG), bold = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        private final Map<String, Integer> rowsSeen = new HashMap<>();
-        private final Map<String, Float> lineSeen = new HashMap<>();
+        private final String scale;   // the screen's density and the person's text size: measurements are kept per both
+        // kept between drawings: the widget is drawn often (each tap, each change in the app), and the same texts come back
+        private static final Map<String, Integer> ROWS = new ConcurrentHashMap<>();
+        private static final Map<String, Float> LINES = new ConcurrentHashMap<>();
 
         Ink(Context c) {
             dm = c.getResources().getDisplayMetrics();
             density = dm.density;
+            scale = density + ":" + TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 100, dm) + ":";
+            if (ROWS.size() > 6000) ROWS.clear();
             regular.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             bold.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
@@ -631,9 +636,9 @@ final class WidgetDraw {
 
         /** The height of one line, in dp (no font padding, as the widget's text is set). */
         float lh(float sp, boolean b) {
-            String k = sp + (b ? "b" : "r");
-            Float v = lineSeen.get(k);
-            if (v == null) { Paint.FontMetricsInt m = paint(sp, b).getFontMetricsInt(); v = (m.descent - m.ascent) / density; lineSeen.put(k, v); }
+            String k = scale + sp + (b ? "b" : "r");
+            Float v = LINES.get(k);
+            if (v == null) { Paint.FontMetricsInt m = paint(sp, b).getFontMetricsInt(); v = (m.descent - m.ascent) / density; LINES.put(k, v); }
             return v;
         }
 
@@ -642,8 +647,8 @@ final class WidgetDraw {
         /** How many lines the text takes at that width; 9 if a word is wider than the line. */
         int rows(String s, float widthDp, float sp, boolean b) {
             if (s == null || s.isEmpty()) return 1;
-            String k = s + "|" + widthDp + "|" + sp + "|" + b;
-            Integer v = rowsSeen.get(k);
+            String k = scale + s + "|" + widthDp + "|" + sp + "|" + b;
+            Integer v = ROWS.get(k);
             if (v != null) return v;
             TextPaint p = paint(sp, b);
             int width = (int) Math.floor((widthDp - 1.5f) * density);
@@ -652,10 +657,10 @@ final class WidgetDraw {
             else {
                 n = 0;
                 for (String word : s.split(" ")) if (p.measureText(word) > width) { n = 9; break; }
-                if (n == 0) n = StaticLayout.Builder.obtain(s, 0, s.length(), p, width).setIncludePad(false).setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+                if (n == 0) n = StaticLayout.Builder.obtain(s, 0, s.length(), p, width).setIncludePad(false).setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE)
                         .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE).setUseLineSpacingFromFallbacks(true).build().getLineCount();
             }
-            rowsSeen.put(k, n);
+            ROWS.put(k, n);
             return n;
         }
     }

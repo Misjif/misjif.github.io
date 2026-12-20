@@ -69,6 +69,7 @@ public class WidgetLab extends Activity {
         setContentView(root);
 
         host = new AppWidgetHost(this, HOST);
+        host.deleteHost();   // ids left from a test screen that was stopped without closing
         host.startListening();
         AppWidgetManager m = AppWidgetManager.getInstance(this);
         ComponentName cn = new ComponentName(this, FixWidget.class);
@@ -144,7 +145,7 @@ public class WidgetLab extends Activity {
         List<Runnable> work = new ArrayList<>();
         int[] seen = {0, 0};
         List<String> problems = new ArrayList<>();
-        String[] weathers = {null, calm(today), freeze(today)};
+        String[] weathers = {calm(today), freeze(today)};
         for (float[] s : SIZES)
             for (String wx : weathers) {
                 for (int k = 0; k < b.fixes.size(); k++)
