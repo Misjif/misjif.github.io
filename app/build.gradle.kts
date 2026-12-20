@@ -8,8 +8,8 @@ android {
         applicationId = "app.blackmoor.repairhq"   // never change: Android updates an installed app only under the same id and key
         minSdk = 30
         targetSdk = 36
-        versionCode = 30
-        versionName = "3.0"                         // also in res/values/strings.xml
+        versionCode = 31
+        versionName = "3.1"                         // also in res/values/strings.xml
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

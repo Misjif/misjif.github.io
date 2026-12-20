@@ -8,7 +8,7 @@ const shot = async (name, ms = 1500) => { await wait(ms); fs.writeFileSync(`${OU
 try { adb('uninstall', PKG); } catch {}
 sh('logcat -c');
 const inst = adb('install', 'dist/repair-hq.apk'); is('Android accepts its signature and installs it', inst.split('\n').pop(), 'Success');
-const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '3.0');
+const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '3.1');
 is('asks for internet and the camera, nothing else', [...new Set((pkg.match(/requested permissions:[\s\S]*?(?=\n\s*\w+ permissions:|\n\s*User 0)/) ?? [''])[0].match(/android\.permission\.\w+/g) ?? [])].sort(), ['android.permission.CAMERA', 'android.permission.INTERNET']);
 yes('not a test build', !/DEBUGGABLE/.test((pkg.match(/flags=\[[^\]]*\]/) ?? [''])[0]));
 sh('input keyevent HOME'); await wait(1500); sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await wait(3500); is('starts from its icon', top(), MAIN); await shot('r1-from-the-icon');

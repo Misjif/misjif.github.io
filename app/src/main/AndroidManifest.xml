@@ -28,6 +28,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- links to the web copy of the app open here instead: the Home screen widget's "open this repair" taps -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="misjif.github.io" android:pathPrefix="/repair-hq" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

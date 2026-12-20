@@ -41,6 +41,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Shows the app's screens, which lie inside the APK, and gives them what only the phone can do:
@@ -50,6 +51,8 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net", PAGE = "https://" + HOST + "/index.html";
     private static final int PICK = 1, SAVE = 2, CAMERA = 3;
+    /** A place in the app: a tab, or a tab and one item in it ("repairs/p2"). Nothing else gets into the page from a link. */
+    private static final Pattern PLACE = Pattern.compile("[a-z]{3,10}(/[a-z0-9]{1,12})?");
 
     private FrameLayout frame;
     private WebView web;
@@ -66,7 +69,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        first = saved != null ? saved.getString("at", "") : "";
+        String linked = placeOf(getIntent());
+        first = saved != null ? saved.getString("at", "") : linked;
 
         Window w = getWindow();
         w.setDecorFitsSystemWindows(false);
@@ -124,8 +128,31 @@ public class MainActivity extends Activity {
     private void begin(String now) {
         boolean other = !now.equals(room);
         room = now;
-        if (!loaded) { loaded = true; web.loadUrl(PAGE + "#" + (first.matches("[a-z]{3,10}") ? first : "today")); }
+        if (!loaded) { loaded = true; web.loadUrl(PAGE + "#" + (PLACE.matcher(first).matches() ? first : "today")); }
         else if (other) web.evaluateJavascript("window.onroom&&onroom('" + now + "')", null);
+    }
+
+    /**
+     * LINKS INTO THE APP. The Home screen widget links to https://misjif.github.io/repair-hq/#repairs/p2 (a repair) or #upkeep/um1
+     * (a routine). Android hands those links to this app (the site says so in .well-known/assetlinks.json), and the app opens that item.
+     */
+    private static String placeOf(Intent i) {
+        Uri u = i == null || !Intent.ACTION_VIEW.equals(i.getAction()) ? null : i.getData();
+        if (u == null || !"https".equals(u.getScheme()) || !"misjif.github.io".equals(u.getHost())) return "";
+        String path = u.getPath(), at = u.getFragment();
+        if (path == null || !path.startsWith("/repair-hq")) return "";
+        return at != null && PLACE.matcher(at).matches() ? at : "today";
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String at = placeOf(i);
+        if (at.isEmpty()) return;
+        if (!loaded) first = at;
+        else if (ready) web.evaluateJavascript("window.rhqOpen&&rhqOpen('#" + at + "')", null);
+        else web.loadUrl(PAGE + "#" + at);
     }
 
     /** Light signs in the status bar always (the app's top is dark green); the bar at the foot follows the app's theme. */

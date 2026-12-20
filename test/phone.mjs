@@ -26,6 +26,7 @@ const tapWords = async (re, ms = 1500) => { let xml = ''; for (let i = 0; i < 12
 const pickIn = async re => { const f = await tapWords(re, 2500); if (top() === MAIN) return f.t; keepDump(ui()); sh(`input tap ${f.x} ${Math.max(200, f.y - 160)}`); await wait(2500); if (top() === MAIN) return f.t + ' (by its picture)'; keepDump(ui()); throw new Error('the picker stayed open after tapping ' + f.t); };
 const unfocus = async () => { await js('document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1'); await wait(800); };
 const fb = async (path, body) => (await fetch(FB + path, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })).json().catch(() => null);
+const goBoxes = async () => { await goTab('house'); await tap('[data-seg=boxes]', .5, .5, 900); yes('House > Boxes', await js(`view.houseSeg === 'boxes' && !!document.querySelector('#boxq')`)); };
 const goTab = async t => { if (await sheetOpen()) { await js('document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1'); await wait(600); await key('BACK', 1000); } await tap(`.nb[data-tab=${t}]`); is('tab ' + t, await hash(), '#' + t); };
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
@@ -41,13 +42,13 @@ await step('first start', async () => {
   is('the page moved below the status bar', await js(`getComputedStyle(document.documentElement).getPropertyValue('--safe-t').trim() !== '0px'`), true);
   is('no service worker inside the app', await js('navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(r => r.length) : 0'), 0);
   is('fonts are in', await js('document.fonts.ready.then(() => document.fonts.check(\'16px "Atkinson Next"\') && document.fonts.check(\'20px Fraunces\'))'), true);
-  is('version', await js('RHQAndroid.version()'), '3.0');
+  is('version', await js('RHQAndroid.version()'), '3.1');
 }, true);
 
 await step('saved data', async () => {
   const seed = fs.readFileSync('test/seed.json', 'utf8');
   await js(`localStorage.setItem('blackmoor-repairs-v1', ${JSON.stringify(seed)}); location.reload(); 1`); await wait(2000); await attach();
-  await goTab('repairs'); yes('repairs count: ' + await text('.mast h1'), (await text('.mast h1')).includes('17 of 49')); await shot('02-repairs');
+  await goTab('repairs'); yes('repairs count: ' + await text('.mast h1'), (await text('.mast h1')).includes('17 of 51')); await shot('02-repairs');
 });
 
 await step('a sheet and Back', async () => {
@@ -99,7 +100,7 @@ await step('sync with the other phone', async () => {
 let boxesBefore = 0;
 await step('camera', async () => {
   boxesBefore = Object.keys((await st()).boxes || {}).length;
-  await goTab('boxes'); await tap('#view [data-act=openroom][data-id=garage]', .5, .5, 1200); await shot('09-room');
+  await goBoxes(); await tap('#view [data-act=openroom][data-id=garage]', .5, .5, 1200); await shot('09-room');
   await tap('#sheetScroll [data-act=camera]', .5, .5, 2500);
   const q = find(ui(), /While using the app|Only this time|^Allow$/i); if (q) { await shot('10-camera-question'); console.log('Android asks:', q.t); await tapWords(/While using the app|^Allow$/i, 3000); }
   yes('the camera is open', await js(`!!document.getElementById('camov')`)); await wait(2500);
@@ -111,7 +112,7 @@ await step('camera', async () => {
 
 await step('choose a photo', async () => {
   adb('push', 'test/box.jpg', '/sdcard/Pictures/box.jpg'); try { sh('content call --uri content://media --method scan_volume --arg external_primary'); } catch {} await wait(1500);
-  if (!(await sheetOpen())) { await goTab('boxes'); await tap('#view [data-act=openroom][data-id=garage]', .5, .5, 1200); }
+  if (!(await sheetOpen())) { await goBoxes(); await tap('#view [data-act=openroom][data-id=garage]', .5, .5, 1200); }
   await unfocus(); const before = Object.keys((await st()).boxes || {}).length;
   const r = await js(`JSON.stringify(document.querySelector('#sheetScroll label.btn.tonal').getBoundingClientRect())`); console.log('Choose photo at', r);
   await tap('#sheetScroll label.btn.tonal', .5, .5, 3500); const t = top(); console.log('picker:', t); yes('a picker opens: ' + t, t && t !== MAIN); await shot('13-photo-picker');
@@ -147,15 +148,39 @@ await step('kept after a stop', async () => {
   await goTab('today'); await shot('17-today');
 });
 
+await step('insights', async () => {
+  await goTab('insights'); await wait(800);
+  is('all 7 charts drawn', await js(`document.querySelectorAll('#view .gchart svg').length`), 7); await shot('16b-insights');
+  is('its own letters are in', await js(`document.fonts.ready.then(() => document.fonts.check('12px "Atkinson Mono"'))`), true);
+  await tap('[data-ch=temps]', .62, .35, 900); yes('a tap on a chart shows its numbers: ' + await text('[data-ch=temps] .gtip'), /High \d+°F/.test(await text('[data-ch=temps] .gtip') ?? '')); await shot('16c-insights-tap');
+  await tap('[data-act=openup][data-id=u25]', .5, .5, 1200); yes('a risk opens its routine', await js(`sheet && sheet.id === 'u25'`)); await key('BACK', 1200);
+  is('Back closes it, stays on Insights', [await sheetOpen(), await hash()], [false, '#insights']);
+});
+
+await step('links into the app', async () => {
+  const link = at => start(`-a android.intent.action.VIEW -d "https://misjif.github.io/repair-hq/#${at}" -n ${MAIN}`);
+  await link('repairs/x1'); await attach(); await wait(800);
+  is('a link opens that repair while the app runs', await js(`[tab, sheet && sheet.id]`), ['repairs', 'x1']); await shot('17a-link-repair');
+  await link('upkeep/uq4'); await wait(1200);
+  is('a second link switches to that routine', await js(`[tab, sheet && sheet.id]`), ['upkeep', 'uq4']);
+  await key('BACK', 1200); is('Back closes it, stays on Upkeep', [await sheetOpen(), await hash()], [false, '#upkeep']);
+  sh('am force-stop ' + PKG); await wait(800);
+  await link('repairs/s6'); await attach(); await wait(1500);
+  is('a link starts the app on that repair', await js(`[tab, sheet && sheet.id]`), ['repairs', 's6']); await shot('17b-link-cold-start');
+  await link('repairs/%22);alert(1)//'); await wait(1200); is('a strange link just opens the app', await js(`typeof tab`), 'string');
+  console.log(sh(`pm get-app-links ${PKG} || true`));
+});
+
 await step('dark', async () => {
   sh('cmd uimode night yes'); await wait(3000); await attach(); is('dark colors', await js('document.documentElement.dataset.theme'), 'dark'); await shot('18-dark-today');
-  await goTab('boxes'); await shot('19-dark-boxes'); await goTab('repairs'); await tap('.row [data-act=openrep][data-id=w3]', .5, .5, 1200); await shot('20-dark-sheet'); await key('BACK', 1000);
+  await goBoxes(); await shot('19-dark-boxes'); await goTab('insights'); await shot('19b-dark-insights'); await goTab('repairs'); await tap('.row [data-act=openrep][data-id=w3]', .5, .5, 1200); await shot('20-dark-sheet'); await key('BACK', 1000);
   sh('cmd uimode night no'); await wait(3000); await attach();
 });
 
 await step('larger letters', async () => {
   sh('settings put system font_scale 1.3'); await wait(3000); await attach();
-  for (const t of ['today', 'upkeep', 'repairs', 'house', 'boxes']) { await goTab(t); yes(t + ': nothing sticks out', await js('document.documentElement.scrollWidth <= innerWidth')); }
+  for (const t of ['today', 'upkeep', 'repairs', 'insights', 'house']) { await goTab(t); yes(t + ': nothing sticks out', await js('document.documentElement.scrollWidth <= innerWidth')); }
+  await goBoxes(); yes('boxes: nothing sticks out', await js('document.documentElement.scrollWidth <= innerWidth'));
   await goTab('today'); await shot('21-large-letters'); sh('settings put system font_scale 1.0'); await wait(2500);
 });
 
