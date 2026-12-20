@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Fix of the Day, the app's own Home screen widget: one easy fix and one easy upkeep job a day from this house's own
@@ -50,6 +51,7 @@ public class FixWidget extends AppWidgetProvider {
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();   // one thing at a time: taps, updates, the app's news
     private static final Object LOCK = new Object();
     private static volatile WidgetBook book;
+    private static final AtomicLong ASKED = new AtomicLong(), DRAWN = new AtomicLong();   // drawings asked for, and asked for before the last one began
 
     @Override
     public void onReceive(Context context, Intent i) {
@@ -64,6 +66,7 @@ public class FixWidget extends AppWidgetProvider {
             case Intent.ACTION_TIMEZONE_CHANGED:
             case Intent.ACTION_LOCALE_CHANGED: {
                 Context c = context.getApplicationContext();
+                if (!ACT.equals(a)) ASKED.incrementAndGet();   // counted now, so that a burst of these shares one drawing
                 PendingResult r = goAsync();
                 WORK.execute(() -> {
                     try { handle(c, i); }
@@ -92,7 +95,7 @@ public class FixWidget extends AppWidgetProvider {
             renderAll(c);
             return;
         }
-        renderAll(c);
+        if (DRAWN.get() < ASKED.get()) renderAll(c);
         if ((AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(a) || DAY.equals(a)) && fetchWeather(c, false)) renderAll(c);
     }
 
@@ -121,8 +124,17 @@ public class FixWidget extends AppWidgetProvider {
 
     // ---------- drawing ----------
 
+    /** Draws every copy of the widget soon; asks that come in while one waits are drawn by the same drawing. */
+    static void renderSoon(Context c) {
+        ASKED.incrementAndGet();
+        WORK.execute(() -> {
+            try { if (DRAWN.get() < ASKED.get()) renderAll(c); } catch (RuntimeException e) { Log.w(TAG, "widget", e); }
+        });
+    }
+
     /** Draws every placed copy of the widget, each at its own sizes, and sets the next look at midnight. */
     static void renderAll(Context c) {
+        DRAWN.set(ASKED.get());
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, FixWidget.class));
         WidgetState w;
@@ -239,9 +251,7 @@ public class FixWidget extends AppWidgetProvider {
                 if (changed) w.save(st);
             }
         } catch (JSONException e) { return; }
-        if (changed) WORK.execute(() -> {
-            try { renderAll(c); } catch (RuntimeException e) { Log.w(TAG, "widget", e); }
-        });
+        if (changed) renderSoon(c);
     }
 
     /** The ticks made on the widget, for the page to take in. */

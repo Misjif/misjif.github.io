@@ -7,6 +7,7 @@
     <string name="widget_name">Fix of the Day</string>
     <string name="widget_desc">An easy repair and an upkeep job for today, with the weather\'s heads-up for the house</string>
     <string name="widget_fresh">Open Repair HQ once, and your easy fixes show up here.</string>
+    <string name="widget_loading">Fix of the Day, loading</string>
     <string name="widget_fresh_short">Open Repair HQ once</string>
     <string name="widget_up_none">Upkeep is caught up</string>
     <string name="widget_mark_done">Mark done</string>

@@ -303,8 +303,11 @@ final class WidgetDraw {
     private void ring(RemoteViews v, Job j, int[] edge, int[] mark) {
         v.setImageViewResource(R.id.w_ring, j.done ? R.drawable.w_dot : R.drawable.w_ring);
         paint(v, R.id.w_ring, "setColorFilter", edge);
-        if (j.done) { v.setViewVisibility(R.id.w_ring_check, View.VISIBLE); paint(v, R.id.w_ring_check, "setColorFilter", mark); }
+        v.setViewVisibility(R.id.w_ring_check, j.done ? View.VISIBLE : View.GONE);
+        if (j.done) paint(v, R.id.w_ring_check, "setColorFilter", mark);
     }
+
+    private static void show(RemoteViews v, int id, boolean on) { v.setViewVisibility(id, on ? View.VISIBLE : View.GONE); }
 
     private void tickAndNext(RemoteViews v, Job j) {
         v.setOnClickPendingIntent(R.id.w_tick, act(j.tickVerb, j.id));
@@ -366,6 +369,7 @@ final class WidgetDraw {
 
     private RemoteViews strip() {
         RemoteViews s = rv(R.layout.w_strip);
+        s.removeAllViews(R.id.w_strip);
         for (int i = 0; i < b.fixes.size(); i++) s.addView(R.id.w_strip, rv(i < t.done ? R.layout.w_seg_on : R.layout.w_seg_off));
         s.setContentDescription(R.id.w_strip, t.done + " of " + b.fixes.size() + " easy fixes done");
         return s;
@@ -388,8 +392,9 @@ final class WidgetDraw {
         else if (fn <= 4 && hh + lh(13, false, fn) <= ih) icon = false;
         else if (bn <= 2 && hh + lh(13, false, bn) <= ih) { said = brief; sn = bn; }
         else { title = false; said = brief; sn = Math.max(1, Math.min(bn, (int) Math.floor(ih / lh(13, false, 1)))); }
-        if (!icon) v.setViewVisibility(R.id.w_fresh_icon, View.GONE);
-        if (title) v.setInt(R.id.w_fresh_head, "setMaxLines", hn); else v.setViewVisibility(R.id.w_fresh_head, View.GONE);
+        show(v, R.id.w_fresh_icon, icon);
+        show(v, R.id.w_fresh_head, title);
+        if (title) v.setInt(R.id.w_fresh_head, "setMaxLines", hn);
         text(v, R.id.w_fresh_said, said, 13, sn);
         v.setOnClickPendingIntent(R.id.w_col, open("today"));
         return v;
@@ -423,23 +428,24 @@ final class WidgetDraw {
         int e = px(E);
         v.setViewPadding(R.id.w_col, e, e, e, e);
         paint(v, R.id.w_box_bg, "setColorFilter", ft.box);
+        show(v, R.id.w_band, tb != null);
         if (tb != null) { v.setTextViewText(R.id.w_band_text, kf); paint(v, R.id.w_band_bg, "setColorFilter", ft.band); paint(v, R.id.w_band_text, "setTextColor", ft.onBand); }
-        else v.setViewVisibility(R.id.w_band, View.GONE);
         text(v, R.id.w_title, tt.t, tt.s, tt.n);
         paint(v, R.id.w_title, "setTextColor", ft.ink);
+        show(v, R.id.w_meta, metaOn);
         if (metaOn) { text(v, R.id.w_meta, meta, 13, 1); paint(v, R.id.w_meta, "setTextColor", ft.soft); }
-        else v.setViewVisibility(R.id.w_meta, View.GONE);
         v.setOnClickPendingIntent(R.id.w_text, open(fj.place));
+        show(v, R.id.w_up, t1 != null);
         if (t1 != null) {
             text(v, R.id.w_up_text, uc.t, uc.s, uc.n);
             v.setOnClickPendingIntent(R.id.w_up, open(uj.place));
             v.setContentDescription(R.id.w_up, "Upkeep: " + uj.name);
-        } else v.setViewVisibility(R.id.w_up, View.GONE);
+        }
         String word = one(fj.done ? new String[]{"Done today", "Done"} : new String[]{"Mark done"}, iw - 94, 15, true);
         paint(v, R.id.w_pill_bg, "setColorFilter", fj.done ? ACCENT : ft.box);
         ring(v, fj, fj.done ? ON_ACCENT : ft.ink, ACCENT);
+        show(v, R.id.w_tick_text, word != null);
         if (word != null) { v.setTextViewText(R.id.w_tick_text, word); paint(v, R.id.w_tick_text, "setTextColor", fj.done ? ON_ACCENT : ft.ink); }
-        else v.setViewVisibility(R.id.w_tick_text, View.GONE);
         v.setOnClickPendingIntent(R.id.w_tick, act(fj.tickVerb, fj.id));
         v.setContentDescription(R.id.w_tick, (fj.done ? "Done today: " : "Mark done: ") + fj.name);
         v.setOnClickPendingIntent(R.id.w_next, act(fj.nextVerb, fj.id));
@@ -491,6 +497,8 @@ final class WidgetDraw {
         RemoteViews r = root(false);
         if (wx) { r.addView(R.id.w_col, skyPart(sp)); r.addView(R.id.w_col, rv(R.layout.w_gap8)); }
         RemoteViews two = rv(R.layout.w_pair);
+        two.removeAllViews(R.id.w_pair_a);
+        two.removeAllViews(R.id.w_pair_b);
         two.addView(R.id.w_pair_a, slot(R.layout.w_slot_match, fj != null ? box(fj, PF.of(b.fixes.indexOf(t.fix), PF.level(room), room), room) : allDone(fw, false)));
         two.addView(R.id.w_pair_b, slot(R.layout.w_slot_match, uj != null ? box(uj, PU.of(b.ups.indexOf(t.up), PU.level(room), room), room) : upNone(iw - 8 - fw)));
         r.addView(R.id.w_col, two);
@@ -593,11 +601,13 @@ final class WidgetDraw {
         RemoteViews r = rv(row ? R.layout.w_root_row : R.layout.w_root);
         int e = px(E);
         r.setViewPadding(R.id.w_col, e, e, e, e);
+        r.removeAllViews(R.id.w_col);   // the launcher re-uses the views it drew last time: without this, parts would stack up
         return r;
     }
 
     private RemoteViews slot(int layout, RemoteViews content) {
         RemoteViews s = rv(layout);
+        s.removeAllViews(R.id.w_slot);
         s.addView(R.id.w_slot, content);
         return s;
     }
@@ -648,7 +658,7 @@ final class WidgetDraw {
         Ink(Context c) {
             dm = c.getResources().getDisplayMetrics();
             density = dm.density;
-            scale = density + ":" + TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 100, dm) + ":";
+            scale = density + ":" + c.getResources().getConfiguration().fontScale + ":" + TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13, dm) + ":";
             if (ROWS.size() > 6000) ROWS.clear();
             regular.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             bold.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));

@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -52,6 +53,7 @@ public class WidgetLab extends Activity {
     private final List<float[]> spotSizes = new ArrayList<>();
     private final Handler redraw = new Handler(Looper.getMainLooper());
     private String drawn = "";
+    private int padX, padY;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -90,8 +92,12 @@ public class WidgetLab extends Activity {
                     ids.add(id);
                     AppWidgetProviderInfo info = m.getAppWidgetInfo(id);
                     AppWidgetHostView hv = host.createView(this, id, info);
-                    hv.setPadding(0, 0, 0, 0);
-                    hv.updateAppWidgetSize(new Bundle(), Collections.singletonList(new SizeF(w, h)));
+                    // the host takes its default padding off the sizes it tells the widget: give the view that padding around the size asked
+                    Rect pad = AppWidgetHostView.getDefaultPaddingForWidget(this, cn, null);
+                    hv.setPadding(pad.left, pad.top, pad.right, pad.bottom);
+                    float d = getResources().getDisplayMetrics().density;
+                    hv.updateAppWidgetSize(new Bundle(), Collections.singletonList(new SizeF(w + (pad.left + pad.right) / d, h + (pad.top + pad.bottom) / d)));
+                    padX = pad.left + pad.right; padY = pad.top + pad.bottom;
                     v = hv;
                 } else {
                     host.deleteAppWidgetId(id);
@@ -108,7 +114,7 @@ public class WidgetLab extends Activity {
                 col.addView(row, rp);
                 rowWidth = 0;
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(w), dp(h));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(w) + (direct ? 0 : padX), dp(h) + (direct ? 0 : padY));
             lp.rightMargin = dp(12);
             row.addView(v, lp);
             rowWidth += (int) w + 12;
