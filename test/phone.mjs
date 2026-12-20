@@ -175,11 +175,11 @@ await step('links into the app', async () => {
 const LAB = PKG + '/.WidgetLab';
 const prefs = () => { try { return sh(`run-as ${PKG} cat shared_prefs/widget.xml`); } catch { return ''; } };
 const pref = k => { const m = prefs().match(new RegExp(`<string name="${k}">([^<]*)</string>`)); return m ? m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : null; };
-const lab = async (sizes, ms = 4000) => { sh(`am start -W --activity-clear-task --activity-new-task -n ${LAB} --es sizes "${sizes}"`); await wait(ms); };
+const lab = async (sizes, ms = 4000) => { sh(`am start -W --activity-clear-task -n ${LAB} --es sizes "${sizes}"`); await wait(ms); };
 const findAll = (xml, re) => { const out = []; for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) out.push({ t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }); } } return out; };
 const rx = s => new RegExp('^(' + s.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;')).join('|') + ')$');
 const CAT = JSON.parse(fs.readFileSync('app/src/main/res/raw/fix_catalog.json', 'utf8'));
-const checkAll = async tag => { sh(`am start -W --activity-clear-task --activity-new-task -n ${LAB} --es mode check --es tag ${tag}`); let rep = '';
+const checkAll = async tag => { sh(`am start -W --activity-clear-task -n ${LAB} --es mode check --es tag ${tag}`); let rep = '';
   for (let i = 0; i < 180 && !/problems/.test(rep); i++) { await wait(1000); try { rep = sh(`run-as ${PKG} cat files/widget-check-${tag}.txt`); } catch { } }
   fs.writeFileSync(`${OUT}/widget-check-${tag}.txt`, rep + '\n'); console.log(rep.split('\n').slice(0, 25).join('\n')); return rep; };
 
