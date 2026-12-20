@@ -322,16 +322,21 @@ final class WidgetDraw {
         return x != null ? x : new Word("All done", 13, 1);
     }
 
-    /** Every easy fix is done: the way to the rest of the repairs. */
+    /** Every easy fix is done: the way to the rest of the repairs. On one line (flat) the button takes its own width, the words the rest. */
     private RemoteViews allDone(float width, boolean flat) {
-        Word x = flat ? word(new String[]{"All fixes done", "All done"}, width - 150, 2, SMALL_TYPE) : doneText(width - 32);
-        if (x == null) x = new Word("All done", 13, 1);
+        float inner = width - 32;
+        String go = null;
+        for (String g : new String[]{"See repairs", "Repairs"})
+            if (ink.width(g, 15, true) + 24 <= (flat ? inner * 0.5f : inner) - 2) { go = g; break; }
+        float room = flat ? inner - (go != null ? 8 + ink.width(go, 15, true) + 24 + 2 : 0) : inner;
+        Word x = word(flat ? new String[]{"All fixes done", "All done"} : new String[]{"Every easy fix is done", "All fixes done", "All done"}, room, flat ? 2 : 3, SMALL_TYPE);
+        if (x == null && flat && go != null) { go = null; room = inner; x = word(new String[]{"All fixes done", "All done"}, room, 2, SMALL_TYPE); }
+        if (x == null) x = new Word("All done", 13, 2);
         RemoteViews v = rv(flat ? R.layout.w_done_flat_in : R.layout.w_done_in);
         text(v, R.id.w_done_text, x.t, x.s, x.n);
-        String go = null;
-        for (String g : new String[]{"See repairs", "Repairs"}) if (ink.width(g, 15, true) + 24 <= (flat ? 150 : width - 32) - 2) { go = g; break; }
+        show(v, R.id.w_done_go, go != null);
         if (go != null) { text(v, R.id.w_done_go_text, go, 15, 1); v.setOnClickPendingIntent(R.id.w_done_go, open("repairs")); }
-        else { v.setViewVisibility(R.id.w_done_go, View.GONE); v.setOnClickPendingIntent(R.id.w_done, open("repairs")); }
+        else v.setOnClickPendingIntent(R.id.w_done, open("repairs"));
         return v;
     }
 
