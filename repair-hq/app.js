@@ -1038,7 +1038,20 @@ function routeTo(h) {
   if (kind) openSheet(kind, r.id);
   return true;
 }
-window.addEventListener("hashchange", () => routeTo(location.hash));
+window.addEventListener("hashchange", () => { if (/\/web$/.test(location.hash)) dropApp(); routeTo(location.hash); });
+/* A tap on the Home screen widget (#repairs/p2, #upkeep/um1) that lands in an Android browser goes on to the Repair HQ app, once this page works.
+   If the app isn't installed, the browser comes back with "/web" on the end, and this page shows that item. Read before the first route changes the address. */
+const APPLINK = (() => { const m = /^#(repairs|upkeep)\/([a-z0-9]{1,12})$/.exec(location.hash), ua = navigator.userAgent;
+  if (!m || location.hostname !== "misjif.github.io" || !/Android/i.test(ua) || /\bwv\b/.test(ua) || window.RHQAndroid) return null;
+  return "intent://" + location.host + location.pathname + location.hash + "#Intent;scheme=https;package=app.blackmoor.repairhq;S.browser_fallback_url=" + encodeURIComponent(location.origin + location.pathname + location.hash + "/web") + ";end"; })();
+/* where the browser wants a tap before it opens another app, this bar is that tap */
+function offerApp() {
+  if (!APPLINK || $("#openApp")) return;
+  const b = document.createElement("div"); b.id = "openApp"; b.className = "openapp";
+  b.innerHTML = `<a href="${esc(APPLINK)}">${ic("smartphone")}<span>Open in the Repair HQ app</span></a><button data-act="closeapp" aria-label="Stay in the browser">${ic("x")}</button>`;
+  document.body.appendChild(b); document.body.classList.add("openapp-on");   /* an open sheet starts under the bar */
+}
+function dropApp() { const b = $("#openApp"); if (b) b.remove(); document.body.classList.remove("openapp-on"); }
 window.rhqOpen = h => { routeTo(h); tellDeep(); };
 
 /* ============ feedback ============ */
@@ -1134,6 +1147,7 @@ document.addEventListener("click", e => {
     case "synctest": { const u = $("#syncurl"), c = $("#synccode"); if (!sync.on && u && c) { const chk = normalizeDbUrl(u.value); if (!chk.err) { sync.url = chk.url; sync.code = c.value.trim(); } } testConnection(); break; }
     case "syncoff": sync.on = false; clearInterval(syncTimer); stopStream(); saveSyncCfg(); paintSync(); renderSheet(true); toast("Sync off — this phone only"); break;
     case "export": exportBackup(); break;
+    case "closeapp": dropApp(); break;
     case "copyjobs": { const p = PROS[id], jobs = ITEMS.filter(i => i.pros === id && !state.done[i.id]); if (!p || !jobs.length) break;
       const txt = `Hi — I'd like a quote for ${jobs.length === 1 ? "this job" : "these " + jobs.length + " jobs"} at ${D.street.replace(" · ", ", ")}:\n` + jobs.map((j, n) => `${n + 1}. ${plain(j.title)} — ${plain(j.loc)}`).join("\n");
       copyText(txt).then(ok => toast(ok ? "📋 Copied " + plural(jobs.length, "repair") + " — paste it into a text or email" : "This phone wouldn't copy — try again")); break; }
@@ -1203,6 +1217,7 @@ if (APP) try { onroom(APP.room()); } catch (e) { }
   await loadSync(); migratePhotos();
   try { history.replaceState({}, "", location.hash || "#today"); } catch (e) { }
   if (!routeTo(location.hash)) go("today");
+  if (APPLINK) { offerApp(); setTimeout(() => { try { location.replace(APPLINK); } catch (e) { } }, 50); }
   if (APP) try { APP.ready(); } catch (e) { }
   startSyncLoop();
   setInterval(() => { if (!document.hidden && !sheet) render({ noSheet: true }); }, 10 * 60000);
