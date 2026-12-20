@@ -42,7 +42,7 @@ await step('first start', async () => {
   is('the page moved below the status bar', await js(`getComputedStyle(document.documentElement).getPropertyValue('--safe-t').trim() !== '0px'`), true);
   is('no service worker inside the app', await js('navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(r => r.length) : 0'), 0);
   is('fonts are in', await js('document.fonts.ready.then(() => document.fonts.check(\'16px "Atkinson Next"\') && document.fonts.check(\'20px Fraunces\'))'), true);
-  is('version', await js('RHQAndroid.version()'), '3.1');
+  is('version', await js('RHQAndroid.version()'), '3.2');
 }, true);
 
 await step('saved data', async () => {
@@ -169,6 +169,57 @@ await step('links into the app', async () => {
   is('a link starts the app on that repair', await js(`[tab, sheet && sheet.id]`), ['repairs', 's6']); await shot('17b-link-cold-start');
   await link('repairs/%22);alert(1)//'); await wait(1200); is('a strange link just opens the app', await js(`typeof tab`), 'string');
   console.log(sh(`pm get-app-links ${PKG} || true`));
+});
+
+// THE HOME SCREEN WIDGET, through Android's own widget host on a test screen (WidgetLab, test build only)
+const LAB = PKG + '/.WidgetLab';
+const prefs = () => { try { return sh(`run-as ${PKG} cat shared_prefs/widget.xml`); } catch { return ''; } };
+const pref = k => { const m = prefs().match(new RegExp(`<string name="${k}">([^<]*)</string>`)); return m ? m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : null; };
+const lab = async (sizes, ms = 4000) => { sh(`am start -W --activity-clear-task --activity-new-task -n ${LAB} --es sizes "${sizes}"`); await wait(ms); };
+const findAll = (xml, re) => { const out = []; for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) out.push({ t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }); } } return out; };
+const rx = s => new RegExp('^(' + s.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;')).join('|') + ')$');
+const CAT = JSON.parse(fs.readFileSync('app/src/main/res/raw/fix_catalog.json', 'utf8'));
+const checkAll = async tag => { sh(`am start -W --activity-clear-task --activity-new-task -n ${LAB} --es mode check --es tag ${tag}`); let rep = '';
+  for (let i = 0; i < 180 && !/problems/.test(rep); i++) { await wait(1000); try { rep = sh(`run-as ${PKG} cat files/widget-check-${tag}.txt`); } catch { } }
+  fs.writeFileSync(`${OUT}/widget-check-${tag}.txt`, rep + '\n'); console.log(rep.split('\n').slice(0, 25).join('\n')); return rep; };
+
+await step('home screen widget', async () => {
+  sh(`appwidget grantbind --package ${PKG} --user 0`);
+  sh('am force-stop ' + PKG); try { sh(`run-as ${PKG} rm -f shared_prefs/widget.xml`); } catch { }
+  await lab('374x419'); yes('before the app has run, the widget asks for one start', find(ui(), /Open Repair HQ once/)); await shot('24a-widget-before-the-app');
+  await start(); await attach(); let snap = null; for (let i = 0; i < 20 && !(snap = pref('snap')); i++) await wait(500);
+  const s0 = await st(), told = JSON.parse(snap || '{"done":{}}');
+  yes('the app told the widget what is done: ' + Object.keys(told.done).length, Object.keys(s0.done).length > 0 && Object.keys(s0.done).every(id => told.done[id] === s0.done[id]));
+  const rep = await checkAll('normal'); is('every job at every size fits', (rep.match(/; (\d+) problems/) ?? [])[1], '0');
+  await key('HOME', 800); await lab('374x419,374x204,179x204,130x160'); await shot('24-widget-day');
+  let xml = ui(); keepDump(xml); const md = find(xml, /^Mark done$/); yes('the fix shows with Mark done', md);
+  sh(`input tap ${md.x} ${md.y}`); await wait(2500); xml = ui();
+  yes('a tap ticks it: Done today', find(xml, /^Done today$/)); await shot('25-widget-ticked');
+  const id = JSON.parse(pref('pin') || '{}').fix; yes('the tick waits for the app: ' + id, id && JSON.parse(pref('ticks') || '{}')['f:' + id]?.on === true);
+  await start(); await attach(); let s1 = {}; for (let i = 0; i < 16 && !(s1 = await st()).done?.[id]; i++) await wait(500);
+  yes('the app took the widget\'s tick in: ' + id, s1.done?.[id]);
+  let ticks = ''; for (let i = 0; i < 16 && (ticks = pref('ticks')) !== '{}'; i++) await wait(500); is('the widget has nothing left to tell the app', ticks, '{}');
+  await js(`restore('${id}'), 1`); await wait(1500);
+  await lab('374x419'); xml = ui(); yes('undone in the app: open on the widget again', find(xml, /^Mark done$/));
+  const fx = CAT.fix.find(x => x.id === id), title = find(xml, rx([fx.name, fx.tag])); yes('the fix shows by name: ' + title?.t, title);
+  sh(`input tap ${title.x} ${title.y}`); await wait(3500);
+  is('a tap on the fix opens the app itself', top(), MAIN); await attach(); await wait(800);
+  is('at that repair', await js(`[tab, sheet && sheet.id]`), ['repairs', id]); await shot('26-widget-opens-the-repair'); await key('BACK', 1000);
+  await lab('374x419'); xml = ui(); const nx = find(xml, /^Show another easy fix$/); sh(`input tap ${nx.x} ${nx.y}`); await wait(2500);
+  const id2 = JSON.parse(pref('pin') || '{}').fix; yes('another one: ' + id2, id2 && id2 !== id && find(ui(), rx([CAT.fix.find(x => x.id === id2).name, CAT.fix.find(x => x.id === id2).tag])));
+  const ticksUp = findAll(ui(), /^Mark done: /); yes('the upkeep job has its tick', ticksUp.length >= 2);
+  const upName = ticksUp[1].t.replace(/^Mark done: /, ''), up = CAT.up.find(u => u.name.replace(/&/g, '&amp;') === upName); yes('upkeep job: ' + up?.id, up);
+  sh(`input tap ${ticksUp[1].x} ${ticksUp[1].y}`); await wait(2500); await shot('27-widget-upkeep-ticked');
+  yes('upkeep ticked on the widget', JSON.parse(pref('ticks') || '{}')['u:' + up.id]?.on === true);
+  await start(); await attach(); let s2 = {}; for (let i = 0; i < 16 && !(s2 = await st()).up?.[up.id]; i++) await wait(500);
+  yes('the app took the upkeep tick in', s2.up?.[up.id] && new Date(s2.up[up.id]).toDateString() === new Date().toDateString());
+  await key('HOME', 800); await lab('179x419,130x300,374x110,280x204'); await shot('28-widget-sizes');
+  sh('cmd uimode night yes'); await wait(2500); await lab('374x419,374x204,179x204,130x160'); await shot('29-widget-night');
+  sh('cmd uimode night no'); await wait(2500);
+  sh('settings put system font_scale 1.3'); await wait(2500);
+  const rep2 = await checkAll('large-letters'); is('larger letters: every job at every size fits', (rep2.match(/; (\d+) problems/) ?? [])[1], '0');
+  await lab('374x419,374x204,179x204,130x160'); await shot('30-widget-large-letters');
+  sh('settings put system font_scale 1.0'); await wait(2000); await key('HOME', 800);
 });
 
 await step('dark', async () => {

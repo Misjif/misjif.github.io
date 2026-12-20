@@ -88,7 +88,7 @@ public class FixWidget extends AppWidgetProvider {
             int s = what.indexOf('/');
             if (s >= 0) { verb = what.substring(0, s); id = what.substring(s + 1); if (id.isEmpty()) id = null; }
             if ("refresh".equals(verb)) { fetchWeather(c, true); renderAll(c); return; }
-            act(c, verb, id);
+            perform(c, verb, id);
             renderAll(c);
             return;
         }
@@ -97,7 +97,7 @@ public class FixWidget extends AppWidgetProvider {
     }
 
     /** A tap on the widget: tick or untick a job, another one, °F/°C. */
-    private static void act(Context c, String verb, String id) {
+    private static void perform(Context c, String verb, String id) {
         WidgetBook b = book(c);
         if (b == null) return;
         ZoneId z = ZoneId.systemDefault();

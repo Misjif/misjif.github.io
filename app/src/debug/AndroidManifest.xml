@@ -6,6 +6,7 @@
         <activity
             android:name=".WidgetLab"
             android:exported="true"
+            android:taskAffinity="app.blackmoor.repairhq.lab"
             android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
     </application>
 </manifest>
