@@ -1,3 +1,4 @@
 Atkinson Hyperlegible Next — Copyright Braille Institute of America. SIL Open Font License 1.1 (https://openfontlicense.org).
+Atkinson Hyperlegible Mono — Copyright Braille Institute of America. SIL Open Font License 1.1 (https://openfontlicense.org).
 Fraunces — Copyright The Fraunces Project Authors. SIL Open Font License 1.1 (https://openfontlicense.org).
 Lucide icons — ISC License, Copyright (c) Lucide Contributors (https://lucide.dev/license).

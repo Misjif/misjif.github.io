@@ -6,5 +6,13 @@
       "package_name": "app.little.milestones",
       "sha256_cert_fingerprints": ["BB:F0:1C:35:C9:4B:C7:27:7C:8B:06:AE:4F:B1:EA:49:76:72:E2:DC:35:83:60:43:F8:FC:CE:9A:8A:B8:AD:87"]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.blackmoor.repairhq",
+      "sha256_cert_fingerprints": ["42:DC:C7:19:7D:D4:51:1B:0C:7A:BD:32:84:55:72:E8:5D:E2:14:5F:A7:B9:07:DF:04:1C:9B:AA:1E:3A:F2:CF"]
+    }
   }
 ]

@@ -370,8 +370,8 @@ function paintSync() {
 }
 
 /* ============ view state ============ */
-const TABS = ["today", "upkeep", "repairs", "house", "boxes"];
-const TABINFO = { today: ["Today", "sun"], upkeep: ["Upkeep", "repeat"], repairs: ["Repairs", "wrench"], house: ["House", "house"], boxes: ["Boxes", "package"] };
+const TABS = ["today", "upkeep", "repairs", "insights", "house"];
+const TABINFO = { today: ["Today", "sun"], upkeep: ["Upkeep", "repeat"], repairs: ["Repairs", "wrench"], insights: ["Insights", "chart-spline"], house: ["House", "house"] };
 let tab = "today";
 const view = { repF: "all", repCat: null, upF: "all", upSeg: "schedule", houseSeg: "info", boxQ: "" };
 let sheet = null;          /* {kind, id} — one sheet at a time */
@@ -477,7 +477,7 @@ function viewToday() {
   h += `<div class="sec-h"><h2>Quick access</h2></div><div class="quick">
     <button class="qbtn" style="${kv3("red")}" data-go="house" data-seg="info"><span class="qi">${ic("siren")}</span><span>Shutoffs<small>Water, gas, power</small></span></button>
     <button class="qbtn" style="${kv3("teal")}" data-go="house" data-seg="pros"><span class="qi">${ic("phone")}</span><span>Call a pro<small>${Object.keys(PROS).length} trades</small></span></button>
-    <button class="qbtn" style="${kv3("gold")}" data-go="boxes"><span class="qi">${ic("package-search")}</span><span>Find a box<small>${plural(Object.keys(state.boxes).length, "box", "boxes")}</small></span></button></div>`;
+    <button class="qbtn" style="${kv3("gold")}" data-go="house" data-seg="boxes"><span class="qi">${ic("package-search")}</span><span>Find a box<small>${plural(Object.keys(state.boxes).length, "box", "boxes")}</small></span></button></div>`;
   return h + `</div>`;
 }
 /* where the seasonal and yearly jobs fall in the coming months */
@@ -519,7 +519,8 @@ function viewUpkeep() {
 }
 function viewRepairs() {
   const done = ITEMS.filter(i => state.done[i.id]), pct = Math.round(done.length / ITEMS.length * 100);
-  let h = mast(`<div class="eyebrow">Inspection repairs · Whalen report 7/13/26</div>
+  const fromChats = ITEMS.filter(i => i.src).length;
+  let h = mast(`<div class="eyebrow">Repairs · Whalen report 7/13/26${fromChats ? " + " + fromChats + " from your chats" : ""}</div>
     <div class="mast-row">${ring(pct, pct + "%", "done")}<div class="side"><h1 style="margin-top:0" class="num">${done.length} of ${ITEMS.length} banked</h1><p class="lede">${D.heroNote.replace(/ Tap any bubble[\s\S]*$/, "")}</p></div></div>
     <div class="tiles" role="group" aria-label="Category">${CATS.map(c => { const t = ITEMS.filter(i => i.cat === c.id), d = t.filter(i => state.done[i.id]).length;
       return `<button class="tile" style="${kv3(FAM[c.id])}" data-cat="${c.id}" aria-pressed="${view.repCat === c.id}"><span class="e">${c.icon}</span><b class="num">${d}/${t.length}</b><small>${esc(c.name.split(/[,&]/)[0].trim())}</small><div class="bar"><i style="width:${Math.round(d / t.length * 100)}%"></i></div></button>`; }).join("")}</div>`);
@@ -554,12 +555,16 @@ function infoCard(c, fam, cls = "") {
 function viewHouse() {
   const parts = (D.address || "").split(" · ");
   let h = mast(`<div class="eyebrow">Your house</div><h1>${esc(parts[0] || "")}</h1><p class="lede">${esc(parts.slice(1).join(" · "))}</p>`);
-  h += `<div class="body"><div class="seg" role="group" aria-label="House section">${[["info", "Info", "house"], ["pros", "Pros", "phone"], ["notes", "Notes", "notebook-pen"], ["settings", "Settings", "settings"]].map(([k, t, i]) => `<button data-seg="${k}" aria-pressed="${view.houseSeg === k}">${ic(i, "sm")}${t}</button>`).join("")}</div>`;
+  h += `<div class="body"><div class="seg s5" role="group" aria-label="House section">${[["info", "Info", "house"], ["boxes", "Boxes", "package"], ["pros", "Pros", "phone"], ["notes", "Notes", "notebook-pen"], ["settings", "Settings", "settings"]].map(([k, t, i]) => `<button data-seg="${k}" aria-pressed="${view.houseSeg === k}">${ic(i, "sm")}${t}</button>`).join("")}</div>`;
   const H = HOUSECARDS();
-  if (view.houseSeg === "pros") {
-    h += `<p class="note">Every trade the repairs and upkeep point to, in one place. A green phone button calls; the magnifier looks a company up for reviews, hours and its number.</p>`;
+  if (view.houseSeg === "boxes") {
+    h += boxesBody();
+  } else if (view.houseSeg === "pros") {
+    h += `<p class="note">Every trade the repairs and upkeep point to, in one place. A green phone button calls; the magnifier looks a company up for reviews, hours and its number. The copy button puts that trade's open repairs in a message, ready for a quote.</p>`;
     const icon = { electric: "zap", plumb: "droplets", hvac: "fan", handy: "hammer", garage: "warehouse", chimney: "flame", insul: "layers", land: "trees", carp: "ruler", glass: "app-window" };
-    for (const [k, p] of Object.entries(PROS)) h += `<div class="card list" style="margin-top:12px"><div class="ghead" style="${kv3("teal")}"><span class="gi" style="color:var(--teal-ink)">${ic(icon[k] || "wrench")}</span><span class="gt"><h3>${esc(cap(p.type))}</h3><span class="gs">${plural(p.list.length, "option")}</span></span></div>${proRows(k)}</div>`;
+    for (const [k, p] of Object.entries(PROS)) { const jobs = ITEMS.filter(i => i.pros === k && !state.done[i.id]);
+      h += `<div class="card list" style="margin-top:12px"><div class="ghead" style="${kv3("teal")}"><span class="gi" style="color:var(--teal-ink)">${ic(icon[k] || "wrench")}</span><span class="gt"><h3>${esc(cap(p.type))}</h3><span class="gs">${plural(p.list.length, "option")}${jobs.length ? " · " + plural(jobs.length, "open repair") : ""}</span></span></div>${proRows(k)}
+        ${jobs.length ? `<button class="setrow" data-act="copyjobs" data-id="${k}"><span class="si">${ic("clipboard-copy")}</span><span class="w"><b>Copy ${jobs.length === 1 ? "this repair" : "these " + jobs.length + " repairs"} for a quote</b><span>${esc(jobs.slice(0, 2).map(j => plain(j.title)).join(" · "))}${jobs.length > 2 ? " · …" : ""}</span></span></button>` : ""}</div>`; }
     h += `<p class="foot">${PRONOTE}</p>`;
   } else if (view.houseSeg === "notes") {
     h += `<div class="card card-pad"><label class="field"><span>House notes — saves as you type</span><textarea class="input" id="bn" rows="10" placeholder="Paint codes, model numbers, roof year, warranty dates, seller answers…">${esc(state.bn || "")}</textarea></label>
@@ -588,12 +593,12 @@ function boxIndex() {
   rows.sort((a, b) => a.n.toLowerCase().localeCompare(b.n.toLowerCase(), undefined, { numeric: true }));
   return rows;
 }
-function viewBoxes() {
+/* the moving boxes now live under House: the move is done, but "which box has the waffle iron?" still comes up */
+function boxesBody() {
   const nBox = Object.keys(state.boxes).length, idx = boxIndex(); let T = 0, Dn = 0; PACK.forEach(z => z.rooms.forEach(r => { const s = roomStats(r); T += s.t; Dn += s.d; }));
-  let h = mast(`<div class="eyebrow">Moving boxes</div><h1 class="num">${plural(nBox, "box", "boxes")} · ${plural(idx.length, "item")} logged</h1>
-    <p class="lede">Search what's inside any box, then tap it to see its photo. Packing lists: ${Dn} of ${T} done.</p>
-    <div class="search" style="margin-top:14px">${ic("search")}<input class="input" id="boxq" type="search" placeholder="Search everything you've packed…" value="${esc(view.boxQ)}" autocomplete="off" aria-label="Search the boxes"></div>`);
-  h += `<div class="body"><div id="boxResults">${boxResults()}</div>`;
+  let h = `<p class="note"><b class="num">${plural(nBox, "box", "boxes")} · ${plural(idx.length, "item")} logged.</b> Search what's inside any box, then tap it to see its photo. Packing lists: ${Dn} of ${T} done.</p>
+    <div class="search" style="margin:0 0 12px">${ic("search")}<input class="input" id="boxq" type="search" placeholder="Search everything you've packed…" value="${esc(view.boxQ)}" autocomplete="off" aria-label="Search the boxes"></div>
+    <div id="boxResults">${boxResults()}</div>`;
   const order = []; PACK.forEach(z => z.rooms.forEach(r => order.push(r.id)));
   const all = Object.entries(state.boxes).sort((a, b) => (order.indexOf(a[1].r) - order.indexOf(b[1].r)) || (a[1].ts || "").localeCompare(b[1].ts || ""));
   if (all.length) h += `<div class="sec-h"><h2>Every box</h2><span class="aside num">${all.length}</span></div><div class="bgrid">${all.map(([id, b]) => { const r = roomById(b.r);
@@ -608,7 +613,7 @@ function viewBoxes() {
       ${z.rooms.map(r => { const s = roomStats(r), nb = boxesOf(r.id).length;
         return `<div class="row"><button class="row-main" data-act="openroom" data-id="${r.id}" style="padding-left:12px"><span class="row-t">${r.icon} ${esc(r.n)}</span><span class="row-m"><span class="chip ${s.pct === 100 ? "ok" : ""}">${s.pct === 100 ? ic("circle-check-big", "sm") + "<span>Packed</span>" : "<span>" + s.d + " of " + s.t + " packed</span>"}</span>${nb ? `<span class="chip">${ic("package", "sm")}<span>${plural(nb, "box", "boxes")}</span></span>` : ""}</span>${s.pct < 100 ? `<span class="room-bar"><i style="width:${s.pct}%"></i></span>` : ""}</button>${ic("chevron-right", "chev")}</div>`; }).join("")}</details>`;
   });
-  return h + `</div>`;
+  return h;
 }
 function boxResults() {
   const q = view.boxQ.trim().toLowerCase(); if (!q) return "";
@@ -618,6 +623,239 @@ function boxResults() {
     : `<div class="empty"><b>No match for “${esc(view.boxQ)}”.</b>${Object.keys(state.boxes).length ? "Try another word — it searches items, box labels and rooms." : "No boxes photographed yet."}</div>`}</div>`;
 }
 
+/* ============ insights: dark data panels with hand-drawn SVG charts ============ */
+const GZ = { panel: "#0A1020", ink2: "#8B97AB", cyan: "#38BDF8", pink: "#F472B6", amber: "#FBBF24", green: "#34D399", violet: "#A78BFA", rose: "#FB7185", teal: "#2DD4BF" };
+const GCAT = { safety: GZ.rose, water: GZ.cyan, systems: GZ.amber, plumb: GZ.teal, doors: GZ.violet, cosmetic: GZ.green };
+const CATSHORT = { safety: "Safety", water: "Water", systems: "Systems", plumb: "Plumbing", doors: "Doors", cosmetic: "Cosmetic" };
+const GDIF = [["e", "Easy DIY", GZ.green, "easy DIY"], ["m", "Doable DIY", GZ.amber, "doable DIY"], ["p", "Call a pro", GZ.rose, "for a pro"]];
+const GCAD = [["uq", "Quarterly", GZ.cyan], ["us", "Twice a year", GZ.pink], ["uy", "Yearly", GZ.violet], ["u25", "Every 2–5 yrs", GZ.green]];
+const CH = {};   /* the charts on screen, drawn once the page knows how wide it is */
+const money = v => v >= 9950 ? "$" + Math.round(v / 1000) + "k" : v >= 1000 ? "$" + (v / 1000).toFixed(1).replace(/\.0$/, "") + "k" : "$" + Math.round(v);
+const moneyR = (a, b) => a === b ? money(a) : money(a) + "–" + money(b).slice(1);
+const hrs = m => m < 60 ? Math.round(m) + " min" : (m < 600 ? Math.round(m / 6) / 10 : Math.round(m / 60)) + " h";
+const usd = n => "$" + Math.round(n).toLocaleString("en-US");
+function gsec(t, aside) { return `<div class="gsec"><h2>${t}</h2>${aside ? `<span>${aside}</span>` : ""}</div>`; }
+function gtile(label, value, c, sub) { return `<div class="gtile" style="--c:${c}"><span class="gl">${label}</span><b class="gv${String(value).length > 7 ? " long" : ""}">${value}</b>${sub ? `<span class="gs">${sub}</span>` : ""}<i class="gd"></i></div>`; }
+function gtable(head, rows) { return `<table><thead><tr>${head.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
+function gpanel(id, title, sub, legend, spec, table) {
+  CH[id] = spec;
+  return `<section class="gpanel"><header><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ""}${legend && legend.length ? `<div class="glegend">${legend.map(([n, c, dash]) => `<span>${dash ? `<i class="dash" style="border-top-color:${c}"></i>` : `<i style="background:${c}"></i>`}${n}</span>`).join("")}</div>` : ""}</header>
+    <div class="gchart" data-ch="${id}" style="height:${spec.h}px" role="img" aria-label="${esc(spec.aria)}"></div>${table ? `<details class="gtable"><summary>${ic("table", "sm")}Show the numbers</summary>${table}</details>` : ""}</section>`;
+}
+function monthTicks(t0, t1, max = 4) {
+  const out = [], d = new Date(t0); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() + 1);
+  while (d.getTime() <= t1) { out.push(d.getTime()); d.setMonth(d.getMonth() + 1); }
+  const step = Math.ceil(out.length / max), yrs = new Date(t0).getFullYear() !== new Date(t1).getFullYear();
+  return out.filter((_, i) => i % step === 0).map(t => { const x = new Date(t); return [t, MN[x.getMonth()] + (yrs && (x.getMonth() === 0 || t === out[0]) ? " '" + String(x.getFullYear()).slice(2) : "")]; });
+}
+/* the seasonal jobs over the next 12 months, as if each is done the month it comes due */
+function upkeepYear(months = 12) {
+  const n = new Date(), y0 = n.getFullYear(), m0 = n.getMonth(), end = new Date(y0, m0 + months, 1);
+  const cols = [...Array(months)].map((_, k) => ({ d: new Date(y0, m0 + k, 1), its: [] }));
+  for (const it of UPKEEP) {
+    if (it.cat === "um") continue;
+    let d = dueOf(it), g = 0; if (d < n) d = n;
+    while (d < end && g++ < 24) {
+      const i = (d.getFullYear() - y0) * 12 + d.getMonth() - m0; if (i >= 0 && i < months) cols[i].its.push(it);
+      const a = anchorsOf(it), byInt = new Date(d.getTime() + it.int * DAY);
+      d = a ? (x => byInt > x ? byInt : x)(nextAnchor(a, new Date(byInt.getTime() - 15 * DAY))) : byInt;
+    }
+  }
+  return cols;
+}
+const cadOf = it => it.cat === "u2" || it.cat === "u5" ? "u25" : it.cat;
+function panelBanked() {
+  const N = ITEMS.length, now = Date.now(), ev = ITEMS.filter(i => state.done[i.id]).map(i => [new Date(state.done[i.id]).getTime(), i]).sort((a, b) => a[0] - b[0]);
+  const t0 = Math.min(new Date(state.install || now).getTime(), ev.length ? ev[0][0] : now, now - 21 * DAY);
+  const pts = [[t0, 0]]; ev.forEach(([t], k) => pts.push([t, k + 1])); pts.push([now, ev.length]);
+  let x1 = now, proj = null, pace = "";
+  if (ev.length >= 3 && ev.length < N && now - t0 >= 14 * DAY) {
+    const rate = ev.length / ((now - t0) / DAY), fin = now + (N - ev.length) / rate * DAY, when = new Date(fin).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+    pace = `At your pace so far — about ${(rate * 7).toFixed(1)} a week — the list is done around ${when}.`;
+    if (fin - now < 540 * DAY) { proj = { pts: [[now, ev.length], [fin, N]], when }; x1 = fin; }
+  }
+  const Y = { lo: 0, ...gnice(0, N, 4) }, two = !!proj;
+  const snaps = ev.map(([t, it], k) => ({ x: t, ys: two ? [k + 1, null] : [k + 1], html: `<b>${fmtDate(new Date(t).toISOString())}</b><br>#${k + 1} · ${esc(plain(it.title))}` }));
+  snaps.push({ x: now, ys: two ? [ev.length, ev.length] : [ev.length], html: `<b>Today</b><br>${ev.length} of ${N} banked` });
+  if (proj) snaps.push({ x: proj.pts[1][0], ys: [null, N], html: `<b>${proj.when}</b><br>All ${N} done, at this pace` });
+  const series = [{ c: GZ.cyan, pts, curve: "step", end: true }]; if (proj) series.push({ c: GZ.amber, pts: proj.pts, dash: true, end: true });
+  const byMo = {}; ev.forEach(([t]) => { const d = new Date(t), k = d.getFullYear() * 12 + d.getMonth(); byMo[k] = (byMo[k] || 0) + 1; });
+  let run = 0; const rows = Object.keys(byMo).sort((a, b) => a - b).map(k => { run += byMo[k]; return [MN[k % 12] + " " + Math.floor(k / 12), byMo[k], run]; });
+  return gpanel("banked", "Repairs banked over time", ev.length ? pace || `${ev.length} of ${N} banked so far.` : "Bank your first repair and this line starts to climb.",
+    proj ? [["Banked", GZ.cyan], ["Your pace", GZ.amber, true]] : null,
+    { kind: "line", h: 190, x0: t0, x1, xT: monthTicks(t0, x1), yLo: Y.lo, yHi: Y.hi, yT: Y.t, yF: v => v, series, snaps, aria: `Repairs banked over time: ${ev.length} of ${N} so far.${pace ? " " + pace : ""}` },
+    rows.length ? gtable(["Month", "Banked", "Running total"], rows) : "");
+}
+function panelLeft(open) {
+  const rows = CATS.map(c => { const its = open.filter(i => i.cat === c.id), n = k => its.filter(i => i.diff === k).length; let a = 0;
+    const segs = GDIF.map(([k, , col]) => { const s = { a, b: a + n(k), c: col }; a = s.b; return s; }).filter(s => s.b > s.a);
+    return { label: CATSHORT[c.id], segs, val: its.length ? String(its.length) : "✓ clear", n: its.length,
+      html: `<b>${esc(c.name)}</b><br>${its.length ? GDIF.filter(([k]) => n(k)).map(([k, , col, low]) => `<span class="k" style="background:${col}"></span>${n(k)} ${low}`).join("<br>") : "Nothing left here"}` }; });
+  return gpanel("left", "What's left, by area", `${plural(open.length, "open repair")}, split by who can do them.`, GDIF.map(([, nm, c]) => [nm, c]),
+    { kind: "hbars", rows, h: 6 + rows.length * 34 + 22, fmt: v => v, aria: "Open repairs by area: " + rows.map(r => r.label + " " + r.n).join(", ") },
+    gtable(["Area", ...GDIF.map(x => x[1]), "Open"], CATS.map(c => { const its = open.filter(i => i.cat === c.id); return [CATSHORT[c.id], ...GDIF.map(([k]) => its.filter(i => i.diff === k).length), its.length]; })));
+}
+function panelCost(open, lo, hi) {
+  const rows = CATS.map(c => { const its = open.filter(i => i.cat === c.id), a = its.reduce((s, i) => s + i.usd[0], 0), b = its.reduce((s, i) => s + i.usd[1], 0), col = GCAT[c.id];
+    const top = its.slice().sort((x, y) => y.usd[1] - x.usd[1]).filter(i => i.usd[1] > 0).slice(0, 3);
+    return { label: CATSHORT[c.id], segs: [{ a: 0, b: a, c: col }, { a, b, c: col, o: .38 }].filter(s => s.b > s.a), val: its.length ? (b ? moneyR(a, b) : "$0") : "✓ clear", n: b, lo: a, hi: b,
+      html: `<b>${esc(c.name)}</b> · ${b ? moneyR(a, b) : "$0"}${top.map(i => `<br>${esc(plain(i.title))} — ${moneyR(i.usd[0], i.usd[1])}`).join("")}` }; });
+  return gpanel("cost", "Cost to finish, by area", `About ${moneyR(lo, hi)} for everything still open. Solid bar = the low estimate; faded part = how high it could run.`, null,
+    { kind: "hbars", rows, h: 6 + rows.length * 34 + 22, fmt: money, aria: `Cost to finish by area, about ${moneyR(lo, hi)} in all.` },
+    gtable(["Area", "Low", "High"], rows.map(r => [r.label, money(r.lo), money(r.hi)])));
+}
+function panelYear(cols) {
+  const stacks = GCAD.map(([k, , c]) => ({ c, v: cols.map(col => col.its.filter(it => cadOf(it) === k).length) })), nMon = UPKEEP.filter(i => i.cat === "um").length;
+  const html = cols.map(col => `<b>${MONTH[col.d.getMonth()]} ${col.d.getFullYear()}</b>${col.its.length ? col.its.slice(0, 6).map(it => `<br><span class="k" style="background:${GCAD.find(g => g[0] === cadOf(it))[2]}"></span>${esc(it.title.replace(/\s*\([^)]*\)\s*$/, ""))}`).join("") + (col.its.length > 6 ? `<br>+ ${col.its.length - 6} more` : "") : "<br>Just the monthly checks"}`);
+  return gpanel("year", "Upkeep jobs coming due, next 12 months", `Seasonal and yearly jobs by the month they're due. The ${nMon} monthly checks come on top, every month.`, GCAD.map(([, nm, c]) => [nm, c]),
+    { kind: "bars", h: 190, cats: cols.map(c => MN[c.d.getMonth()]), stacks, html, aria: "Upkeep jobs by month: " + cols.map(c => MN[c.d.getMonth()] + " " + c.its.length).join(", ") },
+    gtable(["Month", "Jobs", "Which"], cols.map(c => [MN[c.d.getMonth()] + " '" + String(c.d.getFullYear()).slice(2), c.its.length, `<span class="w">${esc(c.its.map(it => it.title.replace(/\s*\([^)]*\)\s*$/, "")).join(", ")) || "—"}</span>`])));
+}
+function panelTemps(C) {
+  const pts = a => a.map((v, i) => [i, v]), Y = gnice(20, 90, 4);
+  return gpanel("temps", "Lexington temperatures through the year", "Average daily high and low, 1991–2020. Below the dashed line, water in pipes and hoses can freeze.", [["High", GZ.pink], ["Low", GZ.cyan], ["32°F freezing", GZ.amber, true]],
+    { kind: "line", h: 200, x0: 0, x1: 11, xT: [0, 3, 6, 9].map(i => [i, MN[i]]).concat([[11, "Dec"]]), yLo: Y.lo, yHi: Y.hi, yT: Y.t, yF: v => v + "°",
+      refs: [{ y: 32, c: GZ.amber }], series: [{ c: GZ.pink, pts: pts(C.hi), curve: "smooth" }, { c: GZ.cyan, pts: pts(C.lo), curve: "smooth" }],
+      snaps: C.hi.map((v, i) => ({ x: i, ys: [v, C.lo[i]], html: `<b>${MONTH[i]}</b><br><span class="k" style="background:${GZ.pink}"></span>High ${Math.round(v)}°F<br><span class="k" style="background:${GZ.cyan}"></span>Low ${Math.round(C.lo[i])}°F` })),
+      aria: `Average highs run from ${Math.round(Math.min(...C.hi))}°F in January to ${Math.round(Math.max(...C.hi))}°F in July; lows dip below freezing from December to February.` },
+    gtable(["Month", "High °F", "Low °F"], C.hi.map((v, i) => [MN[i], v.toFixed(1), C.lo[i].toFixed(1)])));
+}
+function panelRain(C) {
+  return gpanel("rain", "Rain and melted snow by month", `Average inches, 1991–2020 — ${C.yr.pr.toFixed(1)} in a year, with ${C.yr.sn} inches of snow.`, null,
+    { kind: "bars", h: 160, cats: MN.slice(), stacks: [{ c: GZ.cyan, v: C.pr }], yF: v => v + "″",
+      html: C.pr.map((v, i) => `<b>${MONTH[i]}</b><br>${v.toFixed(2)} in of rain + melted snow${C.sn[i] ? `<br>${C.sn[i]} in of snowfall` : ""}`), aria: `Monthly rain and melted snow, wettest in May at ${Math.max(...C.pr)} inches.` },
+    gtable(["Month", "Rain + melt (in)", "Snowfall (in)"], C.pr.map((v, i) => [MN[i], v.toFixed(2), C.sn[i].toFixed(1)])));
+}
+function panelZip(A) {
+  const k = A.years.length - 1, ix = a => a.map((v, i) => [A.years[i], Math.round(v / a[0] * 1000) / 10]), hp = Math.round((A.home[k] / A.home[0] - 1) * 100), ip = Math.round((A.income[k] / A.income[0] - 1) * 100);
+  const Y = gnice(90, Math.max(A.home[k] / A.home[0], A.income[k] / A.income[0]) * 100, 4);
+  return gpanel("zip", `Home values vs. incomes, ZIP ${A.zip}`, `Both start at 100 in ${A.years[0]}. Home values are up ${hp}%; household incomes are up ${ip}%.`, [["Median home value", GZ.cyan], ["Median household income", GZ.pink]],
+    { kind: "line", h: 200, x0: A.years[0], x1: A.years[k], xT: [A.years[0], 2015, 2019, A.years[k]].map(y => [y, "'" + String(y).slice(2)]), yLo: Y.lo, yHi: Y.hi, yT: Y.t, yF: v => v,
+      mr: 46, series: [{ c: GZ.cyan, pts: ix(A.home), end: true, label: "+" + hp + "%" }, { c: GZ.pink, pts: ix(A.income), end: true, label: "+" + ip + "%" }],
+      snaps: A.years.map((y, i) => ({ x: y, ys: [A.home[i] / A.home[0] * 100, A.income[i] / A.income[0] * 100], html: `<b>${y}</b><br><span class="k" style="background:${GZ.cyan}"></span>Home ${usd(A.home[i])}<br><span class="k" style="background:${GZ.pink}"></span>Income ${usd(A.income[i])}` })),
+      aria: `From ${A.years[0]} to ${A.years[k]}, median home value rose ${hp}% and median household income rose ${ip}% in ZIP ${A.zip}.` },
+    gtable(["Year", "Home value", "Income"], A.years.map((y, i) => [y, usd(A.home[i]), usd(A.income[i])])));
+}
+function viewInsights() {
+  for (const k in CH) delete CH[k];
+  const open = ITEMS.filter(i => !state.done[i.id]), doneN = ITEMS.length - open.length, pct = Math.round(doneN / ITEMS.length * 100);
+  const lo = open.reduce((a, i) => a + i.usd[0], 0), hi = open.reduce((a, i) => a + i.usd[1], 0), mins = open.reduce((a, i) => a + i.mins, 0);
+  const A = D.area, C = A.clim, cols = upkeepYear(12), busy = cols.reduce((b, c) => c.its.length > b.its.length ? c : b, cols[0]), okN = UPKEEP.filter(upToDate).length, P = monthPlan(), k = A.years.length - 1;
+  let h = mast(`<div class="eyebrow">Insights · ${esc(D.street.split(" · ")[0])}</div><h1>${pct}% of repairs banked</h1><p class="lede">Your progress, what's left, the year of upkeep ahead, and the weather and neighborhood around the house.</p>`);
+  h += `<div class="body">${gsec("Repairs", doneN + " of " + ITEMS.length + " banked")}
+    <div class="gtiles">${gtile("Open", open.length, GZ.cyan, "of " + ITEMS.length)}${gtile("Banked", doneN, GZ.green, pct + "% done")}${gtile("To finish", hi ? moneyR(lo, hi) : "$0", GZ.amber, "parts + pros, est.")}${gtile("DIY time", mins ? "~" + hrs(mins) : "0", GZ.violet, "hands-on, est.")}${gtile("Quick wins", open.filter(i => i.quick).length, GZ.pink, "short jobs left")}${gtile("Pro jobs", open.filter(i => i.diff === "p").length, GZ.rose, "need a pro")}</div>
+    ${panelBanked()}${panelLeft(open)}${panelCost(open, lo, hi)}
+    ${gsec("Upkeep", okN + " of " + UPKEEP.length + " up to date")}
+    <div class="gtiles n4">${gtile("Up to date", okN, GZ.green, "of " + UPKEEP.length + " routines")}${gtile("Due now", P.rows, P.behind.length ? GZ.rose : GZ.amber, P.behind.length ? P.behind.length + " carried over" : "in " + MONTH[P.mo])}${gtile("Busiest month", MN[busy.d.getMonth()], GZ.pink, plural(busy.its.length, "seasonal job"))}${gtile("Next 12 months", cols.reduce((a, c) => a + c.its.length, 0), GZ.cyan, "seasonal jobs")}</div>
+    ${panelYear(cols)}
+    ${gsec("Weather", "Lexington · 1991–2020")}
+    <div class="gtiles n4">${gtile("Freezing nights", "~" + Math.round(C.yr.frz), GZ.cyan, "a year at 32°F or less")}${gtile("90°F days", "~" + Math.round(C.yr.hot), GZ.pink, "a year, mostly Jun–Sep")}${gtile("Rain + melt", C.yr.pr.toFixed(1) + " in", GZ.violet, "a year")}${gtile("Snowfall", C.yr.sn + " in", GZ.green, "a year, mostly Dec–Feb")}</div>
+    ${panelTemps(C)}${panelRain(C)}
+    ${gsec("Your neighborhood", "ZIP " + A.zip)}
+    <div class="gtiles n4">${gtile("Median home", money(A.home[k]), GZ.cyan, "value, " + A.years[k])}${gtile("Household income", money(A.income[k]), GZ.pink, "median, " + A.years[k])}${gtile("People", A.pop[k].toLocaleString("en-US"), GZ.violet, "+" + Math.round((A.pop[k] / A.pop[0] - 1) * 100) + "% since " + A.years[0])}${gtile("Homeowners", A.own + "%", GZ.amber, "of homes, owned")}</div>
+    ${panelZip(A)}
+    ${gsec("Know your area", "risks + costs")}
+    <div class="gfacts">${A.facts.map(f => `<div class="gfact" style="--c:${GZ[f.c]}"><div class="top"><span class="fi">${ic(f.icon)}</span><span class="ft"><b>${esc(f.t)}</b><span>${esc(f.v)}</span></span></div><p>${esc(f.b)}</p>
+      ${f.up.length || f.tel ? `<div class="acts">${f.up.map(id => UPKEEP.find(u => u.id === id)).filter(Boolean).map(u => `<button class="gchip" data-act="openup" data-id="${u.id}">${ic("repeat", "sm")}<span>${esc(u.title.replace(/\s*\([^)]*\)\s*$/, ""))}</span></button>`).join("")}${f.tel ? `<a class="gchip" href="tel:${f.tel[1]}" aria-label="Call the ${esc(f.tel[0])}">${ic("phone", "sm")}<span>${esc(f.tel[2])}</span></a>` : ""}</div>` : ""}</div>`).join("")}</div>
+    <details class="gtable gsrc"><summary>${ic("link", "sm")}Sources (${A.sources.length})</summary>${A.sources.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${ic("external-link", "sm")}<span>${esc(t)}</span></a>`).join("")}</details>
+    <p class="foot">Costs and hands-on times are ballpark figures from each repair's playbook (DIY path for DIY jobs, the pro's price for pro jobs). Weather: National Weather Service normals for Lexington, 1991–2020. Neighborhood: U.S. Census American Community Survey 5-year estimates, ending ${A.years[k]}.</p>`;
+  return h + `</div>`;
+}
+/* ---- drawing: plain SVG at the panel's real pixel width, so text stays crisp and the right size ---- */
+const gsc = (d0, d1, r0, r1) => v => r0 + (v - d0) * (r1 - r0) / ((d1 - d0) || 1);
+function gnice(lo, hi, n = 4) {
+  if (hi <= lo) hi = lo + 1;
+  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag, st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  const a = Math.floor(lo / st + 1e-9) * st, b = Math.ceil(hi / st - 1e-9) * st, t = [];
+  for (let v = a; v <= b + st / 2; v += st) t.push(+v.toFixed(6));
+  return { lo: a, hi: b, t };
+}
+const rr = v => Math.round(v * 10) / 10;
+function gpath(P, curve) {
+  if (curve === "step") return P.map(([x, y], i) => i ? `H${rr(x)}V${rr(y)}` : `M${rr(x)} ${rr(y)}`).join("");
+  if (curve !== "smooth" || P.length < 3) return P.map(([x, y], i) => (i ? "L" : "M") + rr(x) + " " + rr(y)).join("");
+  /* monotone cubic: a smooth line that never overshoots the real values */
+  const n = P.length, dx = [], s = [], m = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; s[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+  m[0] = s[0]; m[n - 1] = s[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = s[i - 1] * s[i] <= 0 ? 0 : (s[i - 1] + s[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (!s[i]) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / s[i], b = m[i + 1] / s[i], q = a * a + b * b; if (q > 9) { const t = 3 / Math.sqrt(q); m[i] = t * a * s[i]; m[i + 1] = t * b * s[i]; } }
+  let d = `M${rr(P[0][0])} ${rr(P[0][1])}`;
+  for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${rr(P[i][0] + h)} ${rr(P[i][1] + m[i] * h)} ${rr(P[i + 1][0] - h)} ${rr(P[i + 1][1] - m[i + 1] * h)} ${rr(P[i + 1][0])} ${rr(P[i + 1][1])}`; }
+  return d;
+}
+const gsvg = (W, H, inner) => `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${inner}</svg><div class="gtip" hidden></div>`;
+function drawLine(el, S) {
+  const W = el.clientWidth, H = S.h, m = { l: 34, r: S.mr || 16, t: 10, b: 24 }, X = gsc(S.x0, S.x1, m.l, W - m.r), Y = gsc(S.yLo, S.yHi, H - m.b, m.t);
+  let g = S.yT.map(v => `<line class="gg" x1="${m.l}" x2="${W - m.r}" y1="${rr(Y(v))}" y2="${rr(Y(v))}"/><text class="gt" x="${m.l - 7}" y="${rr(Y(v)) + 4}" text-anchor="end">${S.yF(v)}</text>`).join("");
+  g += S.xT.map(([x, lab], i) => `<line class="gg" y1="${m.t}" y2="${H - m.b}" x1="${rr(X(x))}" x2="${rr(X(x))}"/><text class="gt" x="${rr(X(x))}" y="${H - 6}" text-anchor="${i === S.xT.length - 1 && X(x) > W - m.r - 14 ? "end" : "middle"}">${lab}</text>`).join("");
+  (S.refs || []).forEach(r => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${rr(Y(r.y))}" y2="${rr(Y(r.y))}" stroke="${r.c}" stroke-width="1.5" stroke-dasharray="5 4"/>`; });
+  S.series.forEach(s => { const P = s.pts.map(([x, y]) => [X(x), Y(y)]);
+    g += `<path d="${gpath(P, s.curve)}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="5 4"' : ""}/>`;
+    if (s.end) { const [ex, ey] = P[P.length - 1]; g += `<circle cx="${rr(ex)}" cy="${rr(ey)}" r="4.5" fill="${s.c}" stroke="${GZ.panel}" stroke-width="2"/>`;
+      if (s.label) g += `<text class="gt gl2" x="${rr(ex + 9)}" y="${rr(ey + 4)}" fill="${s.c}">${s.label}</text>`; } });
+  g += `<g class="xh" style="display:none"><line y1="${m.t}" y2="${H - m.b}" stroke="${GZ.ink2}" stroke-dasharray="3 3"/>${S.series.map(s => `<circle r="4.5" fill="${s.c}" stroke="${GZ.panel}" stroke-width="2"/>`).join("")}</g>`;
+  el.innerHTML = gsvg(W, H, g);
+  el._g = { kind: "line", n: S.snaps.length, px: S.snaps.map(s => X(s.x)), ys: S.snaps.map(s => s.ys.map(y => y == null ? null : Y(y))), html: S.snaps.map(s => s.html), top: m.t };
+}
+function drawBars(el, S) {
+  const W = el.clientWidth, H = S.h, m = { l: 30, r: 6, t: 10, b: 24 }, n = S.cats.length, tot = S.cats.map((_, i) => S.stacks.reduce((a, s) => a + (s.v[i] || 0), 0));
+  const N = gnice(0, Math.max(1, ...tot), 4), Y = gsc(0, N.hi, H - m.b, m.t), bw = (W - m.l - m.r) / n, w = Math.max(6, Math.min(22, bw * .58)), every = bw < 25 ? 2 : 1;
+  let g = N.t.map(v => `<line class="gg" x1="${m.l}" x2="${W - m.r}" y1="${rr(Y(v))}" y2="${rr(Y(v))}"/><text class="gt" x="${m.l - 7}" y="${rr(Y(v)) + 4}" text-anchor="end">${S.yF ? S.yF(v) : v}</text>`).join("");
+  for (let i = 0; i < n; i++) {
+    const cx = m.l + (i + .5) * bw; let y0 = 0;
+    g += `<rect class="ghit" data-i="${i}" x="${rr(m.l + i * bw)}" y="${m.t}" width="${rr(bw)}" height="${H - m.b - m.t}" rx="6"/>`;
+    S.stacks.forEach((s, k) => { const v = s.v[i] || 0; if (!v) return; const top = S.stacks.slice(k + 1).every(o => !(o.v[i] || 0)), yA = Y(y0 + v), yB = Y(y0) - (y0 ? 2 : 0);
+      g += `<rect x="${rr(cx - w / 2)}" y="${rr(yA)}" width="${rr(w)}" height="${rr(Math.max(1, yB - yA))}" rx="${top ? 3 : 1}" fill="${s.c}"/>`; y0 += v; });
+    if (i % every === 0) g += `<text class="gt" x="${rr(cx)}" y="${H - 6}" text-anchor="middle">${S.cats[i]}</text>`;
+  }
+  el.innerHTML = gsvg(W, H, g);
+  el._g = { kind: "bars", n, px: S.cats.map((_, i) => m.l + (i + .5) * bw), x0: m.l, bw, html: S.html, top: m.t };
+}
+function drawHBars(el, S) {
+  const W = el.clientWidth, rh = 34, lw = 74, vw = W < 340 ? 70 : 84, m = { l: lw, r: vw, t: 6, b: 22 }, rows = S.rows, H = m.t + m.b + rows.length * rh;
+  const N = gnice(0, Math.max(1, ...rows.map(r => r.segs.length ? r.segs[r.segs.length - 1].b : 0)), 3), X = gsc(0, N.hi, m.l, W - m.r);
+  let g = N.t.map(v => `<line class="gg" x1="${rr(X(v))}" x2="${rr(X(v))}" y1="${m.t}" y2="${H - m.b}"/><text class="gt" x="${rr(X(v))}" y="${H - 6}" text-anchor="middle">${S.fmt(v)}</text>`).join("");
+  rows.forEach((r, i) => { const yc = m.t + i * rh + rh / 2;
+    g += `<rect class="ghit" data-i="${i}" x="0" y="${m.t + i * rh}" width="${W}" height="${rh}" rx="6"/><text class="gt gl1" x="0" y="${yc + 4}">${r.label}</text>`;
+    r.segs.forEach((s, k) => { const xa = X(s.a) + (k && !s.o ? 1 : 0), xb = X(s.b) - (k < r.segs.length - 1 && !r.segs[k + 1].o ? 1 : 0);
+      g += `<rect x="${rr(xa)}" y="${yc - 6}" width="${rr(Math.max(1.5, xb - xa))}" height="12" rx="3" fill="${s.c}"${s.o ? ` fill-opacity="${s.o}"` : ""}/>`; });
+    const end = r.segs.length ? X(r.segs[r.segs.length - 1].b) : m.l;
+    g += `<text class="gt gv2" x="${rr(end + 8)}" y="${yc + 4}">${r.val}</text>`; });
+  el.innerHTML = gsvg(W, H, g);
+  el._g = { kind: "hbars", n: rows.length, px: rows.map(r => r.segs.length ? (X(r.segs[0].a) + X(r.segs[r.segs.length - 1].b)) / 2 : m.l), rowY: rows.map((_, i) => m.t + i * rh), rh, t: m.t, html: rows.map(r => r.html) };
+}
+function paintCharts() {
+  document.querySelectorAll(".gchart[data-ch]").forEach(el => { const S = CH[el.dataset.ch]; if (!S || !el.clientWidth) return;
+    try { ({ line: drawLine, bars: drawBars, hbars: drawHBars })[S.kind](el, S); } catch (err) { el.textContent = ""; } });
+}
+let gOn = null;
+function gtip(el, i) {
+  if (gOn && (gOn !== el || i == null)) { const t = gOn.querySelector(".gtip"); if (t) t.hidden = true; gOn.querySelectorAll(".xh").forEach(x => x.style.display = "none"); gOn.querySelectorAll(".ghit.on").forEach(x => x.classList.remove("on")); gOn = null; }
+  if (!el || i == null || !el._g || i < 0 || i >= el._g.n) return;
+  const G = el._g, tip = el.querySelector(".gtip"); gOn = el; tip.innerHTML = G.html[i]; tip.hidden = false;
+  let px = G.px[i];
+  if (G.kind === "line") { const xh = el.querySelector(".xh"), ln = xh.querySelector("line"); xh.style.display = ""; ln.setAttribute("x1", px); ln.setAttribute("x2", px);
+    xh.querySelectorAll("circle").forEach((c, k) => { const y = G.ys[i][k]; c.style.display = y == null ? "none" : ""; if (y != null) { c.setAttribute("cx", px); c.setAttribute("cy", y); } }); }
+  else { el.querySelectorAll(".ghit.on").forEach(x => x.classList.remove("on")); const hb = el.querySelector(`.ghit[data-i="${i}"]`); if (hb) hb.classList.add("on"); }
+  const W = el.clientWidth, w = tip.offsetWidth, th = tip.offsetHeight;
+  let left = G.kind === "hbars" ? px - w / 2 : (px > W / 2 ? px - w - 14 : px + 14);
+  tip.style.left = Math.max(0, Math.min(W - w, left)) + "px";
+  tip.style.top = (G.kind === "hbars" ? (G.rowY[i] - th - 2 >= -6 ? G.rowY[i] - th - 2 : G.rowY[i] + G.rh + 2) : 0) + "px";
+}
+function gpoint(e) {
+  const el = e.target && e.target.closest ? e.target.closest(".gchart") : null;
+  if (!el || !el._g) { if (gOn) gtip(null); return; }
+  const G = el._g, r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (G.kind === "line") { let b = 0; G.px.forEach((p, i) => { if (Math.abs(p - x) < Math.abs(G.px[b] - x)) b = i; }); gtip(el, b); }
+  else if (G.kind === "bars") gtip(el, Math.floor((x - G.x0) / G.bw));
+  else gtip(el, Math.floor((y - G.t) / G.rh));
+}
+document.addEventListener("pointerdown", gpoint);
+document.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || (gOn && e.buttons)) gpoint(e); });
+(() => { let w0 = 0, t = null; const re = () => { const w = document.documentElement.clientWidth; if (w === w0) return; w0 = w; clearTimeout(t); t = setTimeout(() => { if (tab === "insights") { gtip(null); paintCharts(); } }, 120); };
+  if (window.ResizeObserver) new ResizeObserver(re).observe(document.documentElement); else window.addEventListener("resize", re); })();
+
 /* ============ sheets ============ */
 function sheetHead(kick, title, chips, fam) { return `<div class="sheet-head" style="${fam ? kv3(fam) : ""}"><div class="grab"></div><button class="x" data-act="close" aria-label="Close">${ic("x")}</button><div class="kick">${kick}</div><h2 id="sheetTitle">${title}</h2>${chips ? `<div class="row-m">${chips}</div>` : ""}</div>`; }
 function learnLinks(list) { return `<div class="links">${list.map(([t, u]) => `<a class="lnk" href="${u}" target="_blank" rel="noopener">${ic("circle-play")}<span>${esc(t)}</span>${ic("external-link", "go")}</a>`).join("")}<a class="lnk book" href="https://www.familyhandyman.com" target="_blank" rel="noopener">${ic("book-open")}<span>Written guides — FamilyHandyman.com</span>${ic("external-link", "go")}</a></div>`; }
@@ -625,7 +863,8 @@ function prosBlock(key, label) { const pr = PROS[key]; if (!pr) return ""; retur
 function repSheet(id) {
   const it = ITEMS.find(i => i.id === id); if (!it) return null; const c = catOf(it), fam = FAM[it.cat], done = state.done[id];
   const learn = (it.learn || []).filter(l => l[1]);
-  const body = `<div class="blk"><h4>${ic("map-pin")}Where</h4><p class="dim">${it.loc}</p></div>
+  const body = `${it.src ? `<div class="blk"><div class="callout" style="${kv3("slate")};display:flex;gap:10px;align-items:center">${ic("message-circle")}<span>Not in the inspection report — added ${esc(it.src.replace(/^From/, "from"))}.</span></div></div>` : ""}
+    <div class="blk"><h4>${ic("map-pin")}Where</h4><p class="dim">${it.loc}</p></div>
     <div class="blk"><h4>${ic("search")}What's going on</h4><p>${it.what}</p></div>
     <div class="blk"><h4>${ic("lightbulb")}Why it matters</h4><div class="callout">${it.why}</div></div>
     <div class="blk"><h4>${ic("hammer")}DIY playbook</h4><ol class="steps">${it.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>
@@ -633,7 +872,7 @@ function repSheet(id) {
     ${it.pro && it.pro !== "—" ? `<div class="blk"><h4>${ic("hard-hat")}When to call a pro</h4><p class="dim">${it.pro}</p></div>` : ""}
     ${prosBlock(it.pros, "Lexington pros")}
     ${done ? `<p class="fine">Banked ${fmtDate(done)}.</p>` : ""}`;
-  return { fam, head: sheetHead(`<span class="e">${c.icon}</span>${esc(c.name)} · ${esc(it.code)}`, it.title, (done ? `<span class="chip ok">${ic("circle-check-big", "sm")}Done</span>` : "") + chipsFor(it, { cost: true }), fam), body,
+  return { fam, head: sheetHead(`<span class="e">${c.icon}</span>${esc(c.name)} · ${esc(it.src || it.code)}`, it.title, (done ? `<span class="chip ok">${ic("circle-check-big", "sm")}Done</span>` : "") + chipsFor(it, { cost: true }), fam), body,
     foot: done ? `<button class="btn ghost" data-act="represtore" data-id="${id}">${ic("undo-2")}Restore to the list</button>` : `<button class="btn primary" data-act="repdone" data-id="${id}">${ic("check")}Done — bank it</button>` };
 }
 function upSheet(id) {
@@ -764,13 +1003,16 @@ function render(opt = {}) {
   pendingRender = false;
   const y = window.scrollY;
   renderNav(); paintSync();
-  const fn = { today: viewToday, upkeep: viewUpkeep, repairs: viewRepairs, house: viewHouse, boxes: viewBoxes }[tab];
-  const active = document.activeElement, keepBox = tab === "boxes" && active && active.id === "boxq", caret = keepBox ? active.selectionStart : 0;
+  const fn = { today: viewToday, upkeep: viewUpkeep, repairs: viewRepairs, insights: viewInsights, house: viewHouse }[tab];
+  const onBoxes = tab === "house" && view.houseSeg === "boxes";
+  const active = document.activeElement, keepBox = onBoxes && active && active.id === "boxq", caret = keepBox ? active.selectionStart : 0;
+  gOn = null;
   const v = $("#view"); v.innerHTML = fn(); v.dataset.view = tab;
+  if (tab === "insights") paintCharts();
   if (keepBox) { const b = $("#boxq"); b.focus(); try { b.setSelectionRange(caret, caret); } catch (e) { } }
   if (opt.keepScroll !== false) window.scrollTo(0, opt.top ? 0 : y);
   if (tab === "house" && view.houseSeg === "settings") paintStorage();
-  if (tab === "boxes") hydratePhotos();
+  if (onBoxes) hydratePhotos();
   tellDeep();
   if (sheet && !opt.noSheet) { const ae = document.activeElement, typing = ae && $("#sheetRoot").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName); if (!typing || opt.forceSheet) renderSheet(true); }
 }
@@ -780,6 +1022,24 @@ function go(t, opt = {}) {
   try { history.replaceState(history.state, "", "#" + t); } catch (e) { }
   render({ top: true }); window.scrollTo(0, 0);
 }
+/* links into the app: #repairs/p2 and #upkeep/um1 open that item (the Home screen widget uses these); #boxes is a House section now */
+function parseHash(h) {
+  let s = String(h || "").replace(/^#/, ""); try { s = decodeURIComponent(s); } catch (e) { }
+  const [t, id] = s.split("/");
+  if (t === "boxes") return { tab: "house", seg: "boxes" };
+  return TABS.includes(t) ? { tab: t, id: id || null } : null;
+}
+function routeTo(h) {
+  const r = parseHash(h); if (!r) return false;
+  if (r.seg) view.houseSeg = r.seg;
+  const kind = r.tab === "repairs" && ITEMS.some(i => i.id === r.id) ? "rep" : r.tab === "upkeep" && UPKEEP.some(i => i.id === r.id) ? "up" : null;
+  if (sheet) { $("#sheetRoot").hidden = true; sheet = null; closing = false; document.body.style.overflow = ""; }
+  go(r.tab);
+  if (kind) openSheet(kind, r.id);
+  return true;
+}
+window.addEventListener("hashchange", () => routeTo(location.hash));
+window.rhqOpen = h => { routeTo(h); tellDeep(); };
 
 /* ============ feedback ============ */
 let toastT;
@@ -874,8 +1134,15 @@ document.addEventListener("click", e => {
     case "synctest": { const u = $("#syncurl"), c = $("#synccode"); if (!sync.on && u && c) { const chk = normalizeDbUrl(u.value); if (!chk.err) { sync.url = chk.url; sync.code = c.value.trim(); } } testConnection(); break; }
     case "syncoff": sync.on = false; clearInterval(syncTimer); stopStream(); saveSyncCfg(); paintSync(); renderSheet(true); toast("Sync off — this phone only"); break;
     case "export": exportBackup(); break;
+    case "copyjobs": { const p = PROS[id], jobs = ITEMS.filter(i => i.pros === id && !state.done[i.id]); if (!p || !jobs.length) break;
+      const txt = `Hi — I'd like a quote for ${jobs.length === 1 ? "this job" : "these " + jobs.length + " jobs"} at ${D.street.replace(" · ", ", ")}:\n` + jobs.map((j, n) => `${n + 1}. ${plain(j.title)} — ${plain(j.loc)}`).join("\n");
+      copyText(txt).then(ok => toast(ok ? "📋 Copied " + plural(jobs.length, "repair") + " — paste it into a text or email" : "This phone wouldn't copy — try again")); break; }
   }
 });
+async function copyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch (e) { }
+  try { const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-1000px;opacity:0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e) { return false; }
+}
 let bnT, bxT;
 document.addEventListener("input", e => {
   const t = e.target;
@@ -934,9 +1201,8 @@ if (APP) try { onroom(APP.room()); } catch (e) { }
   const raw = await kv.get(KEY); if (raw) { try { state = JSON.parse(raw); } catch (e) { } }
   fixState();
   await loadSync(); migratePhotos();
-  const h = (location.hash || "").slice(1); tab = TABS.includes(h) ? h : "today";
-  try { history.replaceState({}, "", "#" + tab); } catch (e) { }
-  render({ top: true });
+  try { history.replaceState({}, "", location.hash || "#today"); } catch (e) { }
+  if (!routeTo(location.hash)) go("today");
   if (APP) try { APP.ready(); } catch (e) { }
   startSyncLoop();
   setInterval(() => { if (!document.hidden && !sheet) render({ noSheet: true }); }, 10 * 60000);

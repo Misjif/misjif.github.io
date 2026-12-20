@@ -1,6 +1,6 @@
 // Blackmoor Repair HQ — keeps the app on the phone. Each version has its own name, so an update replaces the old one.
 // It only ever deletes its own old copies: other apps on this site (and the old Repair HQ) keep theirs.
-const NAME = "repair-hq-5ad6220d8a", FILES = ["./","app.css?v=5ad6220d8a","app.js?v=5ad6220d8a","data.js?v=5ad6220d8a","manifest.webmanifest","fonts/atkinson-next.woff2","fonts/fraunces.woff2","icon-180.png","icon-192.png","icon-512.png","icon-maskable-512.png"];
+const NAME = "repair-hq-9159af526f", FILES = ["./","app.css?v=9159af526f","app.js?v=9159af526f","data.js?v=9159af526f","manifest.webmanifest","fonts/atkinson-next.woff2","fonts/fraunces.woff2","fonts/atkinson-mono.woff2","icon-180.png","icon-192.png","icon-512.png","icon-maskable-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("repair-hq-") && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
