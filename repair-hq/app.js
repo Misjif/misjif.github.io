@@ -998,6 +998,7 @@ function renderNav() {
 }
 let pendingRender = false;
 function render(opt = {}) {
+  tellWidget();
   const fa = document.activeElement;
   if (opt.fromSync && fa && fa.closest && fa.closest("#view") && /^(INPUT|TEXTAREA)$/.test(fa.tagName) && fa.id !== "boxq") { renderNav(); paintSync(); tellDeep(); pendingRender = true; return; }
   pendingRender = false;
@@ -1203,6 +1204,35 @@ if (!APP && "serviceWorker" in navigator && window.isSecureContext) {
 /* ============ Android ============ */
 /* deep = Back has something to do inside the app: close the camera or a sheet, or go back to Today */
 function tellDeep() { if (APP) try { APP.deep(!!sheet || !!$("#camov") || tab !== "today"); } catch (e) { } }
+/* THE HOME SCREEN WIDGET (Android app only). The widget's own ticks come in here, by the same rules as a tap in the app,
+   and the widget hears what is done after each change, so both always show the same. Whichever came later wins. */
+let widgetSaid = "", widgetTook = 0;
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+function widgetTicks() {
+  if (!APP || !APP.widgetTicks) return false;
+  let got = null; try { got = JSON.parse(APP.widgetTicks() || "null"); } catch (e) { }
+  if (!got || !Array.isArray(got.ticks)) return false;
+  let changed = false;
+  for (const t of got.ticks) {
+    const id = String(t && t.id || ""), when = Date.parse(t && t.at), at = new Date(isNaN(when) ? Date.now() : Math.min(when, Date.now())).toISOString();
+    if (t.k === "f" && ITEMS.some(i => i.id === id)) {
+      if (t.on && !state.done[id] && !(state.tomb["done:" + id] > at)) { state.done[id] = at; changed = true; }
+      else if (!t.on && state.done[id] && state.done[id] < at) { delete state.done[id]; state.tomb["done:" + id] = at; changed = true; }
+    } else if (t.k === "u" && UPKEEP.some(i => i.id === id)) {
+      if (t.on && !(state.up[id] >= at) && !(state.tomb["up:" + id] > at)) { state.up[id] = at; delete state.seen[id]; changed = true; }
+      else if (!t.on && state.up[id] && state.up[id] < at && sameDay(state.up[id], at)) { delete state.up[id]; state.tomb["up:" + id] = at; changed = true; }
+    }
+  }
+  widgetTook = Math.max(widgetTook, +got.seq || 0);
+  return changed;
+}
+function tellWidget() {
+  if (!APP || !APP.widgetState) return;
+  const said = JSON.stringify({ done: state.done || {}, up: state.up || {}, took: widgetTook });
+  if (said === widgetSaid) return;
+  widgetSaid = said; try { APP.widgetState(said); } catch (e) { }
+}
+window.rhqWidgetSync = async () => { if (widgetTicks()) { await save(); render({ keepScroll: true }); } else tellWidget(); };
 window.rhqBack = () => { if ($("#camov")) closeCamera(); else if (sheet) closeSheet(); else if (tab !== "today") go("today"); tellDeep(); };
 /* the bars at the top and foot of the screen, in dp, and 1 while the keyboard is open */
 window.onroom = s => { const [t, b, typing] = String(s).split(",").map(Number), r = document.documentElement;
@@ -1215,6 +1245,7 @@ if (APP) try { onroom(APP.room()); } catch (e) { }
   const raw = await kv.get(KEY); if (raw) { try { state = JSON.parse(raw); } catch (e) { } }
   fixState();
   await loadSync(); migratePhotos();
+  if (widgetTicks()) await save();   /* ticks made on the Home screen widget while the app was closed */
   try { history.replaceState({}, "", location.hash || "#today"); } catch (e) { }
   if (!routeTo(location.hash)) go("today");
   if (APPLINK) { offerApp(); setTimeout(() => { try { location.replace(APPLINK); } catch (e) { } }, 50); }
