@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- every easy fix is done: the way to the rest of the repairs -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_done"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/w_upbox"

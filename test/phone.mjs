@@ -184,9 +184,10 @@ const checkAll = async tag => { sh(`am start -W --activity-clear-task -n ${LAB} 
   fs.writeFileSync(`${OUT}/widget-check-${tag}.txt`, rep + '\n'); console.log(rep.split('\n').slice(0, 25).join('\n')); return rep; };
 
 await step('home screen widget', async () => {
-  console.log(sh(`cmd appwidget grantbind --package ${PKG} --user 0 2>&1 || appwidget grantbind --package ${PKG} --user 0 2>&1 || true`));
+  console.log('grantbind:', sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`) || 'done');
   sh('am force-stop ' + PKG); try { sh(`run-as ${PKG} rm -f shared_prefs/widget.xml`); } catch { }
-  await lab('374x419'); yes('before the app has run, the widget asks for one start', find(ui(), /Open Repair HQ once/)); await shot('24a-widget-before-the-app');
+  await lab('374x419'); console.log(sh('logcat -d -s WidgetLab:I WidgetLab:W | tail -2'));
+  yes('before the app has run, the widget asks for one start', find(ui(), /Open Repair HQ once/)); await shot('24a-widget-before-the-app');
   await start(); await attach(); let snap = null; for (let i = 0; i < 20 && !(snap = pref('snap')); i++) await wait(500);
   const s0 = await st(), told = JSON.parse(snap || '{"done":{}}');
   yes('the app told the widget what is done: ' + Object.keys(told.done).length, Object.keys(s0.done).length > 0 && Object.keys(s0.done).every(id => told.done[id] === s0.done[id]));

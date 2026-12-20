@@ -16,15 +16,18 @@
         android:padding="20dp">
 
         <ImageView
+            android:id="@+id/w_fresh_icon"
             android:layout_width="28dp"
             android:layout_height="28dp"
+            android:layout_marginBottom="10dp"
             android:importantForAccessibility="no"
             android:src="@drawable/wi_wrench"
             android:tint="@color/w_accent" />
 
         <TextView
+            android:id="@+id/w_fresh_head"
             style="@style/WidgetTextBold"
-            android:layout_marginTop="10dp"
+            android:layout_marginBottom="6dp"
             android:maxLines="2"
             android:text="@string/widget_name"
             android:textSize="17sp" />
@@ -32,7 +35,6 @@
         <TextView
             android:id="@+id/w_fresh_said"
             style="@style/WidgetText"
-            android:layout_marginTop="6dp"
             android:maxLines="4"
             android:text="@string/widget_fresh"
             android:textColor="@color/w_soft"

@@ -325,8 +325,19 @@ final class WidgetDraw {
         if (x == null) x = new Word("All done", 13, 1);
         RemoteViews v = rv(flat ? R.layout.w_done_flat_in : R.layout.w_done_in);
         text(v, R.id.w_done_text, x.t, x.s, x.n);
-        v.setTextViewText(R.id.w_done_go_text, "See repairs");
-        v.setOnClickPendingIntent(R.id.w_done_go, open("repairs"));
+        String go = null;
+        for (String g : new String[]{"See repairs", "Repairs"}) if (ink.width(g, 15, true) + 24 <= (flat ? 150 : width - 32) - 2) { go = g; break; }
+        if (go != null) { v.setTextViewText(R.id.w_done_go_text, go); v.setOnClickPendingIntent(R.id.w_done_go, open("repairs")); }
+        else { v.setViewVisibility(R.id.w_done_go, View.GONE); v.setOnClickPendingIntent(R.id.w_done, open("repairs")); }
+        return v;
+    }
+
+    /** No upkeep job is due: said in the words that fit. */
+    private RemoteViews upNone(float width) {
+        RemoteViews v = rv(R.layout.w_upnone_in);
+        Word x = word(new String[]{"Upkeep is caught up", "Upkeep done", "Caught up"}, width - 32, 2, SMALL_TYPE);
+        if (x == null) x = new Word("Caught up", 13, 2);
+        text(v, R.id.w_upnone_text, x.t, x.s, x.n);
         return v;
     }
 
@@ -362,9 +373,24 @@ final class WidgetDraw {
 
     // ---------- the sizes ----------
 
-    /** Before the app has run once on this phone: the widget does not know what is done yet. */
+    /** Before the app has run once on this phone: the widget does not know what is done yet. As much as fits: the icon, the name, the long line or the short one. */
     private RemoteViews fresh() {
         RemoteViews v = rv(R.layout.w_fresh);
+        int e = px(E);
+        v.setViewPadding(R.id.w_col, e, e, e, e);
+        String head = c.getString(R.string.widget_name), full = c.getString(R.string.widget_fresh), brief = c.getString(R.string.widget_fresh_short);
+        int hn = Math.min(2, ink.rows(head, iw, 17, true)), fn = ink.rows(full, iw, 13, false), bn = ink.rows(brief, iw, 13, false);
+        float hh = lh(17, true, hn) + 6;
+        boolean icon = false, title = true;
+        String said = full;
+        int sn = fn;
+        if (fn <= 4 && 28 + 10 + hh + lh(13, false, fn) <= ih) icon = true;
+        else if (fn <= 4 && hh + lh(13, false, fn) <= ih) icon = false;
+        else if (bn <= 2 && hh + lh(13, false, bn) <= ih) { said = brief; sn = bn; }
+        else { title = false; said = brief; sn = Math.max(1, Math.min(bn, (int) Math.floor(ih / lh(13, false, 1)))); }
+        if (!icon) v.setViewVisibility(R.id.w_fresh_icon, View.GONE);
+        if (title) v.setInt(R.id.w_fresh_head, "setMaxLines", hn); else v.setViewVisibility(R.id.w_fresh_head, View.GONE);
+        text(v, R.id.w_fresh_said, said, 13, sn);
         v.setOnClickPendingIntent(R.id.w_col, open("today"));
         return v;
     }
@@ -466,7 +492,7 @@ final class WidgetDraw {
         if (wx) { r.addView(R.id.w_col, skyPart(sp)); r.addView(R.id.w_col, rv(R.layout.w_gap8)); }
         RemoteViews two = rv(R.layout.w_pair);
         two.addView(R.id.w_pair_a, slot(R.layout.w_slot_match, fj != null ? box(fj, PF.of(b.fixes.indexOf(t.fix), PF.level(room), room), room) : allDone(fw, false)));
-        two.addView(R.id.w_pair_b, slot(R.layout.w_slot_match, uj != null ? box(uj, PU.of(b.ups.indexOf(t.up), PU.level(room), room), room) : rv(R.layout.w_upnone_in)));
+        two.addView(R.id.w_pair_b, slot(R.layout.w_slot_match, uj != null ? box(uj, PU.of(b.ups.indexOf(t.up), PU.level(room), room), room) : upNone(iw - 8 - fw)));
         r.addView(R.id.w_col, two);
         r.addView(R.id.w_col, rv(R.layout.w_gap8));
         r.addView(R.id.w_col, head(new String[]{"Easy fix of the day", "Easy fix"}, false));
@@ -508,7 +534,7 @@ final class WidgetDraw {
         RemoteViews fixPart = fj != null ? (fl ? line(fj, PF.of(b.fixes.indexOf(t.fix), L[0], hf)) : box(fj, PF.of(b.fixes.indexOf(t.fix), L[0], hf), hf)) : allDone(iw, false);
         r.addView(R.id.w_col, fj != null ? sized(fixPart, hf, !fl) : slot(R.layout.w_slot_wrap, fixPart));
         r.addView(R.id.w_col, rv(R.layout.w_gap8));
-        RemoteViews upPart = uj != null ? (ul ? line(uj, PU.of(b.ups.indexOf(t.up), L[1], hu)) : box(uj, PU.of(b.ups.indexOf(t.up), L[1], hu), hu)) : rv(R.layout.w_upnone_in);
+        RemoteViews upPart = uj != null ? (ul ? line(uj, PU.of(b.ups.indexOf(t.up), L[1], hu)) : box(uj, PU.of(b.ups.indexOf(t.up), L[1], hu), hu)) : upNone(iw);
         r.addView(R.id.w_col, uj != null ? sized(upPart, hu, false) : slot(R.layout.w_slot_wrap, upPart));
         // what comes after today's fix in the rotation, where the widget is tall enough
         if (exact) {

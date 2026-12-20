@@ -47,6 +47,11 @@ public class WidgetLab extends Activity {
     private static final int HOST = 4711;
     private AppWidgetHost host;
     private final List<Integer> ids = new ArrayList<>();
+    private boolean direct;
+    private final List<FrameLayout> spots = new ArrayList<>();
+    private final List<float[]> spotSizes = new ArrayList<>();
+    private final Handler redraw = new Handler(Looper.getMainLooper());
+    private String drawn = "";
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -78,20 +83,23 @@ public class WidgetLab extends Activity {
         for (String s : sizes.split(",")) {
             String[] wh = s.trim().split("x");
             float w = Float.parseFloat(wh[0]), h = Float.parseFloat(wh[1]);
-            int id = host.allocateAppWidgetId();
-            if (!m.bindAppWidgetIdIfAllowed(id, cn)) {
-                Log.w(TAG, "not allowed to bind: adb shell appwidget grantbind --package " + getPackageName());
-                host.deleteAppWidgetId(id);
-                TextView t = new TextView(this);
-                t.setText("Run: adb shell appwidget grantbind --package " + getPackageName());
-                col.addView(t);
-                return;
+            View v = null;
+            if (!direct) {
+                int id = host.allocateAppWidgetId();
+                if (m.bindAppWidgetIdIfAllowed(id, cn)) {
+                    ids.add(id);
+                    AppWidgetProviderInfo info = m.getAppWidgetInfo(id);
+                    AppWidgetHostView hv = host.createView(this, id, info);
+                    hv.setPadding(0, 0, 0, 0);
+                    hv.updateAppWidgetSize(new Bundle(), Collections.singletonList(new SizeF(w, h)));
+                    v = hv;
+                } else {
+                    host.deleteAppWidgetId(id);
+                    direct = true;   // this phone did not let the test screen hold widgets: the same drawing, applied here
+                    Log.w(TAG, "not allowed to bind (adb shell appwidget grantbind --package " + getPackageName() + "): drawing the widget here");
+                }
             }
-            ids.add(id);
-            AppWidgetProviderInfo info = m.getAppWidgetInfo(id);
-            AppWidgetHostView v = host.createView(this, id, info);
-            v.setPadding(0, 0, 0, 0);
-            v.setContentDescription("widget " + s.trim());
+            if (direct) { FrameLayout f = new FrameLayout(this); spots.add(f); spotSizes.add(new float[]{w, h}); v = f; }
             if (row == null || rowWidth + w + 12 > screen) {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
@@ -104,16 +112,36 @@ public class WidgetLab extends Activity {
             lp.rightMargin = dp(12);
             row.addView(v, lp);
             rowWidth += (int) w + 12;
-            v.updateAppWidgetSize(new Bundle(), Collections.singletonList(new SizeF(w, h)));
         }
         int[] all = new int[ids.size()];
         for (int k = 0; k < all.length; k++) all[k] = ids.get(k);
-        sendBroadcast(new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setClass(this, FixWidget.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, all));
-        Log.i(TAG, "hosting " + ids.size() + " widgets");
+        if (all.length > 0) sendBroadcast(new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setClass(this, FixWidget.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, all));
+        if (direct) redraw.post(this::drawHere);
+        Log.i(TAG, "WIDGETS " + (direct ? "drawn here: " + spots.size() : "in Android's widget host: " + ids.size()));
+    }
+
+    /** Without the widget host: draws the widget's RemoteViews here whenever what it knows changes. Taps send the same PendingIntents. */
+    private void drawHere() {
+        if (isFinishing() || isDestroyed()) return;
+        String now = getSharedPreferences("widget", MODE_PRIVATE).getAll() + "|" + LocalDate.now() + "|" + (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK);
+        if (!now.equals(drawn)) {
+            drawn = now;
+            WidgetBook b = FixWidget.book(this);
+            WidgetState w = WidgetState.load(FixWidget.store(this));
+            for (int k = 0; k < spots.size() && b != null; k++) {
+                FrameLayout f = spots.get(k);
+                float[] s = spotSizes.get(k);
+                RemoteViews rv = FixWidget.draw(this, b, w, s[0], s[1]);
+                f.removeAllViews();
+                f.addView(rv.apply(this, f));
+            }
+        }
+        redraw.postDelayed(this::drawHere, 500);
     }
 
     @Override
     protected void onDestroy() {
+        redraw.removeCallbacksAndMessages(null);
         if (host != null) {
             for (int id : ids) host.deleteAppWidgetId(id);
             host.stopListening();
