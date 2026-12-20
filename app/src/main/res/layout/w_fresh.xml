@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- before the app has run once on this phone, the widget does not know what is done yet: it asks for one start of the app -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_bg"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        android:id="@+id/w_col"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/wi_wrench"
+            android:tint="@color/w_accent" />
+
+        <TextView
+            style="@style/WidgetTextBold"
+            android:layout_marginTop="10dp"
+            android:maxLines="2"
+            android:text="@string/widget_name"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/w_fresh_said"
+            style="@style/WidgetText"
+            android:layout_marginTop="6dp"
+            android:maxLines="4"
+            android:text="@string/widget_fresh"
+            android:textColor="@color/w_soft"
+            android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

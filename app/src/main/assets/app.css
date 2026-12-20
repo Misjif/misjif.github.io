@@ -527,4 +527,10 @@ details.gsrc a .ic { color: #8B97AB; margin-top: 2px; flex: none; }
 /* over the navy Insights page the see-through tab bar would go grey: keep it solid there */
 #view[data-view="insights"] ~ .navbar { background: var(--surface); }
 
+/* the widget's link opened in a phone's browser: one tap on to the installed app */
+.openapp { position: fixed; z-index: 70; top: calc(var(--safe-t) + 10px); left: 12px; right: 12px; max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px; border-radius: 16px; background: #13302C; color: #fff; box-shadow: 0 16px 34px -12px rgba(0,0,0,.5); }
+.openapp a { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; }
+.openapp button { width: 44px; height: 44px; flex: none; border-radius: 12px; color: #CFE3DE; display: grid; place-items: center; }
+body.openapp-on .sheet { max-height: calc(100dvh - var(--safe-t) - 74px); }
+
 .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

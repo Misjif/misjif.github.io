@@ -998,6 +998,7 @@ function renderNav() {
 }
 let pendingRender = false;
 function render(opt = {}) {
+  tellWidget();
   const fa = document.activeElement;
   if (opt.fromSync && fa && fa.closest && fa.closest("#view") && /^(INPUT|TEXTAREA)$/.test(fa.tagName) && fa.id !== "boxq") { renderNav(); paintSync(); tellDeep(); pendingRender = true; return; }
   pendingRender = false;
@@ -1038,7 +1039,20 @@ function routeTo(h) {
   if (kind) openSheet(kind, r.id);
   return true;
 }
-window.addEventListener("hashchange", () => routeTo(location.hash));
+window.addEventListener("hashchange", () => { if (/\/web$/.test(location.hash)) dropApp(); routeTo(location.hash); });
+/* A tap on the Home screen widget (#repairs/p2, #upkeep/um1) that lands in an Android browser goes on to the Repair HQ app, once this page works.
+   If the app isn't installed, the browser comes back with "/web" on the end, and this page shows that item. Read before the first route changes the address. */
+const APPLINK = (() => { const m = /^#(repairs|upkeep)\/([a-z0-9]{1,12})$/.exec(location.hash), ua = navigator.userAgent;
+  if (!m || location.hostname !== "misjif.github.io" || !/Android/i.test(ua) || /\bwv\b/.test(ua) || window.RHQAndroid) return null;
+  return "intent://" + location.host + location.pathname + location.hash + "#Intent;scheme=https;package=app.blackmoor.repairhq;S.browser_fallback_url=" + encodeURIComponent(location.origin + location.pathname + location.hash + "/web") + ";end"; })();
+/* where the browser wants a tap before it opens another app, this bar is that tap */
+function offerApp() {
+  if (!APPLINK || $("#openApp")) return;
+  const b = document.createElement("div"); b.id = "openApp"; b.className = "openapp";
+  b.innerHTML = `<a href="${esc(APPLINK)}">${ic("smartphone")}<span>Open in the Repair HQ app</span></a><button data-act="closeapp" aria-label="Stay in the browser">${ic("x")}</button>`;
+  document.body.appendChild(b); document.body.classList.add("openapp-on");   /* an open sheet starts under the bar */
+}
+function dropApp() { const b = $("#openApp"); if (b) b.remove(); document.body.classList.remove("openapp-on"); }
 window.rhqOpen = h => { routeTo(h); tellDeep(); };
 
 /* ============ feedback ============ */
@@ -1134,6 +1148,7 @@ document.addEventListener("click", e => {
     case "synctest": { const u = $("#syncurl"), c = $("#synccode"); if (!sync.on && u && c) { const chk = normalizeDbUrl(u.value); if (!chk.err) { sync.url = chk.url; sync.code = c.value.trim(); } } testConnection(); break; }
     case "syncoff": sync.on = false; clearInterval(syncTimer); stopStream(); saveSyncCfg(); paintSync(); renderSheet(true); toast("Sync off — this phone only"); break;
     case "export": exportBackup(); break;
+    case "closeapp": dropApp(); break;
     case "copyjobs": { const p = PROS[id], jobs = ITEMS.filter(i => i.pros === id && !state.done[i.id]); if (!p || !jobs.length) break;
       const txt = `Hi — I'd like a quote for ${jobs.length === 1 ? "this job" : "these " + jobs.length + " jobs"} at ${D.street.replace(" · ", ", ")}:\n` + jobs.map((j, n) => `${n + 1}. ${plain(j.title)} — ${plain(j.loc)}`).join("\n");
       copyText(txt).then(ok => toast(ok ? "📋 Copied " + plural(jobs.length, "repair") + " — paste it into a text or email" : "This phone wouldn't copy — try again")); break; }
@@ -1189,6 +1204,35 @@ if (!APP && "serviceWorker" in navigator && window.isSecureContext) {
 /* ============ Android ============ */
 /* deep = Back has something to do inside the app: close the camera or a sheet, or go back to Today */
 function tellDeep() { if (APP) try { APP.deep(!!sheet || !!$("#camov") || tab !== "today"); } catch (e) { } }
+/* THE HOME SCREEN WIDGET (Android app only). The widget's own ticks come in here, by the same rules as a tap in the app,
+   and the widget hears what is done after each change, so both always show the same. Whichever came later wins. */
+let widgetSaid = "", widgetTook = 0;
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+function widgetTicks() {
+  if (!APP || !APP.widgetTicks) return false;
+  let got = null; try { got = JSON.parse(APP.widgetTicks() || "null"); } catch (e) { }
+  if (!got || !Array.isArray(got.ticks)) return false;
+  let changed = false;
+  for (const t of got.ticks) {
+    const id = String(t && t.id || ""), when = Date.parse(t && t.at), at = new Date(isNaN(when) ? Date.now() : Math.min(when, Date.now())).toISOString();
+    if (t.k === "f" && ITEMS.some(i => i.id === id)) {
+      if (t.on && !state.done[id] && !(state.tomb["done:" + id] > at)) { state.done[id] = at; changed = true; }
+      else if (!t.on && state.done[id] && state.done[id] < at) { delete state.done[id]; state.tomb["done:" + id] = at; changed = true; }
+    } else if (t.k === "u" && UPKEEP.some(i => i.id === id)) {
+      if (t.on && !(state.up[id] >= at) && !(state.tomb["up:" + id] > at)) { state.up[id] = at; delete state.seen[id]; changed = true; }
+      else if (!t.on && state.up[id] && state.up[id] < at && sameDay(state.up[id], at)) { delete state.up[id]; state.tomb["up:" + id] = at; changed = true; }
+    }
+  }
+  widgetTook = Math.max(widgetTook, +got.seq || 0);
+  return changed;
+}
+function tellWidget() {
+  if (!APP || !APP.widgetState) return;
+  const said = JSON.stringify({ done: state.done || {}, up: state.up || {}, took: widgetTook });
+  if (said === widgetSaid) return;
+  widgetSaid = said; try { APP.widgetState(said); } catch (e) { }
+}
+window.rhqWidgetSync = async () => { if (widgetTicks()) { await save(); render({ keepScroll: true }); } else tellWidget(); };
 window.rhqBack = () => { if ($("#camov")) closeCamera(); else if (sheet) closeSheet(); else if (tab !== "today") go("today"); tellDeep(); };
 /* the bars at the top and foot of the screen, in dp, and 1 while the keyboard is open */
 window.onroom = s => { const [t, b, typing] = String(s).split(",").map(Number), r = document.documentElement;
@@ -1201,8 +1245,10 @@ if (APP) try { onroom(APP.room()); } catch (e) { }
   const raw = await kv.get(KEY); if (raw) { try { state = JSON.parse(raw); } catch (e) { } }
   fixState();
   await loadSync(); migratePhotos();
+  if (widgetTicks()) await save();   /* ticks made on the Home screen widget while the app was closed */
   try { history.replaceState({}, "", location.hash || "#today"); } catch (e) { }
   if (!routeTo(location.hash)) go("today");
+  if (APPLINK) { offerApp(); setTimeout(() => { try { location.replace(APPLINK); } catch (e) { } }, 50); }
   if (APP) try { APP.ready(); } catch (e) { }
   startSyncLoop();
   setInterval(() => { if (!document.hidden && !sheet) render({ noSheet: true }); }, 10 * 60000);

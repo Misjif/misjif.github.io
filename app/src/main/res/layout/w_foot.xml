@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the foot: how many easy fixes are left, and refresh -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+        android:id="@+id/w_foot_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="8dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/wi_wrench"
+        android:tint="@color/w_soft" />
+
+    <TextView
+        android:id="@+id/w_foot_label"
+        style="@style/WidgetText"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:textColor="@color/w_soft" />
+
+    <TextView
+        android:id="@+id/w_foot_count"
+        style="@style/WidgetTextBold"
+        android:layout_width="wrap_content"
+        android:layout_marginStart="8dp"
+        android:textColor="@color/w_accent" />
+
+    <FrameLayout
+        android:id="@+id/w_refresh"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="-6dp"
+        android:background="@drawable/w_press_round">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/wi_refresh"
+            android:tint="@color/w_soft" />
+    </FrameLayout>
+</LinearLayout>

@@ -2,6 +2,19 @@
 <resources>
     <string name="name">Blackmoor Repair HQ</string>
     <string name="short_name">Repair HQ</string>
-    <string name="version">3.1</string>
+    <string name="version">3.2</string>
     <string name="none">No app on this phone can open that</string>
+    <string name="widget_name">Fix of the Day</string>
+    <string name="widget_desc">An easy repair and an upkeep job for today, with the weather\'s heads-up for the house</string>
+    <string name="widget_fresh">Open Repair HQ once, and your easy fixes show up here.</string>
+    <string name="widget_up_none">Upkeep is caught up</string>
+    <string name="widget_mark_done">Mark done</string>
+    <string name="widget_label">Easy fix of the day</string>
+    <string name="widget_sample_sky">Today 46°F / 31°F</string>
+    <string name="widget_sample_sky_said">Fine for outdoor fixes</string>
+    <string name="widget_sample_band">Doors &amp; windows · Report 11.4.2</string>
+    <string name="widget_sample_fix">Fix the doors that won\'t latch</string>
+    <string name="widget_sample_meta">Main bath + others · 15 min each · $0</string>
+    <string name="widget_sample_up">Test smoke &amp; CO detector buttons</string>
+    <string name="widget_sample_left">16 left</string>
 </resources>

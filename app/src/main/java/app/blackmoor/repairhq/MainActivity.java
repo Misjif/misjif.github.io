@@ -46,7 +46,8 @@ import java.util.regex.Pattern;
 /**
  * Shows the app's screens, which lie inside the APK, and gives them what only the phone can do:
  * the Back gesture, the edges of the screen, saving and opening a backup file, picking a photo, the camera,
- * calling a pro, and opening links in the browser. The internet is only for sync with the other phone.
+ * calling a pro, and opening links in the browser. The internet is for sync with the other phone, and for the weather on the
+ * Home screen widget (FixWidget), which shares its ticks with the page through the bridge below.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net", PAGE = "https://" + HOST + "/index.html";
@@ -171,7 +172,12 @@ public class MainActivity extends Activity {
         b.putString("at", i < 0 ? first : u.substring(i + 1));
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        if (ready) js("window.rhqWidgetSync&&rhqWidgetSync()");   // ticks made on the Home screen widget while the app was away
+    }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { frame.removeView(web); web.destroy(); super.onDestroy(); }
 
@@ -323,6 +329,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ready() { ready = true; frame.postInvalidate(); }
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
         @JavascriptInterface public void bars(boolean dark) { runOnUiThread(() -> MainActivity.this.bars(dark)); }
+
+        /** The Home screen widget: the page's progress after each change, so the widget shows the same; and the widget's own ticks, for the page to take in. */
+        @JavascriptInterface public void widgetState(String json) { FixWidget.fromApp(getApplicationContext(), json); }
+        @JavascriptInterface public String widgetTicks() { return FixWidget.forApp(getApplicationContext()); }
 
         /** A backup: Android asks where to keep it (Downloads, Drive, …), then the page hears whether it worked. */
         @JavascriptInterface

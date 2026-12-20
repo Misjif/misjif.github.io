@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a job on one line: its tick, what it is (a tap opens it in the app), "another one" -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/w_box_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/w_shape16" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="6dp">
+
+        <FrameLayout
+            android:id="@+id/w_tick"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/w_press_round">
+
+            <include
+                layout="@layout/w_ring"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/w_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/w_press_soft"
+            android:gravity="center_vertical"
+            android:minHeight="32dp"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/w_kick"
+                style="@style/WidgetTextBold"
+                android:layout_marginBottom="4dp"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/w_title"
+                style="@style/WidgetTextBold" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/w_next"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/w_press_round">
+
+            <ImageView
+                android:id="@+id/w_next_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/wi_another" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

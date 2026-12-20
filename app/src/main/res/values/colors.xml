@@ -2,4 +2,20 @@
 <resources>
     <color name="start">#0F3431</color>
     <color name="accent">#1A5C55</color>
+    <!-- the Fix of the Day home screen widget: the app header's evergreen, brass for what matters now -->
+    <color name="w_ground">#17504A</color>
+    <color name="w_ink">#F2F6F4</color>
+    <color name="w_soft">#BFD8D1</color>
+    <color name="w_line">#7FAAA2</color>
+    <color name="w_accent">#E9BC62</color>
+    <color name="w_on_accent">#2A1C04</color>
+    <color name="w_track">#2E6A62</color>
+    <color name="w_upbox">#215F58</color>
+    <color name="w_up_line">#8DB5AE</color>
+    <color name="w_prev_box">#D5ECD1</color>
+    <color name="w_prev_band">#133D12</color>
+    <color name="w_prev_on_band">#E1F3DD</color>
+    <color name="w_prev_ink">#133D12</color>
+    <color name="w_prev_soft">#37602F</color>
+    <color name="w_ripple">#40808080</color>
 </resources>

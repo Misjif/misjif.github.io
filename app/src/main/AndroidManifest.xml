@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Internet for sync with the other phone (Firebase), the camera for box photos. Nothing else. -->
+<!-- Internet for sync with the other phone (Firebase) and the Home screen widget's weather (Open-Meteo, for the city), the camera for box photos. Nothing else. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -36,5 +36,21 @@
                 <data android:scheme="https" android:host="misjif.github.io" android:pathPrefix="/repair-hq" />
             </intent-filter>
         </activity>
+
+        <!-- Fix of the Day, the Home screen widget: an easy fix and an upkeep job a day, the weather's heads-up for the house -->
+        <receiver
+            android:name=".FixWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/fix_widget" />
+        </receiver>
     </application>
 </manifest>

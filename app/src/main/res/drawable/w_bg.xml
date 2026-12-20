@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the ground: the app header's evergreen, with the launcher's own corners -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/w_ground" />
+    <corners android:radius="@dimen/w_radius" />
+</shape>

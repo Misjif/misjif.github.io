@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="accent">#26776D</color>
+    <!-- the Fix of the Day home screen widget: the app header's evergreen, brass for what matters now -->
+    <color name="w_ground">#0E2B28</color>
+    <color name="w_ink">#E8F2EF</color>
+    <color name="w_soft">#A9C6BF</color>
+    <color name="w_line">#55807A</color>
+    <color name="w_accent">#E2B45E</color>
+    <color name="w_on_accent">#2A1C04</color>
+    <color name="w_track">#24504A</color>
+    <color name="w_upbox">#173F3B</color>
+    <color name="w_up_line">#5E8A83</color>
+    <color name="w_prev_box">#2D5228</color>
+    <color name="w_prev_band">#D5ECD1</color>
+    <color name="w_prev_on_band">#133D12</color>
+    <color name="w_prev_ink">#E1F3DD</color>
+    <color name="w_prev_soft">#BFDDB8</color>
+    <color name="w_ripple">#40808080</color>
 </resources>

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Test build only: may talk to a stand-in database on the test machine's own 127.0.0.1. -->
+<!-- Test build only: may talk to a stand-in database on the test machine's own 127.0.0.1, and has a screen that holds the
+     Home screen widget at chosen sizes (WidgetLab) for the phone test's screenshots, taps and checks. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:networkSecurityConfig="@xml/test_net" />
+    <application android:networkSecurityConfig="@xml/test_net">
+        <activity
+            android:name=".WidgetLab"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+    </application>
 </manifest>

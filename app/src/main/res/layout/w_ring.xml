@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a job's tick: an empty ring while open, a filled one with a check once done -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="22dp"
+    android:layout_height="22dp">
+
+    <ImageView
+        android:id="@+id/w_ring"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:src="@drawable/w_ring" />
+
+    <ImageView
+        android:id="@+id/w_ring_check"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/wi_check_bold"
+        android:visibility="gone" />
+</FrameLayout>
