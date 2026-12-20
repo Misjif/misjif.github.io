@@ -193,8 +193,10 @@ await step('home screen widget', async () => {
   const s0 = await st(), told = JSON.parse(snap || '{"done":{}}');
   yes('the app told the widget what is done: ' + Object.keys(told.done).length, Object.keys(s0.done).length > 0 && Object.keys(s0.done).every(id => told.done[id] === s0.done[id]));
   const rep = await checkAll('normal'); is('every job at every size fits', (rep.match(/; (\d+) problems/) ?? [])[1], '0');
-  await key('HOME', 800); await lab('374x419,374x204,179x204,130x160'); await shot('24-widget-day');
-  let xml = ui(); keepDump(xml); const md = find(xml, /^Mark done$/); yes('the fix shows with Mark done', md);
+  await key('HOME', 800); await lab('374x419,374x204,179x204,130x160');
+  let xml = ui(); const rf = find(xml, /^Refresh the weather$/); yes('the weather has its refresh', rf);
+  if (rf) { sh(`input tap ${rf.x} ${rf.y}`); let got = null; for (let i = 0; i < 20 && !(got = find(ui(), /°[FC]/)); i++) await wait(1000); yes('refresh brings the weather: ' + got?.t, got); }
+  await shot('24-widget-day'); xml = ui(); keepDump(xml); const md = find(xml, /^Mark done$/); yes('the fix shows with Mark done', md);
   sh(`input tap ${md.x} ${md.y}`); await wait(2500); xml = ui();
   yes('a tap ticks it: Done today', find(xml, /^Done today$/)); await shot('25-widget-ticked');
   const id = JSON.parse(pref('pin') || '{}').fix; yes('the tick waits for the app: ' + id, id && JSON.parse(pref('ticks') || '{}')['f:' + id]?.on === true);
@@ -222,6 +224,7 @@ await step('home screen widget', async () => {
   const rep2 = await checkAll('large-letters'); is('larger letters: every job at every size fits', (rep2.match(/; (\d+) problems/) ?? [])[1], '0');
   await lab('374x419,374x204,179x204,130x160'); await shot('30-widget-large-letters');
   sh('settings put system font_scale 1.0'); await wait(2000); await key('HOME', 800);
+  console.log(sh('logcat -d -s FixWidget:W | tail -8') || '(the widget logged no warnings)');
 });
 
 await step('dark', async () => {

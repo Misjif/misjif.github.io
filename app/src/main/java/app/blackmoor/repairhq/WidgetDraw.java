@@ -260,7 +260,7 @@ final class WidgetDraw {
         paint(v, R.id.w_box_bg, "setColorFilter", j.box);
         boolean band = p.k != null && j.band != null;
         if (band) {
-            v.setTextViewText(R.id.w_band_text, p.k);
+            text(v, R.id.w_band_text, p.k, 13, 1);
             paint(v, R.id.w_band_bg, "setColorFilter", j.band);
             paint(v, R.id.w_band_text, "setTextColor", j.onBand);
         } else v.setViewVisibility(R.id.w_band, View.GONE);
@@ -280,8 +280,8 @@ final class WidgetDraw {
         v.setOnClickPendingIntent(R.id.w_text, open(j.place));
         String word = one(j.done ? new String[]{"Done today", "Done"} : new String[]{"Mark done"}, p.w - 68, 15, true);
         ring(v, j, j.ink, j.box);
-        if (word != null) { v.setTextViewText(R.id.w_tick_text, word); paint(v, R.id.w_tick_text, "setTextColor", j.ink); }
-        else v.setViewVisibility(R.id.w_tick_text, View.GONE);
+        show(v, R.id.w_tick_text, word != null);
+        if (word != null) { text(v, R.id.w_tick_text, word, 15, 1); paint(v, R.id.w_tick_text, "setTextColor", j.ink); }
         tickAndNext(v, j);
         return v;
     }
@@ -330,7 +330,7 @@ final class WidgetDraw {
         text(v, R.id.w_done_text, x.t, x.s, x.n);
         String go = null;
         for (String g : new String[]{"See repairs", "Repairs"}) if (ink.width(g, 15, true) + 24 <= (flat ? 150 : width - 32) - 2) { go = g; break; }
-        if (go != null) { v.setTextViewText(R.id.w_done_go_text, go); v.setOnClickPendingIntent(R.id.w_done_go, open("repairs")); }
+        if (go != null) { text(v, R.id.w_done_go_text, go, 15, 1); v.setOnClickPendingIntent(R.id.w_done_go, open("repairs")); }
         else { v.setViewVisibility(R.id.w_done_go, View.GONE); v.setOnClickPendingIntent(R.id.w_done, open("repairs")); }
         return v;
     }
@@ -358,8 +358,8 @@ final class WidgetDraw {
             if (l == null && (ic || cc || r)) continue;
             RemoteViews v = rv(R.layout.w_foot);
             if (!ic) v.setViewVisibility(R.id.w_foot_icon, View.GONE);
-            v.setTextViewText(R.id.w_foot_label, l != null ? l : labels[labels.length - 1]);
-            if (cc) v.setTextViewText(R.id.w_foot_count, cnt); else v.setViewVisibility(R.id.w_foot_count, View.GONE);
+            text(v, R.id.w_foot_label, l != null ? l : labels[labels.length - 1], 15, 1);
+            if (cc) text(v, R.id.w_foot_count, cnt, 15, 1); else v.setViewVisibility(R.id.w_foot_count, View.GONE);
             if (r) { v.setOnClickPendingIntent(R.id.w_refresh, act("refresh", null)); v.setContentDescription(R.id.w_refresh, "Refresh the weather"); }
             else v.setViewVisibility(R.id.w_refresh, View.GONE);
             return v;
@@ -429,7 +429,7 @@ final class WidgetDraw {
         v.setViewPadding(R.id.w_col, e, e, e, e);
         paint(v, R.id.w_box_bg, "setColorFilter", ft.box);
         show(v, R.id.w_band, tb != null);
-        if (tb != null) { v.setTextViewText(R.id.w_band_text, kf); paint(v, R.id.w_band_bg, "setColorFilter", ft.band); paint(v, R.id.w_band_text, "setTextColor", ft.onBand); }
+        if (tb != null) { text(v, R.id.w_band_text, kf, 13, 1); paint(v, R.id.w_band_bg, "setColorFilter", ft.band); paint(v, R.id.w_band_text, "setTextColor", ft.onBand); }
         text(v, R.id.w_title, tt.t, tt.s, tt.n);
         paint(v, R.id.w_title, "setTextColor", ft.ink);
         show(v, R.id.w_meta, metaOn);
@@ -445,7 +445,7 @@ final class WidgetDraw {
         paint(v, R.id.w_pill_bg, "setColorFilter", fj.done ? ACCENT : ft.box);
         ring(v, fj, fj.done ? ON_ACCENT : ft.ink, ACCENT);
         show(v, R.id.w_tick_text, word != null);
-        if (word != null) { v.setTextViewText(R.id.w_tick_text, word); paint(v, R.id.w_tick_text, "setTextColor", fj.done ? ON_ACCENT : ft.ink); }
+        if (word != null) { text(v, R.id.w_tick_text, word, 15, 1); paint(v, R.id.w_tick_text, "setTextColor", fj.done ? ON_ACCENT : ft.ink); }
         v.setOnClickPendingIntent(R.id.w_tick, act(fj.tickVerb, fj.id));
         v.setContentDescription(R.id.w_tick, (fj.done ? "Done today: " : "Mark done: ") + fj.name);
         v.setOnClickPendingIntent(R.id.w_next, act(fj.nextVerb, fj.id));
@@ -455,9 +455,9 @@ final class WidgetDraw {
 
     /** The fix's short name in up to 3 lines, the largest that fits its box under the band (tag: the band's height, or 0). */
     private Word fitFix(WidgetBook.Fix fix, float width, float room, float tag) {
-        for (int n = 3; n >= 1; n--) {
-            Word x = word(new String[]{fix.tag}, width, n, SMALL_TYPE);
-            if (x != null && tag + 12 + lh(x.s, true, x.n) + 2 <= room) return x;
+        for (float sp : SMALL_TYPE) {
+            int n = ink.rows(fix.tag, width, sp, true);
+            if (n <= 3 && tag + 12 + lh(sp, true, n) + 2 <= room) return new Word(fix.tag, sp, n);
         }
         return null;
     }
@@ -534,7 +534,7 @@ final class WidgetDraw {
             if (p != null) { L = new int[]{p[0], p[1], o[0], o[1]}; rest = room - HF[p[0]] - HU[p[1]]; break; }
         }
         if (L == null && fl) return flat();
-        if (L == null) L = new int[]{argmin(HF), argmin(HU), 1, 0};
+        if (L == null) return small();   // too cramped for the boxes: the small layout fits any height
         float hf = Math.min(HF[L[0]], ih), hu = Math.min(HU[L[1]], ih);
         boolean st = !fl && rest >= 20, exact = Build.VERSION.SDK_INT >= 31;
         RemoteViews r = root(false);
@@ -556,7 +556,7 @@ final class WidgetDraw {
             int k = (int) Math.floor(qRoom / pitch);
             if (!fl && !q.isEmpty() && qn <= 3 && k >= 1) {
                 RemoteViews h = rv(R.layout.w_next_head);
-                h.setTextViewText(R.id.w_next_head, "Up next · " + q.size());
+                text(h, R.id.w_next_head, "Up next · " + q.size(), 15, 1);
                 r.addView(R.id.w_col, h);
                 for (int i = 0; i < Math.min(k, q.size()); i++) r.addView(R.id.w_col, nextRow(q.get(i), qw, qs, qn));
             }
@@ -586,12 +586,10 @@ final class WidgetDraw {
         paint(v, R.id.w_row_dot, "setColorFilter", new int[]{c.box[0], c.box[0]});
         text(v, R.id.w_row_title, x.tag, qs, qn);
         String said = one(new String[]{c.brief + " · " + x.time, c.brief}, qw, 13, false);
-        v.setTextViewText(R.id.w_row_said, said != null ? said : c.brief);
+        text(v, R.id.w_row_said, said != null ? said : c.brief, 13, 1);
         v.setOnClickPendingIntent(R.id.w_row, open("repairs/" + x.id));
         return v;
     }
-
-    private static int argmin(float[] a) { int m = 0; for (int i = 1; i < a.length; i++) if (a[i] < a[m]) m = i; return m; }
 
     // ---------- RemoteViews helpers ----------
 

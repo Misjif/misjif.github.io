@@ -274,9 +274,18 @@ public class FixWidget extends AppWidgetProvider {
             w.save(st);
         }
         String body = get(WX);
-        if (body == null) return false;
+        if (body == null) { try { Thread.sleep(2500); } catch (InterruptedException ignored) { } body = get(WX); }   // a phone just awake may need a moment for the network
+        if (body == null) {
+            synchronized (LOCK) {   // try again in 5 minutes rather than 20
+                WidgetState.Store st = store(c);
+                WidgetState w = WidgetState.load(st);
+                w.wxTry = now - 15 * MINUTE;
+                w.save(st);
+            }
+            return false;
+        }
         JSONObject wx;
-        try { wx = WidgetState.readWeather(body, now); } catch (JSONException e) { return false; }
+        try { wx = WidgetState.readWeather(body, now); } catch (JSONException e) { Log.w(TAG, "weather: " + e.getMessage()); return false; }
         synchronized (LOCK) {
             WidgetState.Store st = store(c);
             WidgetState w = WidgetState.load(st);
@@ -293,12 +302,14 @@ public class FixWidget extends AppWidgetProvider {
             h.setConnectTimeout(6000);
             h.setReadTimeout(6000);
             h.setRequestProperty("User-Agent", "BlackmoorRepairHQ (Android)");
-            if (h.getResponseCode() != 200) return null;
+            int code = h.getResponseCode();
+            if (code != 200) { Log.w(TAG, "weather: HTTP " + code); return null; }
             try (InputStream in = h.getInputStream()) {
                 byte[] all = read(in, 256 * 1024);
                 return all == null ? null : new String(all, StandardCharsets.UTF_8);
             }
         } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "weather: " + e);
             return null;
         } finally {
             if (h != null) h.disconnect();

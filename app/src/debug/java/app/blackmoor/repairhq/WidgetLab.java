@@ -54,6 +54,7 @@ public class WidgetLab extends Activity {
     private final Handler redraw = new Handler(Looper.getMainLooper());
     private String drawn = "";
     private int padX, padY;
+    private static WidgetLab current;   // the newest test screen: an older one closing must not stop the newer one's widget host
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -75,6 +76,7 @@ public class WidgetLab extends Activity {
         });
         setContentView(root);
 
+        current = this;
         host = new AppWidgetHost(this, HOST);
         host.deleteHost();   // ids left from a test screen that was stopped without closing
         host.startListening();
@@ -150,8 +152,9 @@ public class WidgetLab extends Activity {
         redraw.removeCallbacksAndMessages(null);
         if (host != null) {
             for (int id : ids) host.deleteAppWidgetId(id);
-            host.stopListening();
+            if (current == this) host.stopListening();   // the same host number: stopping here would stop a newer screen's updates
         }
+        if (current == this) current = null;
         super.onDestroy();
     }
 
@@ -197,12 +200,16 @@ public class WidgetLab extends Activity {
         Runnable step = new Runnable() {
             int at = 0;
             @Override public void run() {
+                if (isDestroyed()) return;
                 long until = System.currentTimeMillis() + 40;
                 while (at < work.size() && System.currentTimeMillis() < until) work.get(at++).run();
                 if (at < work.size()) { h.post(this); return; }
-                out.append(String.format(Locale.ROOT, "checked %d drawings at %d sizes; %d problems\n", seen[0], SIZES.length, problems.size()));
+                out.append(String.format(Locale.ROOT, "checked %d drawings at %d sizes, text size %.2f; %d problems\n", seen[0], SIZES.length, getResources().getConfiguration().fontScale, problems.size()));
+                java.util.Map<String, Integer> by = new java.util.TreeMap<>();
+                for (String p : problems) { String[] w = p.split(" "); String key = w[0] + " " + (w.length > 1 ? w[1] : ""); by.put(key, by.getOrDefault(key, 0) + 1); }
+                for (java.util.Map.Entry<String, Integer> e : by.entrySet()) out.append("  ").append(e.getValue()).append(" × ").append(e.getKey()).append('\n');
                 int k = 0;
-                for (String p : problems) { if (k++ < 80) out.append(p).append('\n'); }
+                for (String p : problems) { if (k++ < 150) out.append(p).append('\n'); }
                 write(name, out.toString());
                 Log.i(TAG, "WIDGET CHECK DONE " + name);
             }
@@ -234,7 +241,7 @@ public class WidgetLab extends Activity {
             w.snap = snap;
             if (wx != null) w.wx = new JSONObject(wx);
             w.pinDay = today; w.pinFix = fix; w.pinUp = up;
-            draw(c, b, w, s, today, now, z, seen, problems, fix + "/" + up + (fixDone ? " done" : "") + (upDone ? " up-done" : "") + (wx == null ? "" : wx.contains("-21") || wx.contains("-12") ? " freeze" : " calm"));
+            draw(c, b, w, s, today, now, z, seen, problems, fix + "/" + up + (fixDone ? " done" : "") + (upDone ? " up-done" : "") + (wx == null ? "" : wx.contains("\"lo\":-") ? " freeze" : " calm"));
         } catch (JSONException e) { problems.add("FAIL " + e); }
     }
 
