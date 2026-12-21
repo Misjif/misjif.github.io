@@ -22,9 +22,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.12 | 12. Weekly check-in, rest weekends (Keep it empty), Plan my Saturday, nudges | Released 21 Dec 2026 (152 of 152; her web app updated). On the test phone a Thursday-style nudge came, and its "Keep it empty" marked the rest weekend with the app closed | [family-events-v1.12](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.12) |
 | 1.13 | 13. Outing day: the outing card and screen (pack, get ready, go, there, after), leave by, the widget's day line, rain switch, ratings | Released 21 Dec 2026 (157 of 157; her web app updated). On the test phone the widget's day line read "Leave in 1 h 30 min" and its tap opened the outing. The first build stopped on a Java name clash (`out` was taken in `draw`); renamed `trip` | [family-events-v1.13](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.13) |
 | 1.14 | 14. I've got this: an owner on each plan, plans shared one node each, her app's Plans card with progress, small wins | Released 21 Dec 2026 (159 of 159; her web app updated). Paired, her app sees the plan, takes it, and his phone shows it's hers (local check: the test phone can't pair until the `FE_FIREBASE` secret is in) | [family-events-v1.14](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.14) |
-| 1.15 | 15. Guided tour: floating tips on each screen, on by default; Skip these, Turn off tips, the round "?", About's switch and Play the tour again | Signed again; on the test phone. The first phone run (165 of 167): Android's Back left the app with a tip up on Today, since the page hadn't told Android to send Back to it; fixed in `deep()` |  |
+| 1.15 | 15. Guided tour: floating tips on each screen, on by default; Skip these, Turn off tips, the round "?", About's switch and Play the tour again | Released 21 Dec 2026 (169 of 169; her web app updated). On the test phone the tour started by itself on the first start, and Play the tour again, Next, Back, Android's Back, the round "?" and Skip these all worked. The first run (165 of 167) found Android's Back leaving the app with a tip up on Today, since the page hadn't told Android to send Back to it; fixed in `deep()` | [family-events-v1.15](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.15) |
 
-**Next** (Brian, 21 Dec 16:49, "build it all"): 15 below (1.15); 12 to 14 are out as 1.12 to 1.14. Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
+**Next** (Brian, 21 Dec 18:30): 16 and 17 below (1.16, 1.17). 12 to 15 (Brian, 21 Dec 16:49, "build it all") are out as 1.12 to 1.15. What's left waits on Brian's setup: pairing turns on in the first build after the `FE_FIREBASE` secret is in (then her app gets the asks, his plans and the week ahead), and step 3 of 9 (notifications to her phone, both calendars) needs the Firebase steps in section 9.
 
 ## What Brian asked for, in short
 
@@ -208,6 +208,21 @@ Limits on all of it: at most 2 nudges a day, quiet hours (9 PM to 8 AM), every p
     - Thursday 7 PM: an open weekend, with the actions "Plan it" and "Keep it empty". The second marks the rest without opening the app (prefs `rest`, taken with `FamilyAndroid.takeRest()`).
   - Quiet hours and the 2-a-day cap apply in `nudgesOf`.
   - Her phone's nudges come with step 3 of 9.
+
+### 16. Her days off, Nori, plans into his calendar (1.16; Brian, 21 Dec 18:30)
+
+- **A nudge on the widget, beside the picks** (the space at the right of the three picks, which he circled): when none of her days off in the next 10 days has a plan or is kept free on purpose. It stays until he plans something on one of them, or keeps time free on purpose; then that space is blank again, as if nothing were there. The same nudge is a bar on Today, and both open "Her days off": each day off in the next 10 days, with "Plan something" (one pick for that day, as Plan my Saturday does) and "Keep it free", and "Keep them all free".
+  - Her days off: from her work days in his calendar (when he has marked her shifts); without them, weekends and holidays. Today counts until 6 PM.
+  - Kept free on purpose: `S.off[day]`, and the weekend's rest (`S.rest[saturday]`) counts for both its days.
+- **The widget's date opens Nori** (Brian's family calendar app, "Nori - Family AI", `ai.domusnext.nori`). It has no known link to its calendar screen, so a tap opens the app. Without Nori: the Google Calendar app, else this app. On an outing's day the line is the outing, and a tap opens the outing (as in 13).
+- **Plans go into his own calendar** the moment he commits: Plan it (event, place, Plan my Saturday, her days off), a yes to her ask, an invitation, Booked. "Not going after all" and the rain switch take the entry back out. The calendar is his Google account's main one (`CalWrite.target`). WRITE_CALENDAR is asked along with reading it; where reading is already allowed, Android grants writing without asking. The app's own reading of his calendar skips its own entries (their ids, `CalWrite.ours`), so a plan never shows as a clash with itself. Plans made before 1.16 go in once it can write. Brian: Nori syncs Google Calendar, so with that sync on, the plans show in Nori too.
+
+### 17. "How was it?" only after he leaves (1.17; Brian, 21 Dec 18:30)
+
+- No time-based asks any more (the evening nudge and Today's card go). The app asks only when he has been at a planned outing after it started, and then left.
+- How: from an outing's start until 3 hours after its end, every 10 minutes or so (a non-exact alarm), the phone's location is checked against the place (Android's own geocoder turns the address into a point; 250 m around it, more for parks). Seen there after the start, then away: a notification, "How was it?", and a card on Today until it's answered.
+- Location "all the time" is needed for this with the app closed: asked once, with a line on why, when he first plans an outing. Without it, the app never asks.
+- The answer: 1 to 10, then a few quick questions: how it was for the little one (loved it, fine, not yet for them), how busy (quieter, as expected, busier), go again (yes, maybe, no). Kept in `S.history`. They count: the score ranks picks (7 and up is liked), "not yet for them" keeps it out of the picks for now, "busier" or "quieter" moves that event's crowd estimate, "go again" brings it back as a tradition.
 
 ### 13. Outing day (1.13)
 
