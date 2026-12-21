@@ -1,8 +1,6 @@
-**Lexington Family Events 1.15: a guided tour.** It installs over 1.14 and keeps everything.
+**Lexington Family Events 1.16: her days off, Nori, and plans in your calendar.** It installs over 1.15 and keeps everything.
 
-- **Floating tips, on by default.** The first time each screen opens, the page dims and a bubble points at each feature in turn, saying what it does in a sentence. Next and Back step through them, and "Got it" ends them.
-- **Every screen has its own tips:** Today, Explore, Ideas, Plan, Saved, an event's page, a place's page, the weekly check-in, an outing and About. Her app has its own too (his plans, the week ahead, asking each other).
-- **"Skip these"** skips the tips for that screen. **"Turn off tips"** turns them all off. Android's Back closes a tip.
-- **The round "?"** at the bottom left plays the tips for the screen you're on again, while tips are on.
-- **About → Tips:** the "Show tips" switch, and "Play the tour again".
-- New features get their own tips, which show once after the update that brings them.
+- **A nudge on the widget, in the empty space at the right of the picks:** "Nothing planned on her days off, next 10 days". It stays until you plan something on one of her days off, or keep time free on purpose. Then that space is blank again. The same nudge sits on Today, and both open **Her days off**: each of her days off in the next 10 days, with "Plan something" (one pick that fits that day) and "Keep it free", or "Keep them all free".
+- **Tap the date on the widget to open Nori**, your family calendar app. Without Nori, it opens Google Calendar, or else this app. On an outing's day the date line shows the outing, and a tap opens that.
+- **Plans go into your Google Calendar automatically** the moment you commit: Plan it, Plan my Saturday, her days off, a yes to her question, an invitation, or Booked. "Not going after all" takes it back out. Plans you made before this update go in on their own the first time you open the app. Android adds "add to your calendar" to the calendar permission you already gave, without asking again. With Nori's Google sync on, your plans show in Nori too.
+- The app's own reading of your calendar skips the plans it put there, so a plan never shows as clashing with itself.

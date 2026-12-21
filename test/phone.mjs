@@ -27,7 +27,7 @@ const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 1
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A7 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet, the calendar, the phone’s alarms, the camera for pairing and notifications for the nudges (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
+is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing and notifications for the nudges (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.15');
+  is('version', await js('FamilyAndroid.version()'), '1.16');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -72,6 +72,7 @@ await step('the calendar', async () => {
   await tap('[data-act=askcal]', .5, .5, 1500); await shot('02-calendar-question');
   await tapWords(/^(Allow|ALLOW)$/, 2500);
   is('Android said yes', await js('FamilyAndroid.calendarState()'), 'granted');
+  is('…to read it, and to add the plans he commits to (1.16)', await js('FamilyAndroid.calWrite()'), 'granted');
   yes('the calendar is read', await until('!!FE.S.cal', 10000));
   console.log('calendar entries read: ' + await js('FE.S.cal && FE.S.cal.n'));
   yes('the card is gone', await js('!document.querySelector("[data-act=askcal]")'));
@@ -421,6 +422,47 @@ await step('I’ve got this', async () => {
   await tap('.planbox [data-act=claim]', .5, .5, 900); yes('I’ve got this: ' + await text('.planbox .own'), /You’ve got this/.test(await text('.planbox .own') ?? '')); await shot('20-got-this');
   await tap('.planbox .own [data-act=claim]', .5, .5, 900); yes('…and handed back', await js('!!document.querySelector(".planbox .gotit")'));
   await tap('.planbox [data-act=unplan]', .5, .5, 900); await back();
+});
+
+// 1.16: a plan goes into his calendar, and comes out again with "Not going"; the app's own reading of his calendar skips it
+await step('plans go into his calendar', async () => {
+  await js('scrollTo(0, 0)');
+  const id = await js('(() => { const t = D.dayOf(Date.now()); return FE.S.events.find(r => !r.deal && r.day > t + 1 && r.start >= 0)?.id; })()');
+  await js(`FE.openSheet(${JSON.stringify(id)})`); await wait(900);
+  if (await js('!!document.querySelector(".planbox [data-act=plan]")')) await tap('.planbox [data-act=plan]', .5, .5, 1500);
+  const cal = await js(`(() => { const p = Object.values(FE.S.plans).find(p => p.ref === ${JSON.stringify(id)}); return p ? String(p.cal || '') : ''; })()`);
+  const title = await js(`FE.S.events.find(r => r.id === ${JSON.stringify(id)}).title`);
+  const row = cal ? sh(`content query --uri content://com.android.calendar/events --projection _id:title:deleted --where "_id=${cal}"`) : '';
+  yes('Plan it puts it in his calendar: ' + row.trim().slice(0, 140), !!cal && row.includes('title=' + title) && /deleted=0/.test(row));
+  await js('FE.readCalendar()'); await wait(800);
+  yes('…and the app’s own reading of his calendar skips it (no clash with itself)', await js(`D.fitOf(FE.S.events.find(r => r.id === ${JSON.stringify(id)}), FE.S.cal).s !== 'clash'`));
+  await tap('.planbox [data-act=unplan]', .5, .5, 1200);
+  const left = cal ? sh(`content query --uri content://com.android.calendar/events --projection _id --where "_id=${cal} AND deleted=0"`) : '';
+  yes('Not going after all takes it out again', !!cal && !/_id=/.test(left), left.trim().slice(0, 80));
+  await back();
+});
+
+// 1.16: her days off: nothing planned, so a nudge beside the widget's picks (and on Today), until he plans one or keeps time free.
+// The widget's date opens Nori (here: no Nori or Google Calendar on the test phone, so the app)
+await step('her days off, on the widget', async () => {
+  await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; for (const k of Object.keys(FE.S.off)) delete FE.S.off[k]; for (const k of ["plans", "rest", "off"]) localStorage.setItem("fe1." + k, "{}"); FE.paint()');
+  const L = await js('JSON.stringify(FE.widgetModel().off)');
+  yes('nothing planned on her days off: the widget is handed the nudge ' + L, L !== 'null');
+  yes('…and Today has it too: ' + await text('.offbar'), /Nothing planned on/.test(await text('.offbar') ?? ''));
+  await wait(1500); await key('HOME', 1000); await lab('374x204', 1500);
+  let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-days-off.xml`, xml);
+  const n = findAll(xml, /^Nothing planned on /)[0];
+  yes('the widget shows it beside the picks: ' + n?.t, !!n); await shot('22-widget-days-off');
+  const date = findAll(xml, /Opens your family calendar\.$/)[0];
+  if (date) { sh(`input tap ${date.x} ${date.y}`); await wait(2500); const app = top(); yes('a tap on the date opens Nori (without it Google Calendar, else the app): ' + app, !!app && !/launcher|WidgetLab/i.test(app)); await key('HOME', 1000); await lab('374x204', 1500); xml = ui(); }
+  else yes('the date opens the family calendar', false);
+  const n2 = findAll(xml, /^Nothing planned on /)[0];
+  if (n2) { sh(`input tap ${n2.x} ${n2.y}`); await wait(2500); await attach(); yes('a tap on it opens her days off', await until('!!document.querySelector(".offl")', 8000)); await shot('22b-days-off'); }
+  await tap(await js('!!document.querySelector("[data-act=oallfree]")') ? '[data-act=oallfree]' : '.offl [data-act=ofree]', .5, .5, 1200);
+  yes('Keep them free: the nudge is gone', await js('FE.widgetModel().off === null'));
+  await back(); await wait(1500); await key('HOME', 1000); await lab('374x204', 1500);
+  yes('…and the widget’s space is blank again', findAll(ui(), /^Nothing planned on /).length === 0); await shot('22c-widget-blank');
+  await key('HOME', 800);
 });
 
 // 1.15: the guided tour, from About: play it again, Next, Back, Android's Back, the round "?", Skip these

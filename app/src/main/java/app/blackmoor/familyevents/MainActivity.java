@@ -47,7 +47,7 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final String HOST = Sites.HOST, PAGE = Sites.PAGE;
-    private static final int CALENDAR = 1, CAMERA = 2, NOTIFY = 3;
+    private static final int CALENDAR = 1, CAMERA = 2, NOTIFY = 3, CALWRITE = 4;
     private PermissionRequest camWant;   // the page's ask for the camera (pairing), while Android asks the person
     /** On the screen now: the widget's refresh in the background waits for another time. */
     static volatile boolean visible;
@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
             if (fold != null && fold.matches("clash|trips|risk|out|big")) o.put("fold", fold);
             if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
             String page = i.getStringExtra("page");
-            if (page != null && page.matches("checkin|weekend|outing|rate")) o.put("page", page);   // a nudge
+            if (page != null && page.matches("checkin|weekend|outing|rate|offdays")) o.put("page", page);   // a nudge
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
     }
@@ -227,6 +227,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] names, int[] results) {
         super.onRequestPermissionsResult(req, names, results);
+        if (req == CALWRITE) { js("window.FEnative&&FEnative.calWrite&&FEnative.calWrite()"); return; }   // 1.16
         if (req == NOTIFY) { js("window.FEnative&&FEnative.notify&&FEnative.notify()"); return; }   // the nudges' question, answered
         if (req == CAMERA) {
             PermissionRequest w = camWant; camWant = null;
@@ -289,6 +290,12 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String takeRest() { return Nudge.takeRest(getApplicationContext()); }
         @JavascriptInterface public String takeRates() { return Nudge.takeRates(getApplicationContext()); }
+        // 1.16: plans into his own calendar: granted, ask (Android grants it without asking where reading is allowed), or blocked
+        @JavascriptInterface public String calWrite() { if (CalWrite.allowed(MainActivity.this)) return "granted"; return !prefs.getBoolean("calWriteAsked", false) || shouldShowRequestPermissionRationale(Manifest.permission.WRITE_CALENDAR) ? "ask" : "blocked"; }
+        @JavascriptInterface public void askCalWrite() { runOnUiThread(() -> { if (CalWrite.allowed(MainActivity.this)) { js("window.FEnative&&FEnative.calWrite&&FEnative.calWrite()"); return; } prefs.edit().putBoolean("calWriteAsked", true).apply(); requestPermissions(new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR}, CALWRITE); }); }
+        @JavascriptInterface public String calAdd(String json) { try { long id = CalWrite.add(getApplicationContext(), new JSONObject(json)); return id > 0 ? String.valueOf(id) : ""; } catch (JSONException e) { return ""; } }
+        @JavascriptInterface public boolean calDrop(String id) { try { return CalWrite.drop(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return false; } }
+        @JavascriptInterface public String calName() { return CalWrite.name(getApplicationContext()); }
 
         /** granted, ask (never asked), denied (asked; may ask again) or blocked (only the app's settings can allow it now) */
         @JavascriptInterface
@@ -303,7 +310,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (calendarOk()) { js("window.FEnative&&FEnative.access(true)"); return; }
                 prefs.edit().putBoolean("calAsked", true).apply();
-                requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, CALENDAR);
+                requestPermissions(new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR}, CALENDAR);   // 1.16: plans go into it too
             });
         }
 

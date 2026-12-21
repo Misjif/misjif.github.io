@@ -140,6 +140,16 @@ public class EventsWidget extends AppWidgetProvider {
 
     private static String inWords(long ms) { long m = (ms + MIN - 1) / MIN; return m >= 60 ? (m / 60) + " h" + (m % 60 > 0 ? " " + (m % 60) + " min" : "") : m + " min"; }
 
+    /** 1.16: the date opens Nori (his family calendar app); without it, the Google Calendar app; without that, this app. */
+    static PendingIntent nori(Context c) {
+        PackageManager pm = c.getPackageManager();
+        Intent i = pm.getLaunchIntentForPackage("ai.domusnext.nori");
+        if (i == null) i = pm.getLaunchIntentForPackage("com.google.android.calendar");
+        if (i == null) return openApp(c, "date", null, -1, null);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, 9, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     /** Opens the app on one of its pages (an outing, from the widget's outing line). */
     static PendingIntent openPage(Context c, String page) {
         Intent i = new Intent(c, MainActivity.class).setAction(OPEN).setData(Uri.parse("fe-open://page/" + Uri.encode(page))).putExtra("page", page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -408,7 +418,7 @@ public class EventsWidget extends AppWidgetProvider {
             v.setTextColor(R.id.title, 0xFFFFD27A);
             v.setOnClickPendingIntent(R.id.hrow2, openPage(c, "outing"));
             v.setContentDescription(R.id.hrow2, when + ", " + trip.optString("t") + ". Opens the outing.");
-        }
+        } else { v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, line + ". Opens your family calendar."); }   // 1.16: the date opens Nori
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
         if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 32); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 26); }
         String temp, said;
@@ -474,6 +484,16 @@ public class EventsWidget extends AppWidgetProvider {
                 }
                 v.addView(R.id.picks, r);
             }
+        }
+        // 1.16: her days off in the next 10 days with nothing planned: a nudge beside the picks, until he plans one or keeps time free
+        JSONObject off = model.optJSONObject("off");
+        boolean nudge = off != null && picks && wk != null && wide;
+        v.setViewVisibility(R.id.offn, nudge ? View.VISIBLE : View.GONE);
+        if (nudge) {
+            int n = off.optInt("n"); String w = off.optString("w", "her");
+            v.setTextViewText(R.id.offs, "on " + w + " " + (n == 1 ? "day off" : n + " days off"));
+            v.setOnClickPendingIntent(R.id.offn, openPage(c, "offdays"));
+            v.setContentDescription(R.id.offn, "Nothing planned on " + w + " " + (n == 1 ? "day off" : n + " days off") + " in the next 10 days. Opens them, to plan one or keep time free.");
         }
         if (!full) return v;
 

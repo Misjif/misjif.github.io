@@ -16,17 +16,23 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp">
         <include layout="@layout/w_head" />
+        <!-- the picks, and at their right (1.16) the days-off nudge when there's one -->
         <LinearLayout
-            android:id="@+id/picks"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="6dp"
             android:layout_weight="1"
+            android:orientation="horizontal">
+        <LinearLayout
+            android:id="@+id/picks"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
             android:orientation="vertical" />
         <TextView
             android:id="@+id/pempty"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center_vertical"
             android:shadowColor="#73000000"
@@ -36,5 +42,7 @@
             android:textColor="@color/w_soft2"
             android:textSize="14sp"
             android:visibility="gone" />
+        <include layout="@layout/w_offn" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

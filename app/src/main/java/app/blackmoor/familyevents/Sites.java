@@ -110,11 +110,12 @@ final class Sites {
         ContentUris.appendId(b, from);
         ContentUris.appendId(b, to);
         String[] cols = {CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.TITLE,
-                CalendarContract.Instances.AVAILABILITY, CalendarContract.Instances.SELF_ATTENDEE_STATUS, CalendarContract.Instances.STATUS};
+                CalendarContract.Instances.AVAILABILITY, CalendarContract.Instances.SELF_ATTENDEE_STATUS, CalendarContract.Instances.STATUS, CalendarContract.Instances.EVENT_ID};
+        java.util.Set<String> ours = CalWrite.ours(ctx);   // 1.16: the app's own plans aren't other things in his day
         JSONArray out = new JSONArray();
         try (Cursor c = ctx.getContentResolver().query(b.build(), cols, CalendarContract.Instances.VISIBLE + "=1", null, CalendarContract.Instances.BEGIN + " ASC")) {
             while (c != null && c.moveToNext() && out.length() < 3000) {
-                if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED || c.getInt(6) == CalendarContract.Events.STATUS_CANCELED) continue;
+                if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED || c.getInt(6) == CalendarContract.Events.STATUS_CANCELED || ours.contains(String.valueOf(c.getLong(7)))) continue;
                 JSONObject o = new JSONObject();
                 o.put("begin", c.getLong(0));
                 o.put("end", c.isNull(1) ? 0 : c.getLong(1));
