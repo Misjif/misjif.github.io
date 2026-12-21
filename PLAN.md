@@ -14,8 +14,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
 | 1.6 | 7. Fit for a little one, how active, widget filter | Released 21 Dec 2026 (124 of 124; the first run's 2 failures showed "all ages welcome" letting the test's hike through, fixed in the app) | [family-events-v1.6](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.6) |
 | 1.7 | 8. The widget's filters, stars, activity | Released 21 Dec 2026 (128 of 128; the first run showed the closed filter panel staying on top, because a redraw keeps what it doesn't hide; fixed) | [family-events-v1.7](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.7) |
+| 1.8 | 9, step 1. Pair phones (a QR code, the same in both apps), her iPhone web app | Building | – |
 
-**Next** (Brian, 21 Dec 12:32): the iPhone web app for his wife, full screen with no address bar, its own icon, feeling like a real app, with real push notifications both ways (see 9). It installs like Repair HQ does on her phone (Safari, Add to Home Screen); no Apple membership. Still open: card-free notifications, or Firebase's Blaze plan.
+**Next** (Brian, 21 Dec 12:32 and after): her iPhone app, in three steps (see 9). Step 1 (1.8): pairing by QR code and her Home Screen web app. Step 2 (1.9): asking each other about an event, with Yes, No or a message. Step 3 (2.0): notifications both ways and the event on both Google Calendars.
 
 ## What Brian asked for, in short
 
@@ -105,14 +106,31 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
   - The app takes the stars on start and resume (`FamilyAndroid.widgetStars()` → `takeWidgetStars`).
 - Row marks: `ract` (wi_walk, tinted by level) and `star` (wi_star / wi_star_on, wide widgets on Android 12 and later). Spoken labels end with ", low activity" and ", saved".
 
-### 9. His wife's iPhone and shared picks (proposed, waiting on Brian)
+### 9. Her iPhone and shared picks (decided 21 Dec; step 1 is 1.8)
 
-- **Her iPhone:** a Home Screen web app (free, like Repair HQ on her phone) or a real app through TestFlight, which needs Apple's Developer Program ($99 a year, in his name). For TestFlight: build and sign on GitHub's macOS runners; he creates the certificate and App Store Connect key and puts them in GitHub secrets himself.
-- **Sync and notifications:** his Firebase project (the one Repair HQ syncs through), with Google sign-in for the two of them and rules that let only their two accounts in.
-  - Sending notifications needs Cloud Functions, which means the Blaze plan with a card (free quotas apply), unless a card-free way is found.
-  - Notifications on her phone: web push (iOS 16.4 and later, once the web app is on her Home Screen) or APNs (the real app).
-- **Flow:** a pick sends a notification to the other phone. The tap opens the event with Yes, No, or a written message. A yes adds it to his Google Calendar with her as a guest, so it shows on both calendars.
-- Nothing personal goes into this public repository: names, emails and keys stay in their accounts and on the phones.
+- **Her app is a Home Screen web app** made from this app's own screens, so no Apple membership: https://misjif.github.io/family-events/ (Safari, Share, Add to Home Screen).
+  - `web/build.mjs` makes it from `app/src/main/assets`: it sets `FE_WEB`, adds the manifest, icons, `sw.js` (quick starts) and `web.css` (the iPhone's safe areas).
+  - CI publishes it to `family-events/` on `main` after each release posts.
+- **A new Firebase project, "Family Events"**, not Repair HQ's, so their data and rules stay apart: Realtime Database (US) and Anonymous sign-in.
+  - Its web config is the repository secret `FE_FIREBASE` (the `firebaseConfig = {…}` block from the console). CI writes it to `fe-config.js` for both apps (`web/config.mjs`); without it, pairing stays off.
+  - That config is public by nature: every web page that uses Firebase serves it. The database rules and the pairing key keep the data private.
+- **Pairing by QR code, the same in both apps** (About → Pair phones): Show my code, or Scan a code with the camera inside the app. Google sign-in can't run in an Android WebView, hence the key.
+  - The code is `FAMEV1:` and a 40-character random key (30 bytes, base64url), kept by both phones in localStorage (`fe.pair.key`).
+  - Data lives at `fe/<key>`: `members/<device id> = {name, kind: android|web, at}` and `feed = {at, by, json}`.
+  - The database rules (Realtime Database → Rules):
+    ```json
+    {"rules":{".read":false,".write":false,"fe":{"$pair":{".read":"auth != null && $pair.length >= 40",".write":"auth != null && $pair.length >= 40"}}}}
+    ```
+- **The feed.** His phone can read the event sites and his calendar; her browser can't. So his phone publishes all that her app shows (`feedOf`):
+  - the events from today on, their details and booking notes, places, his family-time windows and the child settings;
+  - each event's fit mark, only when iffy, out or a clash (with the window and the reason), and her work-day dates. Never calendar titles or times.
+  - It publishes on start, after each refresh and from the widget's background refresh (`shareNow`), only when something changed. About 77 KB with the 200 events of a normal week.
+- **Her app** listens to the feed (`startFeed`, `applyFeed`), keeps it for offline starts (`feedMeta`), and gets the weather itself. What only his phone can do is hidden there: calendar access, the Family / son switch, the sliders. Her Plan shows her work days, to read.
+- **Step 2 (1.9): asks.** An "Ask <name>" button on each event writes `fe/<key>/asks/<id> = {from, event (a copy), at, state: asked|yes|no|said, reply, by}`. Both apps get an Asks list, newest first, with Yes, No and Message, updating live both ways.
+- **Step 3 (2.0): notifications and both calendars.** Brian chose Firebase pay-as-you-go (Blaze, with a budget alert; the free quotas cover two people).
+  - A Cloud Function on `fe/{key}/asks/{id}` sends a notification through FCM: web push to her app (iOS 16.4 and later, Home Screen only, permission asked from a tap, a VAPID key) and a native one to his (google-services.json). A tap opens the ask.
+  - A yes adds the event to his Google Calendar with her as a guest (WRITE_CALENDAR), so it's on both.
+  - Brian puts this step's secrets into GitHub himself: the service account, the VAPID key, google-services.json.
 
 ## Build, test, sign, release
 
@@ -131,6 +149,8 @@ Notes:
 - Pushes queue, they don't cancel (`cancel-in-progress: false`).
 - The widget's tip cards show from about 4 × 6 (560 dp); This week's picks from 4 × 4 (400 dp), or 2 × 4 when narrow. The phone test's widget is 374 × 419 dp: check the cards in what the app hands the widget (`model()`), not on its screen.
 - The widget's redraws reuse the views on screen (same layout): a part shown in one drawing stays shown unless the next one hides it. Set each part's visibility on every draw, both ways.
+- Her web app: after a release posts, CI builds it (`node web/build.mjs`) and pushes `family-events/` to `main`. The test phone has no internet, so the build checks their Firebase project instead (`web/check-firebase.mjs`: an anonymous sign-in, a write and a delete under a made-up key, and that nobody can list the pairs). The result is `build/pairing.txt` on the out branch. It doesn't fail the build: it checks their setup, not the app.
+- `fb.js` and `qr.js` are bundles from `web/vendor/`; see the README to rebuild them.
 - `git worktree add` needs a commit that exists locally (`git fetch` of one branch may not update `origin/…`): use the commit's hash.
 - On her work days, Today opens on his son's side; a check that needs the family view taps `.seg.mode [data-m=family]` first.
 - The phone's screen dump writes `&` as `&amp;`; `findAll` in `test/phone.mjs` decodes it.

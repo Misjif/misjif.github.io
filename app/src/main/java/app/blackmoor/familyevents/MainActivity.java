@@ -22,12 +22,14 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
@@ -45,7 +47,8 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final String HOST = Sites.HOST, PAGE = Sites.PAGE;
-    private static final int CALENDAR = 1;
+    private static final int CALENDAR = 1, CAMERA = 2;
+    private PermissionRequest camWant;   // the page's ask for the camera (pairing), while Android asks the person
     /** On the screen now: the widget's refresh in the background waits for another time. */
     static volatile boolean visible;
 
@@ -91,6 +94,7 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(false);
         s.setSupportZoom(false);
         s.setSupportMultipleWindows(false);
+        s.setMediaPlaybackRequiresUserGesture(false);   // the pairing camera's picture plays at once
         s.setTextZoom(Math.round(100 * Math.min(1.2f, getResources().getConfiguration().fontScale)));
         if (Build.VERSION.SDK_INT >= 33) s.setAlgorithmicDarkeningAllowed(false);
         agent = Sites.agent(this);
@@ -98,6 +102,18 @@ public class MainActivity extends Activity {
         web.setVerticalScrollBarEnabled(false);
         web.addJavascriptInterface(new Phone(), "FamilyAndroid");
         web.setWebViewClient(new Client());
+        // the camera, only for the app's own page (scanning the other phone's pairing code), after Android's own ask
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                runOnUiThread(() -> {
+                    boolean video = java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                    if (!video || r.getOrigin() == null || !Sites.HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    else { if (camWant != null) camWant.deny(); camWant = r; requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA); }
+                });
+            }
+        });
 
         // edge to edge: the page draws under the bars and is told how high they are
         frame.setOnApplyWindowInsetsListener((v, i) -> {
@@ -209,6 +225,11 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] names, int[] results) {
         super.onRequestPermissionsResult(req, names, results);
+        if (req == CAMERA) {
+            PermissionRequest w = camWant; camWant = null;
+            if (w != null) { if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) w.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else w.deny(); }
+            return;
+        }
         if (req != CALENDAR) return;
         boolean yes = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
         js("window.FEnative&&FEnative.access(" + yes + ")");

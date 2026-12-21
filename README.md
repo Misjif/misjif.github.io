@@ -10,10 +10,11 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 
 | Path | What it is |
 |---|---|
-| `app/src/main/assets/` | The app's screens. `data.js`: the sources and what the app works out from them (calendar fit, weather risk, crowd estimate, school days, holidays). `ideas.js`: the places of the Ideas tab (hours, seasons, holiday closures, prices, checked December 2026) and their open status, busy estimate and picks for the day. `app.js`: the screens. `icons.js`: icons, the sky's glyphs, the hills. `app.css`: the look |
+| `app/src/main/assets/` | The app's screens. `data.js`: the sources and what the app works out from them (calendar fit, weather risk, crowd estimate, school days, holidays). `ideas.js`: the places of the Ideas tab (hours, seasons, holiday closures, prices, checked December 2026) and their open status, busy estimate and picks for the day. `app.js`: the screens. `icons.js`: icons, the sky's glyphs, the hills. `app.css`: the look. `pair.js`: pairing two phones and the shared place, over `fb.js` (Firebase) and `qr.js` (QR codes). `fe-config.js`: the Firebase project's address, written by the build |
 | `app/src/main/java/` | What only the phone can do: fetch the four sites, read the calendar, fill in a new calendar event, share, open links and maps, Back, the screen's edges. `EventsWidget`: the Home screen widget. `RefreshJob`: the widget's refresh in the background, with the app's own page and no screen |
 | `app/src/main/res/` | Icon, start picture, theme, and the widget's layouts and pictures (`wi_*` and `ws_*` are made from `icons.js` by `test/vectors.mjs`) |
 | `app/src/debug/` | Test build only: may fetch from a stand-in for the sites on the test machine; `WidgetLab` holds the widget at chosen sizes for the test |
+| `web/` | Her iPhone app: `build.mjs` makes the Home Screen web app from the assets (with `web.js`, `web.css`, the manifest, icons and `sw.js`); `config.mjs` writes `fe-config.js` from the secret `FE_FIREBASE`; `vendor/` holds what `fb.js` and `qr.js` are made from |
 | `test/mock.mjs` | The stand-in sites, with made-up events dated from the day of the test |
 | `test/phone.mjs` | Uses the app on an emulated phone with no internet, with real touches |
 | `.github/workflows/family-events.yml` | Builds and tests on every push to `family-events-android`. Results go to the branch `family-events-android-out` |
@@ -37,10 +38,27 @@ His calendar holds her shifts. Once he confirms which entries they are (the app 
 
 The family has a little one, so hikes, races, climbing, skating, sports, workouts and programs only for older children aren't suggested. On Today they wait in a folded "Better when … older" section, each with its reason; Explore and Ideas still list them, marked. It follows the child's birth month kept on the phone (from age 4 the rules relax). `data.js` `babyHard` and `actOf` decide; each Ideas place has its own `act` and, where it applies, `hard`. Every card has a Low / Medium / High activity tag, and each event's and place's page a "How active" box. See [PLAN.md](PLAN.md), checkpoint 7.
 
+## Two phones: pairing and her iPhone app
+
+His phone (this app) and her iPhone (the same screens as a Home Screen web app, https://misjif.github.io/family-events/) pair once, in person: About → Pair phones, then Show my code on one and Scan a code on the other. The code holds a long random key; both phones keep it, and only phones that know it can read or write their shared place in their own Firebase project (see the rules in [PLAN.md](PLAN.md), checkpoint 9). His phone hands over the events and what fits the family; her app shows them, with its own weather. Asking each other about an event comes in 1.9, notifications in 2.0.
+
+## Rebuilding the bundles
+
+`fb.js` and `qr.js` are made once, with Node, from the entries in `web/vendor/` (the versions are in each file's first line):
+
+```
+cd web/vendor && npm install --no-save esbuild@0.28.2 firebase@13.5.1 jsqr@1.4.0 qrcode-generator@2.0.4
+npx esbuild fb-entry.js --bundle --minify --format=iife --global-name=FB --outfile=../../app/src/main/assets/fb.js
+npx esbuild qr-entry.js --bundle --minify --format=iife --global-name=QR --outfile=../../app/src/main/assets/qr.js
+```
+
+Then put each file's first line (what it is, its license) back.
+
 ## Rules
 
 - Never change the app id `app.blackmoor.familyevents`, and sign each version with the same key. Otherwise Android won't update the installed app.
 - Never put the signing key into this repository. It is public.
-- The app fetches from four sites only: lexfun4kids.com, lexpublib.libnet.info, api.open-meteo.com and en.wikipedia.org. Pictures come from those sites and Wikimedia. The calendar never leaves the phone.
+- The app fetches from four sites only: lexfun4kids.com, lexpublib.libnet.info, api.open-meteo.com and en.wikipedia.org. Pictures come from those sites and Wikimedia. Once paired, it also talks to their own Firebase project.
+- The calendar's entries never leave the phone. Once paired, only each event's fit and her work-day dates go to the shared place.
 - The activity level is an estimate from the title, the place and the description.
 - The crowd gauge is an estimate. These events publish no attendance numbers, and the app says so where it shows one.

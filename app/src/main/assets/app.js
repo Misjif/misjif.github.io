@@ -3,6 +3,8 @@
 // Ideas (places to go any day), Saved, and each event and place in full. The phone fetches the sites (FamilyAndroid.fetch), reads the calendar, and opens links.
 (function () {
 const D = window.D, I = window.ICONS, ic = I.ic, A = window.FamilyAndroid ?? null, IDS = window.IDEAS;
+// WEB: her iPhone's copy of the app (a Home Screen web app); P: the pairing between the two phones (pair.js)
+const WEB = !!window.FE_WEB, P = window.Pair ?? null;
 const $ = s => document.querySelector(s), VIEW = $('#view'), PANEL = $('#panel'), SHEET = $('#sheet');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOUR = 3600000, DAYMS = 86400000, KEY = 'fe1.';
@@ -50,6 +52,7 @@ const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(N
 
 // HIS CALENDAR, read on the phone; nothing leaves it. Her shifts in it (once he says which entries they are) mark her work days
 const readCalendar = async () => {
+  if (WEB) { S.calState = S.cal ? 'shared' : 'none'; return; }   // her app: what fits the family comes with the events
   S.calState = A ? A.calendarState() : 'none';
   if (S.calState !== 'granted') { S.cal = null; return; }
   const from = today(), to = from + D.AHEAD + 1;
@@ -73,6 +76,7 @@ const markSeen = () => {
 };
 const tidyAbout = () => { const keep = new Set([...S.events, ...Object.values(S.saved)].map(D.seriesOf)); for (const k in S.about) if (!keep.has(k) && now() - (S.about[k].at ?? 0) > 3 * DAYMS) delete S.about[k]; store.set('about', S.about); };
 const refresh = async () => {
+  if (WEB) return webRefresh();
   if (S.loading) return;
   S.loading = true; S.err = ''; paint();
   const t = today();
@@ -88,7 +92,7 @@ const refresh = async () => {
   for (const id in S.saved) { const r = S.events.find(x => x.id === id); if (r) S.saved[id] = r; }
   markSeen(); fresh(); save(); store.set('saved', S.saved); tidyAbout();
   S.loading = false;
-  await readCalendar(); paint();
+  await readCalendar(); paint(); share();
   if (!BG) { details(); places(); bookDetails(); }
 };
 // an event's own page, for its words, ages, address and whether it is indoors
@@ -105,6 +109,7 @@ const detailsFor = async r => {
 // what may need booking: the library's sign-up pages (kept a day), and the other site's paid events in full (kept a week)
 const maybeSignup = r => { const a = aboutOf(r), x = a?.text ?? ''; return !!(a?.signup || (/regist|sign[- ]?up|space is limited/i.test(x) && !/no registration|not required/i.test(x))); };
 const bookDetails = async () => {
+  if (WEB) return;
   const t = today(), all = live().filter(r => !r.deal && r.day <= t + D.AHEAD);
   const libs = all.filter(r => r.src === 'L' && maybeSignup(r) && !(now() - (S.reg[r.lid]?.at ?? 0) < DAYMS)).slice(0, 10);
   const paid = [...new Map(all.filter(r => r.src === 'K' && !r.free && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)).map(r => [D.seriesOf(r), r])).values()].slice(0, 14);
@@ -115,11 +120,13 @@ const bookDetails = async () => {
   store.set('reg', S.reg); store.set('about', S.about); fresh(); paint();
 };
 const details = async () => {
+  if (WEB) return;
   const t = today(), want = [...new Map(live().filter(r => r.src === 'K' && !r.deal && r.day <= t + 2 && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)).map(r => [D.seriesOf(r), r])).values()].slice(0, 16);
   if (!want.length) return;
   await D.pool(want, 2, detailsFor); store.set('about', S.about); paint();
 };
 const places = async () => {
+  if (WEB) return;
   if (now() - (S.places.at ?? 0) < 20 * DAYMS && S.places.v === 2) return;
   const titles = [...new Set([...D.PLACES.map(x => x[1]), ...IDS.LIST.map(p => p.wiki).filter(Boolean)])], map = {}; let ok = false;
   for (const u of D.wikiUrls(titles)) { try { Object.assign(map, D.wikiOf(JSON.parse(await get(u)), titles)); ok = true; } catch (e) { console.log('wikipedia: ' + e.message); } }
@@ -146,10 +153,13 @@ const longDay = d => D.sayDay(d, { weekday: 'long', month: 'long', day: 'numeric
 const shortDay = d => D.sayDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
 const length = m => (m >= 60 ? Math.floor(m / 60) + ' hr' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
 const riskWords = k => (k.k === 'k' ? 'Frigid: feels like ' + deg(k.t) : k.k === 'h' ? 'Very hot: feels like ' + deg(k.t) : D.WET[k.k] + ' ' + k.p + '% around ' + D.hm(k.at));
-const clashWords = b => 'Clashes with ' + (b.title || 'your plans') + ', ' + (b.s <= 0 && b.e >= 1440 ? 'all day' : D.span(b.s, b.e));
+const clashWords = b => 'Clashes with ' + (b?.title || (WEB ? theirs() + ' plans' : 'your plans')) + (b && b.e != null ? ', ' + (b.s <= 0 && b.e >= 1440 ? 'all day' : D.span(b.s, b.e)) : '');
 // her work days: her name comes from his own calendar's words (“Name work”), on the phone; without one, “her”
 const herName = () => { const p = String(S.prefs.shift ?? '').trim(), n = p.replace(/\s+(work|works|shifts?)$/i, '').trim(); return n && n !== p && n.length <= 24 ? n : ''; };
-const hers = () => (herName() ? herName() + '’s' : 'her');
+const hers = () => (WEB ? 'your' : herName() ? herName() + '’s' : 'her');
+// her app: the other phone's owner, for “Brian’s plans”
+const partner = () => S.partner || '';
+const theirs = () => (partner() ? partner() + '’s' : 'his');
 const winOf = d => S.cal?.win?.[d] ?? D.WIN, isWork = d => !!S.cal?.work?.[d];
 const iffyWords = f => 'Iffy: ' + hers() + ' work day, ' + D.span(f.w[0], f.w[1]);
 const outWords = f => (f.why === 'shift' ? 'During ' + hers() + ' shift' : 'Too close to bedtime');
@@ -272,7 +282,7 @@ const WSLOTS = [['book', 'Book ahead', 'signup'], ['kid', null, 'smile'], ['fam'
 const pickDay = d => (d === today() ? 'Today' : d === today() + 1 ? 'Tomorrow' : D.sayDay(d, { weekday: 'long' }));
 const weekView = () => {
   const w = weekPicks();
-  return '<section class="week" aria-label="This week"><div class="wk-head">' + ic('sparkle') + '<h2>This week</h2></div>' + WSLOTS.map(([slot, label, icon]) => { const o = w[slot][0], l = label ?? kidLabel();
+  return '<section class="week" aria-label="This week"><div class="wk-head">' + ic('sparkle') + '<h2>This week</h2></div>' + (WEB ? WSLOTS.filter(([x]) => x !== 'kid') : WSLOTS).map(([slot, label, icon]) => { const o = w[slot][0], l = label ?? kidLabel();
     const turned = wkState().skip[slot]?.length > 0;
     if (!o) return '<div class="wk-row none"><div class="wk-ic">' + ic(icon) + '</div><div class="body"><span class="k">' + esc(l) + '</span><span class="m">' + (turned ? 'No more ideas this week' : slot === 'book' ? 'Nothing to book this week' : 'Nothing fits this week') + '</span></div>' + (turned ? '<button class="linkbtn" data-act="wagain" data-slot="' + slot + '">Start over</button>' : '') + '</div>';
     const title = o.r ? o.r.title : o.p.n, when = o.when ?? pickDay(o.d) + ' · ' + (o.p.area || '');
@@ -307,7 +317,7 @@ const kidFit = r => {
 };
 const kidLine = k => (!k ? '' : k.s === 'care' ? '<div class="st">' + ic('clock') + 'At daycare then</div>' : k.s === 'bed' ? '<div class="st out">' + ic('alert') + 'Too close to bedtime</div>' : k.near ? '<div class="st kid">' + ic('smile') + esc(k.near) + '</div>' : '');
 // on her work day, before the family window, Today opens on his and their son's side; a tap switches
-const modeOf = sel => (S.mode?.d === sel ? S.mode.m : null) ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family');
+const modeOf = sel => (WEB ? 'family' : (S.mode?.d === sel ? S.mode.m : null) ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family'));
 const modeSeg = md => '<div class="seg mode" role="tablist" aria-label="Who’s going">' + [['family', 'Family', 'people'], ['kid', kidLabel(), 'smile']].map(([k, l, i]) => '<button data-act="mode" data-m="' + k + '" role="tab" aria-selected="' + (md === k) + '"' + (md === k ? ' class="on"' : '') + '>' + ic(i) + esc(l) + '</button>').join('') + '</div>';
 const kidSetup = () => {
   const k = S.prefs.kid ?? {}, c = k.care ?? {}, y = D.partsOf(today()).year, born = /^\d{4}-\d{2}$/.test(k.born ?? '') ? k.born : y + '-01'; S.kd ??= new Set(c.days ?? []);
@@ -337,18 +347,19 @@ const kidSide = sel => {
 const shiftCard = g => '<div class="callout work">' + ic('calendar') + '<div><b>Are these her work shifts?</b><span>' + g.n + ' entries in the next six weeks are called “' + esc(g.title) + '”. If they’re hers, those days get a family window: ' + esc(D.span(D.WIN[0], D.WIN[1])) + ' is iffy, and earlier or later events are out.</span><div class="row">' +
   '<button class="btn gold" data-act="shiftyes">Yes, they’re hers</button><button class="btn glass" data-act="shiftno">No</button></div></div></div>';
 const todayView = () => {
+  if (WEB && !P?.paired()) return webWelcome();
   const t = today(), sel = S.sel != null && S.sel >= t ? S.sel : t, m = dayModel(sel);
   let h = hero(sel) + strip(sel);
   if (S.err) h += '<div class="bar">' + ic('alert') + '<span>' + esc(S.err) + '</span><button data-act="refresh">Try again</button></div>';
   if (S.events.length) h += weekView();
-  if (!S.events.length) return h + (S.loading ? '<div style="height:16px"></div>' + skeleton(4) : empty('calendar', 'No events yet', 'Tap refresh to get the newest events.', '<button class="btn gold" data-act="refresh">' + ic('refresh') + 'Get events</button>'));
+  if (!S.events.length) return h + (S.loading ? '<div style="height:16px"></div>' + skeleton(4) : WEB ? empty('calendar', 'Waiting for the events', 'They come from ' + theirs() + ' phone each time it opens the app.') : empty('calendar', 'No events yet', 'Tap refresh to get the newest events.', '<button class="btn gold" data-act="refresh">' + ic('refresh') + 'Get events</button>'));
   const tips = tidbits(sel, m);
   if (tips.length) h += '<ul class="tips" aria-label="Good to know">' + tips.map(x => '<li>' + ic(x.icon) + '<span>' + esc(x.text) + '</span></li>').join('') + '</ul>';
   if (m.deals.length) h += '<div class="links">' + m.deals.map(r => '<button class="pill" data-act="url" data-url="' + esc(r.url) + '">' + ic(/santa/i.test(r.title) ? 'gift' : /eat/i.test(r.title) ? 'tag' : 'web') + esc(r.title) + ic('right', 'sm') + '</button>').join('') + '</div>';
   if (A && S.calState !== 'granted' && S.prefs.calCard) h += calCard();
   if (S.cal?.guess && S.prefs.shift == null) h += shiftCard(S.cal.guess);
   h += schedCard();
-  const md = modeOf(sel); h += modeSeg(md);
+  const md = modeOf(sel); if (!WEB) h += modeSeg(md);
   if (md === 'kid') return h + kidSide(sel) + '<button class="more ideas-link" data-act="tab" data-tab="ideas">' + ic('ideas') + 'More places in Ideas' + ic('right') + '</button>';
   if (m.work) {   // her work day: the family window is iffy; before it is her shift, after it bedtime
     const w = winOf(sel);
@@ -487,6 +498,7 @@ const planView = () => {
   if (off.length) h += '<div class="box askoff"><h3>Days to ask off</h3><p>These need booking soon, but her schedule for them isn’t out yet.</p><ul>' + off.map(o => '<li><b>' + esc(shortDay(o.r.day)) + '</b> ' + esc(o.r.title) + '</li>').join('') + '</ul><button class="btn glass sm" data-act="askoff">' + ic('share') + 'Send the list</button></div>';
   if (booked.length) h += sec('Booked', booked.length, 'check') + booked.map(bookedCard).join('');
   if (skipped) h += '<button class="more" data-act="bunskip">Bring back ' + skipped + ' skipped</button>';
+  if (WEB) { const wd = Object.keys(S.cal?.work ?? {}).map(Number).filter(d => d >= t).sort((a, b) => a - b); return h + sec('Your work days', wd.length, 'alert', 'iffy') + (wd.length ? '<p class="quietline">From ' + esc(theirs()) + ' phone, where the family time is set.</p>' + wd.map(d => '<div class="callout work">' + ic('calendar') + '<div><b>' + esc(shortDay(d)) + '</b><span>Family time ' + esc(D.span(winOf(d)[0], winOf(d)[1])) + ' is iffy</span></div></div>').join('') : '<p class="quietline">None shared yet.</p>'); }
   if (S.calState !== 'granted') return h + sec('Her work days', 0, 'alert', 'iffy') + empty('calendar', 'Connect your calendar', 'Her work days come from her shifts in your calendar.', '<button class="btn gold" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '">Allow calendar</button>');
   if (!S.prefs.shift) return h + sec('Her work days', 0, 'alert', 'iffy') + empty('calendar', 'No work days marked', 'The app can mark her work days from her shift entries in your calendar.', '<button class="btn gold" data-act="shiftfind">Look for her shifts</button>');
   const days = Object.keys(S.cal?.work ?? {}).map(Number).filter(d => d >= t).sort((a, b) => a - b);
@@ -655,10 +667,10 @@ const sheetView = id => {
   const calBox = fit.s === 'open' ? '<div class="big-line ok">' + ic('check') + '<b>You’re free</b></div><p>' + (fit.near ? 'Close to ' + esc(fit.near.title || 'something') + ' (' + D.span(fit.near.s, fit.near.e) + '), but it fits.' : 'Nothing on your calendar then.') + '</p>'
     : fit.s === 'iffy' ? '<div class="big-line iffy">' + ic('alert') + '<b>Iffy</b></div><p>' + esc(cap(hers()) + ' work day: family time is ' + D.span(fit.w[0], fit.w[1]) + ', if ' + (herName() || 'she') + '’s home in time.') + '</p>'
     : fit.s === 'out' ? '<div class="big-line out">' + ic('alert') + '<b>Not for the family</b></div><p>' + esc((fit.why === 'shift' ? 'It’s during ' + hers() + ' shift.' : 'It’s too close to bedtime.') + ' Family time that day is ' + D.span(fit.w[0], fit.w[1]) + '.') + '</p>'
-    : fit.s === 'clash' ? '<div class="big-line no">' + ic('calx') + '<b>Clashes</b></div><p>' + esc((fit.by.title || 'Busy') + ', ' + (fit.by.s <= 0 && fit.by.e >= 1440 ? 'all day' : D.span(fit.by.s, fit.by.e))) + '</p>'
+    : fit.s === 'clash' ? '<div class="big-line no">' + ic('calx') + '<b>Clashes</b></div><p>' + esc(fit.by ? (fit.by.title || 'Busy') + ', ' + (fit.by.s <= 0 && fit.by.e >= 1440 ? 'all day' : D.span(fit.by.s, fit.by.e)) : 'Busy then, on ' + theirs() + ' calendar') + '</p>'
     : A && S.calState !== 'granted' ? '<div class="big-line">' + ic('calendar') + '<b>Not checked</b></div><p><button class="linkbtn" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '" style="margin:0">Connect your calendar</button></p>' : '<div class="big-line">' + ic('calendar') + '<b>Not checked</b></div><p>Your calendar isn’t read this far ahead.</p>';
   const wxBox = w ? '<div class="big-line">' + I.sky(w.sky, '', r.start >= 0 && w.set > 0 && r.start > w.set) + '<b>' + deg(w.t) + '</b></div><p>' + esc(D.SKYWORD[w.sky]) + ' · feels ' + deg(w.a) + (w.p >= 10 ? ' · ' + w.p + '% chance of ' + (w.sky === 'snow' ? 'snow' : 'rain') : '') + (risk ? '' : out ? '<br><span class="ok">Fine for outside</span>' : '') + (risk ? '<br><span class="no">' + esc(riskWords(risk)) + '</span>' : '') + '</p>' : '<div class="big-line">' + I.sky('partly') + '<b>–</b></div><p>' + (r.day - t > 15 ? 'The forecast reaches 16 days ahead.' : 'No forecast yet.') + '</p>';
-  h += '<div class="pair"><div class="box"><h3>Your calendar</h3>' + calBox + '</div><div class="box"><h3>Weather then</h3>' + wxBox + '</div></div>';
+  h += '<div class="pair"><div class="box"><h3>' + (WEB ? 'The family’s calendar' : 'Your calendar') + '</h3>' + calBox + '</div><div class="box"><h3>Weather then</h3>' + wxBox + '</div></div>';
   // the crowd
   h += '<div class="box"><h3>How busy</h3><div class="gauge">' + gauge(c) + '<div class="lv"><b class="c' + c.level + '">' + esc(c.word) + '</b><span>Estimate</span></div></div><ul class="reasons">' +
     c.reasons.map(x => '<li>' + (x.n > 0 ? ic('up2', 'u') : x.n < 0 ? ic('down2', 'd') : ic('dot', 'z')) + '<span>' + esc(x.why) + '</span></li>').join('') + '</ul><div class="fine">No attendance numbers are published for these events, so this adds up what usually moves crowds: the day and hour, the school calendar, holidays, weather, price and how often it repeats.</div></div>';
@@ -675,16 +687,127 @@ const sheetView = id => {
   h += '<div class="actions"><button class="act' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' + ic('star') + (on ? 'Saved' : 'Save') + '</button><button class="act main" data-act="addcal" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Add to calendar</button><button class="act" data-act="share" data-id="' + esc(r.id) + '">' + ic('share') + 'Share</button><button class="act" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button></div>';
   return h;
 };
+// SHARING AND CALENDARS on the phone, or in her app's browser (the system share sheet; Google Calendar, filled in)
+const shareOut = (title, text) => { if (A) { A.share(title, text); return; } if (navigator.share) navigator.share({ title, text }).catch(() => { }); else navigator.clipboard?.writeText(text).then(() => toast('Copied')).catch(() => { }); };
+const calAdd = o => {
+  if (A) { A.addEvent(JSON.stringify(o)); return; }
+  const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), d8 = ms => z(ms).slice(0, 8);
+  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(o.title) + '&dates=' + (o.allDay ? d8(o.begin) + '/' + d8(o.end) : z(o.begin) + '/' + z(o.end)) + '&location=' + encodeURIComponent(o.where || '') + '&details=' + encodeURIComponent(o.about || ''), '_blank');
+};
+
+// PAIRING, the same in both apps: show this phone's code, or scan the other's, with the camera inside the app
+let memberOff = null, memberHook = null;
+const watchMembers = async hook => {
+  memberHook = hook ?? null;
+  if (memberOff || !P?.ready || !P.paired()) return;
+  try { memberOff = await P.members(m => { S.members = m; memberHook?.(m); }); } catch (e) { console.log('members: ' + e.message); }
+};
+const others = () => Object.entries(S.members ?? {}).filter(([id]) => id !== P.me().id).map(([, m]) => m);
+const pairBox = () => {
+  if (!P) return '';
+  if (!P.ready) return '<div class="box"><h3>Pair phones</h3><p style="margin-top:0">Link this phone with your partner’s, to ask each other about events. It turns on with the next setup step.</p></div>';
+  const them = others().map(m => (m.name || 'Someone') + '’s ' + (m.kind === 'web' ? 'iPhone' : 'phone'));
+  return '<div class="box pairbox"><h3>Pair phones</h3><p style="margin-top:0">' + (P.paired() && them.length ? ic('check') + ' Paired with ' + esc(them.join(' and ')) + '.' : 'Link this phone with your partner’s' + (WEB ? '' : ', so their app shows these events and what fits the family') + '. Then you can ask each other about events.') + '</p>' +
+    '<label class="field"><span>Your first name</span><input id="pairname" type="text" autocomplete="given-name" maxlength="30" value="' + esc(P.name()) + '" placeholder="So the other phone knows who’s asking"></label>' +
+    '<div class="row"><button class="btn gold" data-act="pairshow">' + ic('qr') + 'Show my code</button><button class="btn glass" data-act="pairscan">' + ic('camera') + 'Scan a code</button></div>' +
+    (P.paired() ? '<div class="row"><button class="linkbtn" data-act="unpair">Unpair this phone</button></div>' : '') + '</div>';
+};
+const pairView = mode => '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>' + (mode === 'show' ? 'Your pairing code' : 'Scan their code') + '</h1></div><div class="info-body pairing">' +
+  (mode === 'show'
+    ? '<div class="qrbox" role="img" aria-label="Pairing code">' + P.svg(P.code()) + '</div><p class="center">On the other phone: <b>About → Pair phones → Scan a code</b>, then point it at this code.</p>'
+    : '<div class="scanbox"><video id="pairvideo" playsinline muted></video><i class="scanframe"></i></div><p class="center">Point the camera at the code on the other phone: <b>About → Pair phones → Show my code</b>.</p>') +
+  '<p class="center quietline" id="pairwait" role="status">' + (mode === 'show' ? 'Waiting for the other phone…' : 'Starting the camera…') + '</p></div>';
+const pairSay = t => { const w = $('#pairwait'); if (w) w.textContent = t; };
+const paired = () => { watchMembers(); if (WEB) startFeed(); else { sharedJ = ''; share(); } };
+const openPair = async mode => {
+  if (!P?.ready) return;
+  const n = ($('#pairname')?.value ?? P.name()).trim();
+  if (!n) { toast('Add your first name first'); $('#pairname')?.focus(); return; }
+  P.name(n);
+  remember(); S.info = 'pair'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked');
+  PANEL.innerHTML = pairView(mode); PANEL.scrollTop = 0;
+  const kind = WEB ? 'web' : 'android';
+  const done = who => { pairSay('Paired' + (who ? ' with ' + who : '') + '.'); toast('Paired'); paired(); setTimeout(() => { if (S.info === 'pair') back(); }, 1500); };
+  if (mode === 'show') {
+    try {
+      await P.hello(kind);
+      let seen = null;   // who was there when the code went up; a new hello (by id, so the same phone pairing again counts) is the other phone
+      const look = m => {
+        const list = Object.entries(m).filter(([id]) => id !== P.me().id);
+        if (!seen) { seen = new Map(list.map(([id, x]) => [id, x.at])); return; }
+        const hit = list.find(([id, x]) => !seen.has(id) || seen.get(id) !== x.at);
+        if (hit && S.info === 'pair') { memberHook = null; done(hit[1].name); }
+      };
+      if (memberOff) { look(S.members ?? {}); memberHook = look; } else await watchMembers(look);
+    } catch (e) { pairSay('Couldn’t reach the shared place (' + e.message + ').'); }
+  } else {
+    try {
+      await P.scan($('#pairvideo'), async code => {
+        if (!P.join(code)) { pairSay('That isn’t a pairing code from this app.'); return; }
+        pairSay('Pairing…');
+        try { await P.hello(kind); memberOff?.(); memberOff = null; done(''); } catch (e) { pairSay('Couldn’t reach the shared place (' + e.message + ').'); }
+      });
+      pairSay('Looking for the code…');
+    } catch (e) { pairSay(e && e.name === 'NotAllowedError' ? 'The camera is blocked for this app. Allow it in the phone’s settings, then try again.' : 'The camera didn’t start (' + (e?.message || e) + ').'); }
+  }
+};
+
+// HIS PHONE, PAIRED: it hands the events and what fits the family to her app. No calendar entries go: only each event's fit and her work days.
+let shareT = 0, sharedJ = '';
+const feedOf = () => {
+  const t = today(), fit = {};
+  for (const r of S.events) if (r.day >= t && !r.deal) { const f = D.fitOf(r, S.cal); if (f.s === 'iffy' || f.s === 'out' || f.s === 'clash') fit[r.id] = { s: f.s, ...(f.w ? { w: f.w } : {}), ...(f.why ? { why: f.why } : {}) }; }
+  return { v: 1, at: S.at, name: P.name(), events: S.events.filter(r => r.day >= t), about: S.about, reg: S.reg, places: S.places, wins: S.wins, kid: S.prefs.kid ?? null, fit, cal: S.cal ? { from: S.cal.from, to: S.cal.to, at: S.cal.at, work: S.cal.work } : null };
+};
+const shareNow = async () => { if (WEB || !P?.ready || !P.paired()) return; const f = feedOf(), j = JSON.stringify({ ...f, at: 0 }); if (j === sharedJ) return; await P.publish(f); sharedJ = j; };
+const share = () => { if (WEB || BG) return; clearTimeout(shareT); shareT = setTimeout(() => shareNow().catch(e => console.log('share: ' + e.message)), 1500); };
+
+// HER APP: the events, and what fits the family, come from his phone (an iPhone web app can't read the event sites or his calendar)
+let feedOff = null;
+const startFeed = async () => {
+  if (!WEB || feedOff || !P?.ready || !P.paired()) return;
+  try { feedOff = await P.listen((f, at) => applyFeed(f, at)); } catch (e) { S.err = 'Couldn’t reach the shared events (' + e.message + ').'; paint(); }
+};
+const applyFeed = (f, at) => {
+  const t = today();
+  S.events = (f.events ?? []).filter(r => r.day >= t); S.about = f.about ?? {}; S.reg = f.reg ?? {}; if (f.places) S.places = f.places;
+  if (f.wins) S.wins = f.wins; S.feedFit = f.fit ?? {}; if (f.kid) S.prefs.kid = f.kid;
+  S.cal = f.cal ? { from: f.cal.from, to: f.cal.to, at: f.cal.at, work: f.cal.work ?? {}, busy: [], win: S.wins, n: 0, guess: null } : null;
+  S.calState = S.cal ? 'shared' : 'none'; S.at = f.at || now(); S.feedAt = at || now(); S.partner = f.name || S.partner || '';
+  S.loading = false; S.err = '';
+  for (const id in S.saved) { const r = S.events.find(x => x.id === id); if (r) S.saved[id] = r; }
+  fresh(); save(); store.set('saved', S.saved); store.set('feedMeta', { partner: S.partner, at: S.feedAt, fit: S.feedFit, cal: S.cal, wins: S.wins, kid: S.prefs.kid ?? null });
+  if (!S.open && !S.info && !S.idea) paint();
+};
+const webRefresh = async () => {
+  S.loading = !S.events.length; S.err = ''; paint();
+  try { S.wx = D.weatherOf(JSON.parse(await get(D.WX))); S.wxAt = now(); store.set('wx', S.wx); store.set('wxAt', S.wxAt); } catch (e) { console.log('weather: ' + e.message); }
+  S.loading = false; await startFeed(); paint();
+};
+if (WEB) {
+  const fm = store.get('feedMeta', null);
+  if (fm) { S.partner = fm.partner || ''; S.feedAt = fm.at; S.feedFit = fm.fit ?? {}; S.cal = fm.cal; S.calState = fm.cal ? 'shared' : 'none'; if (fm.wins) S.wins = fm.wins; if (fm.kid) S.prefs.kid = fm.kid; }
+  const fit0 = D.fitOf;
+  D.fitOf = (r, cal) => S.feedFit?.[r.id] ?? (S.cal && r.day >= S.cal.from && r.day <= S.cal.to ? { s: 'open' } : fit0(r, null));
+}
+const webShareBox = () => '<div class="box"><h3>Shared from ' + esc(partner() || 'the other phone') + '</h3><p style="margin-top:0">The events, what fits the family and your work days come from ' + esc(theirs()) + ' phone each time it opens the app' + (S.feedAt ? ', last on ' + esc(new Date(S.feedAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) : '') + '. Nothing from either calendar is shared, only what fits.</p></div>';
+// her app before it is paired: what it is, how to put it on the Home Screen, then the pairing
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const webWelcome = () => '<div class="welcome"><div class="welcome-ic">' + ic('calendar') + '</div><h1>Family Events</h1><p>Lexington family events, the weather, and what fits the family, shared from your partner’s phone.</p>' +
+  (standalone() ? '' : '<div class="callout">' + ic('share') + '<div><b>Put it on your Home Screen first</b><span>In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. It opens full screen, like an app, and that’s how notifications will reach you.</span></div></div>') +
+  pairBox() + '</div>';
+
 const infoView = () => {
   const ago = ms => { if (!ms) return 'Not yet'; const m = Math.round((now() - ms) / 60000); return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
   const v = A?.version?.() ?? 'web';
-  return '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>About</h1></div><div class="info-body">' +
+  return '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>About</h1></div><div class="info-body">' + pairBox() +
     '<div class="box"><h3>Updated</h3><div class="kv">Events<span>' + ago(S.at) + '</span></div><div class="kv">Forecast<span>' + ago(S.wxAt) + '</span></div><div class="kv">Events kept<span>' + S.events.length + ', six weeks ahead</span></div><div class="row"><button class="btn gold" data-act="refresh">' + ic('refresh', S.loading ? 'spin' : '') + 'Refresh now</button></div></div>' +
+    (WEB ? webShareBox() : (
     '<div class="box"><h3>Your calendar</h3><p style="margin-top:0">' + (S.calState === 'granted' ? 'Connected: ' + (S.cal ? S.cal.n + ' entries read for the next six weeks. Events marked “free” in your calendar don’t block anything.' : 'reading…') : 'Not connected. With it, events that clash with your plans move to their own section.') + ' Your calendar never leaves the phone.</p>' +
     (S.calState === 'granted' ? '' : '<div class="row">' + (S.calState === 'blocked' ? '<button class="btn glass" data-act="settings">Open app settings</button>' : '<button class="btn gold" data-act="askcal">Allow calendar</button>') + '</div>') + '</div>' +
     (S.calState !== 'granted' ? '' : '<div class="box"><h3>Her work days</h3>' + (S.prefs.shift
       ? '<p style="margin-top:0">' + esc('Entries that start with “' + S.prefs.shift + '” mark ' + hers() + ' work days (' + Object.keys(S.cal?.work ?? {}).length + ' in the next six weeks). On those days, family events from ' + D.span(D.WIN[0], D.WIN[1]) + ' are iffy; earlier ones are during her shift, later ones too close to bedtime.') + '</p><div class="row"><button class="btn glass" data-act="shiftoff">Stop marking work days</button></div>'
-      : '<p style="margin-top:0">' + (S.prefs.shift === '' ? 'Not marked. ' : '') + 'The app can mark her work days from her shift entries in your calendar.</p><div class="row"><button class="btn gold" data-act="shiftfind">Look for her shifts</button></div>') + '</div>') +
+      : '<p style="margin-top:0">' + (S.prefs.shift === '' ? 'Not marked. ' : '') + 'The app can mark her work days from her shift entries in your calendar.</p><div class="row"><button class="btn gold" data-act="shiftfind">Look for her shifts</button></div>') + '</div>'))) +
     '<div class="box"><h3>Units</h3><div class="row" style="margin-top:0"><button class="btn ' + (S.prefs.unit === 'F' ? 'gold' : 'glass') + '" data-act="unit" data-u="F">°F</button><button class="btn ' + (S.prefs.unit === 'C' ? 'gold' : 'glass') + '" data-act="unit" data-u="C">°C</button></div></div>' +
     '<div class="box"><h3>Where it comes from</h3><div class="kv">Events<span>Lex Fun 4 Kids, Lexington Public Library</span></div><div class="kv">Forecast<span>Open-Meteo</span></div><div class="kv">Places<span>Wikipedia</span></div><div class="kv">Ideas<span>Each place’s own site, checked December 2026</span></div><div class="kv">School days<span>Fayette County Public Schools 2026–27</span></div><p>School breaks follow the district’s published calendar. Snow days can move the end of the year.</p></div>' +
     '<div class="box"><h3>The crowd estimate</h3><p style="margin-top:0">These events don’t publish attendance, so the gauge adds up what usually moves crowds: weekends and the hour, school breaks and holidays, the weather, free entry, sign-up limits, and whether an event runs once or on many days. Each event shows its reasons.</p></div>' +
@@ -780,6 +903,7 @@ const closeSheet = () => {
 const settle = () => { VIEW.classList.add('anim'); setTimeout(() => VIEW.classList.remove('anim'), 450); };   // cards rise in only when the view changes
 const go = tab => { if (S.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; } S.tab = tab; history.replaceState(null, '', '#' + tab); VIEW.innerHTML = ''; settle(); paint(); scrollTo(0, 0); };
 const back = () => {
+  P?.stop();   // the pairing camera, if it is on
   if (H.length) { restore(H.pop()); return true; }
   // nothing remembered (the app opened from the widget, say): close what is open, then Today, then out
   if (S.open || S.info || S.idea) { closeSheet(); return true; }
@@ -797,6 +921,9 @@ const ACTS = {
   day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
   open: b => { remember(); openSheet(b.dataset.id); },
   close: () => back(),
+  pairshow: () => openPair('show'),
+  pairscan: () => openPair('scan'),
+  unpair: async () => { await P.leave(); memberOff?.(); memberOff = null; S.members = {}; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('Unpaired'); if (S.info) PANEL.innerHTML = infoView(); else paint(); },
   info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { delete S.saved[r.id]; toast('Removed from Saved'); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
   fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
@@ -806,12 +933,12 @@ const ACTS = {
   nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later under About'); },
   // her shifts: which entries they are lives in the phone's settings only
   booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); paint(); toast('Marked booked'); ACTS.addcal(b); },
-  remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o || !A) return; A.addEvent(JSON.stringify({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url })); },
+  remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o) return; calAdd({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url }); },
   bskip: b => { S.book[b.dataset.k] = { s: 'skip', at: now() }; store.set('book', S.book); paint(); toast('Skipped'); },
   bunskip: () => { for (const k in S.book) if (S.book[k].s === 'skip') delete S.book[k]; store.set('book', S.book); paint(); },
   bunmark: b => { delete S.book[b.dataset.k]; store.set('book', S.book); paint(); },
   schedok: () => { delete S.prefs.newSched; store.set('prefs', S.prefs); paint(); },
-  askoff: () => { const L = askOff(); if (A && L.length) A.share('Days to ask off', 'Days to ask off, for things to book:\n' + L.map(o => shortDay(o.r.day) + ': ' + o.r.title).join('\n')); },
+  askoff: () => { const L = askOff(); if (L.length) shareOut('Days to ask off', 'Days to ask off, for things to book:\n' + L.map(o => shortDay(o.r.day) + ': ' + o.r.title).join('\n')); },
   wnext: b => { const s = wkState(); s.skip[b.dataset.slot].push(b.dataset.key); store.set('wk', s); paint(); },
   wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
   wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
@@ -829,8 +956,8 @@ const ACTS = {
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
   dir: b => { const r = find(b.dataset.id); if (r) A?.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(whereTo(r))); },
-  addcal: b => { const r = find(b.dataset.id); if (!r || !A) return; const a = aboutOf(r); A.addEvent(JSON.stringify({ title: r.title, begin: D.msOf(r.day, Math.max(0, r.start)), end: r.start < 0 ? D.msOf(r.day + 1, 0) : D.msOf(r.day, r.end > r.start ? r.end : r.start + 60), allDay: r.start < 0, where: whereTo(r), about: ((a?.text ?? '').slice(0, 1500) + '\n\n' + r.url).trim() })); },
-  share: b => { const r = find(b.dataset.id); if (r && A) A.share(r.title, r.title + '\n' + shortDay(r.day) + (r.start < 0 ? '' : ', ' + D.hm(r.start)) + (r.place ? ' · ' + placeLine(r) : '') + '\n' + r.url); },
+  addcal: b => { const r = find(b.dataset.id); if (!r) return; const a = aboutOf(r); calAdd(({ title: r.title, begin: D.msOf(r.day, Math.max(0, r.start)), end: r.start < 0 ? D.msOf(r.day + 1, 0) : D.msOf(r.day, r.end > r.start ? r.end : r.start + 60), allDay: r.start < 0, where: whereTo(r), about: ((a?.text ?? '').slice(0, 1500) + '\n\n' + r.url).trim() })); },
+  share: b => { const r = find(b.dataset.id); if (r) shareOut(r.title, r.title + '\n' + shortDay(r.day) + (r.start < 0 ? '' : ', ' + D.hm(r.start)) + (r.place ? ' · ' + placeLine(r) : '') + '\n' + r.url); },
   moretext: b => { S.more[b.dataset.id] = true; paintSheet(); },
   retry: b => { delete S.failed[b.dataset.id]; openSheet(b.dataset.id); },
   when: b => { S.when = b.dataset.w; exploreParts(); scrollTo(0, 0); },
@@ -841,7 +968,7 @@ const ACTS = {
   idea: b => { remember(); openIdea(b.dataset.id); },
   isave: b => { const id = b.dataset.id; if (S.ideas[id]) { delete S.ideas[id]; toast('Removed from Saved'); } else { S.ideas[id] = now(); toast('Saved'); } store.set('ideas', S.ideas); paint(); },
   idir: b => { const p = ideaById(b.dataset.id); if (!p) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(IDS.whereOf(p, ideaDay()).a); A ? A.open(u) : window.open(u); },
-  ishare: b => { const p = ideaById(b.dataset.id); if (p && A) A.share(p.n, p.n + '\n' + p.what + '\n' + IDS.whereOf(p, ideaDay()).a + (p.url ? '\n' + p.url : '')); },
+  ishare: b => { const p = ideaById(b.dataset.id); if (p) shareOut(p.n, p.n + '\n' + p.what + '\n' + IDS.whereOf(p, ideaDay()).a + (p.url ? '\n' + p.url : '')); },
   icat: b => { S.icat = b.dataset.k; paint(); },
   iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); paint(); },
   iday: b => { S.iday = +b.dataset.d; settle(); paint(); },
@@ -865,13 +992,13 @@ setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if
 // START: what was kept shows at once, then the newest
 if (BG) {
   (async () => {
-    try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); }
+    try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); await Promise.race([shareNow(), new Promise(r => setTimeout(r, 10000))]); }
     catch (e) { console.log('widget refresh: ' + e.message); }
     try { A?.widget?.(JSON.stringify(widgetModel())); } finally { A?.done?.(); }
   })();
   return;
 }
-setRoom(A?.room?.() ?? '24,16,0');
+if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top and bottom comes from web.css
 // once the page or an event's panel scrolls, the clock and icons get a backing
 addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
 PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
@@ -881,7 +1008,9 @@ if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today())
 paint();
 try { A?.ready(); } catch {}
 try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
-readCalendar().then(() => { fresh(); paint(); });
+readCalendar().then(() => { fresh(); paint(); share(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
+S.members = {};
+if (P?.ready && P.paired()) { watchMembers(); startFeed(); }
 window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };
 })();

@@ -27,7 +27,7 @@ const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 1
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A7 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet, the calendar and the phone’s alarms (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
+is('asks for the internet, the calendar, the phone’s alarms and the camera for pairing (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.7');
+  is('version', await js('FamilyAndroid.version()'), '1.8');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -242,6 +242,15 @@ await step('refresh and the info page', async () => {
   await tap('.hero [data-act=refresh]', .5, .5, 800); yes('refreshes', await until(`!FE.S.loading && FE.S.at > ${before[0]}`, 30000));
   yes('the refresh button gets the forecast and reads the calendar again', await until(`FE.S.wxAt > ${before[1]} && !!FE.S.cal && FE.S.cal.at > ${before[2]}`, 10000));
   await tap('.hero [data-act=info]', .5, .5, 1000); await shot('13-info'); yes('the info page: ' + (await text('.info-top h1')), (await text('.info-top h1')) === 'About');
+  // 1.8: pairing with her phone. This phone has no internet, so the shared place can't answer here (the build checks it: build/pairing.txt)
+  yes('About starts with Pair phones', /^pair phones/i.test(await text('#panel .info-body .box h3')));
+  if (await js('!!(window.Pair && Pair.ready)')) {
+    await js('document.getElementById("pairname").value = "Test"'); await tap('[data-act=pairshow]', .5, .5, 1500);
+    yes('the pairing code shows', await until('!!document.querySelector(".qrbox svg")', 5000)); await shot('13b-pair');
+    await wait(3000); console.log('pairing, offline: ' + (await text('#pairwait')));
+    await back(); yes('Back from the code returns to About', (await text('.info-top h1')) === 'About');
+    await js('Pair.leave()'); yes('the test key is gone again', await until('!Pair.paired()', 15000));
+  } else console.log('pairing: off (no FE_FIREBASE secret in this build)');
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
 });
 

@@ -1,9 +1,12 @@
-**Lexington Family Events 1.7: the widget's filters, stars and activity levels.** It installs over 1.6 and keeps everything.
+**Lexington Family Events 1.8: pair two phones, and the app on an iPhone.** It installs over 1.7 and keeps everything.
 
-- **Filters, as in the Claude widget.** The chip on the weather line of a wide widget opens all twelve: All, Free, Ages 0–3, Saved, Day trips, Weekend, and the six kinds (Storytime, Shows, Holiday, Make & learn, Get moving, Family fun).
-  - Each one lists what matches over the next 3 weeks, by date. What fits the family shows; iffy ones say so; hikes and older kids' programs don't (unless you saved them).
-  - All, or a tap on a day in the day row, brings back that day's full view.
-- **Stars.** Each row has a star. A tap saves it right there, without opening the app, and it joins the app's Saved the next time the app opens. Saved events show their star everywhere.
-- **How active, on the widget:** a small walking figure on each row, sky (low), gold (medium) or rose (high).
-- Sorting by type, which the Claude widget had, is left out: filtered lists go by date, and the day view keeps its fit groups (open, iffy, not for the family).
-- The old Claude-app widget's daily refresh is turned off; this app's widget does everything it did.
+- **Pair phones** (About, at the top). Both apps have the same two buttons:
+  - **Show my code** puts a QR code on the screen.
+  - **Scan a code** opens the camera inside the app. Point it at the other phone's code and they're paired.
+  - Each phone adds a first name, so the other knows who's asking.
+- **The iPhone app:** https://misjif.github.io/family-events/ in Safari, then Share → **Add to Home Screen**. It opens full screen, with its own icon and no address bar.
+  - It shows the same events, weather, Ideas, Plan and Saved.
+  - The events, and what fits the family (her work days included), come from the paired Android phone each time it opens the app or its widget refreshes.
+  - Nothing from either calendar is shared, only what fits.
+- **Camera permission:** Android asks once, the first time you scan. The camera is used only for the code.
+- Next: asking each other about an event (yes, no, or a message) in 1.9, then notifications and both Google Calendars in 2.0.

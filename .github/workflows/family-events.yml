@@ -21,6 +21,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3", cache-read-only: false }
 
+      - name: The Firebase project's address, for pairing (from the secret FE_FIREBASE; without it, pairing stays off)
+        env:
+          FE_FIREBASE: ${{ secrets.FE_FIREBASE }}
+        run: |
+          mkdir -p out/build
+          node web/config.mjs > app/src/main/assets/fe-config.js
+          if grep -q apiKey app/src/main/assets/fe-config.js; then echo "pairing: on" | tee out/build/pairing.txt; node web/check-firebase.mjs | tee -a out/build/pairing.txt || true
+          else echo "pairing: off" | tee out/build/pairing.txt; fi
+
       - name: Build
         run: |
           mkdir -p out/build
@@ -84,6 +93,21 @@ jobs:
           if gh release view "family-events-v$N" > /dev/null 2>&1; then gh release upload "family-events-v$N" dist/family-events.apk --clobber
           else gh release create "family-events-v$N" dist/family-events.apk --target "$GITHUB_SHA" --title "Lexington Family Events $N" --latest=false --notes-file test/notes.md; fi
           echo "posted v$N" | tee out/phone/posted.txt
+
+      - name: Her iPhone app (a Home Screen web app) to GitHub Pages, at family-events/ on main
+        if: ${{ hashFiles('dist/family-events.apk') != '' && !contains(github.event.head_commit.message, '[build only]') }}
+        env:
+          FE_FIREBASE: ${{ secrets.FE_FIREBASE }}
+        run: |
+          grep -q '^posted' out/phone/posted.txt
+          node web/build.mjs /tmp/web | tee out/phone/web.txt
+          for i in 1 2 3; do   # another app's build may push to main at the same time: fetch again and retry
+            rm -rf /tmp/site && git clone -q --depth 1 -b main "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" /tmp/site \
+              && rm -rf /tmp/site/family-events && cp -r /tmp/web /tmp/site/family-events && cd /tmp/site \
+              && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+              && git add -A family-events && { git diff --cached --quiet || git commit -q -m "Family Events for iPhone $(cat family-events/version.txt)"; } \
+              && git push -q origin main && cd "$GITHUB_WORKSPACE" && echo "web app on main" | tee -a out/phone/web.txt && exit 0
+            cd "$GITHUB_WORKSPACE"; sleep 20; done; exit 1
 
       - name: Phone results to the branch family-events-android-out
         if: always()
