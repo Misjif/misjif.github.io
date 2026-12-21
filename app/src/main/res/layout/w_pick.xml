@@ -1,39 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- one of the week's three picks: what kind, what and when, and its own refresh -->
+<!-- One of the week's three picks (1.11, calm): a small tinted mark, the name, and one colored line that says what kind and when
+     (Book ahead's line wears its urgency color). Its refresh, a quiet glyph, turns this one down for another idea. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pick"
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1"
     android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="8dp">
-
+    android:minHeight="40dp"
+    android:orientation="horizontal">
     <ImageView
         android:id="@+id/picon"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:background="@drawable/w_round"
-        android:importantForAccessibility="no"
-        android:padding="6dp" />
-
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no" />
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/plabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:textColor="@color/w_soft2"
-            android:textSize="11sp" />
-
         <TextView
             android:id="@+id/ptitle"
             android:layout_width="match_parent"
@@ -41,16 +27,30 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
+            android:shadowColor="#73000000"
+            android:shadowDy="1"
+            android:shadowRadius="5"
             android:textColor="@color/w_ink"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
+        <TextView
+            android:id="@+id/plabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#73000000"
+            android:shadowDy="1"
+            android:shadowRadius="5"
+            android:textColor="@color/w_soft2"
+            android:textSize="12.5sp" />
     </LinearLayout>
-
     <ImageView
         android:id="@+id/pnext"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginStart="6dp"
-        android:background="@drawable/w_round"
-        android:padding="9dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="4dp"
+        android:alpha="0.6"
+        android:padding="13dp"
         android:src="@drawable/wi_refresh" />
 </LinearLayout>

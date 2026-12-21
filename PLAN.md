@@ -17,6 +17,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.8 | 9, step 1. Pair phones (a QR code, the same in both apps), her iPhone web app | Released 21 Dec 2026 (129 of 129). Her web app is live at https://misjif.github.io/family-events/. Built before the `FE_FIREBASE` secret was in, so pairing says it turns on with the next setup step: once it's in, rebuild as 1.8.1 (same code) | [family-events-v1.8](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.8) |
 | 1.9 | 9, step 2. Ask each other about an event: Yes, No or a message, live both ways | Released 21 Dec 2026 (129 of 129; her web app updated). Pairing still waits for the `FE_FIREBASE` secret | [family-events-v1.9](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.9) |
 | 1.10 | 10. Book ahead by urgency: red, yellow, green, blue by when spots run out, learned sell-outs, sort | Released 21 Dec 2026 (134 of 134; her web app updated). After it: "Santa Breakfast" now matches the meals-with-Santa rule (its reason said "Visits with characters"); ships with the next build | [family-events-v1.10](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.10) |
+| 1.11 | 11. A calmer widget: the time, the weather now and the three picks; see-through background | Building | – |
 
 **Next**: step 3 (2.0), notifications both ways and the event on both Google Calendars (see 9). It waits on Brian's setup: the `FE_FIREBASE` secret (that turns pairing on), then Blaze, `FE_VAPID`, `FE_ANDROID` and the one-time Cloud Shell deploy. Build and test it for real once those are in.
 
@@ -151,6 +152,36 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
     - An Android app in the project for `app.blackmoor.familyevents`: google-services.json → secret `FE_ANDROID`.
     - The Cloud Shell deploy.
 
+### 11. A calmer widget (Brian, 21 Dec 15:26): 1.11
+
+He asked for less clutter at the widget's size (4 × 3). Keep the time, the weather and the temperature now, and the three picks. Make the background more see-through. Keep the taps.
+
+What the guidance says, and what follows:
+
+- **Android's widget quality tiers:**
+  - "content is cropped" makes a widget low quality, and his was, at the bottom;
+  - "Rearrange the layout to show more content as the widget grows. Don't scale text and icons linearly";
+  - 48 dp touch targets, enough contrast, the system's corner radius.
+- **Apple's guidelines** (they hold on Android too): a widget stays glanceable and focused, and a bigger size adds information rather than stretching a small one.
+
+The design:
+
+- **The head (`w_head.xml`, shared):**
+  - the time (42 sp, light) and the temperature now (36 sp, light) with its sky icon;
+  - under them, one quiet line: the day (and a holiday or school break), and the weather with high and low.
+  - Taps: the time opens the alarms, the weather refreshes (dimmed while it runs, said in its label), elsewhere it opens the app.
+- **The picks (`w_pick.xml`):**
+  - a small tinted mark, the name, and one colored line: Book ahead's urgency words and day in its urgency color; the other two show their label and day;
+  - a quiet refresh glyph (44 dp target) when there's another idea.
+  - They share the remaining height (weight), so nothing is cut off, even when a launcher draws the widget shorter than it reports, or with a larger font.
+- **Sizes:**
+  - COMPACT (under 180 dp): the head only, and a 4 × 1 shows the time and weather alone;
+  - STRIP (wide, from 180) and TALL (narrow, 280): the picks in one line each (`w_pick1.xml`);
+  - CARDS (wide, from 300, which covers 4 × 3) and TALLW (narrow, 400): two lines each;
+  - FULL (wide, from 560, about 4 × 5): `w_root.xml` adds the day's events (always today now), with their filter chip and stars, on the faintest panel.
+- **The background:** about 62% to 74% opaque, so the wallpaper shows (`w_bg_top` and `w_bg_deep`), with the system corner on Android 12 and later (`drawable-v31/w_bg.xml`). Soft text shadows keep the words clear.
+- **Removed:** the row of days and its arrows (the widget always shows today; the app has every day), the four tip cards, the round refresh button, the nested panels. The model still carries `days` and `tips`.
+
 ### 10. Book ahead by urgency (Brian, 21 Dec 13:34): 1.10
 
 Built as planned below. Where it lives:
@@ -228,7 +259,7 @@ Notes:
 - **The signing key is never in this repository.** Brian has the file. A new session asks him to attach it. Sign every version with that same key, or Android won't install it over the old one.
 - A signed commit whose message says `[tested <commit>]` reuses that commit's passed phone test when the code is the same (`test/phone.sh`).
 - Pushes queue, they don't cancel (`cancel-in-progress: false`).
-- The widget's tip cards show from about 4 × 6 (560 dp); This week's picks from 4 × 4 (400 dp), or 2 × 4 when narrow. The phone test's widget is 374 × 419 dp: check the cards in what the app hands the widget (`model()`), not on its screen.
+- The widget (1.11): the head and picks at most sizes; the day's events only from 560 dp high. The phone test holds it at 374 × 600 (the list, filters, stars), 374 × 419 and 374 × 326 (4 × 3, calm), and 179 wide (narrow).
 - The widget's redraws reuse the views on screen (same layout): a part shown in one drawing stays shown unless the next one hides it. Set each part's visibility on every draw, both ways.
 - Her web app: after a release posts, CI builds it (`node web/build.mjs`) and pushes `family-events/` to `main`. The test phone has no internet, so the build checks their Firebase project instead (`web/check-firebase.mjs`: an anonymous sign-in, a write and a delete under a made-up key, and that nobody can list the pairs). The result is `build/pairing.txt` on the out branch. It doesn't fail the build: it checks their setup, not the app.
 - `fb.js` and `qr.js` are bundles from `web/vendor/`; see the README to rebuild them.

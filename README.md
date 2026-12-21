@@ -24,6 +24,7 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 ## Staying current
 
 - **The app** reads the phone's calendar (Google Calendar included, as the phone keeps it) each time it opens and every 5 minutes while open. It gets new events and weather when they are over 3 hours old or from another day, and always on its refresh button.
+- **The widget** (1.11, calm): the time and the temperature now, the day and the weather in one line, and this week's three picks, over a see-through background. A tap on the time opens the alarms, on the weather refreshes, elsewhere opens the app. From about 4 × 5 it adds the day's events, with their filter and stars. See [PLAN.md](PLAN.md), 11.
 - **The widget** gets its news from the app. On its own, every 4 hours or so, it refreshes in the background with the app's page and no screen, as Android allows. Every half hour it checks for a new day or a change in the calendar and refreshes when it finds one. Its refresh button always gets new events and weather and reads the calendar again. The refresh waits for a connection.
 
 ## Her work days

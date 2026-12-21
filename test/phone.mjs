@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.10');
+  is('version', await js('FamilyAndroid.version()'), '1.11');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -285,18 +285,17 @@ let starred = null;   // a star set on the widget, looked for in the app's Saved
 await step('the Home screen widget', async () => {
   console.log('grantbind:', sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`) || 'done');
   yes('the app handed the widget its news', /name="model"/.test(prefs()));
-  await key('HOME', 800); await lab('374x419,374x204');
+  // 1.11, calm: the largest size (about 4 × 5) adds the day's events, with their filter and stars, under the time, the weather and the picks
+  await key('HOME', 800); await lab('374x600,374x204');
   let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget.xml`, xml);
-  const title = findAll(xml, /^(Today|Tomorrow) · /)[0]; yes('the day and its weather: ' + title?.t, title);
+  const title = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}( · |$)/)[0]; yes('the day under the time: ' + title?.t, title);
+  yes('the weather now, which a tap refreshes: ' + findAll(xml, /Get the newest events$/)[0]?.t, findAll(xml, /^(Now|High) -?\d+°, .+Get the newest events$/).length >= 2);
   const heads = findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you|Coming up|Risky weather|Clashes|Day trips)/), rows = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)(, (low|medium|high) activity)?(, saved)?$/);
   yes('the list has events: ' + heads.map(x => x.t).join(' | ') + ' · ' + rows.length + ' rows', heads.length && rows.length);
   await shot('14-widget-large-and-wide');
-  const tiles = findAll(xml, /, high -?\d+°/); console.log('tiles', tiles.length, tiles.slice(0, 3).map(t => t.t));
-  yes('the week of days', tiles.length >= 7);
-  yes('her work days are marked in the row', findAll(xml, /, work day/).length >= 2);
   const clock = findAll(xml, /^\d{1,2}:\d{2}$/)[0]; yes('the time at the top: ' + clock?.t, clock);
   const alarms = sh('cmd package query-activities --brief -a android.intent.action.SHOW_ALARMS 2>&1; true'); console.log('the phone’s alarms:', alarms.replace(/\s+/g, ' ').slice(0, 200));
-  if (clock && /\//.test(alarms)) { sh(`input tap ${clock.x} ${clock.y}`); await wait(2500); const app = top(); is('a tap on the time opens the phone’s alarms: ' + app, !!app && !/familyevents|launcher/i.test(app), true); await shot('14b-widget-clock-opens-alarms'); await lab('374x419,374x204'); xml = ui(); }
+  if (clock && /\//.test(alarms)) { sh(`input tap ${clock.x} ${clock.y}`); await wait(2500); const app = top(); is('a tap on the time opens the phone’s alarms: ' + app, !!app && !/familyevents|launcher/i.test(app), true); await shot('14b-widget-clock-opens-alarms'); await lab('374x600,374x204'); xml = ui(); }
   const before = findAll(xml, /^Family day out: /)[0]?.t, nxt = findAll(xml, /^Another idea: Family day out$/)[0];
   yes('this week’s picks, with their own refresh buttons', findAll(xml, /^Another idea: /).length >= 2);
   if (nxt) { sh(`input tap ${nxt.x} ${nxt.y}`); await wait(1800); xml = ui(); const after = findAll(xml, /^Family day out: /)[0]?.t; yes('a refresh on the widget shows another idea: ' + before + ' → ' + after, !!after && after !== before); await shot('14d-widget-this-week'); }
@@ -317,25 +316,31 @@ await step('the Home screen widget', async () => {
   await chip(/^Showing .*Change the filter$/); await chip(/^Filter: All/);
   yes('All brings the day back', findAll(xml, /^Showing all events\. Change the filter$/).length > 0);
   yes('the widget is handed the count of things for older kids', (model()?.days ?? []).some(x => x.big > 0));
-  if (tiles[4]) { const t4 = findAll(xml, /, high -?\d+°/)[4]; sh(`input tap ${t4.x} ${t4.y}`); await wait(2000); xml = ui(); const w = (model()?.days ?? []).find(x => x.work === 1 && /work day · iffy/.test(x.wl)); yes('her work day in the widget (its head follows his son’s rows): ' + w?.wl, w); yes('…with his and his son’s things first', findAll(xml, /^Test & me · \d/).length); await shot('14c-widget-her-work-day'); }
-  if (tiles[2]) { sh(`input tap ${tiles[2].x} ${tiles[2].y}`); await wait(2000); xml = ui(); const t2 = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+/)[0]; yes('a day in the row shows that day: ' + t2?.t, t2); await shot('15-widget-another-day'); }
+  const w = (model()?.days ?? []).find(x => x.work === 1 && /work day · iffy/.test(x.wl)); yes('her work day in what the widget is handed: ' + w?.wl, w);
+  // 4 × 3, as it comes (and as some phones draw it, shorter): the time, the weather now, this week's three picks, and nothing more
+  await lab('374x419,374x326');
+  xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-4x3.xml`, xml);
+  yes('4 × 3: the time and the weather now', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, /Get the newest events$/).length >= 2);
+  yes('…this week’s picks, each with its refresh', findAll(xml, /^Book ahead: /).length >= 2 && findAll(xml, /^Family day out: /).length >= 2 && findAll(xml, /^Another idea: /).length >= 4);
+  yes('…and no list or filter', findAll(xml, /^Showing .*Change the filter$/).length === 0 && findAll(xml, /^(Open for you|Today’s events|Coming up) /).length === 0);
+  await shot('14c-widget-4x3');
   await lab('179x204,179x419');
   await shot('16-widget-small-and-tall'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-small.xml`, xml);
-  yes('small sizes show the day too', findAll(xml, /^(Today|Tomorrow) · /).length >= 2);
-  await lab('374x419');
-  xml = ui(); yes('the widget is handed the next thing to book (its card shows from about 4 × 5)', (model()?.tips ?? []).some(t => t.l === 'Book ahead'));
+  yes('small sizes show the day too', findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}/).length >= 2);
+  await lab('374x600');
+  xml = ui(); yes('the widget is handed the next thing to book', (model()?.tips ?? []).some(t => t.l === 'Book ahead'));
   const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)(, (low|medium|high) activity)?(, saved)?$/)[0];
   console.log('an event in the widget: ' + ev?.t);
   if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); if (starred) yes('…and the star from the widget is in Saved', await until('Object.values(FE.S.saved).some(r => r.title === ' + JSON.stringify(starred) + ')', 5000)); await shot('17-widget-tap-opens-the-event'); await back(); }
   // its refresh in the background: the app's page with no screen, against the stand-in sites
   await key('HOME', 1000); await lab('374x419', 2500);
   const data0 = model()?.data;
-  xml = ui(); const rf = findAll(xml, /^Get the newest events$/)[0]; yes('the widget has its refresh', rf);
+  xml = ui(); const rf = findAll(xml, /Get the newest events$/)[0]; yes('the widget has its refresh (a tap on the weather)', rf);
   if (rf) { sh(`input tap ${rf.x} ${rf.y}`); await wait(1500); }
-  yes('while it runs, the button says so', findAll(ui(), /^Getting the newest events$/).length);
+  yes('while it runs, the weather says so', findAll(ui(), /Getting the newest events$/).length);
   yes('the refresh in the background brought news', await job());
   yes('the widget’s refresh button gets new events and weather, however new the old ones were: ' + data0 + ' → ' + model()?.data, model()?.data > data0);
-  yes('the button is back', findAll(ui(), /^Get the newest events$/).length);
+  yes('…and is back', findAll(ui(), /Get the newest events$/).length);
   // his calendar changes with the app closed: the widget's half-hourly look (here, the test screen's update) finds it
   const tomorrow = () => model()?.days?.[1], lights = () => (tomorrow()?.clash ?? []).some(e => /Winter Lights/.test(e.t));
   is('tomorrow evening is free at first', lights(), false);

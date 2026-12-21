@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the widget's background (1.11), with the phone's own widget corner (Android 12 and later), like the other widgets beside it -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="@color/w_bg_top" android:endColor="@color/w_bg_deep" />
+    <corners android:radius="@android:dimen/system_app_widget_background_radius" />
+</shape>

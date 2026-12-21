@@ -3,6 +3,9 @@
     <!-- the Home screen widget in the phone's dark theme: the same dusk, deeper -->
     <color name="w_top">#143049</color>
     <color name="w_deep">#0E1633</color>
+    <color name="w_bg_top">#9E143049</color>
+    <color name="w_bg_deep">#BD0E1633</color>
+    <color name="w_list">#12FFFFFF</color>
     <color name="w_card">#244A74</color>
     <color name="w_hi">#2B5584</color>
     <color name="w_lo">#1F416C</color>

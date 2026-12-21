@@ -3,6 +3,10 @@
     <!-- the Home screen widget: Bluegrass dusk, as on the Claude widget (light phone theme) -->
     <color name="w_top">#24507A</color>
     <color name="w_deep">#1B2B5E</color>
+    <!-- 1.11: the background lets the wallpaper through (about 62% at the top to 74% at the bottom, where the words are) -->
+    <color name="w_bg_top">#9E24507A</color>
+    <color name="w_bg_deep">#BD1B2B5E</color>
+    <color name="w_list">#14FFFFFF</color>
     <color name="w_card">#35649A</color>
     <color name="w_hi">#4677AD</color>
     <color name="w_lo">#2F5D93</color>
