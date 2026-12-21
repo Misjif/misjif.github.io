@@ -1,12 +1,6 @@
-**Lexington Family Events 1.13: Outing day.** It installs over 1.12 and keeps everything.
+**Lexington Family Events 1.14: "I've got this".** It installs over 1.13 and keeps everything.
 
-- **On a plan's day, Today opens with it:** "Today: Storytime · 10:30 AM, Leave by 10 AM (in 30 min)". Tap it for the outing, one step at a time:
-  - **Pack:** a list made for this outing (the weather, the kind of place, a little one's needs). Tap each thing as it goes in the bag.
-  - **Get ready:** the times, from getting ready to the start, with the next one lit.
-  - **Go:** directions, and parking notes where the app has them.
-  - **There:** indoors or out, how busy, how active, the place's tips, tickets when it needs them, and your own notes for next time.
-  - **After:** "Liked it" or "Not really", then "Do it again?" Liked places come up more in the picks, and last year's favorites come back in the weekly check-in.
-- **Leave by** = the start, less the drive (20 minutes in town, more for other towns and day trips), less 10 minutes to get a little one into the car.
-- **The widget's day line says when to leave** on an outing's day ("Leave in 25 min · Storytime"), staying true as the minutes pass. Tap it to open the outing.
-- **Rain on the way?** If a planned outing is outdoors and has a rain backup, a banner offers to switch to it.
-- **Reminders** (still two a day at most, never at night): 15 minutes before leaving, the morning of, and "How was it?" that evening, with "Liked it" and "Not really" right on the notification.
+- **"I've got this" on every plan.** Tap it on an event's or place's page (or on the outing screen) to say you're handling it. "Hand it back" undoes it.
+- **With the phones paired, her app shows your plans** for the next two weeks: what, when and where, who's got each one, and how far along it is (Planned, Booked when it needs booking, Packed, Done). She can tap "I've got this" too, and your phone shows "She has this" (with her name) on that plan. Only the plans go over, nothing from either calendar.
+- **Small wins:** the weekly check-in's last screen (and its button on the Plan tab) counts your outings this month and the weeks planned in a row.
+- Pairing itself still turns on with its setup step (the FE_FIREBASE secret). Until then, "I've got this" works on your phone alone.

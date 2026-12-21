@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.13');
+  is('version', await js('FamilyAndroid.version()'), '1.14');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -407,6 +407,17 @@ await step('an outing today', async () => {
   yes('the widget’s day line says when to leave: ' + line?.t, !!line); await shot('19c-widget-outing');
   if (line) { sh(`input tap ${line.x} ${line.y}`); await wait(2500); await attach(); yes('…and a tap on it opens the outing', await until('!!document.querySelector(".out .ci-h")', 8000)); await shot('19d-outing-from-widget'); }
   await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`); await back();
+});
+
+// 1.14: "I've got this" on a plan (with her phone paired, she sees it; pairing waits for its setup, so here it's his side)
+await step('I’ve got this', async () => {
+  await js('scrollTo(0, 0)');
+  const id = await js('(() => { const t = D.dayOf(Date.now()); return FE.S.events.find(r => !r.deal && r.day > t)?.id; })()');
+  await js(`FE.openSheet(${JSON.stringify(id)})`); await wait(900);
+  if (await js('!!document.querySelector(".planbox [data-act=plan]")')) await tap('.planbox [data-act=plan]', .5, .5, 900);
+  await tap('.planbox [data-act=claim]', .5, .5, 900); yes('I’ve got this: ' + await text('.planbox .own'), /You’ve got this/.test(await text('.planbox .own') ?? '')); await shot('20-got-this');
+  await tap('.planbox .own [data-act=claim]', .5, .5, 900); yes('…and handed back', await js('!!document.querySelector(".planbox .gotit")'));
+  await tap('.planbox [data-act=unplan]', .5, .5, 900); await back();
 });
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');

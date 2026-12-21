@@ -20,9 +20,10 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.11 | 11. A calmer widget: the time, the weather now and the three picks; see-through background | Released 21 Dec 2026 (134 of 134; the test's screenshots `14c-widget-4x3`, `14-widget-large-and-wide`, `16-widget-small-and-tall` show each size) | [family-events-v1.11](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11) |
 | 1.11.1 | 11. The weather opens Pixel Weather; the temperature now refreshes itself | Released 21 Dec 2026 (136 of 136; the test phone has no Pixel Weather, so its tap opened the Google app's weather search, the fallback) | [family-events-v1.11.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11.1) |
 | 1.12 | 12. Weekly check-in, rest weekends (Keep it empty), Plan my Saturday, nudges | Released 21 Dec 2026 (152 of 152; her web app updated). On the test phone a Thursday-style nudge came, and its "Keep it empty" marked the rest weekend with the app closed | [family-events-v1.12](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.12) |
-| 1.13 | 13. Outing day: the outing card and screen (pack, get ready, go, there, after), leave by, the widget's day line, rain switch, ratings | Signed; on the test phone (local checks passed) |  |
+| 1.13 | 13. Outing day: the outing card and screen (pack, get ready, go, there, after), leave by, the widget's day line, rain switch, ratings | Released 21 Dec 2026 (157 of 157; her web app updated). On the test phone the widget's day line read "Leave in 1 h 30 min" and its tap opened the outing. The first build stopped on a Java name clash (`out` was taken in `draw`); renamed `trip` | [family-events-v1.13](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.13) |
+| 1.14 | 14. I've got this: an owner on each plan, plans shared one node each, her app's Plans card with progress, small wins | Building: local checks pass (his page; paired, her app sees the plan, takes it, and his phone shows it's hers) |  |
 
-**Next** (Brian, 21 Dec 16:49, "build it all"): 13 to 15 below, one checkpoint each (1.13 to 1.15); 12 is out as 1.12. Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
+**Next** (Brian, 21 Dec 16:49, "build it all"): 14 and 15 below, one checkpoint each (1.14, 1.15); 12 and 13 are out as 1.12 and 1.13. Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
 
 ## What Brian asked for, in short
 
@@ -231,7 +232,8 @@ Limits on all of it: at most 2 nudges a day, quiet hours (9 PM to 8 AM), every p
 
 - A button on any plan. He claims it, and it shows his name. On her side (her app, paired) it shows progress: Planned, Booked (if it needs booking), Packed, Done. The progress comes from Book ahead, the packing list and the outing's end.
 - Plans are shared at `fe/<key>/plans/<id>` (title, day, time, place, owner, status), with no calendar entries. Her app lists them on Today ("This weekend") and can claim one too.
-- The weekly summary from the check-in is shared at `fe/<key>/week` and shown in her app. Push to her phone comes with step 3 of 9.
+- The weekly summary from the check-in rides in the feed (`feed.week`, since 1.12) and shows on her Today. Push to her phone comes with step 3 of 9.
+- Built: `pair.js` `planPut` / `planDrop` / `claim` / `plans` at `fe/<key>/plans/<safe id>`: `{id, t, day, s, e, place, need, b, p, d, own}`. His phone writes all but `own` (`syncPlans`, from `paint`, only what changed); either phone writes `own` (`{id, name}`, or null to hand it back). His phone drops nodes for plans it no longer has.
 - Small wins: the check-in streak, and "N outings this month".
 
 ### 15. Guided tour (1.15)
