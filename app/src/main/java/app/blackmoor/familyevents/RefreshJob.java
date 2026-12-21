@@ -18,6 +18,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 /**
  * The widget's refresh in the background, every few hours while it is on the Home screen: the app's own page, with no screen,
  * fetches the sites and reads the calendar by the same rules as the app, keeps what it found for the app, and hands the
@@ -25,7 +28,7 @@ import android.webkit.WebViewClient;
  */
 public class RefreshJob extends JobService {
     private static final String TAG = "RefreshJob";
-    private static final int EVERY = 1, NOW = 2;
+    private static final int EVERY = 1, NOW = 2, WX = 3;   // WX: the weather now alone, between refreshes
     private static final long HOUR = 3_600_000L, MOST = 100_000L;
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView web;
@@ -43,6 +46,27 @@ public class RefreshJob extends JobService {
 
     /** As soon as there is a network. Forced (the widget's refresh button): new events and weather whatever their age. Else as needed:
      *  old news, a new day, or a change in his calendar. A forced one asked for is never made unforced. */
+    /** The weather now, alone: one small request (no page), so the widget's temperature now stays within the hour. */
+    static void weatherNow(Context c) {
+        try {
+            JobScheduler s = c.getSystemService(JobScheduler.class);
+            if (s == null || s.getPendingJob(WX) != null) return;
+            s.schedule(new JobInfo.Builder(WX, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        } catch (RuntimeException e) { Log.w(TAG, "weather now not asked: " + e); }
+    }
+
+    static final String WX_NOW = "https://api.open-meteo.com/v1/forecast?latitude=38.04&longitude=-84.5&current=temperature_2m,weather_code,is_day&timezone=America%2FNew_York";
+    static String skyOf(int c) { return c < 0 ? "cloud" : c == 0 ? "clear" : c <= 2 ? "partly" : c == 3 ? "cloud" : c <= 48 ? "fog" : c <= 57 ? "drizzle" : c <= 67 || (c >= 80 && c <= 82) ? "rain" : c <= 77 || c == 85 || c == 86 ? "snow" : c >= 95 ? "storm" : "cloud"; }   // as data.js skyOf
+
+    private void weatherNow() {
+        Sites.Reply r = Sites.fetch(WX_NOW, "Mozilla/5.0 (Linux; Android) LexFamilyEvents/" + getString(R.string.version));
+        if (r.status != 200) { Log.w(TAG, "weather now: " + r.status + " " + r.body); return; }
+        try {
+            JSONObject cur = new JSONObject(r.body).optJSONObject("current");
+            if (cur != null && cur.has("temperature_2m")) EventsWidget.setNow(this, cur.optDouble("temperature_2m"), skyOf(cur.optInt("weather_code", -1)), cur.optInt("is_day", 1) == 1);
+        } catch (JSONException e) { Log.w(TAG, "weather now: " + e); }
+    }
+
     static void now(Context c, boolean force) {
         try {
             JobScheduler s = c.getSystemService(JobScheduler.class);
@@ -58,12 +82,14 @@ public class RefreshJob extends JobService {
     static void stop(Context c) {
         try {
             JobScheduler s = c.getSystemService(JobScheduler.class);
-            if (s != null) { s.cancel(EVERY); s.cancel(NOW); }
+            if (s != null) { s.cancel(EVERY); s.cancel(NOW); s.cancel(WX); }
         } catch (RuntimeException e) { Log.w(TAG, "not stopped: " + e); }
     }
 
     @Override
     public boolean onStartJob(JobParameters p) {
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the stand-in
+        if (p.getJobId() == WX) { new Thread(() -> { try { weatherNow(); } finally { jobFinished(p, false); } }).start(); return true; }   // the weather now: no page
         if (MainActivity.visible) { EventsWidget.idle(this); return false; }   // the app is on the screen, and keeps the widget up to date itself
         params = p;
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the test's stand-in sites

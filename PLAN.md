@@ -18,6 +18,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.9 | 9, step 2. Ask each other about an event: Yes, No or a message, live both ways | Released 21 Dec 2026 (129 of 129; her web app updated). Pairing still waits for the `FE_FIREBASE` secret | [family-events-v1.9](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.9) |
 | 1.10 | 10. Book ahead by urgency: red, yellow, green, blue by when spots run out, learned sell-outs, sort | Released 21 Dec 2026 (134 of 134; her web app updated). After it: "Santa Breakfast" now matches the meals-with-Santa rule (its reason said "Visits with characters"); ships with the next build | [family-events-v1.10](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.10) |
 | 1.11 | 11. A calmer widget: the time, the weather now and the three picks; see-through background | Released 21 Dec 2026 (134 of 134; the test's screenshots `14c-widget-4x3`, `14-widget-large-and-wide`, `16-widget-small-and-tall` show each size) | [family-events-v1.11](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11) |
+| 1.11.1 | 11. The weather opens Pixel Weather; the temperature now refreshes itself | Building | – |
 
 **Next**: step 3 (2.0), notifications both ways and the event on both Google Calendars (see 9). It waits on Brian's setup: the `FE_FIREBASE` secret (that turns pairing on), then Blaze, `FE_VAPID`, `FE_ANDROID` and the one-time Cloud Shell deploy. Build and test it for real once those are in.
 
@@ -152,7 +153,17 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
     - An Android app in the project for `app.blackmoor.familyevents`: google-services.json → secret `FE_ANDROID`.
     - The Cloud Shell deploy.
 
-### 11. A calmer widget (Brian, 21 Dec 15:26): 1.11
+### 11. A calmer widget (Brian, 21 Dec 15:26): 1.11, and 1.11.1
+
+**1.11.1 (Brian, 15:58): a tap on the weather opens the Pixel weather app.**
+- `EventsWidget.weather()` opens Pixel Weather (`com.google.android.apps.weather`, its launch intent). Without it, a search for "weather" (the Google app shows the forecast). Without that, the app. The manifest's `<queries>` lets the app see both.
+- The weather tap no longer refreshes, so the temperature now keeps itself fresh instead:
+  - `onUpdate` (every 30 minutes) asks for `RefreshJob` job 3 when `now.at` is over 40 minutes old;
+  - job 3 is one request to Open-Meteo's current weather (no page), then `EventsWidget.setNow`.
+  - A reading over 3 hours old isn't shown as "now"; the head shows the day's high and says "High".
+- The app's model now carries `now.at`.
+- The `REFRESH` action stays for old widgets, but nothing on the widget sends it anymore. The test now brings on the background refresh with old data in the model.
+
 
 He asked for less clutter at the widget's size (4 × 3). Keep the time, the weather and the temperature now, and the three picks. Make the background more see-through. Keep the taps.
 

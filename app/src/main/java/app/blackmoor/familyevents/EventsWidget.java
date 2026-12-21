@@ -1,12 +1,14 @@
 package app.blackmoor.familyevents;
 
 import android.app.PendingIntent;
+import android.app.SearchManager;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -89,6 +91,20 @@ public class EventsWidget extends AppWidgetProvider {
         updateAll(c);
     }
 
+    /** The weather now, from the small job between refreshes: into what the widget shows, then drawn again. */
+    static void setNow(Context c, double t, String g, boolean light) {
+        JSONObject m = model(c); if (m == null) return;
+        try { m.put("now", new JSONObject().put("t", t).put("g", g).put("light", light).put("at", System.currentTimeMillis())); } catch (JSONException e) { return; }
+        prefs(c).edit().putString("model", m.toString()).apply();
+        updateAll(c);
+    }
+
+    /** The temperature now is older than 40 minutes (or there is none): time for the small weather job. */
+    static boolean nowOld(Context c) {
+        JSONObject m = model(c), now = m == null ? null : m.optJSONObject("now");
+        return m != null && (now == null || System.currentTimeMillis() - now.optLong("at", 0) > 40 * 60_000L);
+    }
+
     /** A refresh ended (or could not start): the refresh button lights again. */
     static void idle(Context c) {
         if (!prefs(c).contains("busy")) return;
@@ -116,6 +132,7 @@ public class EventsWidget extends AppWidgetProvider {
         for (int id : ids) update(c, m, id);
         RefreshJob.keep(c);
         if (stale(c) || Sites.calendarChanged(c, LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli())) RefreshJob.now(c, false);
+        if (nowOld(c)) RefreshJob.weatherNow(c);   // 1.11.1: the temperature now stays within the hour
     }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }
     @Override public void onEnabled(Context c) { RefreshJob.keep(c); }
@@ -258,6 +275,16 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** The phone's own alarms (its Clock app), from a tap on the time. */
+    /** The phone's own forecast: Pixel Weather where it's there, else a search for the weather (the Google app shows the forecast), else the app. */
+    private static PendingIntent weather(Context c) {
+        PackageManager pm = c.getPackageManager();
+        Intent i = pm.getLaunchIntentForPackage("com.google.android.apps.weather");
+        if (i == null) { Intent s = new Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, "weather"); if (s.resolveActivity(pm) != null) i = s; }
+        if (i == null) return openApp(c, "wx", null, LocalDate.now(ZONE).toEpochDay(), null);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, 7, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     private static PendingIntent alarms(Context c) {
         return PendingIntent.getActivity(c, 2, new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
@@ -335,7 +362,7 @@ public class EventsWidget extends AppWidgetProvider {
         long age = System.currentTimeMillis() - model.optLong("data", 0);
 
         // THE HEAD (1.11, calm): the time and the temperature now, large; the day and the weather in one quiet line under them.
-        // A tap on the time opens the phone's alarms, on the weather gets the newest events and weather, elsewhere opens the app.
+        // A tap on the time opens the phone's alarms, on the weather the phone's own forecast (Pixel Weather), elsewhere the app.
         String hol = day == null ? "" : day.optString("hol"), school = day == null ? "" : day.optString("school");
         String line = LocalDate.ofEpochDay(sel).format(TITLE) + (!hol.isEmpty() ? " · " + hol : wide && !school.isEmpty() ? " · " + school : "");
         if (age > 24 * HOUR) line += " · events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday");
@@ -344,8 +371,8 @@ public class EventsWidget extends AppWidgetProvider {
         if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 32); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 26); }
         String temp, said;
         if (x != null) {
-            boolean hasNow = isToday && now != null && now.has("t");
-            v.setImageViewResource(R.id.sky, sky(x.optString("g", "cloud"), isToday && now != null && !now.optBoolean("light", true)));
+            boolean hasNow = isToday && now != null && now.has("t") && System.currentTimeMillis() - now.optLong("at", 0) < 3 * HOUR;   // an old reading isn't "now"
+            v.setImageViewResource(R.id.sky, hasNow ? sky(now.optString("g", x.optString("g", "cloud")), !now.optBoolean("light", true)) : sky(x.optString("g", "cloud"), false));
             v.setViewVisibility(R.id.sky, View.VISIBLE);
             temp = deg(hasNow ? now.optDouble("t") : x.optDouble("hi"), f);
             v.setTextViewText(R.id.cond, x.optString("short") + " · " + deg(x.optDouble("hi"), f) + " / " + deg(x.optDouble("lo"), f));
@@ -359,11 +386,8 @@ public class EventsWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.temp, temp);
         v.setViewVisibility(R.id.hrow2, size == COMPACT && wide ? View.GONE : View.VISIBLE);   // a 4 × 1: just the time and the weather now
         v.setViewVisibility(R.id.cond, wide ? View.VISIBLE : View.GONE);   // narrow: the day alone under the time
-        boolean busy = System.currentTimeMillis() - prefs(c).getLong("busy", 0) < 3 * 60_000L;   // dimmed while its refresh runs
-        v.setInt(R.id.sky, "setImageAlpha", busy ? 90 : 255);
-        v.setTextColor(R.id.temp, busy ? 0x80F4F7FF : 0xFFF4F7FF);
-        v.setOnClickPendingIntent(R.id.wx, mine(c, REFRESH, id, 0));
-        v.setContentDescription(R.id.wx, said + c.getString(busy ? R.string.widget_refreshing : R.string.widget_refresh));
+        v.setOnClickPendingIntent(R.id.wx, weather(c));   // 1.11.1: the phone's own forecast (Pixel Weather)
+        v.setContentDescription(R.id.wx, said + c.getString(R.string.widget_weather));
         v.setOnClickPendingIntent(R.id.head, openApp(c, "head/" + sel, null, sel, null));
 
         // THIS WEEK: three picks, each a mark, its name and one colored line (what kind and when; Book ahead's in its urgency color),

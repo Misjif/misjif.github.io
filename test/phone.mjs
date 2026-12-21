@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.11');
+  is('version', await js('FamilyAndroid.version()'), '1.11.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -289,7 +289,7 @@ await step('the Home screen widget', async () => {
   await key('HOME', 800); await lab('374x600,374x204');
   let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget.xml`, xml);
   const title = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}( · |$)/)[0]; yes('the day under the time: ' + title?.t, title);
-  yes('the weather now, which a tap refreshes: ' + findAll(xml, /Get the newest events$/)[0]?.t, findAll(xml, /^(Now|High) -?\d+°, .+Get the newest events$/).length >= 2);
+  yes('the weather now, which opens the phone’s forecast: ' + findAll(xml, /Open the weather forecast$/)[0]?.t, findAll(xml, /^(Now|High) -?\d+°, .+Open the weather forecast$/).length >= 2);
   const heads = findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you|Coming up|Risky weather|Clashes|Day trips)/), rows = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)(, (low|medium|high) activity)?(, saved)?$/);
   yes('the list has events: ' + heads.map(x => x.t).join(' | ') + ' · ' + rows.length + ' rows', heads.length && rows.length);
   await shot('14-widget-large-and-wide');
@@ -320,7 +320,7 @@ await step('the Home screen widget', async () => {
   // 4 × 3, as it comes (and as some phones draw it, shorter): the time, the weather now, this week's three picks, and nothing more
   await lab('374x419,374x326');
   xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-4x3.xml`, xml);
-  yes('4 × 3: the time and the weather now', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, /Get the newest events$/).length >= 2);
+  yes('4 × 3: the time and the weather now', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, /Open the weather forecast$/).length >= 2);
   yes('…this week’s picks, each with its refresh', findAll(xml, /^Book ahead: /).length >= 2 && findAll(xml, /^Family day out: /).length >= 2 && findAll(xml, /^Another idea: /).length >= 4);
   yes('…and no list or filter', findAll(xml, /^Showing .*Change the filter$/).length === 0 && findAll(xml, /^(Open for you|Today’s events|Coming up) /).length === 0);
   await shot('14c-widget-4x3');
@@ -332,15 +332,23 @@ await step('the Home screen widget', async () => {
   const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)(, (low|medium|high) activity)?(, saved)?$/)[0];
   console.log('an event in the widget: ' + ev?.t);
   if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); if (starred) yes('…and the star from the widget is in Saved', await until('Object.values(FE.S.saved).some(r => r.title === ' + JSON.stringify(starred) + ')', 5000)); await shot('17-widget-tap-opens-the-event'); await back(); }
-  // its refresh in the background: the app's page with no screen, against the stand-in sites
+  // 1.11.1: a tap on the weather opens the phone's own forecast (Pixel Weather on a Pixel; here, a search for the weather or the app)
   await key('HOME', 1000); await lab('374x419', 2500);
+  xml = ui(); const wxv = findAll(xml, /Open the weather forecast$/)[0]; yes('the weather opens the phone’s forecast: ' + wxv?.t, wxv);
+  if (wxv) { sh(`input tap ${wxv.x} ${wxv.y}`); await wait(3000); const app = top(); yes('…a tap on it leaves the widget for it: ' + app, !!app && !/WidgetLab/.test(app)); await shot('14g-widget-weather-opens'); await key('HOME', 800); }
+  // the temperature now keeps itself fresh: an old reading isn't called now, and a small job (no page) gets the weather now
+  await start(); await attach();
+  await js('FamilyAndroid.widget(JSON.stringify((() => { const m = FE.widgetModel(); m.data = 1; m.now = { ...m.now, at: 1 }; return m; })()))');
+  await key('HOME', 1000); await lab('374x419', 2500);
+  yes('an old reading isn’t called now', findAll(ui(), /^High -?\d+°, .+Open the weather forecast$/).length > 0);
+  console.log('weather job:', sh(`cmd jobscheduler run -f ${PKG} 3 2>&1; true`));
+  let fresh = false; for (let i = 0; i < 25 && !fresh; i++) { await wait(1000); fresh = (model()?.now?.at ?? 0) > 1; }
+  yes('…the weather job brings the temperature now: ' + JSON.stringify(model()?.now), fresh && model()?.now?.t === 4.5);
+  await lab('374x419', 1500); yes('…and the widget calls it now again', findAll(ui(), /^Now -?\d+°, /).length > 0);
+  // old events: the refresh in the background, the app's page with no screen, against the stand-in sites
   const data0 = model()?.data;
-  xml = ui(); const rf = findAll(xml, /Get the newest events$/)[0]; yes('the widget has its refresh (a tap on the weather)', rf);
-  if (rf) { sh(`input tap ${rf.x} ${rf.y}`); await wait(1500); }
-  yes('while it runs, the weather says so', findAll(ui(), /Getting the newest events$/).length);
   yes('the refresh in the background brought news', await job());
-  yes('the widget’s refresh button gets new events and weather, however new the old ones were: ' + data0 + ' → ' + model()?.data, model()?.data > data0);
-  yes('…and is back', findAll(ui(), /Get the newest events$/).length);
+  yes('…new events and weather: ' + data0 + ' → ' + model()?.data, model()?.data > data0);
   // his calendar changes with the app closed: the widget's half-hourly look (here, the test screen's update) finds it
   const tomorrow = () => model()?.days?.[1], lights = () => (tomorrow()?.clash ?? []).some(e => /Winter Lights/.test(e.t));
   is('tomorrow evening is free at first', lights(), false);

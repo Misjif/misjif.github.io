@@ -13,6 +13,14 @@
     <!-- the widget's refresh waits for a connection: Android grants this one with the app, it asks nothing -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- the weather on the widget opens the phone's own forecast: Pixel Weather, or else a search for the weather -->
+    <queries>
+        <package android:name="com.google.android.apps.weather" />
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
+    </queries>
+
     <application
         android:label="@string/name"
         android:icon="@mipmap/icon"

@@ -1,18 +1,5 @@
-**Lexington Family Events 1.11: a calmer widget.** It installs over 1.10 and keeps everything.
+**Lexington Family Events 1.11.1: the weather opens Pixel Weather.** It installs over 1.11 and keeps everything.
 
-- **At its usual size (4 × 3):**
-  - The time and the temperature now, large.
-  - The day and the weather in one quiet line.
-  - This week's three picks: Book ahead (in its urgency color), you and your little one, and the family day out. Each has a quiet refresh for another idea.
-- **The wallpaper shows through.** The background lets it through, the corners match your other widgets, and soft shadows keep the words clear.
-- **Taps:**
-  - the time opens your alarms;
-  - the weather gets the newest events and weather;
-  - anywhere else at the top opens the app;
-  - a pick opens that event or place.
-- **Nothing gets cut off at the bottom anymore:** the picks share whatever room there is.
-- **Other sizes:**
-  - Taller (about 4 × 5) brings back the day's events, with their filter and stars.
-  - 4 × 2 shows the picks in one line each.
-  - 4 × 1 shows the time and the weather.
-- **Gone from the widget** (all still in the app): the row of days, the four tip cards and the big refresh button.
+- **Tap the temperature or the weather line** on the widget to open the phone's own forecast: Pixel Weather on a Pixel. On a phone without it, you get a search for the weather, or else the app.
+- **The temperature now stays fresh.** Every half hour or so the widget gets the weather on its own, with one small request. An old reading is never called "now": after 3 hours it shows the day's high instead.
+- The widget still refreshes its events in the background every few hours, and the app refreshes when you open it. Since the weather now opens the forecast, the widget no longer has a refresh tap.
