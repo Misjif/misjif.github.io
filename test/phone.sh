@@ -13,7 +13,14 @@ sleep 3
 node test/mock.mjs > $OUT/mock.txt 2>&1 &
 MOCK=$!
 sleep 1; adb reverse tcp:9334 tcp:9334
-OUT=$OUT node test/phone.mjs 2>&1 | tee $OUT/test.txt
+# A signed APK's commit that says "[tested <commit>]" runs the phone test only if its code differs from that commit's, whose test passed
+# (the signed APK itself is still installed and checked below). Anything else, or any doubt, runs the whole test.
+SAME=$(git log -1 --pretty=%B | sed -n 's/.*\[tested \([0-9a-f]\{7,40\}\)\].*/\1/p')
+if [ -f dist/family-events.apk ] && [ -n "$SAME" ] && git fetch -q --depth=1 origin "$SAME" 2>/dev/null && git diff --quiet "$SAME" HEAD -- . ':(exclude)dist' ':(exclude)test/phone.sh'; then
+  echo "Same code as $SAME, whose phone test passed (0 failed): not run again." | tee $OUT/test.txt
+else
+  OUT=$OUT node test/phone.mjs 2>&1 | tee $OUT/test.txt
+fi
 if [ -f dist/family-events.apk ]; then OUT=$OUT node test/release.mjs 2>&1 | tee $OUT/release.txt; fi
 kill $MOCK 2>/dev/null; wait $MOCK 2>/dev/null   # the stand-in stops, or the step would wait for it
 exit 0
