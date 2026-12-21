@@ -351,6 +351,7 @@ const todayView = () => {
   const t = today(), sel = S.sel != null && S.sel >= t ? S.sel : t, m = dayModel(sel);
   let h = hero(sel) + strip(sel);
   if (S.err) h += '<div class="bar">' + ic('alert') + '<span>' + esc(S.err) + '</span><button data-act="refresh">Try again</button></div>';
+  h += asksCard();
   if (S.events.length) h += weekView();
   if (!S.events.length) return h + (S.loading ? '<div style="height:16px"></div>' + skeleton(4) : WEB ? empty('calendar', 'Waiting for the events', 'They come from ' + theirs() + ' phone each time it opens the app.') : empty('calendar', 'No events yet', 'Tap refresh to get the newest events.', '<button class="btn gold" data-act="refresh">' + ic('refresh') + 'Get events</button>'));
   const tips = tidbits(sel, m);
@@ -429,7 +430,8 @@ const exploreView = () => { if (!$('#q')) VIEW.innerHTML = exploreTop(); explore
 const savedView = () => {
   const t = today(), all = Object.values(S.saved).sort(byTime), next = all.filter(r => r.day >= t), past = all.filter(r => r.day < t), spots = IDS.LIST.filter(p => S.ideas[p.id]);
   let h = '<div class="page-top"><h1>Saved</h1><p>' + (next.length ? next.length + ' coming up' : 'Events and places you star show up here') + '</p></div>';
-  if (!all.length && !spots.length) return h + empty('star', 'Nothing saved yet', 'Tap the star on any event or place to keep it here, with its weather and your calendar.');
+  const AL = asksAll(); if (AL.length) h += sec('Asks', AL.length, 'chat') + '<div class="asks flat">' + AL.map(askRow).join('') + '</div>';
+  if (!all.length && !spots.length) return h + (AL.length ? '' : empty('star', 'Nothing saved yet', 'Tap the star on any event or place to keep it here, with its weather and your calendar.'));
   if (next.length) h += next.map(r => card(r, { leaf: true, risk: D.riskOf(r, S.wx, aboutOf(r)), fit: D.fitOf(r, S.cal) })).join('');
   if (spots.length) h += sec('Places', spots.length, 'pin') + spots.map(p => ideaCard(p, t)).join('');
   if (past.length) h += sec('Already happened', past.length, 'clock') + past.map(r => card(r, { leaf: true })).join('');
@@ -647,7 +649,7 @@ const tipsFor = (r, a, w, risk, c, out, others) => {
   return t;
 };
 const sheetView = id => {
-  const r = S.events.find(x => x.id === id) ?? S.saved[id]; if (!r) return '';
+  const r = find(id); if (!r) return '';
   const t = today(), k = D.KINDS[r.kind], a = aboutOf(r), c = crowd(r), fit = D.fitOf(r, S.cal), w = D.weatherAt(r, S.wx), risk = D.riskOf(r, S.wx, a), out = D.isOutdoor(r, a), on = !!S.saved[r.id], pl = S.places.map?.[D.placeOf(r)] ?? null;
   const others = S.events.filter(x => D.seriesOf(x) === D.seriesOf(r) && x.id !== r.id && x.day >= t).sort(byTime), img = a?.img || pl?.img || '', dd = r.day - t;
   const rel = dd === 0 ? 'Today' : dd === 1 ? 'Tomorrow' : dd > 1 ? 'In ' + dd + ' days' : 'Already happened';
@@ -656,6 +658,7 @@ const sheetView = id => {
   h += '<div class="sheet-body" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span>' + (isNew(r) ? ' <span class="tag new" style="height:30px;border-radius:15px">New this week</span>' : '') + '<h1>' + esc(r.title) + '</h1>';
   h += '<div class="facts"><div class="fact">' + ic('calendar') + '<div><b>' + esc(longDay(r.day)) + '</b><span>' + esc(when(r) + (r.end > r.start && r.start >= 0 ? ' · ' + length(r.end - r.start) : '') + ' · ' + rel) + '</span></div></div>' +
     '<div class="fact">' + ic('pin') + '<div><b>' + esc(r.place || 'Lexington') + (r.town ? ', ' + esc(r.town) : '') + '</b><span>' + esc(r.src === 'L' ? [a?.room, 'Lexington Public Library'].filter(Boolean).join(' · ') : a?.addr && a.addr !== r.place ? a.addr.replace(r.place + ', ', '') : r.town ? 'Day trip from Lexington' : 'Lexington, KY') + '</span></div><button class="btn glass" data-act="dir" data-id="' + esc(r.id) + '">' + ic('go') + 'Directions</button></div></div>';
+  h += askBox(r);
   const chips = [];
   if (r.free) chips.push('<span class="tag free">' + ic('tag') + 'Free</span>'); else if (r.cost || a?.cost) chips.push('<span class="tag">' + ic('tag') + esc(r.cost || a.cost) + '</span>');
   if (a?.ages) chips.push('<span class="tag">' + ic('smile') + esc(a.ages) + '</span>'); else if (r.tots) chips.push('<span class="tag">' + ic('smile') + 'Little ones</span>');
@@ -679,7 +682,7 @@ const sheetView = id => {
   if (tips.length) h += '<div class="box"><h3>Good to know</h3><ul class="tiplist">' + tips.map(([i, s]) => '<li>' + ic(i) + '<span>' + esc(s) + '</span></li>').join('') + '</ul></div>';
   // the event's own words
   if (a?.text) { const long = a.text.length > 420 && !S.more[r.id]; h += '<div class="box"><h3>About</h3><div class="about' + (long ? ' cut' : '') + '">' + esc(a.text) + '</div>' + (long ? '<button class="linkbtn" data-act="moretext" data-id="' + esc(r.id) + '">Read more' + ic('down') + '</button>' : '') + (a.agesLong && a.agesLong !== a.ages ? '<p>Ages: ' + esc(a.agesLong) + '</p>' : '') + '</div>'; }
-  else if (r.src === 'K' && !r.deal) h += '<div class="box"><h3>About</h3>' + (S.failed[r.id] ? '<p>The details didn’t load.</p><button class="linkbtn" data-act="retry" data-id="' + esc(r.id) + '">' + ic('refresh') + 'Try again</button>' : '<div class="skel thin"></div><div class="skel thin" style="width:85%"></div><div class="skel thin" style="width:60%"></div>') + '</div>';
+  else if (r.src === 'K' && !r.deal && !WEB) h += '<div class="box"><h3>About</h3>' + (S.failed[r.id] ? '<p>The details didn’t load.</p><button class="linkbtn" data-act="retry" data-id="' + esc(r.id) + '">' + ic('refresh') + 'Try again</button>' : '<div class="skel thin"></div><div class="skel thin" style="width:85%"></div><div class="skel thin" style="width:60%"></div>') + '</div>';
   if (others.length) h += '<div class="box"><h3>Other dates</h3><div class="dates">' + others.slice(0, 12).map(o => { const f = D.fitOf(o, S.cal), say = esc(D.sayDay(o.day, { weekday: 'short' }) + (o.start < 0 ? '' : ' ' + D.hm(o.start)));
     return '<button data-act="open" data-id="' + esc(o.id) + '"' + (f.s === 'clash' || f.s === 'out' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', ' + (f.s === 'out' ? outWords(f).toLowerCase() : 'clashes with your plans')) + '"' : f.s === 'iffy' ? ' class="iffy" aria-label="' + esc(shortDay(o.day) + ', iffy: ' + hers() + ' work day') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + say + '</span></button>'; }).join('') + '</div></div>';
   if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
@@ -700,9 +703,56 @@ let memberOff = null, memberHook = null;
 const watchMembers = async hook => {
   memberHook = hook ?? null;
   if (memberOff || !P?.ready || !P.paired()) return;
-  try { memberOff = await P.members(m => { S.members = m; memberHook?.(m); }); } catch (e) { console.log('members: ' + e.message); }
+  try { memberOff = await P.members(m => { S.members = m; memberHook?.(m); askRedraw(); }); } catch (e) { console.log('members: ' + e.message); }
 };
 const others = () => Object.entries(S.members ?? {}).filter(([id]) => id !== P.me().id).map(([, m]) => m);
+
+// ASKING EACH OTHER about an event, both apps, once paired: Yes, No or a message back. One ask per event, either way; live both ways
+let asksOff = null;
+const askName = () => (P ? others()[0]?.name : '') || partner() || '';
+const askOf = id => (P && S.asks ? S.asks[P.safe(id)] ?? null : null);
+const agoWords = ms => { const m = Math.round((now() - (ms || 0)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
+const askBox = r => {
+  if (!P?.ready || !P.paired()) return '';
+  const a = askOf(r.id), me = P.me().id, n = esc(askName() || 'them'), id = esc(r.id), cal = '<button class="btn gold sm" data-act="addcal" data-id="' + id + '">' + ic('calplus') + 'Add to calendar</button>';
+  const said = (who, x) => x.state === 'yes' ? '<div class="big-line ok">' + ic('check') + '<b>' + who + ' said yes</b></div>' : x.state === 'no' ? '<div class="big-line no">' + ic('x') + '<b>' + who + ' said no</b></div>'
+    : '<div class="big-line">' + ic('chat') + '<b>' + who + ' wrote</b></div><p class="askquote">“' + esc(x.reply) + '”</p>';
+  let h = '<div class="box askbox" id="askbox">';
+  if (!a) h += '<h3>Want to go?</h3><p>Ask ' + n + '. It shows up in ' + (n === 'them' ? 'their' : n + '’s') + ' app, to answer Yes, No or with a message.</p><div class="row"><button class="btn gold" data-act="ask" data-id="' + id + '">' + ic('chat') + 'Ask ' + n + '</button></div>';
+  else if (a.by === me) {
+    const who = esc(a.rname || askName() || 'They');
+    h += '<h3>You asked ' + n + '</h3>' + (a.state === 'asked' ? '<div class="big-line">' + ic('clock') + '<b>Waiting for an answer</b></div><p>Asked ' + agoWords(a.at) + '.</p><div class="row"><button class="linkbtn" data-act="adrop" data-id="' + id + '">Take it back</button></div>'
+      : said(who, a) + '<div class="row">' + (a.state === 'yes' ? cal : '') + '<button class="linkbtn" data-act="ask" data-id="' + id + '">Ask again</button></div>');
+  } else {
+    const who = esc(a.name || askName() || 'They'), open = a.state === 'asked' || S.askEdit === r.id;
+    h += '<h3>' + who + ' asks</h3>' + (open ? '<div class="big-line">' + ic('chat') + '<b>Want to go?</b></div><p>Asked ' + agoWords(a.at) + '.</p>' +
+      (S.askMsg === r.id ? '<div class="askmsg"><input id="askmsg" data-id="' + id + '" type="text" maxlength="300" placeholder="Write a message" enterkeyhint="send"><button class="btn gold sm" data-act="asend" data-id="' + id + '">' + ic('send') + 'Send</button></div>'
+        : '<div class="row askbtns"><button class="btn gold" data-act="ayes" data-id="' + id + '">' + ic('check') + 'Yes</button><button class="btn glass" data-act="ano" data-id="' + id + '">' + ic('x') + 'No</button><button class="btn glass" data-act="amsg" data-id="' + id + '">' + ic('chat') + 'Message</button></div>')
+      : said('You', a).replace('You wrote', 'You wrote back') + '<div class="row">' + (a.state === 'yes' ? cal : '') + '<button class="linkbtn" data-act="achange" data-id="' + id + '">Change your answer</button></div>');
+  }
+  return h + '</div>';
+};
+// what needs this phone: an ask from the other one, not answered yet, or an answer to this phone's ask, not seen yet
+const asksAll = () => { if (!P?.ready || !P.paired()) return []; const t = today(); return Object.values(S.asks ?? {}).filter(a => a?.ev && a.ev.day >= t).sort((x, y) => Math.max(y.rat || 0, y.at || 0) - Math.max(x.rat || 0, x.at || 0)); };
+const askNew = a => { const me = P.me().id; return a.by !== me ? a.state === 'asked' : a.state !== 'asked' && (a.seen?.[me] ?? 0) < (a.rat ?? 0); };
+const askRow = a => {
+  const me = P.me().id, q = a.by !== me, n = q ? a.name || askName() || 'They' : a.rname || askName() || 'They';
+  const what = q ? (a.state === 'asked' ? n + ' asks: want to go?' : 'You said ' + (a.state === 'said' ? '“' + a.reply + '”' : a.state)) : a.state === 'asked' ? 'You asked ' + (askName() || 'them') + ': waiting' : a.state === 'said' ? n + ': “' + a.reply + '”' : n + ' said ' + a.state;
+  return '<button class="askrow ' + (q && a.state === 'asked' ? 'q' : a.state) + (askNew(a) ? ' new' : '') + '" data-act="open" data-id="' + esc(a.ev.id) + '">' + ic(a.state === 'yes' ? 'check' : a.state === 'no' ? 'x' : a.state === 'asked' && !q ? 'clock' : 'chat') +
+    '<span><b>' + esc(a.ev.title) + '</b><i>' + esc(what) + ' · ' + esc(shortDay(a.ev.day)) + '</i></span>' + ic('right') + '</button>';
+};
+const asksCard = () => { const L = asksAll().filter(askNew); return L.length ? '<div class="asks"><div class="asks-h">' + ic('chat') + '<b>Asks</b><span class="n">' + L.length + '</span></div>' + L.slice(0, 5).map(askRow).join('') + '</div>' : ''; };
+const askSeen = id => { const a = askOf(id); if (a && askNew(a) && a.by === P.me().id) P.seen(id).catch(() => { }); };
+const tidyAsks = () => { const t = today(), me = P.me().id; for (const a of Object.values(S.asks ?? {})) if (a?.by === me && a.ev && a.ev.day < t) P.drop(a.ev.id).catch(() => { }); };
+const askRedraw = () => {   // the open event's box (not while a message is being written), or Today and Saved
+  if (S.open) { const b = $('#askbox'), r = find(S.open); if (b && r && !(S.askMsg === S.open && document.activeElement?.id === 'askmsg')) b.outerHTML = askBox(r); if (S.open) askSeen(S.open); }
+  else if (!S.info && !S.idea && (S.tab === 'today' || S.tab === 'saved')) paint();
+};
+const answer = async (id, state, text = '') => { S.askEdit = null; S.askMsg = null; try { await P.answer(id, state, text); toast(state === 'yes' ? 'You said yes' : state === 'no' ? 'You said no' : 'Sent'); } catch (e) { toast('Couldn’t send (' + e.message + ')'); } };
+const watchAsks = async () => {
+  if (asksOff || !P?.ready || !P.paired()) return;
+  try { asksOff = await P.asks(m => { S.asks = m; tidyAsks(); askRedraw(); }); } catch (e) { console.log('asks: ' + e.message); }
+};
 const pairBox = () => {
   if (!P) return '';
   if (!P.ready) return '<div class="box"><h3>Pair phones</h3><p style="margin-top:0">Link this phone with your partner’s, to ask each other about events. It turns on with the next setup step.</p></div>';
@@ -718,7 +768,7 @@ const pairView = mode => '<div class="info-top"><button class="round" data-act="
     : '<div class="scanbox"><video id="pairvideo" playsinline muted></video><i class="scanframe"></i></div><p class="center">Point the camera at the code on the other phone: <b>About → Pair phones → Show my code</b>.</p>') +
   '<p class="center quietline" id="pairwait" role="status">' + (mode === 'show' ? 'Waiting for the other phone…' : 'Starting the camera…') + '</p></div>';
 const pairSay = t => { const w = $('#pairwait'); if (w) w.textContent = t; };
-const paired = () => { watchMembers(); if (WEB) startFeed(); else { sharedJ = ''; share(); } };
+const paired = () => { watchMembers(); watchAsks(); if (WEB) startFeed(); else { sharedJ = ''; share(); } };
 const openPair = async mode => {
   if (!P?.ready) return;
   const n = ($('#pairname')?.value ?? P.name()).trim();
@@ -890,9 +940,9 @@ const restore = p => {
 };
 const openIdea = id => { if (!ideaById(id)) return; S.idea = id; S.open = null; S.info = false; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = ideaSheet(id); PANEL.scrollTop = 0; deep(); };
 const openSheet = id => {
-  const r = S.events.find(x => x.id === id) ?? S.saved[id]; if (!r) return;
-  S.open = id; S.info = false; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = sheetView(id); PANEL.scrollTop = 0; deep();
-  if (r.src === 'K' && !r.deal && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)) detailsFor(r).then(() => { store.set('about', S.about); delete S.failed[id]; if (S.open === id) paintSheet(); }).catch(e => { console.log('details: ' + e.message); S.failed[id] = true; if (S.open === id) paintSheet(); });
+  const r = find(id); if (!r) return;
+  S.open = id; S.info = false; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = sheetView(id); PANEL.scrollTop = 0; deep(); if (P?.ready && P.paired()) askSeen(id);
+  if (!WEB && r.src === 'K' && !r.deal && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)) detailsFor(r).then(() => { store.set('about', S.about); delete S.failed[id]; if (S.open === id) paintSheet(); }).catch(e => { console.log('details: ' + e.message); S.failed[id] = true; if (S.open === id) paintSheet(); });
 };
 const openInfo = () => { S.info = true; S.open = null; S.idea = null; S.fromIdea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = infoView(); PANEL.scrollTop = 0; deep(); };
 const closeSheet = () => {
@@ -914,7 +964,7 @@ const back = () => {
 let tt; const toast = msg => { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); };
 
 // TAPS
-const find = id => S.events.find(x => x.id === id) ?? S.saved[id];
+const find = id => S.events.find(x => x.id === id) ?? S.saved[id] ?? askOf(id)?.ev ?? null;
 const ACTS = {
   tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
@@ -922,8 +972,14 @@ const ACTS = {
   open: b => { remember(); openSheet(b.dataset.id); },
   close: () => back(),
   pairshow: () => openPair('show'),
+  ask: async b => { const r = find(b.dataset.id); if (!r) return; S.askEdit = null; try { await P.ask(r); toast('Asked ' + (askName() || 'them')); } catch (e) { toast('Couldn’t ask (' + e.message + ')'); } },
+  ayes: b => answer(b.dataset.id, 'yes'), ano: b => answer(b.dataset.id, 'no'),
+  amsg: b => { S.askMsg = b.dataset.id; const r = find(b.dataset.id), x = $('#askbox'); if (r && x) { x.outerHTML = askBox(r); $('#askmsg')?.focus(); } },
+  asend: b => { const t = ($('#askmsg')?.value ?? '').trim(); if (!t) { $('#askmsg')?.focus(); return; } $('#askmsg')?.blur(); answer(b.dataset.id, 'said', t); },
+  achange: b => { S.askEdit = b.dataset.id; S.askMsg = null; const r = find(b.dataset.id), x = $('#askbox'); if (r && x) x.outerHTML = askBox(r); },
+  adrop: async b => { try { await P.drop(b.dataset.id); toast('Taken back'); } catch (e) { toast('Couldn’t take it back (' + e.message + ')'); } },
   pairscan: () => openPair('scan'),
-  unpair: async () => { await P.leave(); memberOff?.(); memberOff = null; S.members = {}; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('Unpaired'); if (S.info) PANEL.innerHTML = infoView(); else paint(); },
+  unpair: async () => { await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('Unpaired'); if (S.info) PANEL.innerHTML = infoView(); else paint(); },
   info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { delete S.saved[r.id]; toast('Removed from Saved'); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
   fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
@@ -985,7 +1041,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (!e.target.matches?.('.range input')) return; if (S.tab === 'today') paint(); else toWidget(); });
 document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; e.target.nextElementSibling.hidden = !S.q; exploreParts(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } });
 // left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
 setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info && !S.idea) paint(); }); }, 5 * 60000);
 
@@ -1010,7 +1066,7 @@ try { A?.ready(); } catch {}
 try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
 readCalendar().then(() => { fresh(); paint(); share(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
-S.members = {};
-if (P?.ready && P.paired()) { watchMembers(); startFeed(); }
+S.members = {}; S.asks = {};
+if (P?.ready && P.paired()) { watchMembers(); watchAsks(); startFeed(); }
 window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };
 })();
