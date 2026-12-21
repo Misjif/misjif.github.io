@@ -65,6 +65,11 @@
     async seen(id) { await open(); await FB().set(at('asks/' + Pair.safe(id) + '/seen/' + me.id), FB().serverTimestamp()); },
     async drop(id) { await open(); await FB().remove(at('asks/' + Pair.safe(id))); },
     async asks(cb) { await open(); return FB().onValue(at('asks'), s => cb(s.val() || {})); },
+    // 1.14: the plans, one node each (no calendar entries). His phone writes them; either phone takes one ("I've got this")
+    async planPut(p) { await open(); await FB().update(at('plans/' + Pair.safe(p.id)), p); },
+    async planDrop(id) { await open(); await FB().remove(at('plans/' + Pair.safe(id))); },
+    async claim(id, own) { await open(); await FB().update(at('plans/' + Pair.safe(id)), { own: own ?? null }); },
+    async plans(cb) { await open(); return FB().onValue(at('plans'), s => cb(s.val() || {})); },
     // the back camera, read a few times a second until a pairing code shows up
     async scan(video, done) {
       Pair.stop();

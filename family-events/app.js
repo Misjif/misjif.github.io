@@ -18,7 +18,7 @@ const S = {
   tab: 'today', sel: null, q: '', when: 'week', kind: -1, flags: new Set(), open: null, info: false, more: {}, failed: {},
   idea: null, fromIdea: null, iday: null, icat: 'all', iflags: new Set(), ideas: store.get('ideas', {}),
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
-  hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
+  hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rplans: null, rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true, care: true, kbed: true, kclash: true, big: true },
   wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),
   book: store.get('book', {}), reg: store.get('reg', {}),   // what he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
@@ -354,7 +354,7 @@ const todayView = () => {
   if (S.err) h += '<div class="bar">' + ic('alert') + '<span>' + esc(S.err) + '</span><button data-act="refresh">Try again</button></div>';
   if (!WEB) h += outingCard();
   h += asksCard();
-  if (!WEB) h += checkinBar() + weekendCard(); else if (S.week?.text && wkKey(today()) <= S.week.wk) h += weekNote();
+  if (!WEB) h += checkinBar() + weekendCard(); else { if (S.week?.text && wkKey(today()) <= S.week.wk) h += weekNote(); h += herPlans(); }
   if (S.events.length) h += weekView();
   if (!S.events.length) return h + (S.loading ? '<div style="height:16px"></div>' + skeleton(4) : WEB ? empty('calendar', 'Waiting for the events', 'They come from ' + theirs() + ' phone each time it opens the app.') : empty('calendar', 'No events yet', 'Tap refresh to get the newest events.', '<button class="btn gold" data-act="refresh">' + ic('refresh') + 'Get events</button>'));
   const tips = tidbits(sel, m);
@@ -807,7 +807,7 @@ const pairView = mode => '<div class="info-top"><button class="round" data-act="
     : '<div class="scanbox"><video id="pairvideo" playsinline muted></video><i class="scanframe"></i></div><p class="center">Point the camera at the code on the other phone: <b>About → Pair phones → Show my code</b>.</p>') +
   '<p class="center quietline" id="pairwait" role="status">' + (mode === 'show' ? 'Waiting for the other phone…' : 'Starting the camera…') + '</p></div>';
 const pairSay = t => { const w = $('#pairwait'); if (w) w.textContent = t; };
-const paired = () => { watchMembers(); watchAsks(); if (WEB) startFeed(); else { sharedJ = ''; share(); } };
+const paired = () => { watchMembers(); watchAsks(); watchPlans(); if (WEB) startFeed(); else { sharedJ = ''; share(); } };
 const openPair = async mode => {
   if (!P?.ready) return;
   const n = ($('#pairname')?.value ?? P.name()).trim();
@@ -921,7 +921,7 @@ const weekendCard = () => {
   const t = today(), sat = satOf(t), w = weekendOf(sat), sd = d => D.sayDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
   const which = sat > t || clock() + 30 <= SLOTS()[1][0] ? 'Saturday' : 'Sunday';   // on Saturday itself, while the afternoon is still ahead
   let h = '<section class="wkend ' + w.s + '" id="wkend" aria-label="This weekend"><div class="wkend-h">' + ic(w.s === 'rest' ? 'smile' : w.s === 'planned' ? 'check' : 'calendar') + '<h2>' + (sat - t === 6 ? 'Next weekend' : 'This weekend') + '</h2><span>' + esc(sd(sat) + ' – ' + sd(sat + 1)) + '</span></div>';
-  if (w.s === 'planned') h += w.pl.map(p => '<button class="wkp" data-act="' + (p.src === 'ev' ? 'open' : p.src === 'idea' ? 'wplace' : 'checkin') + '" data-id="' + esc(p.ref ?? '') + '" data-d="' + p.day + '"><b>' + esc(D.sayDay(p.day, { weekday: 'short' }) + (p.start >= 0 ? ' ' + D.hm(p.start) : '')) + '</b><span>' + esc(p.title) + '</span>' + ic('right') + '</button>').join('');
+  if (w.s === 'planned') h += w.pl.map(p => '<button class="wkp" data-act="' + (p.src === 'ev' ? 'open' : p.src === 'idea' ? 'wplace' : 'checkin') + '" data-id="' + esc(p.ref ?? '') + '" data-d="' + p.day + '"><b>' + esc(D.sayDay(p.day, { weekday: 'short' }) + (p.start >= 0 ? ' ' + D.hm(p.start) : '')) + '</b><span>' + esc(p.title) + '</span>' + ownTag(p) + ic('right') + '</button>').join('');
   else if (w.s === 'rest') h += '<p class="wkend-p">' + ic('check') + 'Rest weekend, on purpose. Nothing to plan.</p><div class="row"><button class="linkbtn" data-act="wkunrest">Plan something after all</button></div>';
   else if (S.wkplan && !S.wkplan.none && S.wkplan.sat === sat) h += propCard(S.wkplan) + '<div class="row"><button class="linkbtn" data-act="wkrest">Keep it empty, on purpose</button></div>';
   else h += '<p class="wkend-p">' + (S.wkplan?.none && S.wkplan.sat === sat ? 'Nothing fits that energy. Try OK or Good, or rest.' : 'Nothing planned yet.') + '</p><div class="row"><button class="btn gold" data-act="wkplan">' + ic('sparkle') + 'Plan my ' + which + '</button><button class="btn glass" data-act="wkrest">' + ic('smile') + 'Keep it empty</button></div>';
@@ -931,17 +931,17 @@ const weekendCard = () => {
 const planBox = r => {
   if (r.deal || r.day < today()) return '';
   const p = S.plans[planIdOf('ev', r.id, r.day)];
-  return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Today and in the weekly check-in.</p>' + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
+  return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Today and in the weekly check-in.</p>' + ownBox(p) + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
     : '<h3>Going?</h3><p>Plan it, and it shows on Today and in the weekly check-in.</p><button class="btn gold" data-act="plan" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
 };
 const placePlanBox = (p, d) => {
   const pl = S.plans[planIdOf('idea', p.id, d)], slot = SLOTS().find(([a]) => d > today() || a > clock() + 30);
   if (!pl && !slot) return '';
-  return '<div class="box planbox">' + (pl ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(d) + ' at ' + D.hm(pl.start)) + '.</p><button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Not going after all</button>'
+  return '<div class="box planbox">' + (pl ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(d) + ' at ' + D.hm(pl.start)) + '.</p>' + ownBox(pl) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Not going after all</button>'
     : '<h3>Going?</h3><p>Plan it for ' + esc(pickDay(d).toLowerCase() === 'today' ? 'today' : pickDay(d)) + ', ' + esc(D.span(slot[0], slot[1])) + (napClash(slot[0], slot[1]) ? '' : ', around the nap') + '.</p><button class="btn gold" data-act="planidea" data-id="' + esc(p.id) + '" data-d="' + d + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
 };
 const weekNote = () => '<section class="wkend planned weeknote" aria-label="The week ahead"><div class="wkend-h">' + ic('calendar') + '<h2>The week ahead</h2><span>' + esc(partner() ? 'From ' + partner() : '') + '</span></div><pre class="ci-sum">' + esc(String(S.week.text).replace(/^The week ahead\n/, '')) + '</pre></section>';
-const ciLink = () => { const done = S.checkin.last === ciWeek(); return '<button class="cibar' + (done ? ' done' : '') + '" data-act="checkin">' + ic(done ? 'check' : 'calendar') + '<span><b>Weekly check-in</b><i>' + (done ? 'Done for this week. Open it any time' : '5 minutes, one step at a time') + '</i></span>' + ic('right') + '</button>'; };
+const ciLink = () => { const done = S.checkin.last === ciWeek(); return '<button class="cibar' + (done ? ' done' : '') + '" data-act="checkin">' + ic(done ? 'check' : 'calendar') + '<span><b>Weekly check-in</b><i>' + (done ? 'Done for this week' + (winsLine() ? ' · ' + winsLine() : '') : '5 minutes, one step at a time') + '</i></span>' + ic('right') + '</button>'; };
 const checkinBar = () => S.checkin.last === ciWeek() ? '' : '<button class="cibar" data-act="checkin">' + ic('calendar') + '<span><b>Weekly check-in · 5 min</b><i>The week ahead, one step at a time' + (S.checkin.streak > 1 && S.checkin.last === ciWeek() - 7 ? ' · ' + S.checkin.streak + ' weeks in a row' : '') + '</i></span>' + ic('right') + '</button>';
 
 // THE CHECK-IN: one step a screen, each one skippable
@@ -950,7 +950,7 @@ const openCheckin = (step = 0) => { remember(); S.ci = { step, energy: null }; S
 const checkinView = () => {
   const st = S.ci?.step ?? 0, n = CISTEPS.length;
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button><h1>Weekly check-in</h1></div><div class="info-body ci">';
-  if (S.ci?.done) return h + '<div class="ci-done">' + ic('check') + '<h2>Week planned</h2><p>' + (S.checkin.streak > 1 ? S.checkin.streak + ' weeks in a row. ' : '') + 'See you next Sunday.</p><button class="btn gold" data-act="close">Close</button></div></div>';
+  if (S.ci?.done) return h + '<div class="ci-done">' + ic('check') + '<h2>Week planned</h2><p>' + esc(winsLine() ? winsLine() + '. ' : '') + 'See you next Sunday.</p><button class="btn gold" data-act="close">Close</button></div></div>';
   h += '<div class="dots" aria-label="Step ' + (st + 1) + ' of ' + n + '">' + CISTEPS.map((x, i) => '<i class="' + (i < st ? 'done' : i === st ? 'on' : '') + '"></i>').join('') + '</div><h2 class="ci-h">' + esc(CISTEPS[st]) + '</h2>';
   h += [ciWeekStep, ciBookStep, ciWeekendStep, ciHerStep, ciSendStep][st]();
   return h + '<div class="ci-nav">' + (st > 0 ? '<button class="btn glass" data-act="ciback">' + ic('left') + 'Back</button>' : '<span></span>') + (st < n - 1 ? '<button class="btn gold" data-act="cinext">Next' + ic('right') + '</button>' : '<span></span>') + '</div></div>';
@@ -1099,7 +1099,7 @@ const outingView = () => {
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button><h1>' + esc(pl ? pl.title : 'Outing') + '</h1></div><div class="info-body ci out">';
   if (!pl) return h + '<p class="ci-p">This outing isn’t planned anymore.</p></div>';
   const st = S.out.step, n = OSTEPS.length;
-  h += '<p class="out-when">' + esc(pickDay(pl.day) + (pl.start >= 0 ? ' · ' + D.span(pl.start, endOf(pl)) : '') + (pl.place ? ' · ' + pl.place : '')) + '</p>';
+  h += '<p class="out-when">' + esc(pickDay(pl.day) + (pl.start >= 0 ? ' · ' + D.span(pl.start, endOf(pl)) : '') + (pl.place ? ' · ' + pl.place : '')) + '</p>' + ownBox(pl);
   h += '<div class="dots" aria-label="Step ' + (st + 1) + ' of ' + n + '">' + OSTEPS.map((x, i) => '<i class="' + (i < st ? 'done' : i === st ? 'on' : '') + '"></i>').join('') + '</div><h2 class="ci-h">' + esc(OSTEPS[st]) + '</h2>';
   h += rainBanner(pl) + [oPackStep, oReadyStep, oGoStep, oThereStep, oAfterStep][st](pl);
   return h + '<div class="ci-nav">' + (st > 0 ? '<button class="btn glass" data-act="oback">' + ic('left') + 'Back</button>' : '<span></span>') + (st < n - 1 ? '<button class="btn gold" data-act="onext">Next' + ic('right') + '</button>' : '<span></span>') + '</div></div>';
@@ -1141,6 +1141,58 @@ const oAfterStep = pl => {
   return (over ? '' : '<p class="ci-p">After you’re back: two taps here, or on this evening’s reminder.</p>') + rateCard(pl).replace(' id="rate"', '');
 };
 const outingModel = () => { const pl = outingNow(); if (!pl) return null; const t = today(), lv = leaveOf(pl); return { t: pl.title, leave: lv == null ? 0 : D.msOf(t, lv), start: pl.start >= 0 ? D.msOf(t, pl.start) : 0, end: D.msOf(t, endOf(pl)) }; };
+
+// "I'VE GOT THIS" (1.14): a plan has an owner, him or her. Her app sees his plans and how far along each is, and can take one
+const meOwn = () => ({ id: P?.ready && P.paired() ? P.me().id : 'me', name: P?.ready && P.paired() ? (P.me().name || '') : '' });
+const mine = pl => !!pl.own && (pl.own.id === (WEB ? '' : 'me') || (!!P?.ready && P.paired() && pl.own.id === P.me().id));
+const ownWord = pl => !pl.own ? '' : mine(pl) ? 'You’ve got this' : (pl.own.name || askName() || (WEB ? 'He' : 'She')) + ' has this';
+const needsBook = pl => { const o = srcOf(pl); return !!(o.r && D.bookOf(o.r, aboutOf(o.r), o.r.src === 'L' ? S.reg[o.r.lid] : null, today(), now())); };
+const bookedOf = pl => { const o = srcOf(pl); return !!(pl.st?.booked || (o.r && S.book[o.r.id]?.s === 'booked')); };
+const progOf = pl => { const L = [['Planned', true]]; if (pl.need ?? needsBook(pl)) L.push(['Booked', bookedOf(pl)]); L.push(['Packed', !!pl.st?.packed], ['Done', !!pl.st?.done]); return L; };
+const progLine = pl => '<span class="prog" aria-label="' + esc(progOf(pl).map(([w, on]) => w + (on ? ' yes' : ' not yet')).join(', ')) + '">' + progOf(pl).map(([w, on]) => '<em' + (on ? ' class="on"' : '') + '>' + (on ? ic('check') : '') + w + '</em>').join('') + '</span>';
+const ownBox = pl => pl.own ? '<p class="own">' + ic(mine(pl) ? 'check' : 'users') + '<b>' + esc(ownWord(pl)) + '</b>' + (mine(pl) ? '<button class="linkbtn" data-act="claim" data-p="' + esc(pl.id) + '">Hand it back</button>' : '') + '</p>'
+  : '<button class="btn glass sm gotit" data-act="claim" data-p="' + esc(pl.id) + '">' + ic('check') + 'I’ve got this</button>';
+const ownTag = pl => pl.own ? '<em class="ownt">' + esc(mine(pl) ? 'You' : pl.own.name || askName() || (WEB ? 'Him' : 'Her')) + '</em>' : '';
+// small wins: outings this month (done, or their day has passed)
+const outingsThisMonth = () => { const t = today(), P0 = D.partsOf(t); return Object.values(S.plans).filter(p => p.src !== 'invite' && (p.st?.done || p.day < t) && D.partsOf(p.day).month === P0.month && D.partsOf(p.day).year === P0.year).length; };
+const winsLine = () => { const n = outingsThisMonth(), k = S.checkin.streak ?? 0, L = []; if (n) L.push(n + (n === 1 ? ' outing' : ' outings') + ' this month'); if (k > 1) L.push(k + ' weeks planned in a row'); return L.join(' · '); };
+
+// his phone: the plans to her app, one node each (title, day, time, place, who has it, how far along). No calendar entries go
+let planT = 0, sentPlans = {}, plansOff = null;
+const planOut = pl => ({ id: pl.id, t: pl.title, day: pl.day, s: pl.start, e: endOf(pl), place: pl.place || '', need: needsBook(pl), b: bookedOf(pl), p: !!pl.st?.packed, d: !!pl.st?.done });
+const syncPlans = () => {
+  if (WEB || BG || !P?.ready || !P.paired()) return;
+  clearTimeout(planT);
+  planT = setTimeout(async () => {
+    try {
+      const t = today(), keep = new Set();
+      for (const pl of Object.values(S.plans)) { if (pl.day < t - 2) continue; keep.add(pl.id); const o = planOut(pl), j = JSON.stringify(o); if (sentPlans[pl.id] !== j) { await P.planPut(o); sentPlans[pl.id] = j; } }
+      for (const id of Object.keys(sentPlans)) if (!keep.has(id)) { await P.planDrop(id); delete sentPlans[id]; }
+    } catch (e) { console.log('plans: ' + e.message); }
+  }, 1200);
+};
+const watchPlans = async () => {
+  if (plansOff || !P?.ready || !P.paired()) return;
+  try {
+    plansOff = await P.plans(m => {
+      if (WEB) { S.rplans = Object.values(m).filter(x => x?.id).map(x => ({ id: x.id, title: x.t, day: x.day, start: x.s, end: x.e, place: x.place, need: !!x.need, st: { booked: !!x.b, packed: !!x.p, done: !!x.d }, own: x.own ?? null })); if (!S.open && !S.info && !S.idea) paint(); return; }
+      let ch = false;
+      for (const x of Object.values(m)) {
+        const pl = x?.id && S.plans[x.id];
+        if (!pl) { if (x?.id && !sentPlans[x.id]) P.planDrop(x.id).catch(() => {}); continue; }   // gone from his phone
+        const o = x.own ?? null; if (JSON.stringify(o) !== JSON.stringify(pl.own ?? null)) { pl.own = o; ch = true; }
+      }
+      if (ch) { store.set('plans', S.plans); if (S.info === 'outing' || S.open || S.idea) paintSheet(); else paint(); }
+    });
+  } catch (e) { console.log('plans: ' + e.message); }
+  syncPlans();
+};
+// her app: his plans, the next two weeks, with who has each and how far along it is
+const herPlans = () => {
+  const t = today(), L = (S.rplans ?? []).filter(p => p.day >= t && p.day <= t + 14 && !p.st.done).sort((a, b) => a.day - b.day || a.start - b.start);
+  if (!L.length) return '';
+  return '<section class="wkend planned herplans" aria-label="Plans"><div class="wkend-h">' + ic('calendar') + '<h2>Plans</h2><span>' + esc(partner() ? 'From ' + partner() : '') + '</span></div>' + L.map(p => '<div class="hp"><div class="hp-t"><b>' + esc(D.sayDay(p.day, { weekday: 'short', month: 'short', day: 'numeric' }) + (p.start >= 0 ? ' · ' + D.hm(p.start) : '')) + '</b><span>' + esc(p.title) + '</span>' + (p.place ? '<i>' + esc(p.place) + '</i>' : '') + '</div>' + progLine(p) + ownBox(p) + '</div>').join('') + '</section>';
+};
 
 // HIS PHONE, PAIRED: it hands the events and what fits the family to her app. No calendar entries go: only each event's fit and her work days.
 let shareT = 0, sharedJ = '';
@@ -1250,7 +1302,7 @@ let wAt = 0;
 const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['ideas', 'Ideas'], ['plan', 'Plan'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
 const paint = () => {
   if (BG) return;
-  toWidget(); toNudges();
+  toWidget(); toNudges(); syncPlans();
   const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
   if (S.tab === 'explore') exploreView();
   else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
@@ -1334,6 +1386,7 @@ const ACTS = {
   oagain: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; again(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'It’ll come back around' : 'Noted'); paint(); },
   odone: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; savePlans(); closeSheet(); },
   oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } delete S.plans[pl.id]; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); addPlan(np); if (S.out?.id === pl.id) S.out.id = np.id; toast('Switched to ' + np.title); paint(); },
+  claim: b => { const id = b.dataset.p, pl = WEB ? S.rplans?.find(x => x.id === id) : S.plans[id]; if (!pl) return; const own = pl.own && mine(pl) ? null : meOwn(); pl.own = own; if (!WEB) store.set('plans', S.plans); if (P?.ready && P.paired()) P.claim(id, own).catch(e => toast('Couldn’t share it just now')); toast(own ? 'You’ve got this' : 'Handed back'); if (S.open || S.idea || S.info) paintSheet(); paint(); },
   ciinv: () => { S.ci.inv = true; paintSheet(); },
   ciinvadd: () => { const w = ($('#invw')?.value ?? '').trim(), d = dayOfInput($('#invd')?.value), tm = /^(\d{2}):(\d{2})$/.exec($('#invt')?.value ?? ''), r = dayOfInput($('#invr')?.value); if (!w || d == null) { toast('Add what it is and the day'); return; } const st = tm ? +tm[1] * 60 + +tm[2] : -1; addPlan({ id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), d), src: 'invite', ref: null, day: d, start: st, end: st < 0 ? -1 : st + 120, title: w, place: '', ...(r != null ? { rsvp: r } : {}) }); S.ci.inv = false; toast('Added'); paint(); },
   cifav: () => { S.prefs.herfav = ($('#herfav')?.value ?? '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); store.set('prefs', S.prefs); S.ci.favEdit = false; paintSheet(); },
@@ -1350,7 +1403,7 @@ const ACTS = {
   achange: b => { S.askEdit = b.dataset.id; S.askMsg = null; const r = find(b.dataset.id), x = $('#askbox'); if (r && x) x.outerHTML = askBox(r); },
   adrop: async b => { try { await P.drop(b.dataset.id); toast('Taken back'); } catch (e) { toast('Couldn’t take it back (' + e.message + ')'); } },
   pairscan: () => openPair('scan'),
-  unpair: async () => { await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('Unpaired'); if (S.info) PANEL.innerHTML = infoView(); else paint(); },
+  unpair: async () => { await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('Unpaired'); if (S.info) PANEL.innerHTML = infoView(); else paint(); },
   info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { delete S.saved[r.id]; toast('Removed from Saved'); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
   fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
@@ -1438,6 +1491,6 @@ try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) 
 readCalendar().then(() => { fresh(); paint(); share(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
 S.members = {}; S.asks = {};
-if (P?.ready && P.paired()) { watchMembers(); watchAsks(); startFeed(); }
+if (P?.ready && P.paired()) { watchMembers(); watchAsks(); watchPlans(); startFeed(); }
 window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };
 })();

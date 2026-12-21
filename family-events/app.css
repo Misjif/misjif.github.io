@@ -507,3 +507,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .out .box .btn.sm, .planbox .btn.glass.sm { margin: 8px 0 0; } .out > .btn.gold { margin-bottom: 12px; }
 .box.trad { margin: 0 0 12px; } .box.trad .wkp:first-of-type { border-top: 0; }
 .out .box .linkbtn { display: flex; margin: 0 0 8px; } .out .box .field { display: block; } .out > .linkbtn { margin: 0 0 12px; }
+
+/* 1.14: I've got this, and her app's plans */
+.prog { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; } .prog em { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 12px; background: rgba(255, 255, 255, .06); color: var(--soft2); font-style: normal; font-size: 12.5px; font-weight: 600; }
+.prog em.on { background: rgba(140, 224, 195, .16); color: #8CE0C3; } .prog em .ic { width: 13px; height: 13px; }
+.own { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 0; } .own > .ic { width: 18px; height: 18px; color: #8CE0C3; } .own b { font-size: 15px; } .own .linkbtn { margin: 0 0 0 auto; min-height: 32px; }
+.btn.gotit { margin: 8px 0 0; } .ownt { flex: none; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: rgba(140, 224, 195, .16); color: #8CE0C3; font-style: normal; font-size: 12px; font-weight: 700; }
+.herplans .hp { padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, .08); } .herplans .wkend-h + .hp { border-top: 0; }
+.hp-t { display: flex; flex-direction: column; gap: 2px; } .hp-t b { font-size: 13.5px; color: #8CE0C3; } .hp-t span { font-size: 16px; font-weight: 650; } .hp-t i { font-style: normal; font-size: 13px; color: var(--soft); }
+.out .own, .out .btn.gotit { margin: -4px 0 12px; }
+.planbox > .linkbtn { display: flex; }
