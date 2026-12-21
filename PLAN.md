@@ -13,7 +13,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
 | 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
 | 1.6 | 7. Fit for a little one, how active, widget filter | Released 21 Dec 2026 (124 of 124; the first run's 2 failures showed "all ages welcome" letting the test's hike through, fixed in the app) | [family-events-v1.6](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.6) |
-| 1.7 | 8. The widget's filters, stars, activity | Signed; phone test running | |
+| 1.7 | 8. The widget's filters, stars, activity | Rebuilding: the first test run showed the filter panel staying on top after it closed (a redraw keeps what it doesn't hide), so the star tap hit it | |
 
 **Next:** release 1.7. Then (Brian, 21 Dec 12:32): the iPhone web app for his wife, full screen with no address bar, its own icon, feeling like a real app, with real push notifications both ways (see 9). It installs like Repair HQ does on her phone (Safari, Add to Home Screen); no Apple membership. Still open: card-free notifications, or Firebase's Blaze plan.
 
@@ -130,6 +130,7 @@ Notes:
 - A signed commit whose message says `[tested <commit>]` reuses that commit's passed phone test when the code is the same (`test/phone.sh`).
 - Pushes queue, they don't cancel (`cancel-in-progress: false`).
 - The widget's tip cards show from about 4 × 6 (560 dp); This week's picks from 4 × 4 (400 dp), or 2 × 4 when narrow. The phone test's widget is 374 × 419 dp: check the cards in what the app hands the widget (`model()`), not on its screen.
+- The widget's redraws reuse the views on screen (same layout): a part shown in one drawing stays shown unless the next one hides it. Set each part's visibility on every draw, both ways.
 - `git worktree add` needs a commit that exists locally (`git fetch` of one branch may not update `origin/…`): use the commit's hash.
 - On her work days, Today opens on his son's side; a check that needs the family view taps `.seg.mode [data-m=family]` first.
 - The phone's screen dump writes `&` as `&amp;`; `findAll` in `test/phone.mjs` decodes it.

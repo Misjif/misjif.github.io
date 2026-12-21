@@ -362,9 +362,11 @@ public class EventsWidget extends AppWidgetProvider {
         boolean picking = wide && prefs(c).getBoolean("pick." + id, false);
         stars = starsOf(c);
         starsHere = wide && Build.VERSION.SDK_INT >= 31;
+        // a redraw reuses the views on screen, so each part is shown or hidden every time, never just switched on
+        v.setViewVisibility(R.id.filt, wide ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.picker, picking ? View.VISIBLE : View.GONE);
         if (wide) {
             int fi = fIndex(filt); boolean on = fi > 0 || picking;
-            v.setViewVisibility(R.id.filt, View.VISIBLE);
             v.setTextViewText(R.id.filtt, FLAB[fi]);
             v.setInt(R.id.filt, "setBackgroundResource", on ? R.drawable.w_chip_on : R.drawable.w_chip);
             v.setTextColor(R.id.filtt, on ? ON_GOLD : SOFT);
@@ -372,7 +374,6 @@ public class EventsWidget extends AppWidgetProvider {
             v.setContentDescription(R.id.filt, "Showing " + (fi == 0 ? "all events" : FLAB[fi]) + ". Change the filter");
             v.setOnClickPendingIntent(R.id.filt, mine(c, PICK, id, 0));
             if (picking) {
-                v.setViewVisibility(R.id.picker, View.VISIBLE);
                 v.setOnClickPendingIntent(R.id.picker, mine(c, PICK, id, 1));   // a tap between the filters closes the list
                 for (int k = 0; k < PICKS.length; k++) {
                     v.setTextViewText(PICKS[k], FLAB[k]);
@@ -491,6 +492,8 @@ public class EventsWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.empty, model.optLong("data", 0) == 0 ? c.getString(R.string.widget_first) : !"all".equals(filt) ? "Nothing for “" + FLAB[fIndex(filt)] + "” in the next 3 weeks" : "Nothing listed for this day");
         if (picking) { v.setViewVisibility(R.id.list, View.GONE); v.setViewVisibility(R.id.rows, View.GONE); v.setViewVisibility(R.id.empty, View.GONE); }
         else if (Build.VERSION.SDK_INT >= 31) {
+            v.setViewVisibility(R.id.list, View.VISIBLE);   // back after the list of filters closes
+            v.setViewVisibility(R.id.rows, View.GONE);
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
             for (int k = 0; k < rows.size(); k++) {
                 Tap t = taps.get(k);
