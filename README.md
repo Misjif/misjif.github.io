@@ -33,9 +33,14 @@ His calendar holds her shifts. Once he confirms which entries they are (the app 
 
 `data.js` `bookOf` decides what needs a sign-up or tickets: the library's sign-up flag or words like "registration required", "tickets", "sold out", "limited space", and paid shows and holiday events. For library events, the app reads the event's own page (`regOf`) for when sign-up opens and whether it's full; the other site posts neither, so its "book by" dates are estimates with their reasons. The Plan tab lists them, soonest first, with what he booked or skipped kept on the phone.
 
+## Fit for a little one, and how active
+
+The family has a little one, so hikes, races, climbing, skating, sports, workouts and programs only for older children aren't suggested. On Today they wait in a folded "Better when … older" section, each with its reason; Explore and Ideas still list them, marked. It follows the child's birth month kept on the phone (from age 4 the rules relax). `data.js` `babyHard` and `actOf` decide; each Ideas place has its own `act` and, where it applies, `hard`. Every card has a Low / Medium / High activity tag, and each event's and place's page a "How active" box. See [PLAN.md](PLAN.md), checkpoint 7.
+
 ## Rules
 
 - Never change the app id `app.blackmoor.familyevents`, and sign each version with the same key. Otherwise Android won't update the installed app.
 - Never put the signing key into this repository. It is public.
 - The app fetches from four sites only: lexfun4kids.com, lexpublib.libnet.info, api.open-meteo.com and en.wikipedia.org. Pictures come from those sites and Wikimedia. The calendar never leaves the phone.
+- The activity level is an estimate from the title, the place and the description.
 - The crowd gauge is an estimate. These events publish no attendance numbers, and the app says so where it shows one.
