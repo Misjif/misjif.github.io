@@ -19,9 +19,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.10 | 10. Book ahead by urgency: red, yellow, green, blue by when spots run out, learned sell-outs, sort | Released 21 Dec 2026 (134 of 134; her web app updated). After it: "Santa Breakfast" now matches the meals-with-Santa rule (its reason said "Visits with characters"); ships with the next build | [family-events-v1.10](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.10) |
 | 1.11 | 11. A calmer widget: the time, the weather now and the three picks; see-through background | Released 21 Dec 2026 (134 of 134; the test's screenshots `14c-widget-4x3`, `14-widget-large-and-wide`, `16-widget-small-and-tall` show each size) | [family-events-v1.11](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11) |
 | 1.11.1 | 11. The weather opens Pixel Weather; the temperature now refreshes itself | Released 21 Dec 2026 (136 of 136; the test phone has no Pixel Weather, so its tap opened the Google app's weather search, the fallback) | [family-events-v1.11.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11.1) |
-| 1.12 | 12. Weekly check-in, rest weekends (Keep it empty), Plan my Saturday, nudges | Signed; on the test phone (local checks passed: his page, and her app getting the week when paired) |  |
+| 1.12 | 12. Weekly check-in, rest weekends (Keep it empty), Plan my Saturday, nudges | Released 21 Dec 2026 (152 of 152; her web app updated). On the test phone a Thursday-style nudge came, and its "Keep it empty" marked the rest weekend with the app closed | [family-events-v1.12](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.12) |
 
-**Next** (Brian, 21 Dec 16:49, "build it all"): 12 to 15 below, one checkpoint each (1.12 to 1.15). Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
+**Next** (Brian, 21 Dec 16:49, "build it all"): 13 to 15 below, one checkpoint each (1.13 to 1.15); 12 is out as 1.12. Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
 
 ## What Brian asked for, in short
 
