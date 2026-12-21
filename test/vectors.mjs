@@ -28,7 +28,7 @@ const convert = (body, line) => {
 const vector = (paths, w = 24) => `<?xml version="1.0" encoding="utf-8"?>\n<!-- made by test/vectors.mjs from the app's icons.js -->\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${w}dp" android:height="${w}dp" android:viewportWidth="24" android:viewportHeight="24">${paths}</vector>\n`;
 fs.mkdirSync(OUT, { recursive: true });
 let n2 = 0;
-for (const name of ['book', 'ticket', 'gift', 'palette', 'bolt', 'users', 'calendar', 'calx', 'check', 'alert', 'down', 'up', 'right', 'left', 'refresh', 'sunset', 'tag', 'sun', 'sparkle', 'car', 'school', 'people', 'star', 'drop', 'temp', 'info', 'clock', 'pin']) {
+for (const name of ['book', 'ticket', 'gift', 'palette', 'bolt', 'users', 'calendar', 'calx', 'check', 'alert', 'down', 'up', 'right', 'left', 'refresh', 'sunset', 'tag', 'sun', 'sparkle', 'car', 'school', 'people', 'star', 'drop', 'temp', 'info', 'clock', 'pin', 'walk', 'filter']) {
   const svg = I.ic(name), body = svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
   fs.writeFileSync(`${OUT}/wi_${name}.xml`, vector(convert(body, true))); n2++;
 }

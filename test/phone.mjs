@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.6');
+  is('version', await js('FamilyAndroid.version()'), '1.7');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -261,13 +261,14 @@ const lab = async (sizes, ms = 2000) => { sh(`am start -W --activity-clear-task 
   await wait(ms); };
 const unx = s => s.replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" })[e]);   // the dump writes & as &amp;
 const findAll = (xml, re) => { const out = []; for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = unx((m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? ''), d = unx((m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''); if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) out.push({ t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }); } } return out; };
+let starred = null;   // a star set on the widget, looked for in the app's Saved
 await step('the Home screen widget', async () => {
   console.log('grantbind:', sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`) || 'done');
   yes('the app handed the widget its news', /name="model"/.test(prefs()));
   await key('HOME', 800); await lab('374x419,374x204');
   let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget.xml`, xml);
   const title = findAll(xml, /^(Today|Tomorrow) · /)[0]; yes('the day and its weather: ' + title?.t, title);
-  const heads = findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you|Coming up|Risky weather|Clashes|Day trips)/), rows = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)$/);
+  const heads = findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you|Coming up|Risky weather|Clashes|Day trips)/), rows = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)(, (low|medium|high) activity)?(, saved)?$/);
   yes('the list has events: ' + heads.map(x => x.t).join(' | ') + ' · ' + rows.length + ' rows', heads.length && rows.length);
   await shot('14-widget-large-and-wide');
   const tiles = findAll(xml, /, high -?\d+°/); console.log('tiles', tiles.length, tiles.slice(0, 3).map(t => t.t));
@@ -279,8 +280,22 @@ await step('the Home screen widget', async () => {
   const before = findAll(xml, /^Family day out: /)[0]?.t, nxt = findAll(xml, /^Another idea: Family day out$/)[0];
   yes('this week’s picks, with their own refresh buttons', findAll(xml, /^Another idea: /).length >= 2);
   if (nxt) { sh(`input tap ${nxt.x} ${nxt.y}`); await wait(1800); xml = ui(); const after = findAll(xml, /^Family day out: /)[0]?.t; yes('a refresh on the widget shows another idea: ' + before + ' → ' + after, !!after && after !== before); await shot('14d-widget-this-week'); }
-  // its filter chip, in turn: All, Free, Ages 0–3, then All again
-  for (const want of ['free events', 'events for ages 0 to 3', 'all events']) { const ch = findAll(xml, /^Showing .*Change the filter$/)[0]; if (ch) { sh(`input tap ${ch.x} ${ch.y}`); await wait(1600); xml = ui(); } yes('the filter chip now shows ' + want, findAll(xml, new RegExp('^Showing ' + want)).length > 0); if (want === 'free events') await shot('14e-widget-free-only'); }
+  // its filters, as in the Claude widget: the chip opens all twelve; one lists the next 3 weeks by date; All (or a day) brings the day back
+  const chip = async re => { const c = findAll(xml, re)[0]; if (c) { sh(`input tap ${c.x} ${c.y}`); await wait(1700); xml = ui(); } return c; };
+  await chip(/^Showing .*Change the filter$/);
+  yes('the filter chip opens the twelve filters', findAll(xml, /^Filter: /).length === 12);
+  await shot('14e-widget-filters');
+  await chip(/^Filter: Storytime/);
+  yes('Storytime lists the next 3 weeks', findAll(xml, /^Storytime · next 3 weeks · \d+/).length > 0);
+  yes('…and the chip says so', findAll(xml, /^Showing Storytime\. Change the filter$/).length > 0);
+  yes('the rows say how active each is', findAll(xml, /, (low|medium|high) activity(, saved)?$/).length > 0);
+  // a star on a row: saved right there, and in the app's Saved once it opens
+  const sv = findAll(xml, /^Save /)[0]; starred = sv ? sv.t.slice(5) : null;
+  if (sv) { sh(`input tap ${sv.x} ${sv.y}`); await wait(1800); xml = ui(); }
+  yes('a star saves it on the widget: ' + starred, !!starred && findAll(xml, /^Saved: /).some(x => x.t === 'Saved: ' + starred));
+  await shot('14f-widget-storytime-starred');
+  await chip(/^Showing .*Change the filter$/); await chip(/^Filter: All/);
+  yes('All brings the day back', findAll(xml, /^Showing all events\. Change the filter$/).length > 0);
   yes('the widget is handed the count of things for older kids', (model()?.days ?? []).some(x => x.big > 0));
   if (tiles[4]) { const t4 = findAll(xml, /, high -?\d+°/)[4]; sh(`input tap ${t4.x} ${t4.y}`); await wait(2000); xml = ui(); const w = (model()?.days ?? []).find(x => x.work === 1 && /work day · iffy/.test(x.wl)); yes('her work day in the widget (its head follows his son’s rows): ' + w?.wl, w); yes('…with his and his son’s things first', findAll(xml, /^Test & me · \d/).length); await shot('14c-widget-her-work-day'); }
   if (tiles[2]) { sh(`input tap ${tiles[2].x} ${tiles[2].y}`); await wait(2000); xml = ui(); const t2 = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+/)[0]; yes('a day in the row shows that day: ' + t2?.t, t2); await shot('15-widget-another-day'); }
@@ -289,9 +304,9 @@ await step('the Home screen widget', async () => {
   yes('small sizes show the day too', findAll(xml, /^(Today|Tomorrow) · /).length >= 2);
   await lab('374x419');
   xml = ui(); yes('the widget is handed the next thing to book (its card shows from about 4 × 5)', (model()?.tips ?? []).some(t => t.l === 'Book ahead'));
-  const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)$/)[0];
+  const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)(, (low|medium|high) activity)?(, saved)?$/)[0];
   console.log('an event in the widget: ' + ev?.t);
-  if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); await shot('17-widget-tap-opens-the-event'); await back(); }
+  if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); if (starred) yes('…and the star from the widget is in Saved', await until('Object.values(FE.S.saved).some(r => r.title === ' + JSON.stringify(starred) + ')', 5000)); await shot('17-widget-tap-opens-the-event'); await back(); }
   // its refresh in the background: the app's page with no screen, against the stand-in sites
   await key('HOME', 1000); await lab('374x419', 2500);
   const data0 = model()?.data;

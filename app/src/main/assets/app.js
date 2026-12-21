@@ -129,7 +129,7 @@ const places = async () => {
 const stale = () => !S.events.length || now() - S.at > 3 * HOUR || D.dayOf(S.at) !== today() || now() - S.wxAt > 3 * HOUR || D.dayOf(S.wxAt) !== today();
 // back in the app: what the widget's refresh fetched meanwhile, his calendar again, and new events and weather when old
 const resume = () => {
-  takeWidgetSkips();
+  takeWidgetSkips(); takeWidgetStars();
   const at = store.get('at', 0), wxAt = store.get('wxAt', 0);
   if (at > S.at) { S.events = store.get('events', S.events); S.at = at; S.about = store.get('about', S.about); S.seen = store.get('seen', S.seen); }
   if (wxAt > S.wxAt) { S.wx = store.get('wx', S.wx); S.wxAt = wxAt; }
@@ -266,6 +266,8 @@ const pickWeek = () => {
 };
 // the picks he turned down on the widget become the app's too
 const takeWidgetSkips = () => { try { const w = JSON.parse(A?.weekSkips?.() ?? 'null'), s = wkState(); if (!w || w.k !== s.k) return; let n = 0; for (const k of ['book', 'kid', 'fam']) for (const x of w[k] ?? []) if (!s.skip[k].includes(x)) { s.skip[k].push(x); n++; } if (n) store.set('wk', s); } catch {} };
+// stars set on the widget join Saved (the widget shows them at once and keeps them until the app takes them)
+const takeWidgetStars = () => { try { const q = JSON.parse(A?.widgetStars?.() ?? 'null'); if (!q) return; let n = 0; for (const id in q) { const r = S.events.find(x => x.id === id); if (q[id] && r && !S.saved[id]) { S.saved[id] = r; n++; } else if (!q[id] && S.saved[id]) { delete S.saved[id]; n++; } } if (n) { store.set('saved', S.saved); toWidget(); } } catch (e) { console.log('widget stars: ' + e); } };
 const WSLOTS = [['book', 'Book ahead', 'signup'], ['kid', null, 'smile'], ['fam', 'Family day out', 'people']];
 const pickDay = d => (d === today() ? 'Today' : d === today() + 1 ? 'Tomorrow' : D.sayDay(d, { weekday: 'long' }));
 const weekView = () => {
@@ -705,7 +707,7 @@ const widgetTips = () => {
 };
 const widgetModel = () => {
   const t = today(), c = clock(), days = [];
-  const row = (r, s, lead) => ({ id: r.id, t: r.title, k: r.kind, a: r.start, e: r.end, m: (lead ? D.sayDay(r.day, { weekday: 'short' }) + ' ' + D.partsOf(r.day).n + ' · ' : '') + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : ''), f: r.free ? 1 : 0, y: r.tots || /bab|toddler|infant/i.test(aboutOf(r)?.ages ?? '') ? 1 : 0, n: isNew(r) ? 1 : 0, s: s ?? '' });
+  const row = (r, s, lead) => ({ id: r.id, t: r.title, k: r.kind, a: r.start, e: r.end, m: (lead ? D.sayDay(r.day, { weekday: 'short' }) + ' ' + D.partsOf(r.day).n + ' · ' : '') + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : ''), f: r.free ? 1 : 0, y: r.tots || /bab|toddler|infant/i.test(aboutOf(r)?.ages ?? '') ? 1 : 0, n: isNew(r) ? 1 : 0, s: s ?? '', ac: D.actOf(r, aboutOf(r)).n, sv: S.saved[r.id] ? 1 : 0 });
   for (let d = t; d < t + 14; d++) {
     const m = dayModel(d), x = D.wxDay(S.wx, d), st = D.dayStory(S.wx, d, t, c), sch = D.schoolOn(d);
     // her work day: its family window (wl: the yellow line), what is iffy in it, and how many are out
@@ -715,9 +717,18 @@ const widgetModel = () => {
       kid: w ? live().filter(r => r.day === d && !r.deal).map(r => ({ r, k: kidFit(r) })).filter(o => o.k?.s === 'ok').slice(0, 4).map(o => row(o.r, '')) : [], iffy: m.iffy.map(o => row(o.r, 'Iffy')), out: m.out.length, big: m.big.length, bl: bigTitle(),
       open: m.open.map(o => row(o.r)), risky: m.risky.map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: m.trips.map(o => row(o.r, o.fit.s === 'iffy' ? 'Iffy' : '')), coming: m.coming.slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });
   }
+  // the widget's filters list the next 3 weeks by date: what fits the family (iffy ones say so), and anything saved
+  const up = [];
+  for (const r of live().sort((a, b) => a.day - b.day || a.start - b.start)) {
+    if (r.deal || r.day > t + 20) continue;
+    const sv = !!S.saved[r.id], f = D.fitOf(r, S.cal).s;
+    if (!sv && (hardFor(r) || f === 'clash' || f === 'out')) continue;
+    up.push({ ...row(r, f === 'iffy' ? 'Iffy' : '', true), d: r.day, tw: r.town ? 1 : 0, wk: [0, 6].includes(D.partsOf(r.day).weekday) ? 1 : 0 });
+    if (up.length >= 90) break;
+  }
   const wp = weekPicks(), pk = o => ({ k: o.key, t: o.r ? o.r.title : o.p.n, m: o.when ?? pickDay(o.d) + ' · ' + (o.p.area || ''), ...(o.r ? { o: o.r.id } : { p: o.p.id }), d: o.d });
   const week = { k: wkState().k, slots: WSLOTS.map(([slot, label]) => ({ s: slot, l: label ?? kidLabel(), c: wp[slot].map(pk) })) };
-  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light } : null, days, tips: widgetTips() };
+  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light } : null, days, up, tips: widgetTips() };
 };
 let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
 let wAt = 0;
@@ -864,7 +875,7 @@ setRoom(A?.room?.() ?? '24,16,0');
 // once the page or an event's panel scrolls, the clock and icons get a backing
 addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
 PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
-takeWidgetSkips();
+takeWidgetSkips(); takeWidgetStars();
 S.tab = ['today', 'explore', 'ideas', 'plan', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 paint();

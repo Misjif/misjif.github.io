@@ -13,8 +13,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
 | 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
 | 1.6 | 7. Fit for a little one, how active, widget filter | Released 21 Dec 2026 (124 of 124; the first run's 2 failures showed "all ages welcome" letting the test's hike through, fixed in the app) | [family-events-v1.6](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.6) |
+| 1.7 | 8. The widget's filters, stars, activity | Code written, built next | |
 
-**Next:** everything asked for so far is out (checkpoints 1–7). Next: anything Brian finds while testing.
+**Next:** release 1.7. Then: his wife's iPhone and shared picks (see 9), once Brian chooses the options.
 
 ## What Brian asked for, in short
 
@@ -27,6 +28,8 @@ This repository is public. Never write a family member's name, an address, a bir
 - **Weekly picks** (last): a "This week" section always at the top of Today and on the widget, with three picks, each with its own refresh: one family event to book ahead, one outing or day trip for him and their son (any day that week), and one non-event place from Ideas on one of her days off.
 - **Fit for a 16-month-old** (21 Dec, after 1.5): a hike isn't a good suggestion with a baby. Rethink what qualifies as family-friendly for a toddler.
 - **A physical activity gauge** (21 Dec): how active each event or place is (a hike high, a library storytime low), placed where it helps most.
+- **The widget catches up with the Claude widget** (21 Dec): all its filters, stars, and the activity level on rows. Its daily refresh task was turned off at his request.
+- **His wife's iPhone, and shared picks** (21 Dec): she picks an event and his phone gets a notification within seconds; he answers yes, no, or with a message; the answer goes back to her; once approved, it is on both Google calendars. And the same the other way. See checkpoint 9.
 - **Keep testing lean:** catch errors, but one emulator run per release, and checks only for new parts.
 
 ## How it works now
@@ -90,6 +93,26 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
 - Widget:
   - The chip `filt` sits on the weather line when wide. It cycles `filt.<id>` in prefs (all, free, tots) through `W_FILTER`. `live()` filters rows by `f` / `y`.
   - A folded `big` head opens the app at fold `big` (MainActivity accepts it).
+
+### 8. The widget's filters, stars, activity (1.7)
+
+- The model gets `up`: the next 3 weeks by date (`live()`), with what fits the family plus anything saved. Each row has `d`, `tw` (day trip) and `wk` (Sat or Sun); every row has `ac` (activity 1–3) and `sv` (saved).
+- `EventsWidget`:
+  - The chip `filt` sends `W_PICK`, which opens the panel `picker` (12 chips `p0`–`p11`, over the list; This week hides while it is open). A chip sends `W_FILTER` with its index into `FKEY`.
+  - Any filter but All lists `up` through `fits()`, with date leaves. `W_DAY` resets the filter to All.
+- Stars:
+  - The list's template opens `TapActivity` (no screen). A star's fill-in carries `star` and `on`; TapActivity saves it in prefs `stars` and redraws, and everything else it hands on to MainActivity unchanged.
+  - The app takes the stars on start and resume (`FamilyAndroid.widgetStars()` → `takeWidgetStars`).
+- Row marks: `ract` (wi_walk, tinted by level) and `star` (wi_star / wi_star_on, wide widgets on Android 12 and later). Spoken labels end with ", low activity" and ", saved".
+
+### 9. His wife's iPhone and shared picks (proposed, waiting on Brian)
+
+- **Her iPhone:** a Home Screen web app (free, like Repair HQ on her phone) or a real app through TestFlight, which needs Apple's Developer Program ($99 a year, in his name). For TestFlight: build and sign on GitHub's macOS runners; he creates the certificate and App Store Connect key and puts them in GitHub secrets himself.
+- **Sync and notifications:** his Firebase project (the one Repair HQ syncs through), with Google sign-in for the two of them and rules that let only their two accounts in.
+  - Sending notifications needs Cloud Functions, which means the Blaze plan with a card (free quotas apply), unless a card-free way is found.
+  - Notifications on her phone: web push (iOS 16.4 and later, once the web app is on her Home Screen) or APNs (the real app).
+- **Flow:** a pick sends a notification to the other phone. The tap opens the event with Yes, No, or a written message. A yes adds it to his Google Calendar with her as a guest, so it shows on both calendars.
+- Nothing personal goes into this public repository: names, emails and keys stay in their accounts and on the phones.
 
 ## Build, test, sign, release
 

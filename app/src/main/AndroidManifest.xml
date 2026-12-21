@@ -35,6 +35,15 @@
             </intent-filter>
         </activity>
 
+        <!-- the widget's list: a star is saved without opening the app; everything else opens it (TapActivity.java) -->
+        <activity
+            android:name=".TapActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <!-- Family Events, the Home screen widget: the day, its weather, the week, what fits and what's coming -->
         <receiver
             android:name=".EventsWidget"

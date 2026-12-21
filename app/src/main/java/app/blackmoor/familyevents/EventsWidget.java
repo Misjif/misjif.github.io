@@ -38,8 +38,36 @@ import java.util.Map;
  */
 public class EventsWidget extends AppWidgetProvider {
     static final String OPEN = "app.blackmoor.familyevents.OPEN";
-    private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", FILTER = "app.blackmoor.familyevents.W_FILTER", PREFS = "widget";
-    private static String filt = "all";   // the filter of the widget being drawn: all, free (f) or tots (y: made for babies and toddlers)
+    private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", FILTER = "app.blackmoor.familyevents.W_FILTER", PICK = "app.blackmoor.familyevents.W_PICK", PREFS = "widget";
+    private static String filt = "all";   // the filter of the widget being drawn (FKEY); "all" is the day view
+    // FILTERS, as in the Claude widget it was copied from: each lists what matches in the next 3 weeks, by date
+    private static final String[] FKEY = {"all", "free", "tots", "saved", "away", "weekend", "k0", "k1", "k2", "k3", "k4", "k5"};
+    private static final String[] FLAB = {"All", "Free", "Ages 0–3", "Saved", "Day trips", "Weekend", "Storytime", "Shows", "Holiday", "Make & learn", "Get moving", "Family fun"};
+    private static final int[] PICKS = {R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5, R.id.p6, R.id.p7, R.id.p8, R.id.p9, R.id.p10, R.id.p11};
+    private static final String[] ACT = {"", "low", "medium", "high"};
+    static int fIndex(String f) { for (int k = 0; k < FKEY.length; k++) if (FKEY[k].equals(f)) return k; return 0; }
+    static boolean fits(JSONObject e, String f) {
+        if ("saved".equals(f)) return starOn(e);
+        boolean away = e.optInt("tw") == 1;
+        if ("away".equals(f)) return away;
+        if (away) return false;   // day trips have their own filter
+        if ("free".equals(f)) return e.optInt("f") == 1;
+        if ("tots".equals(f)) return e.optInt("y") == 1;
+        if ("weekend".equals(f)) return e.optInt("wk") == 1;
+        return f.length() == 2 && f.charAt(0) == 'k' && e.optInt("k", -1) == f.charAt(1) - '0';
+    }
+    // STARS set on the widget show at once; the app takes them into Saved when it next opens (prefs "stars": id -> 1 or 0)
+    private static JSONObject stars = new JSONObject();
+    private static boolean starsHere = false;   // only on wide widgets with a scrolling list
+    static boolean starOn(JSONObject e) { String id = e.optString("id"); return stars.has(id) ? stars.optInt(id) == 1 : e.optInt("sv") == 1; }
+    static JSONObject starsOf(Context c) { try { return new JSONObject(prefs(c).getString("stars", "{}")); } catch (JSONException x) { return new JSONObject(); } }
+    static void star(Context c, String id, boolean was) {
+        JSONObject s = starsOf(c);
+        try { s.put(id, was ? 0 : 1); } catch (JSONException ignored) { }
+        prefs(c).edit().putString("stars", s.toString()).apply();
+        updateAll(c);
+    }
+    static String takeStars(Context c) { String s = prefs(c).getString("stars", "{}"); prefs(c).edit().remove("stars").apply(); return s; }
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
     private static final long HOUR = 3_600_000L;
     private static final int COMPACT = 0, TALL = 1, STRIP = 2, CARDS = 3, FULL = 4, TALLW = 5;   // CARDS: the week's picks; FULL: the four things to know too; TALLW: narrow, with the picks
@@ -98,15 +126,19 @@ public class EventsWidget extends AppWidgetProvider {
         super.onReceive(c, i);
         String a = i.getAction();
         int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
-        if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).apply(); update(c, AppWidgetManager.getInstance(c), id); }
+        if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).putString("filt." + id, "all").putBoolean("pick." + id, false).apply(); update(c, AppWidgetManager.getInstance(c), id); }   // a day: its full list
         else if (WEEK.equals(a)) {
             String slot = i.getStringExtra("slot"), key = i.getStringExtra("key");
             if (slot != null && slot.matches("book|kid|fam") && key != null && key.matches("[\\w|: .'’&-]{1,200}")) { String was = prefs(c).getString("wk." + slot, ""); prefs(c).edit().putString("wk." + slot, was.isEmpty() ? key : was + "\n" + key).apply(); }
             updateAll(c);
         }
-        else if (FILTER.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) {   // its filter, in turn: all, free, ages 0 to 3
-            String f = prefs(c).getString("filt." + id, "all");
-            prefs(c).edit().putString("filt." + id, "all".equals(f) ? "free" : "free".equals(f) ? "tots" : "all").apply();
+        else if (PICK.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) {   // the filter chip opens (or closes) the list of filters
+            prefs(c).edit().putBoolean("pick." + id, !prefs(c).getBoolean("pick." + id, false)).apply();
+            update(c, AppWidgetManager.getInstance(c), id);
+        }
+        else if (FILTER.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) {   // a filter from that list
+            long n = i.getLongExtra("d", 0);
+            prefs(c).edit().putString("filt." + id, n >= 0 && n < FKEY.length ? FKEY[(int) n] : "all").putBoolean("pick." + id, false).apply();
             update(c, AppWidgetManager.getInstance(c), id);
         }
         else if (REFRESH.equals(a)) { prefs(c).edit().putLong("busy", System.currentTimeMillis()).apply(); RefreshJob.now(c, true); updateAll(c); }
@@ -195,7 +227,6 @@ public class EventsWidget extends AppWidgetProvider {
             if (e == null) continue;
             int s = e.optInt("a", -1), end = e.optInt("e", -1);
             if (today && s >= 0 && (end > s ? end : s + 60) <= clock) continue;
-            if ("free".equals(filt) && e.optInt("f") != 1 || "tots".equals(filt) && e.optInt("y") != 1) continue;
             out.add(e);
         }
         return out;
@@ -284,7 +315,21 @@ public class EventsWidget extends AppWidgetProvider {
         r.setViewVisibility(R.id.tail, tail.isEmpty() ? View.GONE : View.VISIBLE);
         r.setTextViewText(R.id.tail, tail);
         r.setTextColor(R.id.tail, iffy ? IFFY : GOLD);
-        r.setContentDescription(R.id.row, t + ", " + meta + (tail.isEmpty() ? "" : ", " + tail.toLowerCase(Locale.US)) + ", " + KIND[k]);
+        // how active: a walking figure, sky (low), gold (medium) or rose (high)
+        int ac = Math.max(0, Math.min(3, e.optInt("ac")));
+        r.setViewVisibility(R.id.ract, ac > 0 ? View.VISIBLE : View.GONE);
+        if (ac > 0) r.setInt(R.id.ract, "setColorFilter", ac == 1 ? SKY : ac == 2 ? GOLD : ROSE);
+        // its star: saved here, and in the app's Saved once it opens
+        String id = e.optString("id");
+        boolean starred = starOn(e), canStar = starsHere && !id.isEmpty();
+        r.setViewVisibility(R.id.star, canStar ? View.VISIBLE : View.GONE);
+        if (canStar) {
+            r.setImageViewResource(R.id.star, starred ? R.drawable.wi_star_on : R.drawable.wi_star);
+            r.setInt(R.id.star, "setColorFilter", starred ? GOLD : SOFT);
+            r.setContentDescription(R.id.star, (starred ? "Saved: " : "Save ") + t);
+            r.setOnClickFillInIntent(R.id.star, new Intent().setData(Uri.parse("fe-open://s/" + Uri.encode(id) + "/" + (starred ? 1 : 0))).putExtra("star", id).putExtra("on", starred));
+        }
+        r.setContentDescription(R.id.row, t + ", " + meta + (tail.isEmpty() ? "" : ", " + tail.toLowerCase(Locale.US)) + ", " + KIND[k] + (ac > 0 ? ", " + ACT[ac] + " activity" : "") + (starred ? ", saved" : ""));
         return r;
     }
 
@@ -312,17 +357,31 @@ public class EventsWidget extends AppWidgetProvider {
         if (age > 24 * HOUR) sub = "Events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday") + " · " + sub;
         if (!wide) sub = (lead.isEmpty() ? LocalDate.ofEpochDay(sel).format(SHORT) + " · " : lead) + (!hol.isEmpty() ? hol + " · " : "") + sub;
         v.setTextViewText(R.id.sub, sub);
-        // its filter: one chip on the weather line of a wide widget (All, Free, then Ages 0–3); a narrow one shows all
+        // its filters: a chip on the weather line of a wide widget opens the list of them (a narrow one shows the day)
         filt = wide ? prefs(c).getString("filt." + id, "all") : "all";
+        boolean picking = wide && prefs(c).getBoolean("pick." + id, false);
+        stars = starsOf(c);
+        starsHere = wide && Build.VERSION.SDK_INT >= 31;
         if (wide) {
-            boolean on = !"all".equals(filt);
+            int fi = fIndex(filt); boolean on = fi > 0 || picking;
             v.setViewVisibility(R.id.filt, View.VISIBLE);
-            v.setTextViewText(R.id.filtt, "free".equals(filt) ? "Free" : "tots".equals(filt) ? "Ages 0–3" : "All");
+            v.setTextViewText(R.id.filtt, FLAB[fi]);
             v.setInt(R.id.filt, "setBackgroundResource", on ? R.drawable.w_chip_on : R.drawable.w_chip);
             v.setTextColor(R.id.filtt, on ? ON_GOLD : SOFT);
             v.setInt(R.id.filti, "setColorFilter", on ? ON_GOLD : SOFT);
-            v.setContentDescription(R.id.filt, "Showing " + ("free".equals(filt) ? "free events" : "tots".equals(filt) ? "events for ages 0 to 3" : "all events") + ". Change the filter");
-            v.setOnClickPendingIntent(R.id.filt, mine(c, FILTER, id, 0));
+            v.setContentDescription(R.id.filt, "Showing " + (fi == 0 ? "all events" : FLAB[fi]) + ". Change the filter");
+            v.setOnClickPendingIntent(R.id.filt, mine(c, PICK, id, 0));
+            if (picking) {
+                v.setViewVisibility(R.id.picker, View.VISIBLE);
+                v.setOnClickPendingIntent(R.id.picker, mine(c, PICK, id, 1));   // a tap between the filters closes the list
+                for (int k = 0; k < PICKS.length; k++) {
+                    v.setTextViewText(PICKS[k], FLAB[k]);
+                    v.setInt(PICKS[k], "setBackgroundResource", k == fi ? R.drawable.w_chip_on : R.drawable.w_chip);
+                    v.setTextColor(PICKS[k], k == fi ? ON_GOLD : SOFT);
+                    v.setContentDescription(PICKS[k], "Filter: " + FLAB[k] + (k == fi ? ", on" : ""));
+                    v.setOnClickPendingIntent(PICKS[k], mine(c, FILTER, id, k));
+                }
+            }
         }
         if (size == TALL || size == TALLW || size == CARDS || size == FULL) v.setInt(R.id.sub, "setMaxLines", 2);
         v.setOnClickPendingIntent(R.id.head, openApp(c, "head/" + sel, null, sel, null));
@@ -387,6 +446,7 @@ public class EventsWidget extends AppWidgetProvider {
                 v.addView(R.id.picks, r);
             }
         } else v.setViewVisibility(R.id.week, View.GONE);
+        if (picking) v.setViewVisibility(R.id.week, View.GONE);   // the list of filters takes This week's room
 
         // THE DAY'S EVENTS
         List<RemoteViews> rows = new ArrayList<>();
@@ -394,6 +454,13 @@ public class EventsWidget extends AppWidgetProvider {
         List<Long> keys = new ArrayList<>();
         List<JSONObject> open = live(day, "open", isToday, clock), risky = live(day, "risky", isToday, clock), clash = live(day, "clash", isToday, clock), trips = live(day, "trips", isToday, clock), coming = live(day, "coming", false, clock);
         boolean cal = model.optBoolean("cal"), work = day != null && day.optInt("work") == 1;
+        if (!"all".equals(filt)) {   // a filter: what matches in the next 3 weeks, by date, as in the Claude widget
+            JSONArray up = model.optJSONArray("up");
+            List<JSONObject> hit = new ArrayList<>();
+            for (int j = 0; up != null && j < up.length(); j++) { JSONObject e = up.optJSONObject(j); if (e != null && fits(e, filt)) hit.add(e); }
+            if (!hit.isEmpty()) { rows.add(head(c, FLAB[fIndex(filt)] + " · next 3 weeks · " + hit.size(), R.drawable.wi_filter, GOLD, false)); taps.add(null); keys.add(1L); }
+            for (JSONObject e : hit) { rows.add(row(c, e, true, "Iffy".equals(e.optString("s")) ? IFFY : 0)); taps.add(new Tap(e.optString("id"), e.optLong("d"), null)); keys.add(((long) e.optString("id").hashCode() << 8) + 3); }
+        } else {
         int out = day == null ? 0 : day.optInt("out");
         if (work) {
             List<JSONObject> kid = live(day, "kid", isToday, clock);   // his and their son's things that day, first
@@ -420,8 +487,10 @@ public class EventsWidget extends AppWidgetProvider {
             rows.add(head(c, "Coming up", R.drawable.wi_calendar, SKY, false)); taps.add(null); keys.add(5L);
             for (JSONObject e : coming) { rows.add(row(c, e, true, 0)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 2); }
         }
-        v.setTextViewText(R.id.empty, model.optLong("data", 0) == 0 ? c.getString(R.string.widget_first) : "free".equals(filt) ? "No free events this day" : "tots".equals(filt) ? "Nothing for ages 0–3 this day" : "Nothing listed for this day");
-        if (Build.VERSION.SDK_INT >= 31) {
+        }
+        v.setTextViewText(R.id.empty, model.optLong("data", 0) == 0 ? c.getString(R.string.widget_first) : !"all".equals(filt) ? "Nothing for “" + FLAB[fIndex(filt)] + "” in the next 3 weeks" : "Nothing listed for this day");
+        if (picking) { v.setViewVisibility(R.id.list, View.GONE); v.setViewVisibility(R.id.rows, View.GONE); v.setViewVisibility(R.id.empty, View.GONE); }
+        else if (Build.VERSION.SDK_INT >= 31) {
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
             for (int k = 0; k < rows.size(); k++) {
                 Tap t = taps.get(k);
@@ -429,7 +498,7 @@ public class EventsWidget extends AppWidgetProvider {
                 b.addItem(keys.get(k), rows.get(k));
             }
             v.setRemoteAdapter(R.id.list, b.build());
-            v.setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).setAction(OPEN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            v.setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(c, 1, new Intent(c, TapActivity.class).setAction(OPEN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));   // TapActivity: a row opens the app, its star stays on the Home screen
             v.setEmptyView(R.id.list, R.id.empty);
         } else {
             v.setViewVisibility(R.id.list, View.GONE);

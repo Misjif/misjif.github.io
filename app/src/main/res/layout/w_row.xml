@@ -79,6 +79,15 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/ract"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="8dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/wi_walk"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/tail"
         android:layout_width="wrap_content"
@@ -88,5 +97,14 @@
         android:maxLines="1"
         android:textColor="@color/w_gold"
         android:textSize="13sp"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/star"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="2dp"
+        android:padding="8dp"
+        android:src="@drawable/wi_star"
         android:visibility="gone" />
 </LinearLayout>

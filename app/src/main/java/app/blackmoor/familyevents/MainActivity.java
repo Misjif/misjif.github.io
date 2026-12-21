@@ -245,6 +245,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void widget(String json) { EventsWidget.fromApp(getApplicationContext(), json); }
         /** The week's picks he turned down on the widget. */
         @JavascriptInterface public String weekSkips() { return EventsWidget.weekSkips(getApplicationContext()); }
+        @JavascriptInterface public String widgetStars() { return EventsWidget.takeStars(getApplicationContext()); }   // stars set on the widget, for Saved
         /** Where a tap on the widget asked to go, once, when the page starts. */
         @JavascriptInterface public String first() { String t = target; target = ""; return t; }
 
