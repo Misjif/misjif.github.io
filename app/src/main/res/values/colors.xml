@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bluegrass dusk: the app's deep blue, and gold for what matters now -->
+    <color name="start">#1B2B5E</color>
+    <color name="accent">#FFC75A</color>
+</resources>

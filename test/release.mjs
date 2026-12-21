@@ -1,0 +1,17 @@
+// The signed APK, exactly as it goes to the phone: no look into the page, only what Android itself shows. The phone has no internet here.
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
+const PKG = 'app.blackmoor.familyevents', MAIN = PKG + '/.MainActivity', OUT = process.env.OUT ?? 'out';
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }).trim(), sh = c => adb('shell', c), wait = ms => new Promise(r => setTimeout(r, ms));
+let ok = 0, bad = 0; const is = (what, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g === w) { ok++; console.log('ok  ', what); } else { bad++; console.log('FAIL', what, '\n   got ', g?.slice(0, 400), '\n   want', w?.slice(0, 400)); } }, yes = (w, v) => is(w, !!v, true);
+const top = () => (sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"').match(/ ([\w.]+\/[\w.$]+)/) ?? [])[1] ?? '';
+const shot = async (name, ms = 1500) => { await wait(ms); fs.writeFileSync(`${OUT}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
+try { adb('uninstall', PKG); } catch {}
+sh('logcat -c');
+const inst = adb('install', 'dist/family-events.apk'); is('Android accepts its signature and installs it', inst.split('\n').pop(), 'Success');
+const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '1.0');
+is('asks for the internet and the calendar, nothing else', [...new Set((pkg.match(/requested permissions:[\s\S]*?(?=\n\s*\w+ permissions:|\n\s*User 0)/) ?? [''])[0].match(/android\.permission\.\w+/g) ?? [])].sort(), ['android.permission.INTERNET', 'android.permission.READ_CALENDAR']);
+yes('not a test build', !/DEBUGGABLE/.test((pkg.match(/flags=\[[^\]]*\]/) ?? [''])[0]));
+sh('input keyevent HOME'); await wait(1500); sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await wait(5000); is('starts from its icon', top(), MAIN); await shot('r1-from-the-icon-offline');
+sh('input keyevent BACK'); await wait(1500); yes('Back on Today leaves it', top() !== MAIN); sh('input keyevent HOME'); await wait(1200);
+const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/release-logcat.txt`, sh('logcat -d -t 2000') + '\n'); yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
+console.log(`\n${ok} passed, ${bad} failed`); if (bad === 0) console.log('RELEASE OK');

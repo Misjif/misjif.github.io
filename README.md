@@ -1,0 +1,25 @@
+# Lexington Family Events for Android
+
+Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and the Lexington Public Library's events for children, six weeks ahead, with the forecast, the phone's own calendar (what fits), the school calendar, and an estimate of how busy each event will be. Every screen lies inside the APK. It asks for the internet and the calendar (read only, after Android's own question), nothing else.
+
+**Get it:** `family-events.apk` under [Releases](https://github.com/Misjif/misjif.github.io/releases) (tag `family-events-v…`).
+
+## What is where
+
+| Path | What it is |
+|---|---|
+| `app/src/main/assets/` | The app's screens. `data.js`: the sources and what the app works out from them (calendar fit, weather risk, crowd estimate, school days, holidays). `app.js`: the screens. `icons.js`: icons, the sky's glyphs, the hills. `app.css`: the look |
+| `app/src/main/java/` | What only the phone can do: fetch the four sites, read the calendar, fill in a new calendar event, share, open links and maps, Back, the screen's edges |
+| `app/src/main/res/` | Icon, start picture, theme |
+| `app/src/debug/` | Test build only: may fetch from a stand-in for the sites on the test machine |
+| `test/mock.mjs` | The stand-in sites, with made-up events dated from the day of the test |
+| `test/phone.mjs` | Uses the app on an emulated phone with no internet, with real touches |
+| `.github/workflows/family-events.yml` | Builds and tests on every push to `family-events-android`. Results go to the branch `family-events-android-out` |
+| `dist/` | The signed APK. Each build checks its signature with Android's own tool, checks that it is the same app as the source, installs it on the emulated phone, and posts it under Releases |
+
+## Rules
+
+- Never change the app id `app.blackmoor.familyevents`, and sign each version with the same key. Otherwise Android won't update the installed app.
+- Never put the signing key into this repository. It is public.
+- The app fetches from four sites only: lexfun4kids.com, lexpublib.libnet.info, api.open-meteo.com and en.wikipedia.org. Pictures come from those sites and Wikimedia. The calendar never leaves the phone.
+- The crowd gauge is an estimate. These events publish no attendance numbers, and the app says so where it shows one.

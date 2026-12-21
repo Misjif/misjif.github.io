@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name">Lexington Family Events</string>
+    <string name="short_name">Family Events</string>
+    <string name="version">1.0</string>
+    <string name="none">No app on this phone can open that</string>
+</resources>

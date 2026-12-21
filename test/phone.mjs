@@ -1,0 +1,142 @@
+// Uses the app on an emulated phone with real touches through Android, and a look into the page (test build only).
+// The phone has no internet here: the test build fetches a stand-in for the sites (test/mock.mjs) with made-up events.
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
+const OUT = process.env.OUT ?? 'out', PKG = 'app.blackmoor.familyevents', MAIN = PKG + '/.MainActivity', BASE = 'http://127.0.0.1:9334';
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }).trim(), sh = c => adb('shell', c), wait = ms => new Promise(r => setTimeout(r, ms));
+let ok = 0, bad = 0; const is = (what, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g === w) { ok++; console.log('ok  ', what); } else { bad++; console.log('FAIL', what, '\n   got ', g?.slice(0, 400), '\n   want', w?.slice(0, 400)); } }, yes = (w, v) => is(w, !!v, true);
+const shot = async (name, ms = 900) => { await wait(ms); fs.writeFileSync(`${OUT}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
+let ws, n = 0; const open = new Map();
+const attach = async () => { ws?.close(); for (let i = 0; i < 60; i++) { try { const pid = sh('pidof ' + PKG).split(' ')[0]; adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); const list = await (await fetch('http://127.0.0.1:9222/json')).json(), page = list.find(x => x.type === 'page' && x.url.includes('index.html')); if (page) { ws = new WebSocket(page.webSocketDebuggerUrl.replace('localhost', '127.0.0.1')); await new Promise((y, z) => { ws.onopen = y; ws.onerror = z; }); ws.onmessage = e => { const m = JSON.parse(e.data); open.get(m.id)?.(m); open.delete(m.id); }; if (await js('typeof FamilyAndroid') === 'object' && await js('!!window.FE')) return; } } catch {} await wait(500); } throw new Error('the page did not come up'); };
+const js = async expression => { const id = ++n, m = await new Promise((y, z) => { open.set(id, y); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); setTimeout(() => z(new Error('no answer: ' + expression.slice(0, 80))), 20000); }); if (m.result?.exceptionDetails) throw new Error(JSON.stringify(m.result.exceptionDetails).slice(0, 400)); return m.result?.result?.value; };
+const until = async (expr, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await js(expr)) return true; } catch {} await wait(400); } return false; };
+const text = q => js(`document.querySelector(${JSON.stringify(q)})?.innerText.replace(/\\s+/g,' ').trim() ?? null`);
+// a real touch: things under the bars are first scrolled into view (in the page, or in the open event)
+const at = async (q, fx = .5, fy = .5) => { const r = await js(`(()=>{const e=document.querySelector(${JSON.stringify(q)});if(!e)return null;const a=e.getBoundingClientRect();const fixed=!!e.closest('#tabs,.top,.actions,.bar2,.hero');if(!fixed&&(a.top<140||a.bottom>innerHeight-130))e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height,devicePixelRatio]})()`); if (!r) throw new Error('not there: ' + q); await wait(300); return [Math.round((r[0] + r[2] * fx) * r[4]), Math.round((r[1] + r[3] * fy) * r[4])]; };
+const tap = async (q, fx, fy, ms = 800) => { const [x, y] = await at(q, fx, fy); await wait(120); sh(`input tap ${x} ${y}`); await wait(ms); }, key = async (k, ms = 1000) => { sh('input keyevent ' + k); await wait(ms); };
+const top = () => (sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"').match(/ ([\w.]+\/[\w.$]+)/) ?? [])[1] ?? '';
+const start = async () => { const o = sh(`am start -W -n ${MAIN} --es testBase ${BASE}`); await wait(1500); return o; };
+const ensure = async () => { if (top() !== MAIN) { await start(); await attach(); return; } try { await Promise.race([js('1'), new Promise((y, z) => setTimeout(() => z(new Error('slow')), 3000))]); } catch { await attach(); } };
+const back = async () => { await key('BACK', 1200); };
+const home = async () => { for (let i = 0; i < 5 && top() !== MAIN; i++) { await key('BACK', 1000); if (/launcher/i.test(top())) break; } if (top() !== MAIN) { await start(); await attach(); } else await ensure(); };
+const step = async (name, f, first = false) => { try { if (!first) await ensure(); await f(); } catch (e) { bad++; console.log('FAIL', name, 'stopped:', String(e.message ?? e).slice(0, 500)); await shot('stopped-' + name.replace(/\W+/g, '-')).catch(() => {}); } };
+const ui = () => { try { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); } catch { return ''; } };
+const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) return { t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }; } } return null; };
+const tapWords = async (re, ms = 1500) => { let xml = ''; for (let i = 0; i < 12; i++) { xml = ui(); const f = find(xml, re); if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(ms); return f; } await wait(800); } fs.writeFileSync(`${OUT}/ui-missing.xml`, xml); throw new Error('no ' + re + ' on the screen'); };
+const ask = (url, id) => js(`new Promise(ok => { const old = FEnative.net; FEnative.net = (i, st, body) => { if (i === ${id}) { FEnative.net = old; ok([st, String(body).slice(0, 80)]); } else old(i, st, body); }; FamilyAndroid.fetch(${id}, ${JSON.stringify(url)}); })`);
+const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 10', 45000);
+
+adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
+const perms = sh(`dumpsys package ${PKG} | grep -A6 -i "requested permissions" | grep -o "android.permission.[A-Z_]*" | sort -u || true`).split('\n').filter(Boolean);
+is('asks for the internet and the calendar, nothing else', perms, ['android.permission.INTERNET', 'android.permission.READ_CALENDAR']);
+console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
+
+await step('first start', async () => {
+  sh('logcat -c'); const o = await start(); console.log(o.match(/TotalTime: \d+/)?.[0]); await attach();
+  yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
+  console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
+  yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
+  is('version', await js('FamilyAndroid.version()'), '1.0');
+  console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
+  yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
+  yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
+  yes('the hills are drawn', await js('!!document.querySelector(".hero svg.scene path")'));
+  yes('14 days in the strip', await js('document.querySelectorAll(".tile").length === 14'));
+  yes('a day trip to another town is kept apart', await js('FE.S.events.some(r => r.town === "Georgetown")'));
+  const hosts = [...new Set((await (await fetch(BASE + '/_seen')).json()).map(x => x.split('/')[0]))].sort();
+  is('fetched only its own sites, through the stand-in', hosts, ['api.open-meteo.com', 'en.wikipedia.org', 'lexfun4kids.com', 'lexpublib.libnet.info']);
+}, true);
+
+await step('only its own sites', async () => {
+  const other = await ask('https://example.com/', 90001), plain = await ask('http://lexfun4kids.com/local-events/', 90002), own = await ask('https://lexfun4kids.com/local-events/', 90003);
+  is('another site is refused', [other[0], /not one of/.test(other[1])], [0, true]);
+  is('plain http is refused', [plain[0], /not one of/.test(plain[1])], [0, true]);
+  is('its own site answers', own[0], 200);
+});
+
+await step('the calendar', async () => {
+  is('not asked yet', await js('FamilyAndroid.calendarState()'), 'ask');
+  yes('a card offers to connect it', await js('!!document.querySelector("[data-act=askcal]")'));
+  // a made-up appointment tomorrow morning, in a calendar on the phone itself
+  let made = false;
+  try {
+    sh(`content insert --uri "content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=test&account_type=LOCAL" --bind account_name:s:test --bind account_type:s:LOCAL --bind name:s:Test --bind calendar_displayName:s:Test --bind calendar_color:i:-16776961 --bind calendar_access_level:i:700 --bind ownerAccount:s:test --bind visible:i:1 --bind sync_events:i:1`);
+    const cal = (sh('content query --uri content://com.android.calendar/calendars --projection _id:account_name').match(/_id=(\d+), account_name=test/) ?? [])[1];
+    const [a, b] = await js('[D.msOf(D.dayOf(Date.now()) + 1, 570), D.msOf(D.dayOf(Date.now()) + 1, 810)]');
+    sh(`content insert --uri content://com.android.calendar/events --bind calendar_id:i:${cal} --bind title:s:Test\\ appointment --bind dtstart:l:${a} --bind dtend:l:${b} --bind eventTimezone:s:America/New_York`);
+    made = /Test appointment/.test(sh('content query --uri content://com.android.calendar/events --projection title'));
+  } catch (e) { console.log('(could not add a calendar entry from the shell: ' + String(e.message).split('\n')[0] + ')'); }
+  console.log('made-up calendar entry: ' + made);
+  await tap('[data-act=askcal]', .5, .5, 1500); await shot('02-calendar-question');
+  await tapWords(/^(Allow|ALLOW)$/, 2500);
+  is('Android said yes', await js('FamilyAndroid.calendarState()'), 'granted');
+  yes('the calendar is read', await until('!!FE.S.cal', 10000));
+  console.log('calendar entries read: ' + await js('FE.S.cal && FE.S.cal.n'));
+  yes('the card is gone', await js('!document.querySelector("[data-act=askcal]")'));
+  await tap('.tile:nth-child(2)', .5, .5, 1200); await shot('03-tomorrow');
+  if (made) {
+    yes('tomorrow, the appointment moves events into their own section', await js('!!document.querySelector(".sec.fold.clash")'));
+    await tap('.sec.fold.clash', .5, .5, 900); await shot('04-clashes');
+    yes('a clash names the appointment: ' + await text('.st'), /Test appointment/.test(await text('.st') ?? ''));
+  }
+  await back(); is('Back goes to today', await js('FE.S.sel'), null);
+});
+
+await step('an event in full', async () => {
+  await js('scrollTo(0, 0)'); await tap('.ev .ev-hit', .4, .5, 1500);
+  yes('it opens', await js('!document.getElementById("sheet").hidden')); await shot('05-event', 800);
+  yes('the crowd gauge and its reasons', await js('!!document.querySelector(".gauge svg") && document.querySelectorAll(".reasons li").length >= 2'));
+  yes('his calendar and the weather', await js('document.querySelectorAll(".pair .box").length === 2'));
+  await until('!document.querySelector(".skel.thin")', 8000);
+  await js('document.getElementById("panel").scrollTop = 900'); await shot('06-event-lower', 600);
+  await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
+});
+
+await step('save one', async () => {
+  await js('scrollTo(0, 0)'); const id = await js('document.querySelector(".ev .star").dataset.id');
+  await tap(`.ev .star[data-id="${id}"]`, .5, .5, 900);
+  yes('saved: ' + id, await js(`!!FE.S.saved[${JSON.stringify(id)}]`));
+  await tap('.tab[data-tab=saved]', .5, .5, 1000); is('the Saved tab', await js('location.hash'), '#saved'); await shot('07-saved');
+  is('it is there', await js('document.querySelectorAll("#view .ev").length'), 1);
+  await back(); is('Back goes to Today', await js('location.hash'), '#today');
+});
+
+await step('explore', async () => {
+  await tap('.tab[data-tab=explore]', .5, .5, 1000); is('the Explore tab', await js('location.hash'), '#explore');
+  const all = await js('document.querySelectorAll("#results .ev").length'); await shot('08-explore');
+  await tap('[data-act=when][data-w=all]', .5, .5, 700); const every = await js('document.querySelectorAll("#results .ev").length');
+  await tap('[data-act=flag][data-k=free]', .5, .5, 700); const free = await js('document.querySelectorAll("#results .ev").length');
+  console.log('7 days', all, '| all', every, '| free', free); yes('Free narrows the list', free > 0 && free < every);
+  await tap('[data-act=flag][data-k=free]', .5, .5, 500);
+  await tap('#q', .5, .5, 900); sh('input text puppet'); await wait(1200); await shot('09-search');
+  const t = await js('[...document.querySelectorAll("#results .ev .t")].map(e => e.textContent)'); console.log('found', t);
+  yes('the search finds the puppet show', t.length >= 1 && t.every(x => /puppet/i.test(x)));
+  await key('BACK', 800); if (await js('location.hash') === '#explore') await back();
+  is('Back goes to Today', await js('location.hash'), '#today');
+});
+
+await step('share, the calendar app, directions', async () => {
+  await js('scrollTo(0, 0)'); await tap('.ev .ev-hit', .4, .5, 1500);
+  await tap('.actions [data-act=share]', .5, .5, 2500); const t1 = top(); console.log('share opens: ' + t1); yes('Android’s share sheet opens', t1 && t1 !== MAIN); await shot('10-share');
+  await home();
+  if (await js('document.getElementById("sheet").hidden')) await tap('.ev .ev-hit', .4, .5, 1500);
+  await tap('.actions [data-act=addcal]', .5, .5, 3000); console.log('add to calendar opens: ' + top()); await shot('11-add-to-calendar'); await home();
+  if (await js('document.getElementById("sheet").hidden')) await tap('.ev .ev-hit', .4, .5, 1500);
+  await tap('[data-act=dir]', .5, .5, 3000); console.log('directions open: ' + top()); await shot('12-directions'); await home();
+  if (!(await js('document.getElementById("sheet").hidden'))) await back();
+});
+
+await step('refresh and the info page', async () => {
+  await js('scrollTo(0, 0)'); const before = await js('FE.S.at');
+  await tap('.hero [data-act=refresh]', .5, .5, 800); yes('refreshes', await until(`!FE.S.loading && FE.S.at > ${before}`, 30000));
+  await tap('.hero [data-act=info]', .5, .5, 1000); await shot('13-info'); yes('the info page: ' + (await text('.info-top h1')), (await text('.info-top h1')) === 'About');
+  await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
+});
+
+await step('Back leaves the app from Today', async () => {
+  await back(); yes('out of the app: ' + top(), top() !== MAIN);
+  await start(); await attach(); is('back on Today', await js('location.hash'), '#today'); yes('events kept', await js('FE.S.events.length > 10'));
+});
+
+const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
+yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
+console.log(`\n${ok} passed, ${bad} failed`);

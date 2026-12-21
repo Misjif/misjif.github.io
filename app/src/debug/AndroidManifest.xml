@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test build only: may fetch from a stand-in for the sites on the test machine's own 127.0.0.1, with made-up events. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/test_net" />
+</manifest>
