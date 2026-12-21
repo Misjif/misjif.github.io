@@ -139,4 +139,4 @@ await step('Back leaves the app from Today', async () => {
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
 yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
-console.log(`\n${ok} passed, ${bad} failed`);
+console.log(`\n${ok} passed, ${bad} failed`); ws?.close(); process.exit(0);   // the open link to the page would keep the test running
