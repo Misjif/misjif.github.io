@@ -15,9 +15,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.6 | 7. Fit for a little one, how active, widget filter | Released 21 Dec 2026 (124 of 124; the first run's 2 failures showed "all ages welcome" letting the test's hike through, fixed in the app) | [family-events-v1.6](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.6) |
 | 1.7 | 8. The widget's filters, stars, activity | Released 21 Dec 2026 (128 of 128; the first run showed the closed filter panel staying on top, because a redraw keeps what it doesn't hide; fixed) | [family-events-v1.7](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.7) |
 | 1.8 | 9, step 1. Pair phones (a QR code, the same in both apps), her iPhone web app | Released 21 Dec 2026 (129 of 129). Her web app is live at https://misjif.github.io/family-events/. Built before the `FE_FIREBASE` secret was in, so pairing says it turns on with the next setup step: once it's in, rebuild as 1.8.1 (same code) | [family-events-v1.8](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.8) |
-| 1.9 | 9, step 2. Ask each other about an event: Yes, No or a message, live both ways | Signed, phone test running | – |
+| 1.9 | 9, step 2. Ask each other about an event: Yes, No or a message, live both ways | Released 21 Dec 2026 (129 of 129; her web app updated). Pairing still waits for the `FE_FIREBASE` secret | [family-events-v1.9](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.9) |
 
-**Next** (Brian, 21 Dec 12:32 and after): her iPhone app, in three steps (see 9). Step 1 (1.8): pairing by QR code and her Home Screen web app. Step 2 (1.9): asking each other about an event, with Yes, No or a message. Step 3 (2.0): notifications both ways and the event on both Google Calendars. Then 10 (Book ahead by urgency, asked at 13:34 for after this work). If the setup for step 3 isn't ready by then, 10 goes before step 3.
+**Next**: 10, Book ahead by urgency (1.10), since step 3's setup (Blaze, keys) isn't in yet. Then step 3 (2.0), notifications both ways and the event on both Google Calendars, once Brian has done its setup. Pairing turns on in the first build after he adds the `FE_FIREBASE` secret.
 
 ## What Brian asked for, in short
 
