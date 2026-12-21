@@ -16,7 +16,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.7 | 8. The widget's filters, stars, activity | Released 21 Dec 2026 (128 of 128; the first run showed the closed filter panel staying on top, because a redraw keeps what it doesn't hide; fixed) | [family-events-v1.7](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.7) |
 | 1.8 | 9, step 1. Pair phones (a QR code, the same in both apps), her iPhone web app | Signed, phone test running. Built without the `FE_FIREBASE` secret, so pairing says it turns on with the next setup step: once the secret is in, rebuild (1.8.1, same code) | – |
 
-**Next** (Brian, 21 Dec 12:32 and after): her iPhone app, in three steps (see 9). Step 1 (1.8): pairing by QR code and her Home Screen web app. Step 2 (1.9): asking each other about an event, with Yes, No or a message. Step 3 (2.0): notifications both ways and the event on both Google Calendars.
+**Next** (Brian, 21 Dec 12:32 and after): her iPhone app, in three steps (see 9). Step 1 (1.8): pairing by QR code and her Home Screen web app. Step 2 (1.9): asking each other about an event, with Yes, No or a message. Step 3 (2.0): notifications both ways and the event on both Google Calendars. Then 10 (Book ahead by urgency, asked at 13:34 for after this work). If the setup for step 3 isn't ready by then, 10 goes before step 3.
 
 ## What Brian asked for, in short
 
@@ -131,6 +131,57 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
   - A Cloud Function on `fe/{key}/asks/{id}` sends a notification through FCM: web push to her app (iOS 16.4 and later, Home Screen only, permission asked from a tap, a VAPID key) and a native one to his (google-services.json). A tap opens the ask.
   - A yes adds the event to his Google Calendar with her as a guest (WRITE_CALENDAR), so it's on both.
   - Brian puts this step's secrets into GitHub himself: the service account, the VAPID key, google-services.json.
+
+### 10. Book ahead by urgency (Brian, 21 Dec 13:34; queued after the iPhone steps)
+
+What he asked for:
+
+- The Book ahead list (Plan tab) in four colored sections, most urgent first:
+  - **Red:** book now or you may miss it (act within 0–2 days);
+  - **Yellow:** book in the next 3–6 days;
+  - **Green:** in the next 1–2 weeks (7–20 days, so nothing falls between green and blue);
+  - **Blue:** no rush, 3 weeks or more (21 days and up).
+- The time to act is not the event's date. It's when spots usually run out, which the date only influences.
+  - An event 4 weeks away is red if it usually sells out a month ahead.
+  - An event today is blue if it rarely sells out.
+
+The model, in `data.js` next to `bookOf`. Each event gets a book-by day: the day its spots usually run out (its lead before the event). Days left = book-by minus today, and the bands use days left. An event that rarely runs out has no real book-by, so it's blue ("Rarely sells out"), even on its own day. The lead and the chance of running out come from:
+
+- **What the pages say now:**
+  - Full, sold out or waitlist: it goes to a gray "Full or closed" section with the waitlist or next date.
+  - "Few left", "limited", "selling fast": red.
+  - Library sign-up: open, closed, or opening on a day. It's red on the opening day and the day before, because spots go fast.
+  - Seats left, where a page shows them.
+- **The kind of event:** shows, Santa breakfasts, tea parties, trains, the Nutcracker (`RUSH`) have long leads. Free library programs that need a sign-up fill in days. Drop-ins never run out.
+- **How popular:** the crowd estimate (day, hour, school break, holidays, weather), the price, and a small room or venue.
+- **History, learned by the app:** at each refresh it saves what it sees. When a series (other dates of the same event, or last year's) showed full or sold out, it notes how many days ahead. That lead is used for the series' next dates, and next year.
+  - A short researched table seeds well-known local events (holiday trains, breakfasts with Santa, children's theater). Each value has its source and is marked as an estimate.
+- **Each card says why**, for example "Sold out 3 weeks ahead last year", "The library opens sign-up Tue at 9 AM; spots go fast", or "Rarely sells out".
+
+The look:
+
+- **Sections:** each of the four has its color, its name, a count and its meaning in a line.
+- **Gradient within a section:** the most urgent card comes first, with its "Book by…" line and edge mark in the deepest shade; less urgent ones are lighter.
+- **Kind colors stay:** the date leaf and the kind pill keep the event's own colors. Urgency shows in the left edge, the "Book by" line and the section heads.
+- **Words too:** urgency never rides on color alone. Every section and card says it in words, and every color keeps 4.5 to 1 against the card.
+- **Sort:** Most urgent first (the default), Least urgent first, or By event date (each card keeps its color). The choice is kept in prefs.
+- **Booked and Skip** stay as they are.
+
+Keeping it current:
+
+- Urgency is worked out again at every drawing from the newest data. So each refresh re-sorts and re-colors: the app's own refresh, and the widget's in the background. Events have their own curves, and a "few left" or a new sign-up date moves a card at once.
+- The history is saved at each refresh.
+- Her app gets the history in the feed (`feedOf`), so both phones show the same colors.
+- The widget's Book ahead pick (This week) takes the reddest one and shows its color.
+
+Tests: a few made-up cases in `test/mock.mjs`, checked in `test/phone.mjs`:
+
+- red 4 weeks out, because it sells out a month ahead;
+- blue on its own day, because it rarely sells out;
+- a library sign-up that opens tomorrow (red);
+- a series whose lead was learned from an earlier sell-out.
+
+Plus a look at the screenshot.
 
 ## Build, test, sign, release
 
