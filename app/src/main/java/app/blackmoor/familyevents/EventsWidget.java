@@ -162,6 +162,7 @@ public class EventsWidget extends AppWidgetProvider {
             case "sun": return R.drawable.wi_sun;
             case "sunset": return R.drawable.wi_sunset;
             case "gift": return R.drawable.wi_gift;
+            case "ticket": return R.drawable.wi_ticket;
             default: return R.drawable.wi_tag;
         }
     }
@@ -369,11 +370,11 @@ public class EventsWidget extends AppWidgetProvider {
                 else {
                     String i = t.optString("i");
                     card.setImageViewResource(R.id.cicon, tipIcon(i));
-                    card.setInt(R.id.cicon, "setColorFilter", "tag".equals(i) ? SKY : "gift".equals(i) ? ROSE : GOLD);
+                    card.setInt(R.id.cicon, "setColorFilter", "tag".equals(i) ? SKY : "gift".equals(i) ? ROSE : GOLD);   // the next thing to book is gold, like the app
                     card.setTextViewText(R.id.clabel, t.optString("l"));
                     card.setTextViewText(R.id.cvalue, t.optString("v"));
                     card.setContentDescription(R.id.card, t.optString("l") + ": " + t.optString("v"));
-                    card.setOnClickPendingIntent(R.id.card, openApp(c, "tip/" + k + "/" + t.optLong("d", today), null, t.has("d") ? t.optLong("d") : today, null));
+                    card.setOnClickPendingIntent(R.id.card, openApp(c, "tip/" + k + "/" + t.optLong("d", today) + "/" + t.optString("o"), t.has("o") ? t.optString("o") : null, t.has("d") ? t.optLong("d") : today, null));   // the next thing to book opens that event
                 }
                 v.addView(k < 2 ? R.id.cardRow1 : R.id.cardRow2, card);
             }

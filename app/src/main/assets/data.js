@@ -183,6 +183,31 @@ const fitOf = (ev, cal) => {
   return w ? { s: 'iffy', w, work, near: hit } : { s: 'open', near: hit };
 };
 
+// BOOKING AHEAD: what needs a sign-up or tickets, and by when. The library posts when sign-up opens, and whether an event is full,
+// on the event's own page; the other site says neither, so for its events the day to book by is an estimate, with its reason
+const NEEDS = /\btickets?\b|\bregist(er|ration)\b|\bsign[- ]?up\b|\breserv(e|ation|ations)\b|\brsvp\b|\bsold[- ]out\b|\bsells? out\b|limited (space|spots|seats|seating|tickets|capacity)|space is limited|advance (purchase|tickets)|purchase (your )?tickets/i;
+const NOT_NEEDED = /no (registration|tickets?|sign[- ]?ups?|rsvp)( is| are)? (needed|required|necessary)|(registration|sign[- ]?up) (is )?not (required|needed)|recommended but not required|drop[- ]in|just show up|no need to (register|sign up)/i;
+const RUSH = /santa|claus|breakfast|brunch|tea party|train\b|nutcracker|polar express|ballet|theat(er|re)|musical|on ice|circus|concert|\bshow\b|princess|character|camp\b|workshop/i;
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const regOf = (html, now) => {   // the library event's own page, before its list of other events
+  const main = plain(String(html).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')).split(/Upcoming Events/i)[0];
+  const m = /Registration opens\s+(?:[A-Z][a-z]+day,?\s+)?([A-Z][a-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})\s+at\s+(\d{1,2}):(\d{2})\s*([ap])\.?\s*m/i.exec(main), mon = m ? MON.indexOf(m[1].slice(0, 3).toLowerCase()) : -1;
+  return { opens: mon >= 0 ? msOf(dayAt(+m[3], mon + 1, +m[2]), (+m[4] % 12 + (/p/i.test(m[6]) ? 12 : 0)) * 60 + +m[5]) : null, full: /this event is full|registration is full|\bevent is full\b/i.test(main), closed: /registration (is )?(now )?closed/i.test(main), at: now };
+};
+const bookOf = (r, a, reg, today, now) => {
+  if (r.deal) return null;
+  const text = [r.title, a?.text ?? '', a?.cost ?? '', r.cost ?? ''].join('\n'), paid = !r.free && !!(r.cost || a?.cost || /\$\s?\d/.test(text)), rush = RUSH.test(r.title);
+  if (!((r.src === 'L' && a?.signup) || (NEEDS.test(text) && !NOT_NEEDED.test(text)) || (paid && rush))) return null;
+  const how = r.src === 'L' || !paid ? 'Sign-up' : 'Tickets', full = !!reg?.full || /\bsold[- ]out\b/i.test(text), opens = reg?.opens > now ? reg.opens : null;
+  if (full) return { how, state: 'full', by: today, risk: 3, why: r.src === 'L' ? 'The library says it’s full' : 'It says it’s sold out' };
+  if (reg?.closed) return { how, state: 'closed', by: today, risk: 3, why: 'The library says sign-up has closed' };
+  if (opens) return { how, state: 'soon', opens, by: dayOf(opens), risk: 2, why: 'The library opens sign-up then; spots can go fast' };
+  if (r.src === 'L') return { how, state: 'open', by: Math.min(Math.max(today, r.day - 1), today + 2), risk: 2, why: reg ? 'Sign-up is open on the library’s page' : 'The library asks for a sign-up' };
+  if (rush && paid) return { how, state: 'open', by: today, risk: 3, why: 'Shows and holiday events like this often sell out weeks ahead' };
+  if (paid) return { how, state: 'open', by: Math.max(today, r.day - 14), risk: 2, why: 'Paid events can sell out: two weeks ahead is safe' };
+  return { how, state: 'open', by: Math.max(today, r.day - 7), risk: 1, why: 'Spots may be limited: a week ahead is safe' };
+};
+
 // OUTDOORS, and the weather there
 const DRIVE = /drive[- ]?(thru|through|in)\b|from (the comfort of )?your car|southern lights/i, OUT = /\bhik(e|es|ing)\b|\btrails?\b|parade|nativity|\b5k\b|fun run|sledd?ing|egg hunt|pumpkin patch|corn maze|hayride|fireworks|bonfire|campfire|picnic|outdoor|tree lighting|light (walk|stroll)|stroll|nature walk|bird walk|stargaz|splash pad/i;
 const OUTSIDE = /\bpark\b(?!ing)|garden|arboretum|\bfarm\b|orchard|\bzoo\b|sanctuary|springs|preserve|pinnacles|raven run|keeneland|\bfield\b|plaza|\bsquare\b|downtown|\blake\b|reservoir|\bcreek\b|nature/i, SOFTOUT = /festival|\bfair\b|market|\bwalk\b|skating|flurries|carnival/i, INSIDE = /indoor|library|museum|theat|opera|cent(er|re)\b|church|cathedral|chapel|\bmall\b|\bgym\b|ymca|ice center|planetarium|explorium|school|\bhall\b|arena|auditorium|studio|store|restaurant|cafe|home depot|lowe|barnes|bookstore|convention|hotel|lodge|bowling|trampoline|\blanes\b|\bhouse\b/i;
@@ -288,5 +313,5 @@ const seriesOf = r => r.src + '|' + keyOf(r.title) + '|' + keyOf(r.place);
 
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS,
   dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
-  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, driveThru, isOutdoor, riskOf, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
+  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isOutdoor, riskOf, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

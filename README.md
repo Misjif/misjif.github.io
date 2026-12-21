@@ -4,6 +4,8 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 
 **Get it:** `family-events.apk` under [Releases](https://github.com/Misjif/misjif.github.io/releases) (tag `family-events-v…`).
 
+**Work in progress:** [PLAN.md](PLAN.md) has the plan, its status and how to build, sign and release, for whoever continues.
+
 ## What is where
 
 | Path | What it is |
@@ -15,6 +17,7 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 | `test/mock.mjs` | The stand-in sites, with made-up events dated from the day of the test |
 | `test/phone.mjs` | Uses the app on an emulated phone with no internet, with real touches |
 | `.github/workflows/family-events.yml` | Builds and tests on every push to `family-events-android`. Results go to the branch `family-events-android-out` |
+| `tools/sign_pem.py` | Signs an APK (schemes v2 and v3) with the key file, which is never in this repository |
 | `dist/` | The signed APK. Each build checks its signature with Android's own tool, checks that it is the same app as the source, installs it on the emulated phone, and posts it under Releases |
 
 ## Staying current
@@ -25,6 +28,10 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 ## Her work days
 
 His calendar holds her shifts. Once he confirms which entries they are (the app suggests a repeating title with a work word, and keeps his answer in its settings on the phone, never in this code), each day with a shift gets a family window: 3:00 to 5:30 PM. Events with an hour inside it (all of it, if shorter) are iffy, in yellow; earlier ones are during her shift and later ones too close to bedtime, in red, and never suggested. His own entries still clash as before. He moves any day's window in the Plan tab (two handles, 10 AM to 8 PM in 15-minute steps), or from Today's Adjust; the app keeps it on the phone by day. `data.js` (`shiftGuess`, `shiftDays`, `fitOf`) works it out; `app.js` draws the Plan tab.
+
+## Book ahead
+
+`data.js` `bookOf` decides what needs a sign-up or tickets: the library's sign-up flag or words like "registration required", "tickets", "sold out", "limited space", and paid shows and holiday events. For library events, the app reads the event's own page (`regOf`) for when sign-up opens and whether it's full; the other site posts neither, so its "book by" dates are estimates with their reasons. The Plan tab lists them, soonest first, with what he booked or skipped kept on the phone.
 
 ## Rules
 

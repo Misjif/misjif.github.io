@@ -1,9 +1,12 @@
-**Lexington Family Events 1.3: the Plan tab, where you set each of her work days' family time.** It installs over 1.2 and keeps everything.
+**Lexington Family Events 1.4: Book ahead.** It installs over 1.3 and keeps everything.
 
-- **Plan** (the new fifth tab) lists her work days. Each has a slider with two handles: when the family could go out that day, 3:00 to 5:30 PM unless you move it, in 15-minute steps from 10 AM to 8 PM.
-  - The day's events sit on the slider. As you drag, they turn yellow inside the window (iffy) and red outside it, and the line under it lists what's iffy.
-  - **Reset** puts the day back to 3:00 to 5:30 PM. Each day's window is kept on your phone.
-- **On Today**, her work day's yellow line has **Adjust**, which opens that day's slider right there. When you let go, Today sorts its events again.
-- **The widget** follows each day's window.
+- **Book ahead** (top of the Plan tab) lists the events that need a sign-up or tickets, at the first date your family can go, with the soonest deadline first.
+  - **Library sign-ups:** the app reads each event's own library page, so it knows when sign-up opens ("Opens Tue 9 AM") and when an event is full. A full date gives way to the next one that isn't.
+  - **Tickets** (Lex Fun 4 Kids): that site doesn't say when tickets go on sale or sell out. So the "book by" date is an estimate with its reason: shows and holiday events right away, other paid events two weeks ahead, free sign-ups a week ahead.
+  - Buttons: **Sign up** / **Tickets** opens the event's page; **Booked** adds it to your calendar and moves it to its own list; **Remind me** puts the moment sign-up opens on your calendar; **Skip** hides it (and **Bring back** undoes that).
+- **Her schedule:** events after her last listed shift say "Her schedule isn't out yet for that day". When a new month of shifts arrives, Today and Plan tell you what's newly bookable on her days off, and whether anything you booked now lands on a work day. A booked event that does shows in red.
+- **Days to ask off:** must-book events past her schedule, as a list you can send her.
+- **The widget's** largest size shows the next thing to book, and a tap opens it.
+- An event's own page says what booking it needs, and by when.
 
-The crowd gauges are estimates: no attendance numbers are published for these events and places.
+The crowd gauges and the "book by" dates for tickets are estimates.

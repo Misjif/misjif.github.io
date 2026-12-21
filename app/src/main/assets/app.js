@@ -18,7 +18,8 @@ const S = {
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
   about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true },
-  wins: store.get('wins', {}), adjust: null,   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
+  wins: store.get('wins', {}), adjust: null,
+  book: store.get('book', {}), reg: store.get('reg', {}),   // what he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
 };
 const now = () => Date.now(), today = () => D.dayOf(now()), clock = () => D.clockOf(now());
 const deg = c => (c == null ? '–' : Math.round(S.prefs.unit === 'C' ? c : c * 1.8 + 32) + '°');
@@ -55,6 +56,8 @@ const readCalendar = async () => {
   try {
     const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)), hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
     S.cal = { from, to, busy: D.busyOf(list.filter(e => !hers(e))), work: S.prefs.shift ? D.shiftDays(list, hers) : {}, win: S.wins, n: list.length, at: now(), guess: S.prefs.shift == null ? D.shiftGuess(list) : null };
+    const wk = Object.keys(S.cal.work).map(Number), last = wk.length ? Math.max(...wk) : null, was = S.prefs.knownTo;   // her schedule, known through
+    if (last != null && (was == null || last > was)) { if (was != null && last > was) S.prefs.newSched = { from: Math.max(was + 1, from), to: last }; S.prefs.knownTo = last; store.set('prefs', S.prefs); }
   }
   catch (e) { console.log('calendar: ' + e.message); S.cal = null; }
 };
@@ -86,7 +89,7 @@ const refresh = async () => {
   markSeen(); fresh(); save(); store.set('saved', S.saved); tidyAbout();
   S.loading = false;
   await readCalendar(); paint();
-  if (!BG) { details(); places(); }
+  if (!BG) { details(); places(); bookDetails(); }
 };
 // an event's own page, for its words, ages, address and whether it is indoors
 const detailsFor = async r => {
@@ -98,6 +101,18 @@ const detailsFor = async r => {
   a.cost = page.status === 'fulfilled' && page.value ? D.costOf(page.value) : ''; a.at = now();
   S.about[k] = a; fresh();
   return a;
+};
+// what may need booking: the library's sign-up pages (kept a day), and the other site's paid events in full (kept a week)
+const maybeSignup = r => { const a = aboutOf(r), x = a?.text ?? ''; return !!(a?.signup || (/regist|sign[- ]?up|space is limited/i.test(x) && !/no registration|not required/i.test(x))); };
+const bookDetails = async () => {
+  const t = today(), all = live().filter(r => !r.deal && r.day <= t + D.AHEAD);
+  const libs = all.filter(r => r.src === 'L' && maybeSignup(r) && !(now() - (S.reg[r.lid]?.at ?? 0) < DAYMS)).slice(0, 10);
+  const paid = [...new Map(all.filter(r => r.src === 'K' && !r.free && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)).map(r => [D.seriesOf(r), r])).values()].slice(0, 14);
+  if (!libs.length && !paid.length) return;
+  await D.pool(libs, 2, async r => { try { S.reg[r.lid] = D.regOf(await get(r.url), now()); } catch (e) { console.log('sign-up page: ' + e.message); } });
+  await D.pool(paid, 2, r => detailsFor(r).catch(e => console.log('details: ' + e.message)));
+  for (const id in S.reg) if (now() - S.reg[id].at > 10 * DAYMS) delete S.reg[id];
+  store.set('reg', S.reg); store.set('about', S.about); fresh(); paint();
 };
 const details = async () => {
   const t = today(), want = [...new Map(live().filter(r => r.src === 'K' && !r.deal && r.day <= t + 2 && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)).map(r => [D.seriesOf(r), r])).values()].slice(0, 16);
@@ -236,6 +251,7 @@ const todayView = () => {
   if (m.deals.length) h += '<div class="links">' + m.deals.map(r => '<button class="pill" data-act="url" data-url="' + esc(r.url) + '">' + ic(/santa/i.test(r.title) ? 'gift' : /eat/i.test(r.title) ? 'tag' : 'web') + esc(r.title) + ic('right', 'sm') + '</button>').join('') + '</div>';
   if (A && S.calState !== 'granted' && S.prefs.calCard) h += calCard();
   if (S.cal?.guess && S.prefs.shift == null) h += shiftCard(S.cal.guess);
+  h += schedCard();
   if (m.work) {   // her work day: the family window is iffy; before it is her shift, after it bedtime
     const w = winOf(sel);
     h += '<div class="workbar" role="note">' + ic('alert') + '<span><b>' + esc(cap(hers()) + ' work day') + '</b>Family time ' + esc(D.span(w[0], w[1])) + ' is iffy</span><button class="btn glass sm" data-act="adjust" data-d="' + sel + '" aria-expanded="' + (S.adjust === sel) + '">' + ic('adjust') + (S.adjust === sel ? 'Done' : 'Adjust') + '</button></div>' + (S.adjust === sel ? winRow(sel, true) : '');
@@ -329,14 +345,51 @@ const winLive = row => { const d = +row.dataset.d, w = winOf(d), r = row.querySe
   r.querySelector('.tip.a').textContent = D.hm(w[0]); r.querySelector('.tip.b').textContent = D.hm(w[1]); r.querySelector('.ra').setAttribute('aria-valuetext', D.hm(w[0])); r.querySelector('.rb').setAttribute('aria-valuetext', D.hm(w[1]));
   r.querySelector('.ra').style.zIndex = w[0] > (LO + HI) / 2 ? 3 : 2;   // a handle pushed far right stays on top, so it can come back
   r.querySelector('.track').innerHTML = '<div class="fill"></div>' + marks(d); row.querySelector('.wtop').innerHTML = winTop(d); row.querySelector('.wsum').innerHTML = winSum(d); };
+// BOOK AHEAD: each event series that needs a sign-up or tickets, at its first date the family can go, soonest deadline first
+const dayShort = d => { const t = today(); return d <= t ? 'today' : d === t + 1 ? 'tomorrow' : d < t + 7 ? D.sayDay(d, { weekday: 'short' }) : D.sayDay(d, { month: 'short', day: 'numeric' }); };
+const bookWords = b => (b.state === 'full' ? 'Full' : b.state === 'closed' ? 'Sign-up closed' : b.state === 'soon' ? 'Opens ' + dayShort(D.dayOf(b.opens)) + ' ' + D.hm(D.clockOf(b.opens)) : b.by <= today() ? (b.how === 'Tickets' ? 'Book now' : 'Sign up now') : 'Book by ' + dayShort(b.by));
+const bookList = () => {
+  const t = today(), n = now(), wk = Object.keys(S.cal?.work ?? {}).map(Number), last = S.prefs.shift && wk.length ? Math.max(...wk) : null, seen = new Set(), shut = new Map(), out = [];
+  for (const r of live().filter(r => !r.deal).sort(byTime)) {
+    const k = D.seriesOf(r); if (seen.has(k) || S.book[k]) continue;   // booked and skipped ones are kept apart
+    const b = D.bookOf(r, aboutOf(r), r.src === 'L' ? S.reg[r.lid] : null, t, n); if (!b) continue;
+    const f = D.fitOf(r, S.cal); if (f.s === 'out' || f.s === 'clash') continue;   // not for the family that day: its next date may be
+    const o = { r, k, b, f, later: last != null && r.day > last };
+    if (b.state === 'full' || b.state === 'closed') { if (!shut.has(k)) shut.set(k, o); continue; }   // full: its next date may not be
+    seen.add(k); out.push(o);
+  }
+  for (const [k, o] of shut) if (!seen.has(k)) out.push(o);
+  return out.sort((x, y) => (x.b.state === 'full' || x.b.state === 'closed') - (y.b.state === 'full' || y.b.state === 'closed') || x.b.by - y.b.by || y.b.risk - x.b.risk || x.r.day - y.r.day);
+};
+const bookedList = () => Object.entries(S.book).filter(([, m]) => m.s === 'booked').map(([k, m]) => { const r = find(m.id) ?? m.r; return r && r.day >= today() ? { r, k, f: D.fitOf(r, S.cal) } : null; }).filter(Boolean).sort((a, b) => a.r.day - b.r.day);
+const askOff = () => bookList().filter(o => o.later && o.b.risk >= 2 && o.b.state !== 'full' && o.b.state !== 'closed');
+const leafOf = r => '<div class="leaf"><span>' + esc(D.sayDay(r.day, { month: 'short' })) + '</span><b>' + D.partsOf(r.day).n + '</b></div>';
+const bookCard = o => {
+  const { r, b, f } = o, k = D.KINDS[r.kind], st = b.state, shut = st === 'full' || st === 'closed', meta = D.sayDay(r.day, { weekday: 'short' }) + ' · ' + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : '');
+  return '<article class="ev bk" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + shortDay(r.day) + ', ' + b.how + ': ' + bookWords(b)) + '"></button>' + leafOf(r) +
+    '<div class="body"><div class="t">' + esc(r.title) + '</div><div class="m">' + esc(meta) + '</div><div class="bst' + (shut ? ' shut' : b.by <= today() || st === 'soon' ? ' now' : '') + '">' + ic(st === 'soon' ? 'clock' : shut ? 'alert' : 'signup') + esc(b.how + ': ' + bookWords(b)) + '</div><div class="why">' + esc(b.why) + '</div>' +
+    (o.later ? '<div class="st">' + ic('calendar') + 'Her schedule isn’t out yet for that day</div>' : fitLine(f)) +
+    '<div class="bk-acts">' + (shut ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'See page</button>' : '<button class="btn gold sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + (b.how === 'Tickets' ? 'Tickets' : 'Sign up') + '</button>') +
+    (st === 'soon' ? '<button class="btn glass sm" data-act="remind" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Remind me</button>' : shut ? '' : '<button class="btn glass sm" data-act="booked" data-id="' + esc(r.id) + '">' + ic('check') + 'Booked</button>') +
+    '<button class="linkbtn" data-act="bskip" data-k="' + esc(o.k) + '">Skip</button></div></div></article>';
+};
+const bookedCard = o => { const { r, f } = o, k = D.KINDS[r.kind];
+  return '<article class="ev bk done" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + shortDay(r.day) + ', booked') + '"></button>' + leafOf(r) + '<div class="body"><div class="t">' + esc(r.title) + '</div><div class="m">' + esc(D.sayDay(r.day, { weekday: 'short' }) + ' · ' + when(r)) + '</div><div class="bst ok">' + ic('check') + 'Booked</div>' + (f.s === 'out' || f.s === 'clash' ? fitLine(f) : '') + '<div class="bk-acts"><button class="linkbtn" data-act="bunmark" data-k="' + esc(o.k) + '">Not booked after all</button></div></div></article>'; };
+const schedCard = () => { const n = S.prefs.newSched; if (!n) return ''; const L = bookList().filter(o => !o.later && o.f.s === 'open' && o.r.day >= n.from && o.r.day <= n.to).length, bad = bookedList().filter(o => o.f.s === 'out' || o.f.s === 'clash').length;
+  return '<div class="callout work">' + ic('calendar') + '<div><b>' + esc(cap(hers()) + ' new schedule is in, through ' + shortDay(n.to)) + '</b><span>' + esc((L ? L + ' to book on her days off' : 'Nothing new to book on her days off') + (bad ? ' · ' + bad + ' booked event' + (bad === 1 ? '' : 's') + ' now on a work day' : '')) + '</span><div class="row">' + (S.tab === 'plan' ? '' : '<button class="btn gold" data-act="tab" data-tab="plan">See Plan</button>') + '<button class="btn glass" data-act="schedok">OK</button></div></div></div>'; };
 const planView = () => {
-  const t = today();
-  let h = '<div class="page-top"><h1>Plan</h1><p>' + esc(cap(hers()) + ' work days and their family time') + '</p></div>';
-  if (S.calState !== 'granted') return h + empty('calendar', 'Connect your calendar', 'Her work days come from her shifts in your calendar.', '<button class="btn gold" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '">Allow calendar</button>');
-  if (!S.prefs.shift) return h + empty('calendar', 'No work days marked', 'The app can mark her work days from her shift entries in your calendar.', '<button class="btn gold" data-act="shiftfind">Look for her shifts</button>');
+  const t = today(), list = bookList(), booked = bookedList(), off = askOff(), skipped = Object.values(S.book).filter(m => m.s === 'skip').length;
+  let h = '<div class="page-top"><h1>Plan</h1><p>What to book ahead, and ' + esc(hers()) + ' work days</p></div>' + schedCard();
+  h += sec('Book ahead', list.length, 'signup', 'book');
+  h += list.length ? list.map(bookCard).join('') : '<p class="quietline">' + (S.events.length ? 'Nothing needs a sign-up or tickets right now. They show up here as the app finds them.' : 'Events come first, then what needs booking.') + '</p>';
+  if (off.length) h += '<div class="box askoff"><h3>Days to ask off</h3><p>These need booking soon, but her schedule for them isn’t out yet.</p><ul>' + off.map(o => '<li><b>' + esc(shortDay(o.r.day)) + '</b> ' + esc(o.r.title) + '</li>').join('') + '</ul><button class="btn glass sm" data-act="askoff">' + ic('share') + 'Send the list</button></div>';
+  if (booked.length) h += sec('Booked', booked.length, 'check') + booked.map(bookedCard).join('');
+  if (skipped) h += '<button class="more" data-act="bunskip">Bring back ' + skipped + ' skipped</button>';
+  if (S.calState !== 'granted') return h + sec('Her work days', 0, 'alert', 'iffy') + empty('calendar', 'Connect your calendar', 'Her work days come from her shifts in your calendar.', '<button class="btn gold" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '">Allow calendar</button>');
+  if (!S.prefs.shift) return h + sec('Her work days', 0, 'alert', 'iffy') + empty('calendar', 'No work days marked', 'The app can mark her work days from her shift entries in your calendar.', '<button class="btn gold" data-act="shiftfind">Look for her shifts</button>');
   const days = Object.keys(S.cal?.work ?? {}).map(Number).filter(d => d >= t).sort((a, b) => a - b);
   h += sec(cap(hers()) + ' work days', days.length, 'alert', 'iffy');
-  if (!days.length) return h + empty('sunset', 'No work days ahead', 'None in the next six weeks of your calendar.');
+  if (!days.length) return h + '<p class="quietline">None in the next six weeks of your calendar.</p>';
   return h + '<p class="quietline">Drag the two handles to when the family could go out that day. Events inside the yellow stretch are iffy; the rest turn red.</p>' + days.map(d => winRow(d)).join('');
 };
 
@@ -466,7 +519,8 @@ const tipsFor = (r, a, w, risk, c, out, others) => {
   const t = [], x = D.wxDay(S.wx, r.day);
   if (D.driveThru(r)) t.push(['car', 'You stay in your car. The line is longest right after dark on weekends.']);
   if (c.level === 3) t.push(['clock', 'Very busy is likely: arrive 30 minutes early, or come late.']); else if (c.level === 2) t.push(['clock', 'Busy is likely: arriving 15 minutes early helps.']);
-  if (a?.signup) t.push(['signup', 'Sign-up needed: register on the library’s page for this event.']);
+  const bk = D.bookOf(r, a, r.src === 'L' ? S.reg[r.lid] : null, today(), now());
+  if (bk) t.push(['signup', bk.how + ': ' + bookWords(bk).toLowerCase() + '. ' + bk.why + '.']);
   if (risk) { const dry = others.find(o => !D.riskOf(o, S.wx, a) && D.wxDay(S.wx, o.day)); t.push(['alert', riskWords(risk) + (dry ? '. ' + shortDay(dry.day) + ' looks drier.' : '.')]); }
   else if (out && w && w.a <= 5) t.push(['shirt', 'Dress warm: it should feel like ' + deg(w.a) + '.']);
   else if (out && w && w.a >= 30) t.push(['drop', 'Bring water: it should feel like ' + deg(w.a) + '.']);
@@ -541,6 +595,8 @@ const widgetTips = () => {
   const x = D.wxDay(S.wx, t); if (x?.set > 0) out.push({ i: 'sunset', l: 'Sunset today', v: D.hm(x.set) });
   for (let d = t; d < t + 60; d++) { const h = D.holidayOn(d); if (h) { out.push({ i: 'gift', l: 'Next holiday', v: h + ' · ' + (d === t ? 'today' : d === t + 1 ? 'tomorrow' : D.sayDay(d, { month: 'short', day: 'numeric' })), d }); break; } }
   const free = new Set(live().filter(r => r.day < t + 7 && r.free && !r.deal && !r.town && fits(r)).map(D.seriesOf)).size;
+  const nx = bookList().find(o => !o.later && o.b.state !== 'full' && o.b.state !== 'closed');
+  if (nx) out.push({ i: 'ticket', l: 'Book ahead', v: nx.r.title + ' · ' + bookWords(nx.b), d: nx.r.day, o: nx.r.id });
   out.push({ i: 'tag', l: 'Free, next 7 days', v: free + ' event' + (free === 1 ? '' : 's') });
   return out.slice(0, 4);
 };
@@ -632,6 +688,13 @@ const ACTS = {
   askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
   nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later under About'); },
   // her shifts: which entries they are lives in the phone's settings only
+  booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); paint(); toast('Marked booked'); ACTS.addcal(b); },
+  remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o || !A) return; A.addEvent(JSON.stringify({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url })); },
+  bskip: b => { S.book[b.dataset.k] = { s: 'skip', at: now() }; store.set('book', S.book); paint(); toast('Skipped'); },
+  bunskip: () => { for (const k in S.book) if (S.book[k].s === 'skip') delete S.book[k]; store.set('book', S.book); paint(); },
+  bunmark: b => { delete S.book[b.dataset.k]; store.set('book', S.book); paint(); },
+  schedok: () => { delete S.prefs.newSched; store.set('prefs', S.prefs); paint(); },
+  askoff: () => { const L = askOff(); if (A && L.length) A.share('Days to ask off', 'Days to ask off, for things to book:\n' + L.map(o => shortDay(o.r.day) + ': ' + o.r.title).join('\n')); },
   adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
   wreset: b => { const d = +b.dataset.d; setWin(d, D.WIN[0], D.WIN[1]); paint(); },
   shiftyes: () => { const g = S.cal?.guess; if (!g) return; S.prefs.shift = g.key; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast(cap(hers()) + ' work days are marked'); }); },
@@ -690,6 +753,6 @@ paint();
 try { A?.ready(); } catch {}
 try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
 readCalendar().then(() => { fresh(); paint(); });
-if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); }
+if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
 window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };
 })();

@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.3');
+  is('version', await js('FamilyAndroid.version()'), '1.4');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -172,6 +172,21 @@ await step('plan: her work days’ family time', async () => {
   await back(); is('Back goes to Today', await js('location.hash'), '#today');
 });
 
+await step('plan: book ahead', async () => {
+  yes('the library’s sign-up pages were read', await until('Object.keys(FE.S.reg).length >= 2', 30000));
+  await tap('.tab[data-tab=plan]', .5, .5, 1000);
+  const cards = () => js('[...document.querySelectorAll(".ev.bk:not(.done)")].map(e => e.querySelector(".t").textContent + " | " + e.querySelector(".bst").textContent)');
+  let c = await cards(); console.log('book ahead:', c);
+  yes('the Santa breakfast: tickets, book now', c.some(x => /^Santa Breakfast \| Tickets: Book now$/.test(x)));
+  yes('the LEGO club: its full date passed over for the one whose sign-up opens at 9 AM', c.some(x => /^LEGO Build Club \| Sign-up: Opens .+ 9 AM$/.test(x)) && !c.some(x => /LEGO.*Full/.test(x)));
+  yes('…with Remind me', await js('!!document.querySelector(".ev.bk [data-act=remind]")')); await shot('12d-book-ahead');
+  await tap('.ev.bk [data-act=bskip]', .5, .5, 800); yes('Skip takes it off the list', !(await cards()).some(x => /Santa/.test(x)));
+  await tap('[data-act=bunskip]', .5, .5, 800); yes('…and it can come back', (await cards()).some(x => /Santa/.test(x)));
+  await tap('.ev.bk [data-act=booked]', .5, .5, 2500); console.log('Booked opens: ' + top()); await home();
+  yes('Booked moves it to its own list', await js('document.querySelectorAll(".ev.bk.done").length === 1'));
+  await back(); is('Back goes to Today', await js('location.hash'), '#today');
+});
+
 await step('share, the calendar app, directions', async () => {
   await js('scrollTo(0, 0)'); await tap('.ev .ev-hit', .4, .5, 1500);
   await tap('.actions [data-act=share]', .5, .5, 2500); const t1 = top(); console.log('share opens: ' + t1); yes('Android’s share sheet opens', t1 && t1 !== MAIN); await shot('10-share');
@@ -227,7 +242,8 @@ await step('the Home screen widget', async () => {
   await shot('16-widget-small-and-tall'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-small.xml`, xml);
   yes('small sizes show the day too', findAll(xml, /^(Today|Tomorrow) · /).length >= 2);
   await lab('374x419');
-  xml = ui(); const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)$/)[0];
+  xml = ui(); yes('the widget shows the next thing to book', findAll(xml, /^Book ahead/).length);
+  const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)$/)[0];
   console.log('an event in the widget: ' + ev?.t);
   if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); await shot('17-widget-tap-opens-the-event'); await back(); }
   // its refresh in the background: the app's page with no screen, against the stand-in sites

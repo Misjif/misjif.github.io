@@ -1,0 +1,93 @@
+# Lexington Family Events: build plan and handoff
+
+The living plan for the work Brian asked for on 21 December 2026. Anyone (another Claude, a person) can pick it up from this branch. **After every release, update the Status table and "Next".**
+
+This repository is public. Never write a family member's name, an address, a birth date or the signing key into it. The app keeps names and personal settings on the phone, in its own storage.
+
+## Status
+
+| Version | Checkpoint | State | APK |
+|---|---|---|---|
+| 1.2 | 1. Her work days, Back through pages, clock on the widget | Released 21 Dec 2026 (87 of 87 phone checks) | [family-events-v1.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.2) |
+| 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
+| 1.4 | 3. Book ahead | Code written, built next | |
+| 1.5 | 4. You and his son (titled with his name, from the phone's settings) | To do | |
+| 1.6 | 5. Widget match-up with the Claude widget, final pass | To do | |
+| 1.7 | 6. Weekly picks at the top of Today and the widget | To do | |
+
+**Next:** push 1.4 with `[build only]`, sign it, push "Signed APK 1.4" (the phone test runs once, then it posts). Then checkpoint 4.
+
+## What Brian asked for, in short
+
+- His wife's shifts are in his Google Calendar (entries like "Name work – Rounder", about 7 AM to 4 PM; the shift can run to 7 PM, but she is often home by 3 to 4:30). **Her work days are not whole-day blocks.** On those days family events are *iffy* (yellow) inside a window, **3:00 to 5:30 PM** by default: their son goes to bed around 6 to 6:30, so later is too late; earlier she is at work. Outside the window: red, never suggested.
+- **He moves the window per day** (a slider) in its own area of the app; events move in and out of iffy live, like a filter.
+- **Book ahead:** events that need a sign-up or tickets, and by when, tied to her monthly schedule (the schedule arrives a month at a time; past it, "schedule not out yet").
+- **A page for him and their son** (under 2): baby and toddler things during her shifts. He is a stay-at-home parent with a freer schedule.
+- **The widget** must keep up with every app feature, look like the Claude widget it was copied from, show the time, temperature and forecast, open the phone's alarms from the time, and open the app from everything else.
+- **Back swipe** goes to the previous page, never straight out of the app.
+- **Weekly picks** (last): a "This week" section always at the top of Today and on the widget, with three picks, each with its own refresh: one family event to book ahead, one outing or day trip for him and their son (any day that week), and one non-event place from Ideas on one of her days off.
+- **Keep testing lean:** catch errors, but one emulator run per release, and checks only for new parts.
+
+## How it works now
+
+Everything the user sees is in `app/src/main/assets/` (a WebView app; Java only for what only the phone can do).
+
+- `data.js`: the sources, and what the app works out.
+  - `shiftGuess` / `shiftTest` / `shiftDays`: her shifts in his calendar. He confirms once which repeating title they are; the title's lead words (e.g. "Name work") are kept in `S.prefs.shift` on the phone.
+  - `fitOf(event, cal)` → `open` | `iffy` | `out` (why: `shift` or `bed`) | `clash` | `?`. On a work day, an event needs an hour inside the window (all of it, if shorter) to be iffy; his own entries are then checked inside the window. `WIN = [900, 1050]` (minutes).
+  - `regOf(html)`: a library event's own page → when sign-up opens, full, closed (only the part before "Upcoming Events").
+  - `bookOf(event, about, reg, today, now)` → `{ how: 'Sign-up' | 'Tickets', state: 'open' | 'soon' | 'full' | 'closed', by: day, opens, risk, why }`.
+- `app.js`: the screens.
+  - `S.wins`: per-day windows he moved (`{ day: [from, to] }`, stored as `fe1.wins`).
+  - `S.book`: booked or skipped event series. `S.reg`: library sign-up pages read (a day old at most).
+  - `dayModel(day)` sorts a day into open / iffy / risky / clash / out / trips / coming.
+  - `planView`: Book ahead, Days to ask off, Booked, then her work days with `winRow` sliders.
+  - `H`, `remember`, `restore`, `back`: the Back history. Today is the start; its tab clears the history.
+  - `widgetModel()`: the widget's data (`days[].work`, `wl`, `iffy`, `out`; `tips` incl. `Book ahead` with `o` = event id).
+- `ideas.js`: the Ideas places; `scoreOf` / `picks` take the work-day window (no day trips then).
+- `java/.../EventsWidget.java`: the RemoteViews widget. The clock (`TextClock`) opens `AlarmClock.ACTION_SHOW_ALARMS` (permission `SET_ALARM`, granted with the app). Narrow sizes put the day in the weather line. Yellow `IFFY` head and rows; red count head.
+
+## The remaining checkpoints
+
+### 3. Book ahead (1.4): written, to build
+
+Library sign-up pages are fetched for events whose text or flag asks for sign-up (`bookDetails`, 10 a run, a day apart). Paid Lex Fun 4 Kids events get their details fetched (14 a run, a week apart). The list skips booked, skipped, out and clashing dates, and a full date gives way to the series' next one. A new month of shifts (`S.prefs.knownTo` moves on) shows a heads-up on Today and Plan. **Days to ask off** = must-book events past her last known shift. The widget's largest size shows the next thing to book.
+
+### 4. You and his son (1.5)
+
+- A switch at the top of Today: **Family | [son's name] & me**. On her work days, before the family window starts, it opens on the son's side by itself; he can flip it.
+- Son's side: baby and toddler events (`r.tots`, or library ages "Baby (0-18 months)" / "Toddler (18-36 months)"). Rank the age group he is in now first, from his birth month; mark the other group.
+- Fit for the two of them: his own calendar still clashes; her shifts don't matter; **daycare days and hours** (set on the phone; ask Brian for the hours) take those hours out; after 5:30 PM is too close to bedtime.
+- Ideas on that side: places with `tots: true`, no day trips on daycare days.
+- Setup card the first time (on the phone only): his name, birth month and year, daycare days and hours.
+- Widget: on her work days, a "[name] & me" head with those rows before the iffy family rows.
+
+### 5. Widget match-up (1.6)
+
+- Put the app's widget next to the Claude widget (`family-4`, the published Claude widget) and close the gaps that RemoteViews allows: same colors and sections. Its filters (All, Weekend, Free, Ages 0 to 3), if they fit. Every app feature: work days, iffy and out, Book ahead, son's rows. Time, temperature and forecast at the top.
+- Full test sweep, notes, README.
+
+### 6. Weekly picks (1.7)
+
+- A **This week** section, always first on Today and on the widget, with three cards:
+  1. **Book ahead:** the top Book ahead item this week (or soonest deadline), on her days off.
+  2. **[Son] & me outing:** a day trip or outing for him and their son, on a day that week that isn't a daycare day (Ideas `tots`, or a baby/toddler event).
+  3. **Family place:** an Ideas place (not an event) on one of her days off that week, weather-aware.
+- Each card has its own refresh button. It shows the next-best candidate, and remembers what he turned down that week (stored by week).
+
+## Build, test, sign, release
+
+Branch `family-events-android`; results land on `family-events-android-out`; releases are tagged `family-events-v<version>`.
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, `version` in `res/values/strings.xml`, the version in `test/phone.mjs` and `test/release.mjs`. Write `test/notes.md` (the release notes).
+2. `git rm dist/family-events.apk`, commit with **`[build only]`** in the message, push. CI builds the unsigned APK only (no emulator).
+3. Get `build/unsigned.apk` from the `family-events-android-out` branch. Then `mkdir -p dist` (the `git rm` removed it) and sign: `python3 tools/sign_pem.py unsigned.apk dist/family-events.apk family-events-signing-key.pem`. The certificate's SHA-256 must be `02:D9:09:68:99:6D:80:31:5F:40:46:98:30:C1:0E:3B:7E:9D:68:2A:AB:86:37:C4:7D:21:31:D2:18:F2:3F:CD`.
+4. `python3 test/same.py unsigned.apk dist/family-events.apk` must say "same contents". Commit only `dist/family-events.apk` as "Signed APK x.y" and push. CI checks the signature, runs the phone test (`test/phone.mjs` against `test/mock.mjs`) and the signed APK's own test once, and posts the release if all pass.
+5. Check the results: `phone/test.txt` on the out branch must end "0 failed". `gh release view` (GraphQL) is blocked in Claude's workspace; use `gh api repos/Misjif/misjif.github.io/releases/tags/family-events-v<version>`.
+
+Notes:
+
+- **The signing key is never in this repository.** Brian has the file. A new session asks him to attach it. Sign every version with that same key, or Android won't install it over the old one.
+- A signed commit whose message says `[tested <commit>]` reuses that commit's passed phone test when the code is the same (`test/phone.sh`).
+- Pushes queue, they don't cancel (`cancel-in-progress: false`).
+- Never change the app id `app.blackmoor.familyevents`.

@@ -346,3 +346,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .ticks { display: flex; justify-content: space-between; margin: -4px 4px 0; font-size: 11.5px; color: var(--faint); }
 .wsum { margin: 8px 0 2px; font-size: 13.5px; color: var(--soft); line-height: 1.4; } .wsum .y { color: var(--iffy); } .wsum .r { color: var(--red); }
 .workbar .btn.sm { margin-left: auto; }
+
+/* BOOK AHEAD */
+.sec.book > .ic { color: var(--gold); }
+.ev.bk .body { padding-bottom: 2px; }
+.bst { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 14px; font-weight: 700; color: var(--sky); } .bst .ic { width: 17px; height: 17px; }
+.bst.now { color: var(--gold); } .bst.shut { color: var(--red); } .bst.ok { color: var(--mint); }
+.ev.bk .why { margin-top: 3px; font-size: 13px; color: var(--soft2); line-height: 1.35; padding-right: 6px; }
+.bk-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; position: relative; z-index: 2; }
+.bk-acts .btn.sm { margin-left: 0; } .bk-acts .linkbtn { margin: 0 0 0 4px; min-height: 38px; color: var(--soft2); }
+.ev.bk.done { opacity: .92; }
+.box.askoff { margin: 4px 16px 12px; border-color: rgba(255, 225, 90, .3); }
+.box.askoff ul { margin: 6px 0 10px; padding-left: 18px; } .box.askoff li { margin: 4px 0; font-size: 14px; } .box.askoff b { color: var(--iffy); }

@@ -14,7 +14,9 @@ const EVENTS = [
   ['Open Gym for Toddlers', 'Bounce Gym, Lexington KY', 600, 780, false, [0, 1, 3, 5, 7]],
   ['Science Saturday', 'Test Science Center, Lexington KY', 600, 840, true, [5, 12]],
   ['Holiday Festival', 'Main Street Park, Georgetown KY', 600, 960, true, [6]],
+  ['Santa Breakfast', 'Test Hall, Lexington KY', 540, 660, false, [9], 'Breakfast with Santa. Tickets are $15 per person, and it sells out every year.'],
 ];
+const longDay = x => new Date(t0 + x.i * DAY).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }).replace(/, (\d{4})$/, ' $1');
 const list = page => {
   const from = page === 1 ? 0 : 10 * (page - 1), to = Math.min(44, from + 9);
   let h = '<!DOCTYPE html><html><head><title>Local Events</title></head><body><h3>Upcoming Featured Events</h3>';
@@ -31,7 +33,7 @@ const list = page => {
   return h + '<span class="em-pagination"><a href="/local-events/?pno=1">1</a> <a href="/local-events/?pno=2">2</a> <a href="/local-events/?pno=3">3</a> <a href="/local-events/?pno=4">4</a> <a href="/local-events/?pno=5">5</a></span></body></html>';
 };
 const ical = slug => { const e = EVENTS.find(([n]) => slug.startsWith(n.toLowerCase().replace(/\W+/g, '-'))) ?? EVENTS[0]; const inside = !/hike|festival|lights/i.test(e[0]);
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:' + slug + '@test', 'SUMMARY:' + e[0], 'DESCRIPTION:A made-up event for the app\'s test. Bring the whole family\\, all ages welcome.\\n\\nSecond paragraph of the description.', 'CATEGORIES:Age Range,Toddlers,Preschoolers,' + (inside ? 'Indoor Activity' : 'Outdoor Activity') + (e[4] ? ',FREE' : ''), 'LOCATION:' + e[1].replace(/, Lexington K[yY]$/, '') + '\\, 100 Test Rd\\, Lexington\\, KY\\, 40509\\, United States', 'GEO:38.03;-84.44', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:' + slug + '@test', 'SUMMARY:' + e[0], 'DESCRIPTION:' + (e[6] ?? 'A made-up event for the app\'s test. Bring the whole family\\, all ages welcome.\\n\\nSecond paragraph of the description.'), 'CATEGORIES:Age Range,Toddlers,Preschoolers,' + (inside ? 'Indoor Activity' : 'Outdoor Activity') + (e[4] ? ',FREE' : ''), 'LOCATION:' + e[1].replace(/, Lexington K[yY]$/, '') + '\\, 100 Test Rd\\, Lexington\\, KY\\, 40509\\, United States', 'GEO:38.03;-84.44', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
 const library = req => {
   const q = JSON.parse(req), first = days.findIndex(x => x.iso === q.date), out = [];
   if (first < 0) return [];
@@ -60,6 +62,8 @@ http.createServer((q, s) => {
   if (host === 'lexfun4kids.com' && path === '/local-events/') body = list(+(u.searchParams.get('pno') ?? 1));
   else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/ical\/$/.test(path)) { body = ical(path.split('/')[2]); type = 'text/calendar'; }
   else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/$/.test(path)) body = '<html><body><p><strong>Date/Time</strong> today</p><p><strong>Cost:</strong> $8 per child</p><p><strong>Location</strong> here</p></body></html>';
+  // a library event's own page: the LEGO club in one day is full; in four days, its sign-up opens in three days at 9 AM; the list of other events below is not its own
+  else if (host === 'lexpublib.libnet.info' && /^\/event\/\d+$/.test(path)) { const i = (+path.split('/')[2] - 9000001) / 10; body = '<html><body><h1>LEGO Build Club</h1>' + (i === 1 ? '<p>This event is full</p>' : i === 4 ? '<p>Registration opens ' + longDay(days[3]) + ' at 9:00am</p>' : '<p>Register for this event</p>') + '<h2>Upcoming Events</h2><p>This event is full</p><p>Registration opens Monday, January 5 2026 at 9:00am</p></body></html>'; }
   else if (host === 'lexpublib.libnet.info' && path === '/eeventcaldata') { body = JSON.stringify(library(u.searchParams.get('req'))); type = 'application/json'; }
   else if (host === 'api.open-meteo.com') { body = JSON.stringify(weather()); type = 'application/json'; }
   else if (host === 'en.wikipedia.org') { body = JSON.stringify(WIKI); type = 'application/json'; }
