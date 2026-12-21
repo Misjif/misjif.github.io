@@ -87,8 +87,25 @@ final class Sites {
 
     static boolean calendarOk(Context c) { return c.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
 
-    /** His calendar from one moment to another: busy times and their names. */
+    /** His calendar from one moment to another, as the page reads it; the widget keeps a fingerprint, to see later whether it changed. */
     static String calendar(Context ctx, long from, long to) throws JSONException {
+        String s = read(ctx, from, to);
+        ctx.getSharedPreferences("widget", Context.MODE_PRIVATE).edit().putLong("calFrom", from).putLong("calTo", to).putInt("calHash", s.hashCode()).apply();
+        return s;
+    }
+
+    /** Has his calendar changed since the page last read it, or is it a new day? Then the widget's news is out of date. */
+    static boolean calendarChanged(Context ctx, long today0) {
+        if (!calendarOk(ctx)) return false;
+        android.content.SharedPreferences p = ctx.getSharedPreferences("widget", Context.MODE_PRIVATE);
+        long from = p.getLong("calFrom", 0), to = p.getLong("calTo", 0);
+        if (from == 0) return false;
+        if (from != today0) return true;
+        try { return read(ctx, from, to).hashCode() != p.getInt("calHash", 0); } catch (Exception e) { return false; }
+    }
+
+    /** His calendar from one moment to another: busy times and their names. */
+    private static String read(Context ctx, long from, long to) throws JSONException {
         Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(b, from);
         ContentUris.appendId(b, to);

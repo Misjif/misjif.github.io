@@ -17,6 +17,11 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 | `.github/workflows/family-events.yml` | Builds and tests on every push to `family-events-android`. Results go to the branch `family-events-android-out` |
 | `dist/` | The signed APK. Each build checks its signature with Android's own tool, checks that it is the same app as the source, installs it on the emulated phone, and posts it under Releases |
 
+## Staying current
+
+- **The app** reads the phone's calendar (Google Calendar included, as the phone keeps it) each time it opens and every 5 minutes while open. It gets new events and weather when they are over 3 hours old or from another day, and always on its refresh button.
+- **The widget** gets its news from the app. On its own, every 4 hours or so, it refreshes in the background with the app's page and no screen, as Android allows. Every half hour it checks for a new day or a change in the calendar and refreshes when it finds one. Its refresh button always gets new events and weather and reads the calendar again. The refresh waits for a connection.
+
 ## Rules
 
 - Never change the app id `app.blackmoor.familyevents`, and sign each version with the same key. Otherwise Android won't update the installed app.

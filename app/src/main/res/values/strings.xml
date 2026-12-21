@@ -8,6 +8,7 @@
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>
     <string name="widget_first">Open the app once, and the events show up here</string>
     <string name="widget_refresh">Get the newest events</string>
+    <string name="widget_refreshing">Getting the newest events</string>
     <string name="widget_earlier">Earlier days</string>
     <string name="widget_later">Later days</string>
 </resources>

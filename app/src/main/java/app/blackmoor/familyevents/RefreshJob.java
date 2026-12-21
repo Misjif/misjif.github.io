@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PersistableBundle;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -40,11 +41,17 @@ public class RefreshJob extends JobService {
         } catch (RuntimeException e) { Log.w(TAG, "not kept: " + e); }   // the widget draws all the same
     }
 
-    /** As soon as there is a network: the widget's refresh button, or old news. */
-    static void now(Context c) {
+    /** As soon as there is a network. Forced (the widget's refresh button): new events and weather whatever their age. Else as needed:
+     *  old news, a new day, or a change in his calendar. A forced one asked for is never made unforced. */
+    static void now(Context c, boolean force) {
         try {
             JobScheduler s = c.getSystemService(JobScheduler.class);
-            if (s != null) s.schedule(new JobInfo.Builder(NOW, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+            if (s == null) return;
+            JobInfo pending = s.getPendingJob(NOW);
+            if (!force && pending != null && pending.getExtras().getInt("force", 0) == 1) return;
+            PersistableBundle x = new PersistableBundle();
+            x.putInt("force", force ? 1 : 0);
+            s.schedule(new JobInfo.Builder(NOW, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setExtras(x).build());
         } catch (RuntimeException e) { Log.w(TAG, "not now: " + e); }
     }
 
@@ -57,7 +64,7 @@ public class RefreshJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters p) {
-        if (MainActivity.visible) return false;   // the app is on the screen, and keeps the widget up to date itself
+        if (MainActivity.visible) { EventsWidget.idle(this); return false; }   // the app is on the screen, and keeps the widget up to date itself
         params = p;
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the test's stand-in sites
         main.post(() -> {
@@ -75,7 +82,7 @@ public class RefreshJob extends JobService {
                     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Sites.asset(RefreshJob.this, r); }
                     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
                 });
-                web.loadUrl(Sites.PAGE + "#bg");
+                web.loadUrl(Sites.PAGE + (p.getExtras().getInt("force", 0) == 1 ? "#bg!" : "#bg"));
             } catch (Exception e) {
                 Log.w(TAG, "no page: " + e);
                 done();
@@ -99,6 +106,7 @@ public class RefreshJob extends JobService {
             JobParameters p = params;
             params = null;
             tearDown();
+            EventsWidget.idle(this);   // its refresh button lights again, news or not
             jobFinished(p, false);
         });
     }

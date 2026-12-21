@@ -126,8 +126,9 @@ await step('share, the calendar app, directions', async () => {
 });
 
 await step('refresh and the info page', async () => {
-  await js('scrollTo(0, 0)'); const before = await js('FE.S.at');
-  await tap('.hero [data-act=refresh]', .5, .5, 800); yes('refreshes', await until(`!FE.S.loading && FE.S.at > ${before}`, 30000));
+  await js('scrollTo(0, 0)'); const before = await js('[FE.S.at, FE.S.wxAt, FE.S.cal ? FE.S.cal.at : 0]');
+  await tap('.hero [data-act=refresh]', .5, .5, 800); yes('refreshes', await until(`!FE.S.loading && FE.S.at > ${before[0]}`, 30000));
+  yes('the refresh button gets the forecast and reads the calendar again', await until(`FE.S.wxAt > ${before[1]} && !!FE.S.cal && FE.S.cal.at > ${before[2]}`, 10000));
   await tap('.hero [data-act=info]', .5, .5, 1000); await shot('13-info'); yes('the info page: ' + (await text('.info-top h1')), (await text('.info-top h1')) === 'About');
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
 });
@@ -140,7 +141,12 @@ await step('Back leaves the app from Today', async () => {
 // THE HOME SCREEN WIDGET, through Android's own widget host on a test screen (WidgetLab, test build only)
 const LAB = PKG + '/.WidgetLab';
 const prefs = () => { try { return sh(`run-as ${PKG} cat shared_prefs/widget.xml`); } catch { return ''; } };
-const lab = async (sizes, ms = 3000) => { sh(`am start -W --activity-clear-task -n ${LAB} --es sizes "${sizes}"`); await wait(ms); };
+const model = () => { const m = /name="model">([^<]*)</.exec(prefs()); try { return m ? JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')) : null; } catch { return null; } };
+const got = () => (prefs().match(/name="got" value="(\d+)"/) ?? [])[1];
+const job = async () => { const before = got(); console.log(sh(`cmd jobscheduler run -f ${PKG} 2 2>&1; true`)); let after = before; for (let i = 0; i < 45 && after === before; i++) { await wait(1000); after = got(); } return after !== before; };
+const lab = async (sizes, ms = 2000) => { sh(`am start -W --activity-clear-task -n ${LAB} --es sizes "${sizes}"`); await wait(1500);
+  for (let i = 0; i < 30 && /Open the app once/.test(ui()); i++) await wait(700);   // a new widget shows its first picture until its update comes
+  await wait(ms); };
 const findAll = (xml, re) => { const out = []; for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) out.push({ t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }); } } return out; };
 await step('the Home screen widget', async () => {
   console.log('grantbind:', sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`) || 'done');
@@ -162,12 +168,24 @@ await step('the Home screen widget', async () => {
   if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); await shot('17-widget-tap-opens-the-event'); await back(); }
   // its refresh in the background: the app's page with no screen, against the stand-in sites
   await key('HOME', 1000); await lab('374x419', 2500);
-  const before = (prefs().match(/name="got" value="(\d+)"/) ?? [])[1];
+  const data0 = model()?.data;
   xml = ui(); const rf = findAll(xml, /^Get the newest events$/)[0]; yes('the widget has its refresh', rf);
   if (rf) { sh(`input tap ${rf.x} ${rf.y}`); await wait(1500); }
-  console.log(sh(`cmd jobscheduler run -f ${PKG} 2 2>&1; true`));
-  let after = before; for (let i = 0; i < 40 && after === before; i++) { await wait(1000); after = (prefs().match(/name="got" value="(\d+)"/) ?? [])[1]; }
-  yes('the refresh in the background brought news: ' + before + ' → ' + after, after && after !== before);
+  yes('while it runs, the button says so', findAll(ui(), /^Getting the newest events$/).length);
+  yes('the refresh in the background brought news', await job());
+  yes('the widget’s refresh button gets new events and weather, however new the old ones were: ' + data0 + ' → ' + model()?.data, model()?.data > data0);
+  yes('the button is back', findAll(ui(), /^Get the newest events$/).length);
+  // his calendar changes with the app closed: the widget's half-hourly look (here, the test screen's update) finds it
+  const tomorrow = () => model()?.days?.[1], lights = () => (tomorrow()?.clash ?? []).some(e => /Winter Lights/.test(e.t));
+  is('tomorrow evening is free at first', lights(), false);
+  try {
+    const cal = (sh('content query --uri content://com.android.calendar/calendars --projection _id:account_name').match(/_id=(\d+), account_name=test/) ?? [])[1];
+    const d = tomorrow().d, a = await (async () => { await start(); await attach(); const v = await js(`[D.msOf(${d}, 1020), D.msOf(${d}, 1320)]`); await key('HOME', 3000); return v; })();   // the app has handed over its news by then
+    sh(`content insert --uri content://com.android.calendar/events --bind calendar_id:i:${cal} --bind title:s:Evening\\ plans --bind dtstart:l:${a[0]} --bind dtend:l:${a[1]} --bind eventTimezone:s:America/New_York`);
+    await lab('374x419', 1500);
+    yes('…and the widget learns it: Winter Lights Drive moves to the clashes', (await job()) && lights());
+    await lab('374x419', 1500); await shot('18-widget-after-calendar-change');
+  } catch (e) { bad++; console.log('FAIL calendar change:', String(e.message).split('\n')[0]); }
   console.log(sh(`dumpsys jobscheduler | grep -A3 "${PKG}" | head -20 || true`));
   await key('HOME', 800);
 });

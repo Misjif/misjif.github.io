@@ -42,7 +42,7 @@ window.FEnative = {
   // a tap on the Home screen widget: an event, or a day
   go: (to = {}) => { if (BG) return; if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
-const BG = location.hash === '#bg';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done
+const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
 
 // HIS CALENDAR, read on the phone; nothing leaves it
@@ -105,7 +105,17 @@ const places = async () => {
   for (const u of D.wikiUrls()) { try { Object.assign(map, D.wikiOf(JSON.parse(await get(u)))); ok = true; } catch (e) { console.log('wikipedia: ' + e.message); } }
   if (ok) { S.places = { at: now(), map }; store.set('places', S.places); paint(); }
 };
-const resume = () => { if (S.sel != null && S.sel < today()) S.sel = null; readCalendar().then(() => { fresh(); paint(); }); if (now() - S.at > 3 * HOUR || D.dayOf(S.at) !== today()) refresh(); };
+// what is old: events or weather over 3 hours old, or from another day
+const stale = () => !S.events.length || now() - S.at > 3 * HOUR || D.dayOf(S.at) !== today() || now() - S.wxAt > 3 * HOUR || D.dayOf(S.wxAt) !== today();
+// back in the app: what the widget's refresh fetched meanwhile, his calendar again, and new events and weather when old
+const resume = () => {
+  const at = store.get('at', 0), wxAt = store.get('wxAt', 0);
+  if (at > S.at) { S.events = store.get('events', S.events); S.at = at; S.about = store.get('about', S.about); S.seen = store.get('seen', S.seen); }
+  if (wxAt > S.wxAt) { S.wx = store.get('wx', S.wx); S.wxAt = wxAt; }
+  if (S.sel != null && S.sel < today()) S.sel = null;
+  fresh();
+  if (stale()) refresh(); else readCalendar().then(() => { fresh(); paint(); });
+};
 
 // WORDS
 const when = r => (r.start < 0 ? 'All day' : r.end > r.start ? D.span(r.start, r.end) : D.hm(r.start));
@@ -421,12 +431,13 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it
 document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; e.target.nextElementSibling.hidden = !S.q; exploreParts(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); });
-setInterval(() => { if (!S.open && !S.info && S.tab === 'today' && document.visibilityState === 'visible') { fresh(); paint(); } }, 5 * 60000);
+// left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
+setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info) paint(); }); }, 5 * 60000);
 
 // START: what was kept shows at once, then the newest
 if (BG) {
   (async () => {
-    try { await readCalendar(); if (now() - S.at > 2 * HOUR || D.dayOf(S.at) !== today() || !S.events.length) await refresh(); await details(); }
+    try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); }
     catch (e) { console.log('widget refresh: ' + e.message); }
     try { A?.widget?.(JSON.stringify(widgetModel())); } finally { A?.done?.(); }
   })();

@@ -52,7 +52,14 @@ public class EventsWidget extends AppWidgetProvider {
 
     /** The app's news: what the widget shows, as the app worked it out (temperatures in °C, the unit to show them in). */
     static void fromApp(Context c, String json) {
-        prefs(c).edit().putString("model", json).putLong("got", System.currentTimeMillis()).apply();
+        prefs(c).edit().putString("model", json).putLong("got", System.currentTimeMillis()).remove("busy").apply();
+        updateAll(c);
+    }
+
+    /** A refresh ended (or could not start): the refresh button lights again. */
+    static void idle(Context c) {
+        if (!prefs(c).contains("busy")) return;
+        prefs(c).edit().remove("busy").apply();
         updateAll(c);
     }
 
@@ -61,13 +68,22 @@ public class EventsWidget extends AppWidgetProvider {
         for (int id : m.getAppWidgetIds(new ComponentName(c, EventsWidget.class))) update(c, m, id);
     }
 
-    /** Events older than 3 hours, or none yet: time for the refresh in the background. */
+    /** Events or weather older than 3 hours, from another day, or none yet: time for the refresh in the background. */
     static boolean stale(Context c) {
         JSONObject m = model(c);
-        return m == null || System.currentTimeMillis() - m.optLong("data", 0) > 3 * HOUR;
+        if (m == null) return true;
+        long data = m.optLong("data", 0), now = System.currentTimeMillis();
+        return now - data > 3 * HOUR || java.time.Instant.ofEpochMilli(data).atZone(ZONE).toLocalDate().toEpochDay() != LocalDate.now(ZONE).toEpochDay();
     }
 
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) update(c, m, id); RefreshJob.keep(c); if (stale(c)) RefreshJob.now(c); }
+    /** Every half hour (and when placed): the day's events that are over go. Old news, a new day or a change in his calendar
+     *  bring a refresh in the background, which reads the calendar and the forecast again. */
+    @Override
+    public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        for (int id : ids) update(c, m, id);
+        RefreshJob.keep(c);
+        if (stale(c) || Sites.calendarChanged(c, LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli())) RefreshJob.now(c, false);
+    }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }
     @Override public void onEnabled(Context c) { RefreshJob.keep(c); }
     @Override public void onDisabled(Context c) { RefreshJob.stop(c); }
@@ -79,7 +95,7 @@ public class EventsWidget extends AppWidgetProvider {
         String a = i.getAction();
         int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).apply(); update(c, AppWidgetManager.getInstance(c), id); }
-        else if (REFRESH.equals(a)) RefreshJob.now(c);
+        else if (REFRESH.equals(a)) { prefs(c).edit().putLong("busy", System.currentTimeMillis()).apply(); RefreshJob.now(c, true); updateAll(c); }
     }
 
     static JSONObject model(Context c) {
@@ -193,7 +209,8 @@ public class EventsWidget extends AppWidgetProvider {
         h.setImageViewResource(R.id.hicon, icon);
         h.setInt(R.id.hicon, "setColorFilter", tint);
         h.setTextViewText(R.id.htext, text);
-        if (go) { h.setViewVisibility(R.id.hgo, View.VISIBLE); h.setInt(R.id.hgo, "setColorFilter", SOFT); }
+        h.setViewVisibility(R.id.hgo, go ? View.VISIBLE : View.GONE);   // every part set each time: the list reuses its rows
+        h.setInt(R.id.hgo, "setColorFilter", SOFT);
         return h;
     }
 
@@ -202,10 +219,10 @@ public class EventsWidget extends AppWidgetProvider {
         int k = Math.max(0, Math.min(5, e.optInt("k", 5)));
         String m = e.optString("m"), s = e.optString("s"), t = e.optString("t"), meta;
         r.setInt(R.id.badge, "setBackgroundResource", BADGE[k]);
+        r.setViewVisibility(R.id.icon, leaf ? View.GONE : View.VISIBLE);   // every part set each time: the list reuses its rows
+        r.setViewVisibility(R.id.leaf, leaf ? View.VISIBLE : View.GONE);
         if (leaf) {
             String[] p = m.split(" · ", 2), when = p[0].split(" ");
-            r.setViewVisibility(R.id.icon, View.GONE);
-            r.setViewVisibility(R.id.leaf, View.VISIBLE);
             r.setTextViewText(R.id.lwd, when[0]);
             r.setTextViewText(R.id.ldn, when.length > 1 ? when[1] : "");
             meta = p.length > 1 ? p[1] : m;
@@ -216,9 +233,10 @@ public class EventsWidget extends AppWidgetProvider {
         }
         r.setTextViewText(R.id.t, t);
         r.setTextViewText(R.id.m, meta);
-        if (risk) r.setTextColor(R.id.m, ROSE);
+        r.setTextColor(R.id.m, risk ? ROSE : SOFT);
         String tail = e.optInt("n") == 1 ? "New" : e.optInt("f") == 1 && !risk && s.isEmpty() ? "Free" : "";
-        if (!tail.isEmpty()) { r.setViewVisibility(R.id.tail, View.VISIBLE); r.setTextViewText(R.id.tail, tail); }
+        r.setViewVisibility(R.id.tail, tail.isEmpty() ? View.GONE : View.VISIBLE);
+        r.setTextViewText(R.id.tail, tail);
         r.setContentDescription(R.id.row, t + ", " + meta + (tail.isEmpty() ? "" : ", " + tail.toLowerCase(Locale.US)) + ", " + KIND[k]);
         return r;
     }
@@ -246,6 +264,9 @@ public class EventsWidget extends AppWidgetProvider {
         if (size == TALL || size == CARDS) v.setInt(R.id.sub, "setMaxLines", 2);
         v.setOnClickPendingIntent(R.id.head, openApp(c, "head/" + sel, null, sel, null));
         v.setOnClickPendingIntent(R.id.refresh, mine(c, REFRESH, id, 0));
+        boolean busy = System.currentTimeMillis() - prefs(c).getLong("busy", 0) < 3 * 60_000L;   // dim while its refresh runs
+        v.setInt(R.id.refresh, "setImageAlpha", busy ? 90 : 255);
+        v.setContentDescription(R.id.refresh, c.getString(busy ? R.string.widget_refreshing : R.string.widget_refresh));
 
         // THE WEEK'S DAYS
         if (size >= STRIP) {
