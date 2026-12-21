@@ -10,12 +10,12 @@ This repository is public. Never write a family member's name, an address, a bir
 |---|---|---|---|
 | 1.2 | 1. Her work days, Back through pages, clock on the widget | Released 21 Dec 2026 (87 of 87 phone checks) | [family-events-v1.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.2) |
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
-| 1.4 | 3. Book ahead | Code written, built next | |
-| 1.5 | 4. You and his son (titled with his name, from the phone's settings) | To do | |
+| 1.4 | 3. Book ahead | Signed; its phone test runs, then it posts | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) (once posted) |
+| 1.5 | 4. You and his son (titled with his name, from the phone's settings) | Code being written | |
 | 1.6 | 5. Widget match-up with the Claude widget, final pass | To do | |
 | 1.7 | 6. Weekly picks at the top of Today and the widget | To do | |
 
-**Next:** push 1.4 with `[build only]`, sign it, push "Signed APK 1.4" (the phone test runs once, then it posts). Then checkpoint 4.
+**Next:** check that 1.4 posted (its phone test must say 0 failed). Then finish checkpoint 4 (code mostly written: `kidFit`, `kidSide`, `kidSetup`, `modeOf` in `app.js`; the son's rows in `EventsWidget`), add its phone checks, and release 1.5.
 
 ## What Brian asked for, in short
 
