@@ -351,7 +351,7 @@ public class EventsWidget extends AppWidgetProvider {
                 JSONObject sl = slots.optJSONObject(k); if (sl == null) continue;
                 String slot = sl.optString("s"), label = sl.optString("l"), no = "\n" + p.getString("wk." + slot, "") + "\n";
                 JSONArray cands = sl.optJSONArray("c"); JSONObject o = null; int left = 0;
-                for (int j = 0; cands != null && j < cands.length(); j++) { JSONObject x = cands.optJSONObject(j); if (x != null && !no.contains("\n" + x.optString("k") + "\n")) { if (o == null) o = x; left++; } }
+                for (int j = 0; cands != null && j < cands.length(); j++) { JSONObject cand = cands.optJSONObject(j); if (cand != null && !no.contains("\n" + cand.optString("k") + "\n")) { if (o == null) o = cand; left++; } }
                 RemoteViews r = new RemoteViews(pkg, R.layout.w_pick);
                 r.setImageViewResource(R.id.picon, "book".equals(slot) ? R.drawable.wi_ticket : "kid".equals(slot) ? R.drawable.wi_users : R.drawable.wi_sun);
                 r.setInt(R.id.picon, "setColorFilter", "book".equals(slot) ? GOLD : "kid".equals(slot) ? SKY : MINT);
