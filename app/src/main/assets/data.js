@@ -145,15 +145,42 @@ const busyOf = events => {
   for (const d in out) out[d].sort((x, y) => x[0] - y[0]);
   return out;
 };
-// open, a clash (with what), or not checked
+// HER SHIFTS (also in his calendar): entries whose title starts with the words he confirmed mark her work days. On those days
+// family time is a window, 3:00 to 5:30 PM unless he moves it: before it she may not be home yet, after it comes bedtime
+const WIN = [900, 1050];
+const SHIFTY = /\b(work|works|shift|shifts|rounder|rounding|on call|clinic|hospital|nights?|admitter|nocturnist)\b/i;
+const shiftKey = title => String(title ?? '').split(/\s+[–—-]\s+|:\s|\s\(/)[0].trim();   // "Name work – Rounder" -> "Name work"
+const shiftTest = prefix => { const p = keyOf(prefix ?? ''); return e => !!p && (keyOf(e?.title ?? '') + ' ').startsWith(p + ' '); };
+const shiftGuess = events => {   // the shift entries he most likely means: a repeating title with a work word
+  const n = new Map();
+  for (const e of events ?? []) { const k = shiftKey(e?.title); if (!k || !SHIFTY.test(e.title)) continue; const o = n.get(keyOf(k)) ?? { key: k, title: e.title, n: 0 }; o.n++; n.set(keyOf(k), o); }
+  return [...n.values()].filter(o => o.n >= 2).sort((a, b) => b.n - a.n)[0] ?? null;
+};
+const shiftDays = (events, isShift) => {   // each day a shift touches, as { t: its title }
+  const out = {};
+  for (const e of events ?? []) {
+    if (!isShift(e) || !(e.end > e.begin)) continue;
+    const a = e.allDay ? Math.round(e.begin / DAY) : dayOf(e.begin), b = e.allDay ? Math.max(a + 1, Math.round(e.end / DAY)) : dayOf(e.end - 1) + 1;
+    for (let d = a; d < b && d < a + 3; d++) out[d] ??= { t: e.title || 'Work' };
+  }
+  return out;
+};
+// open, iffy (her work day, inside the window), out (her work day, outside it), a clash with his plans (with what), or not checked
 const fitOf = (ev, cal) => {
   if (!cal || ev.day < cal.from || ev.day > cal.to) return { s: '?' };
   if (ev.deal) return { s: 'open' };
-  const a = ev.start < 0 ? 540 : ev.start, e = ev.start < 0 ? 1200 : ev.end > ev.start ? ev.end : ev.start + 60, need = Math.min(e - a, 90);
+  let a = ev.start < 0 ? 540 : ev.start, e = ev.start < 0 ? 1200 : ev.end > ev.start ? ev.end : ev.start + 60;
+  const work = cal.work?.[ev.day] ?? null, w = work ? cal.win?.[ev.day] ?? WIN : null;
+  if (w) {   // an hour of it (all of it, if shorter) has to fall inside the window; his own plans are then checked there
+    if (Math.min(e, w[1]) - Math.max(a, w[0]) < Math.min(e - a, 60)) return { s: 'out', why: a + e < w[0] + w[1] ? 'shift' : 'bed', w, work };
+    a = Math.max(a, w[0]); e = Math.min(e, w[1]);
+  }
+  const need = Math.min(e - a, 90);
   let x = a, best = 0, hit = null;
   for (const [s0, e0, title] of cal.busy[ev.day] ?? []) { const s = Math.max(0, s0 - BUF), t = Math.min(1440, e0 + BUF); if (t <= x || s >= e) continue; hit ??= { s: s0, e: e0, title }; if (s > x) best = Math.max(best, s - x); x = Math.max(x, t); }
   if (e > x) best = Math.max(best, e - x);
-  return !hit || best >= need ? { s: 'open', near: hit } : { s: 'clash', by: hit };
+  if (hit && best < need) return { s: 'clash', by: hit };
+  return w ? { s: 'iffy', w, work, near: hit } : { s: 'open', near: hit };
 };
 
 // OUTDOORS, and the weather there
@@ -261,5 +288,5 @@ const seriesOf = r => r.src + '|' + keyOf(r.title) + '|' + keyOf(r.place);
 
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS,
   dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
-  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, fitOf, driveThru, isOutdoor, riskOf, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
+  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, driveThru, isOutdoor, riskOf, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

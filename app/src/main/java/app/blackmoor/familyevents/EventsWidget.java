@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.AlarmClock;
 import android.text.format.DateFormat;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -46,7 +47,8 @@ public class EventsWidget extends AppWidgetProvider {
     private static final int[] LIGHT = {0xFF9CD1FF, 0xFFDDBFFF, 0xFFFFA599, 0xFF8CE0C3, 0xFFC6E584, 0xFFE6ECF8};
     private static final String[] KIND = {"Storytime", "Show", "Holiday event", "Make and learn", "Get moving", "Family fun"};
     private static final int GOLD = 0xFFFFC75A, SKY = 0xFF8ED8FF, ROSE = 0xFFFFA393, SOFT = 0xFFC6D5EE, ON_GOLD = 0xFF1A2142;
-    private static final DateTimeFormatter TITLE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US), WD = DateTimeFormatter.ofPattern("EEE", Locale.US), LONG = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US);
+    private static final int IFFY = 0xFFFFE15A, RED = 0xFFFF7A7A;   // her work day: yellow inside the family window, red outside it
+    private static final DateTimeFormatter TITLE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US), WD = DateTimeFormatter.ofPattern("EEE", Locale.US), SHORT = DateTimeFormatter.ofPattern("EEE d", Locale.US), LONG = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US);
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
@@ -112,15 +114,16 @@ public class EventsWidget extends AppWidgetProvider {
             if (model == null) { m.updateAppWidget(id, first(c)); return; }
             if (Build.VERSION.SDK_INT >= 31) {
                 Map<SizeF, RemoteViews> map = new ArrayMap<>();
-                map.put(new SizeF(100, 80), draw(c, model, id, sel, today, COMPACT));
-                map.put(new SizeF(100, 280), draw(c, model, id, sel, today, TALL));
-                map.put(new SizeF(250, 220), draw(c, model, id, sel, today, STRIP));
-                map.put(new SizeF(250, 430), draw(c, model, id, sel, today, CARDS));
+                map.put(new SizeF(100, 80), draw(c, model, id, sel, today, COMPACT, false));
+                map.put(new SizeF(250, 80), draw(c, model, id, sel, today, COMPACT, true));
+                map.put(new SizeF(100, 280), draw(c, model, id, sel, today, TALL, false));
+                map.put(new SizeF(250, 220), draw(c, model, id, sel, today, STRIP, true));
+                map.put(new SizeF(250, 430), draw(c, model, id, sel, today, CARDS, true));
                 m.updateAppWidget(id, new RemoteViews(map));
             } else {
                 Bundle o = m.getAppWidgetOptions(id);
                 int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
-                m.updateAppWidget(id, draw(c, model, id, sel, today, w >= 250 && h >= 430 ? CARDS : w >= 250 && h >= 220 ? STRIP : h >= 280 ? TALL : COMPACT));
+                m.updateAppWidget(id, draw(c, model, id, sel, today, w >= 250 && h >= 430 ? CARDS : w >= 250 && h >= 220 ? STRIP : h >= 280 ? TALL : COMPACT, w >= 250));
             }
         } catch (Exception e) {
             Log.w(TAG, "drawing: " + e);
@@ -197,6 +200,11 @@ public class EventsWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /** The phone's own alarms (its Clock app), from a tap on the time. */
+    private static PendingIntent alarms(Context c) {
+        return PendingIntent.getActivity(c, 2, new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     /** What a tap in the list does: the event, or the day with a section opened. */
     private static final class Tap {
         final String open, fold; final long day;
@@ -209,13 +217,16 @@ public class EventsWidget extends AppWidgetProvider {
         h.setImageViewResource(R.id.hicon, icon);
         h.setInt(R.id.hicon, "setColorFilter", tint);
         h.setTextViewText(R.id.htext, text);
+        if (tint == IFFY) h.setTextColor(R.id.htext, IFFY);   // her work day's line is yellow; the rest keep the ink (red words don't read well on the widget's blue)
+        else if (Build.VERSION.SDK_INT >= 31) h.setColorStateList(R.id.htext, "setTextColor", R.color.w_ink);
         h.setViewVisibility(R.id.hgo, go ? View.VISIBLE : View.GONE);   // every part set each time: the list reuses its rows
         h.setInt(R.id.hgo, "setColorFilter", SOFT);
         return h;
     }
 
-    private static RemoteViews row(Context c, JSONObject e, boolean leaf, boolean risk) {
+    private static RemoteViews row(Context c, JSONObject e, boolean leaf, int tone) {
         RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.w_row);
+        boolean risk = tone == ROSE, iffy = tone == IFFY;
         int k = Math.max(0, Math.min(5, e.optInt("k", 5)));
         String m = e.optString("m"), s = e.optString("s"), t = e.optString("t"), meta;
         r.setInt(R.id.badge, "setBackgroundResource", BADGE[k]);
@@ -229,19 +240,20 @@ public class EventsWidget extends AppWidgetProvider {
         } else {
             r.setImageViewResource(R.id.icon, KICON[k]);
             r.setInt(R.id.icon, "setColorFilter", LIGHT[k]);
-            meta = s.isEmpty() ? m : risk ? m.split(" · ", 2)[0] + " · " + s : s;
+            meta = s.isEmpty() || iffy ? m : risk ? m.split(" · ", 2)[0] + " · " + s : s;
         }
         r.setTextViewText(R.id.t, t);
         r.setTextViewText(R.id.m, meta);
         r.setTextColor(R.id.m, risk ? ROSE : SOFT);
-        String tail = e.optInt("n") == 1 ? "New" : e.optInt("f") == 1 && !risk && s.isEmpty() ? "Free" : "";
+        String tail = iffy ? "Iffy" : e.optInt("n") == 1 ? "New" : e.optInt("f") == 1 && !risk && s.isEmpty() ? "Free" : "";
         r.setViewVisibility(R.id.tail, tail.isEmpty() ? View.GONE : View.VISIBLE);
         r.setTextViewText(R.id.tail, tail);
+        r.setTextColor(R.id.tail, iffy ? IFFY : GOLD);
         r.setContentDescription(R.id.row, t + ", " + meta + (tail.isEmpty() ? "" : ", " + tail.toLowerCase(Locale.US)) + ", " + KIND[k]);
         return r;
     }
 
-    private static RemoteViews draw(Context c, JSONObject model, int id, long sel, long today, int size) {
+    private static RemoteViews draw(Context c, JSONObject model, int id, long sel, long today, int size, boolean wide) {
         String pkg = c.getPackageName();
         RemoteViews v = new RemoteViews(pkg, R.layout.w_root);
         JSONArray days = model.optJSONArray("days");
@@ -252,7 +264,9 @@ public class EventsWidget extends AppWidgetProvider {
 
         // THE HEAD: the day, its weather
         String hol = day == null ? "" : day.optString("hol"), school = day == null ? "" : day.optString("school");
-        v.setTextViewText(R.id.title, (isToday ? "Today · " : sel == today + 1 ? "Tomorrow · " : "") + LocalDate.ofEpochDay(sel).format(TITLE) + (!hol.isEmpty() ? " · " + hol : size != COMPACT && !school.isEmpty() ? " · " + school : ""));
+        String lead = isToday ? "Today · " : sel == today + 1 ? "Tomorrow · " : "";
+        v.setTextViewText(R.id.title, wide ? lead + LocalDate.ofEpochDay(sel).format(TITLE) + (!hol.isEmpty() ? " · " + hol : size != COMPACT && !school.isEmpty() ? " · " + school : "") : "");
+        v.setOnClickPendingIntent(R.id.clock, alarms(c));
         String sub;
         if (x != null) {
             v.setImageViewResource(R.id.sky, sky(x.optString("g", "cloud"), isToday && now != null && !now.optBoolean("light", true)));
@@ -260,6 +274,7 @@ public class EventsWidget extends AppWidgetProvider {
             sub = deg(x.optDouble("hi"), f) + (f ? "F" : "C") + " / " + deg(x.optDouble("lo"), f) + " · " + x.optString(size == COMPACT ? "short" : "long") + (set > 0 && size != COMPACT ? " · sunset " + hm(c, set) : "");
         } else { v.setViewVisibility(R.id.sky, View.GONE); sub = "No forecast this far ahead"; }
         if (age > 24 * HOUR) sub = "Events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday") + " · " + sub;
+        if (!wide) sub = (lead.isEmpty() ? LocalDate.ofEpochDay(sel).format(SHORT) + " · " : lead) + (!hol.isEmpty() ? hol + " · " : "") + sub;
         v.setTextViewText(R.id.sub, sub);
         if (size == TALL || size == CARDS) v.setInt(R.id.sub, "setMaxLines", 2);
         v.setOnClickPendingIntent(R.id.head, openApp(c, "head/" + sel, null, sel, null));
@@ -282,8 +297,10 @@ public class EventsWidget extends AppWidgetProvider {
                 if (dx != null) { t.setImageViewResource(R.id.g, sky(dx.optString("g", "cloud"), false)); t.setTextViewText(R.id.hi, deg(dx.optDouble("hi"), f)); }
                 else { t.setViewVisibility(R.id.g, View.GONE); t.setTextViewText(R.id.hi, "–"); }
                 t.setInt(R.id.tile, "setBackgroundResource", on ? R.drawable.w_tile_on : d == today ? R.drawable.w_tile_today : R.drawable.w_tile);
+                boolean work = dd != null && dd.optInt("work") == 1;
+                t.setViewVisibility(R.id.work, work ? View.VISIBLE : View.GONE);
                 if (on) { t.setTextColor(R.id.wd, ON_GOLD); t.setTextColor(R.id.dn, ON_GOLD); t.setTextColor(R.id.hi, ON_GOLD); }
-                t.setContentDescription(R.id.tile, ld.format(LONG) + (dx != null ? ", high " + deg(dx.optDouble("hi"), f) : "") + (on ? ", shown" : ""));
+                t.setContentDescription(R.id.tile, ld.format(LONG) + (dx != null ? ", high " + deg(dx.optDouble("hi"), f) : "") + (work ? ", work day" : "") + (on ? ", shown" : ""));
                 t.setOnClickPendingIntent(R.id.tile, mine(c, DAY, id, d));
                 v.addView(R.id.strip, t);
             }
@@ -298,20 +315,25 @@ public class EventsWidget extends AppWidgetProvider {
         List<Tap> taps = new ArrayList<>();
         List<Long> keys = new ArrayList<>();
         List<JSONObject> open = live(day, "open", isToday, clock), risky = live(day, "risky", isToday, clock), clash = live(day, "clash", isToday, clock), trips = live(day, "trips", isToday, clock), coming = live(day, "coming", false, clock);
-        boolean cal = model.optBoolean("cal");
-        if (!open.isEmpty() || !risky.isEmpty() || !clash.isEmpty()) {
+        boolean cal = model.optBoolean("cal"), work = day != null && day.optInt("work") == 1;
+        int out = day == null ? 0 : day.optInt("out");
+        if (work) {
+            rows.add(head(c, day.optString("wl", "Work day"), R.drawable.wi_alert, IFFY, false)); taps.add(new Tap(null, sel, null)); keys.add(7L);
+            for (JSONObject e : live(day, "iffy", isToday, clock)) { rows.add(row(c, e, false, IFFY)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 3); }
+        } else if (!open.isEmpty() || !risky.isEmpty() || !clash.isEmpty()) {
             rows.add(head(c, !cal ? (isToday ? "Today’s events · " : "Events · ") + open.size() : open.isEmpty() ? "Nothing open for you" : "Open for you · " + open.size(), cal ? R.drawable.wi_check : R.drawable.wi_calendar, SKY, false)); taps.add(null); keys.add(1L);
         }
-        for (JSONObject e : open) { rows.add(row(c, e, false, false)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add((long) e.optString("id").hashCode() << 8); }
+        for (JSONObject e : open) { rows.add(row(c, e, false, 0)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add((long) e.optString("id").hashCode() << 8); }
         if (!risky.isEmpty()) {
             rows.add(head(c, "Risky weather · " + risky.size(), R.drawable.wi_alert, ROSE, false)); taps.add(null); keys.add(2L);
-            for (JSONObject e : risky) { rows.add(row(c, e, false, true)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 1); }
+            for (JSONObject e : risky) { rows.add(row(c, e, false, ROSE)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 1); }
         }
         if (!clash.isEmpty()) { rows.add(head(c, "Clashes with your plans · " + clash.size(), R.drawable.wi_calx, SOFT, true)); taps.add(new Tap(null, sel, "clash")); keys.add(3L); }
+        if (out > 0) { rows.add(head(c, "Not for the family · " + out, R.drawable.wi_alert, RED, true)); taps.add(new Tap(null, sel, "out")); keys.add(6L); }
         if (!trips.isEmpty()) { rows.add(head(c, "Day trips nearby · " + trips.size(), R.drawable.wi_car, SOFT, true)); taps.add(new Tap(null, sel, "trips")); keys.add(4L); }
         if (!coming.isEmpty()) {
             rows.add(head(c, "Coming up", R.drawable.wi_calendar, SKY, false)); taps.add(null); keys.add(5L);
-            for (JSONObject e : coming) { rows.add(row(c, e, true, false)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 2); }
+            for (JSONObject e : coming) { rows.add(row(c, e, true, 0)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 2); }
         }
         v.setTextViewText(R.id.empty, model.optLong("data", 0) == 0 ? c.getString(R.string.widget_first) : "Nothing listed for this day");
         if (Build.VERSION.SDK_INT >= 31) {

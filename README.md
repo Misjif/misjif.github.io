@@ -1,6 +1,6 @@
 # Lexington Family Events for Android
 
-Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and the Lexington Public Library's events for children, six weeks ahead, with the forecast, the phone's own calendar (what fits), the school calendar, and an estimate of how busy each event will be. Its Ideas tab adds family-friendly places to go any day, with their hours, seasons and a busy estimate. Every screen lies inside the APK. It asks for the internet and the calendar (read only, after Android's own question), nothing else. It also has the network state, which Android grants with the app without asking: the widget's refresh in the background waits for a connection.
+Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and the Lexington Public Library's events for children, six weeks ahead, with the forecast, the phone's own calendar (what fits), the school calendar, and an estimate of how busy each event will be. Its Ideas tab adds family-friendly places to go any day, with their hours, seasons and a busy estimate. Every screen lies inside the APK. It asks for the internet and the calendar (read only, after Android's own question), nothing else. It also has the network state and the phone's alarms, which Android grants with the app without asking: the widget's refresh in the background waits for a connection, and the widget's clock opens the Clock app's alarms.
 
 **Get it:** `family-events.apk` under [Releases](https://github.com/Misjif/misjif.github.io/releases) (tag `family-events-v…`).
 
@@ -21,6 +21,10 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 
 - **The app** reads the phone's calendar (Google Calendar included, as the phone keeps it) each time it opens and every 5 minutes while open. It gets new events and weather when they are over 3 hours old or from another day, and always on its refresh button.
 - **The widget** gets its news from the app. On its own, every 4 hours or so, it refreshes in the background with the app's page and no screen, as Android allows. Every half hour it checks for a new day or a change in the calendar and refreshes when it finds one. Its refresh button always gets new events and weather and reads the calendar again. The refresh waits for a connection.
+
+## Her work days
+
+His calendar holds her shifts. Once he confirms which entries they are (the app suggests a repeating title with a work word, and keeps his answer in its settings on the phone, never in this code), each day with a shift gets a family window: 3:00 to 5:30 PM. Events with an hour inside it (all of it, if shorter) are iffy, in yellow; earlier ones are during her shift and later ones too close to bedtime, in red, and never suggested. His own entries still clash as before. `data.js` (`shiftGuess`, `shiftDays`, `fitOf`) works it out.
 
 ## Rules
 

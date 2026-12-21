@@ -26,8 +26,8 @@ const ask = (url, id) => js(`new Promise(ok => { const old = FEnative.net; FEnat
 const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 10', 45000);
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
-const perms = sh(`dumpsys package ${PKG} | grep -A6 -i "requested permissions" | grep -o "android.permission.[A-Z_]*" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet and the calendar (and the network state, which Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR']);
+const perms = sh(`dumpsys package ${PKG} | grep -A7 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
+is('asks for the internet, the calendar and the phone’s alarms (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.1');
+  is('version', await js('FamilyAndroid.version()'), '1.2');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -78,6 +78,30 @@ await step('the calendar', async () => {
     await tap('.sec.fold.clash', .5, .5, 900); await shot('04-clashes');
     yes('a clash names the appointment: ' + await text('.st'), /Test appointment/.test(await text('.st') ?? ''));
   }
+  await back(); is('Back goes to today', await js('FE.S.sel'), null);
+});
+
+await step('her work days', async () => {
+  // two made-up shifts, in three and four days, 7 AM to 4 PM, named the way his calendar names hers
+  const cal = (sh('content query --uri content://com.android.calendar/calendars --projection _id:account_name').match(/_id=(\d+), account_name=test/) ?? [])[1];
+  const t = await js('D.dayOf(Date.now())'), d3 = t + 3, d4 = t + 4;
+  for (const d of [d3, d4]) { const [a, b] = await js(`[D.msOf(${d}, 420), D.msOf(${d}, 960)]`); sh(`content insert --uri content://com.android.calendar/events --bind calendar_id:i:${cal} --bind title:s:Test\\ work\\ -\\ Rounder --bind dtstart:l:${a} --bind dtend:l:${b} --bind eventTimezone:s:America/New_York`); }
+  await js('FE.readCalendar().then(() => FE.paint())'); await wait(1200); await js('scrollTo(0, 0)');
+  is('the app asks whether they are her shifts', await js('FE.S.cal && FE.S.cal.guess && [FE.S.cal.guess.key, FE.S.cal.guess.n]'), ['Test work', 2]);
+  await shot('04b-her-shifts-question'); await tap('[data-act=shiftyes]', .5, .5, 1500);
+  is('marked, in the phone’s settings only', await js('FE.S.prefs.shift'), 'Test work');
+  is('two work days', await js('Object.keys(FE.S.cal.work).map(Number).sort()'), [d3, d4]);
+  yes('the day strip marks them', await js('document.querySelectorAll(".tile.work").length === 2'));
+  const fits = d => js(`FE.S.events.filter(r => r.day === ${d} && !r.deal).map(r => r.title + ': ' + D.fitOf(r, FE.S.cal).s)`);
+  const four = await fits(d4); console.log('in four days:', four);
+  yes('the LEGO club at 4 PM is iffy', four.some(x => /^LEGO Build Club: iffy$/.test(x)));
+  yes('the morning baby time is out', four.some(x => /^Library Baby Time: out$/.test(x)));
+  yes('the evening lights are out (bedtime)', await js(`FE.S.events.some(r => r.day === ${d4} && /Winter Lights/.test(r.title) && D.fitOf(r, FE.S.cal).why === 'bed')`));
+  yes('in three days, nothing is a plain open', (await fits(d3)).every(x => /: (out|iffy|clash)$/.test(x)));
+  await tap(`.tile[data-d="${d4}"]`, .5, .5, 1200);
+  yes('her work day has its yellow line: ' + await text('.workbar'), /work day/.test(await text('.workbar') ?? '') && /3 – 5:30 PM/.test(await text('.workbar') ?? ''));
+  yes('the iffy event is in yellow', await js('!!document.querySelector(".ev .st.iffy")')); await shot('04c-her-work-day');
+  await tap('.sec.fold.out', .5, .5, 900); yes('the rest is in red, with why', await js('[...document.querySelectorAll(".ev .st.out")].length > 0')); await shot('04d-not-for-the-family');
   await back(); is('Back goes to today', await js('FE.S.sel'), null);
 });
 
@@ -131,7 +155,8 @@ await step('ideas: places to go any day', async () => {
   await tap('[data-act=icat][data-k=all]', .5, .5, 600);
   await tap('.tab[data-tab=saved]', .5, .5, 1000); yes('the place is in Saved', await js(`[...document.querySelectorAll("#view .ev.idea .t")].some(e => e.textContent === ${JSON.stringify(name)})`));
   await tap('.ev.idea .star', .5, .5, 900); yes('and leaves it with its star', await js(`!FE.S.ideas[${JSON.stringify(id)}]`));
-  await back(); is('Back goes to Today', await js('location.hash'), '#today');
+  await back(); is('Back goes to the page before: Ideas', await js('location.hash'), '#ideas');
+  await back(); is('…then to Today', await js('location.hash'), '#today');
 });
 
 await step('share, the calendar app, directions', async () => {
@@ -179,6 +204,11 @@ await step('the Home screen widget', async () => {
   await shot('14-widget-large-and-wide');
   const tiles = findAll(xml, /, high -?\d+°/); console.log('tiles', tiles.length, tiles.slice(0, 3).map(t => t.t));
   yes('the week of days', tiles.length >= 7);
+  yes('her work days are marked in the row', findAll(xml, /, work day/).length >= 2);
+  const clock = findAll(xml, /^\d{1,2}:\d{2}$/)[0]; yes('the time at the top: ' + clock?.t, clock);
+  const alarms = sh('cmd package query-activities --brief -a android.intent.action.SHOW_ALARMS 2>&1; true'); console.log('the phone’s alarms:', alarms.replace(/\s+/g, ' ').slice(0, 200));
+  if (clock && /\//.test(alarms)) { sh(`input tap ${clock.x} ${clock.y}`); await wait(2500); const app = top(); is('a tap on the time opens the phone’s alarms: ' + app, !!app && !/familyevents|launcher/i.test(app), true); await shot('14b-widget-clock-opens-alarms'); await lab('374x419,374x204'); xml = ui(); }
+  if (tiles[4]) { const t4 = findAll(xml, /, high -?\d+°/)[4]; sh(`input tap ${t4.x} ${t4.y}`); await wait(2000); xml = ui(); const w = findAll(xml, /work day · iffy/)[0]; yes('her work day in the widget: ' + w?.t, w); await shot('14c-widget-her-work-day'); }
   if (tiles[2]) { sh(`input tap ${tiles[2].x} ${tiles[2].y}`); await wait(2000); xml = ui(); const t2 = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+/)[0]; yes('a day in the row shows that day: ' + t2?.t, t2); await shot('15-widget-another-day'); }
   await lab('179x204,179x419');
   await shot('16-widget-small-and-tall'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-small.xml`, xml);

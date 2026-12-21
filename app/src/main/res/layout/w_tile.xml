@@ -52,4 +52,13 @@
             android:textColor="@color/w_ink"
             android:textSize="11sp" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/work"
+        android:layout_width="16dp"
+        android:layout_height="3dp"
+        android:layout_marginTop="2dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/w_work"
+        android:visibility="gone" />
 </LinearLayout>

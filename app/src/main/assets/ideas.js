@@ -235,9 +235,11 @@ const dayWeather = (wx, day, today, clock) => {
   const story = D.dayStory(wx, day, today, clock), hi = x.hi;
   return { x, story, wet: !!story?.wet, cold: hi <= 4, hot: hi >= 31, nice: hi >= 13 && hi <= 28 && !story?.wet && x.p < 40 };
 };
-const scoreOf = (p, day, min, wx, w) => {
+const scoreOf = (p, day, min, wx, w, win) => {
   const st = statusOf(p, day, min, wx);
   if (['shut', 'season', 'done'].includes(st.k)) return null;
+  // her work day: only a place open for an hour of the family window (from 3:00 to 5:30 PM, or as he moved it), and no day trips
+  if (win && (p.c === 'trip' || (st.k === 'open' && st.b - min < 60) || (st.k === 'later' && st.a > win[1] - 60))) return null;
   const P = D.partsOf(day), off = P.weekday === 0 || P.weekday === 6 || (D.schoolOn(day).known && D.schoolOn(day).out), why = [];
   let s = 50;
   if (st.k === 'unknown') s -= 12;
@@ -255,8 +257,8 @@ const scoreOf = (p, day, min, wx, w) => {
   if (p.c === 'library' && p.id !== 'lib-central') s -= 6;   // one library is enough for a list of three
   return { p, s, st, c, why };
 };
-const picks = (day, min, wx, today, clock, n = 3) => {
-  const w = dayWeather(wx, day, today, clock), all = LIST.map(p => scoreOf(p, day, min, wx, w)).filter(Boolean).sort((a, b) => b.s - a.s), out = [], seen = new Set();
+const picks = (day, min, wx, today, clock, n = 3, win = null) => {
+  const w = dayWeather(wx, day, today, clock), all = LIST.map(p => scoreOf(p, day, min, wx, w, win)).filter(Boolean).sort((a, b) => b.s - a.s), out = [], seen = new Set();
   for (const o of all) { if (seen.has(o.p.c)) continue; seen.add(o.p.c); out.push(o); if (out.length === n) break; }
   return { list: out, w };
 };

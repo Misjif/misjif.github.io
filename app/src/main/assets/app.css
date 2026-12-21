@@ -3,6 +3,7 @@
   --bg1: #1B2B5E; --bg2: #0E1633; --bg3: #0A1128;
   --ink: #F4F7FF; --soft: #C9D7EF; --soft2: #A7B9D8; --faint: #8296BA;
   --gold: #FFC75A; --onGold: #1A2142; --sky: #8ED8FF; --rose: #FFA393; --mint: #8CE0C3;
+  --iffy: #FFE15A; --red: #FF7A7A;   /* her work day: yellow inside the family window, red outside it */
   --card: rgba(255, 255, 255, .065); --card2: rgba(255, 255, 255, .1); --line: rgba(255, 255, 255, .1); --line2: rgba(255, 255, 255, .17);
   --shadow: 0 10px 28px rgba(3, 7, 22, .42);
   --safe-t: 24px; --safe-b: 16px; --r: 22px;
@@ -300,3 +301,24 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #toast { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--safe-b) + 92px); transform: translate(-50%, 16px); opacity: 0; transition: .25s; background: #2A3B69; border: 1px solid var(--line2); padding: 12px 18px; border-radius: 16px; box-shadow: var(--shadow); font-size: 14px; font-weight: 600; pointer-events: none; white-space: nowrap; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #sheet:not([hidden]) ~ #toast { bottom: calc(var(--safe-b) + 90px); }
+
+/* HER WORK DAYS: yellow is iffy (inside the family window), red is out (her shift, or bedtime) */
+.st.iffy { color: var(--iffy); } .st.out { color: var(--red); }
+.ev.out { background: linear-gradient(180deg, rgba(255, 122, 122, .07), rgba(255, 255, 255, .03)); border-color: rgba(255, 122, 122, .28); }
+.ev.out .badge { filter: saturate(.6); opacity: .8; }
+.sec.iffy > .ic, .sec.iffy h2 { color: var(--iffy); }
+.sec.fold.out { border-color: rgba(255, 122, 122, .35); background: rgba(255, 122, 122, .07); }
+.sec.fold.out > .ic:first-child, .sec.fold.out h2 { color: var(--red); }
+.workbar { display: flex; align-items: center; gap: 12px; margin: 14px 16px 0; padding: 12px 16px; border-radius: var(--r); background: linear-gradient(135deg, rgba(255, 225, 90, .2), rgba(255, 225, 90, .05) 70%); border: 1px solid rgba(255, 225, 90, .4); }
+.workbar > .ic { color: var(--iffy); width: 24px; height: 24px; flex: none; }
+.workbar span { font-size: 14px; color: var(--soft); } .workbar b { display: block; color: var(--iffy); font-size: 16px; }
+.quietline { margin: 0 20px 6px; font-size: 14px; color: var(--soft); }
+.tile.work::after { content: ""; width: 20px; height: 4px; margin-top: 1px; border-radius: 2px; background: var(--iffy); }
+.tile.work.on::after { background: #7A5600; }
+.dayhead .wk { display: inline-flex; align-items: center; gap: 4px; color: var(--iffy); font-size: 13px; font-weight: 600; }
+.dayhead .wk .ic { width: 15px; height: 15px; }
+.big-line.iffy, .big-line.iffy .ic { color: var(--iffy); } .big-line.out, .big-line.out .ic { color: var(--red); }
+.dates button.iffy { border-color: rgba(255, 225, 90, .55); } .dates button.iffy span { color: var(--iffy); }
+.wxline.iffy { color: var(--iffy); } .wxline.iffy .ic { width: 18px; height: 18px; flex: none; }
+.callout.work { background: linear-gradient(135deg, rgba(255, 225, 90, .16), rgba(255, 225, 90, .03) 70%); border-color: rgba(255, 225, 90, .3); }
+.callout.work > .ic { color: var(--iffy); }

@@ -17,7 +17,8 @@ const S = {
   idea: null, fromIdea: null, iday: null, icat: 'all', iflags: new Set(), ideas: store.get('ideas', {}),
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
   about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
-  prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true },
+  prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true },
+  wins: store.get('wins', {}),   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
 };
 const now = () => Date.now(), today = () => D.dayOf(now()), clock = () => D.clockOf(now());
 const deg = c => (c == null ? '–' : Math.round(S.prefs.unit === 'C' ? c : c * 1.8 + 32) + '°');
@@ -41,17 +42,20 @@ window.FEnative = {
   room: r => setRoom(r),
   resume: () => resume(),
   // a tap on the Home screen widget: an event, or a day
-  go: (to = {}) => { if (BG) return; if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
+  go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
 const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
 
-// HIS CALENDAR, read on the phone; nothing leaves it
+// HIS CALENDAR, read on the phone; nothing leaves it. Her shifts in it (once he says which entries they are) mark her work days
 const readCalendar = async () => {
   S.calState = A ? A.calendarState() : 'none';
   if (S.calState !== 'granted') { S.cal = null; return; }
   const from = today(), to = from + D.AHEAD + 1;
-  try { const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)); S.cal = { from, to, busy: D.busyOf(list), n: list.length, at: now() }; }
+  try {
+    const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)), hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
+    S.cal = { from, to, busy: D.busyOf(list.filter(e => !hers(e))), work: S.prefs.shift ? D.shiftDays(list, hers) : {}, win: S.wins, n: list.length, at: now(), guess: S.prefs.shift == null ? D.shiftGuess(list) : null };
+  }
   catch (e) { console.log('calendar: ' + e.message); S.cal = null; }
 };
 
@@ -127,6 +131,14 @@ const shortDay = d => D.sayDay(d, { weekday: 'short', month: 'short', day: 'nume
 const length = m => (m >= 60 ? Math.floor(m / 60) + ' hr' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
 const riskWords = k => (k.k === 'k' ? 'Frigid: feels like ' + deg(k.t) : k.k === 'h' ? 'Very hot: feels like ' + deg(k.t) : D.WET[k.k] + ' ' + k.p + '% around ' + D.hm(k.at));
 const clashWords = b => 'Clashes with ' + (b.title || 'your plans') + ', ' + (b.s <= 0 && b.e >= 1440 ? 'all day' : D.span(b.s, b.e));
+// her work days: her name comes from his own calendar's words (“Name work”), on the phone; without one, “her”
+const herName = () => { const p = String(S.prefs.shift ?? '').trim(), n = p.replace(/\s+(work|works|shifts?)$/i, '').trim(); return n && n !== p && n.length <= 24 ? n : ''; };
+const hers = () => (herName() ? herName() + '’s' : 'her');
+const winOf = d => S.cal?.win?.[d] ?? D.WIN, isWork = d => !!S.cal?.work?.[d];
+const iffyWords = f => 'Iffy: ' + hers() + ' work day, ' + D.span(f.w[0], f.w[1]);
+const outWords = f => (f.why === 'shift' ? 'During ' + hers() + ' shift' : 'Too close to bedtime');
+const fitWords = f => (f?.s === 'iffy' ? iffyWords(f) : f?.s === 'out' ? outWords(f) : f?.s === 'clash' ? clashWords(f.by) : '');
+const fitLine = f => (f?.s === 'iffy' ? '<div class="st iffy">' + ic('alert') + esc(iffyWords(f)) + '</div>' : f?.s === 'out' ? '<div class="st out">' + ic('alert') + esc(outWords(f)) + '</div>' : f?.s === 'clash' ? '<div class="st">' + ic('calx') + esc(clashWords(f.by)) + '</div>' : '');
 const placeLine = r => (r.place || '').replace(/^The /, '') + (r.town ? ', ' + r.town : '');
 const whereTo = r => { const a = aboutOf(r); if (r.src === 'L') return 'Lexington Public Library ' + r.place.replace(/ Branch$/i, '') + ', Lexington, KY'; return a?.addr || [r.place, r.town || 'Lexington', 'KY'].filter(Boolean).join(', '); };
 const meter = () => '<span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
@@ -140,13 +152,14 @@ const card = (r, o = {}) => {
   if (r.tots || /bab|toddler|infant/i.test(a?.ages ?? '')) tags.push('<span class="tag">' + ic('smile') + 'Ages 0–3</span>');
   if (D.driveThru(r)) tags.push('<span class="tag">' + ic('car') + 'Drive-thru</span>'); else if (out) tags.push('<span class="tag">' + ic('tree') + 'Outdoors</span>');
   if (a?.signup) tags.push('<span class="tag">' + ic('signup') + 'Sign-up</span>');
-  const status = o.risk ? '<div class="st warn">' + ic('alert') + esc(riskWords(o.risk)) + '</div>' : o.clash ? '<div class="st">' + ic('calx') + esc(clashWords(o.clash)) + '</div>' : '';
-  return '<article class="ev" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + (o.leaf ? shortDay(r.day) + ', ' : '') + meta + ', ' + c.word.toLowerCase() + ' crowd likely') + '"></button>' +
+  // her work day (yellow: iffy, red: out) or his own plans, and the weather's risk
+  const f = o.fit ?? (o.clash ? { s: 'clash', by: o.clash } : null), status = fitLine(f) + (o.risk ? '<div class="st warn">' + ic('alert') + esc(riskWords(o.risk)) + '</div>' : '');
+  return '<article class="ev' + (f?.s === 'out' ? ' out' : '') + '" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + (o.leaf ? shortDay(r.day) + ', ' : '') + meta + (fitWords(f) ? ', ' + fitWords(f) : '') + ', ' + c.word.toLowerCase() + ' crowd likely') + '"></button>' +
     (o.leaf ? '<div class="leaf"><span>' + esc(D.sayDay(r.day, { month: 'short' })) + '</span><b>' + D.partsOf(r.day).n + '</b></div>' : '<div class="badge">' + ic(k.icon) + '</div>') +
     '<div class="body"><div class="t">' + esc(r.title) + '</div><div class="m">' + esc(meta) + '</div>' + status + '<div class="tags">' + tags.slice(0, 3).join('') + '<span class="tag c' + c.level + '">' + meter() + esc(c.word) + '</span></div></div>' +
     '<button class="star' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved: ' : 'Save ') + esc(r.title) + '">' + ic('star') + '</button></article>';
 };
-const sec = (title, n, icon) => '<div class="sec">' + ic(icon) + '<h2>' + esc(title) + (n ? '<span class="n">' + n + '</span>' : '') + '</h2></div>';
+const sec = (title, n, icon, cls = '') => '<div class="sec' + (cls ? ' ' + cls : '') + '">' + ic(icon) + '<h2>' + esc(title) + (n ? '<span class="n">' + n + '</span>' : '') + '</h2></div>';
 const fold = (key, title, n, icon, inner) => '<button class="sec fold ' + key + '" data-act="fold" data-k="' + key + '" aria-expanded="' + !S.fold[key] + '">' + ic(icon) + '<h2>' + esc(title) + '<span class="n">' + n + '</span></h2>' + ic(S.fold[key] ? 'down' : 'up') + '</button>' + (S.fold[key] ? '' : inner);
 const empty = (icon, title, words, button = '') => '<div class="empty"><div class="disc">' + ic(icon) + '</div><b>' + esc(title) + '</b>' + esc(words) + (button ? '<div class="row" style="justify-content:center">' + button + '</div>' : '') + '</div>';
 const skeleton = n => Array.from({ length: n }, () => '<div class="skel"></div>').join('');
@@ -154,23 +167,30 @@ const skeleton = n => Array.from({ length: n }, () => '<div class="skel"></div>'
 // TODAY
 const dayModel = day => {
   const all = live(), rows = all.filter(r => r.day === day).sort(byTime);
-  const deals = rows.filter(r => r.deal && !r.town), evs = rows.filter(r => !r.deal && !r.town), trips = rows.filter(r => r.town && !r.deal), open = [], risky = [], clash = [];
-  for (const r of evs) { const fit = D.fitOf(r, S.cal); if (fit.s === 'clash') clash.push({ r, fit }); else { const risk = D.riskOf(r, S.wx, aboutOf(r)); (risk ? risky : open).push({ r, risk, fit }); } }
+  const deals = rows.filter(r => r.deal && !r.town), evs = rows.filter(r => !r.deal && !r.town), trips = [], open = [], iffy = [], risky = [], clash = [], out = [];
+  // on her work day: iffy inside the window, out before it (her shift) or after it (bedtime); day trips go by the same rule
+  for (const r of rows.filter(r => !r.deal)) {
+    const fit = D.fitOf(r, S.cal);
+    if (fit.s === 'out') out.push({ r, fit });
+    else if (r.town) trips.push({ r, fit });
+    else if (fit.s === 'clash') clash.push({ r, fit });
+    else { const risk = D.riskOf(r, S.wx, aboutOf(r)); (risk ? risky : fit.s === 'iffy' ? iffy : open).push({ r, risk, fit }); }
+  }
   const shown = new Set(evs.map(D.seriesOf)), seen = new Set(), later = [];
-  for (const r of all.filter(r => r.day > day && r.day <= day + 14 && !r.deal && !r.town).sort(byTime)) { const k = D.seriesOf(r); if (shown.has(k) || seen.has(k)) continue; seen.add(k); if (D.fitOf(r, S.cal).s !== 'clash') later.push(r); }
+  for (const r of all.filter(r => r.day > day && r.day <= day + 14 && !r.deal && !r.town).sort(byTime)) { const k = D.seriesOf(r); if (shown.has(k) || seen.has(k)) continue; seen.add(k); const s = D.fitOf(r, S.cal).s; if (s !== 'clash' && s !== 'out') later.push(r); }
   const coming = [...later.filter(r => seriesCount(r) <= 3), ...later.filter(r => seriesCount(r) > 3)].slice(0, 6).sort(byTime);
-  return { deals, open, risky, clash, trips, coming, n: evs.length };
+  return { deals, open, iffy, risky, clash, out, trips, coming, n: evs.length, work: S.cal?.work?.[day] ?? null };
 };
 const tidbits = (day, m) => {
   const t = today(), out = [], sch = D.schoolOn(day), x = D.wxDay(S.wx, day);
   if (sch.known && sch.out && !sch.weekend) { const back = D.backToSchool(day), brk = /break/i.test(sch.name); out.push({ icon: 'school', text: brk && back ? sch.name + ': no school until ' + shortDay(back) : brk ? sch.name : 'No Fayette County school ' + (day === t ? 'today' : 'that day') }); }
   else for (let d = day + 1; d <= day + 4; d++) { const s = D.schoolOn(d); if (s.known && s.out && !s.weekend && s.name !== 'Summer break') { out.push({ icon: 'school', text: (/break/i.test(s.name) ? s.name + ' starts ' : 'No school ') + nextWord(d, day) }); break; } }
   for (let d = day + 1; d <= day + 6; d++) { const h = D.holidayOn(d); if (h) { out.push({ icon: 'sparkle', text: h + ' is ' + nextWord(d, day) }); break; } }
-  const lights = [...m.open, ...m.risky].map(o => o.r).find(r => /\blights?\b|luminar|glow/i.test(r.title));
+  const lights = [...m.open, ...m.iffy, ...m.risky].map(o => o.r).find(r => /\blights?\b|luminar|glow/i.test(r.title));
   if (x?.set > 0 && lights) out.push({ icon: 'sunset', text: 'Sunset ' + D.hm(x.set) + ': ' + lights.title.replace(/ at the .*$/i, '') + ' looks best after ' + D.hm(x.set + 30) });
-  const free = m.open.filter(o => o.r.free).length;
-  if (free >= 2) out.push({ icon: 'tag', text: free + ' free events' + (S.cal ? ' fit your day' : ' ' + (day === t ? 'today' : 'that day')) });
-  const busiest = [...m.open, ...m.risky].map(o => o.r).sort((a, b) => crowd(b).s - crowd(a).s)[0];
+  const free = [...m.open, ...m.iffy].filter(o => o.r.free).length;
+  if (free >= 2) out.push({ icon: 'tag', text: free + ' free events' + (m.work ? ' in the family window' : S.cal ? ' fit your day' : ' ' + (day === t ? 'today' : 'that day')) });
+  const busiest = [...m.open, ...m.iffy, ...m.risky].map(o => o.r).sort((a, b) => crowd(b).s - crowd(a).s)[0];
   if (busiest && crowd(busiest).level >= 2) out.push({ icon: 'people', text: 'Likely busiest: ' + busiest.title + ' (' + crowd(busiest).word.toLowerCase() + ')' });
   const wkd = D.partsOf(day).weekday;
   if (wkd >= 4 && wkd <= 5) { const pick = [6, 0].map(w => day + ((w - wkd + 7) % 7)).map(d => ({ d, x: D.wxDay(S.wx, d) })).filter(o => o.x).sort((a, b) => a.x.p - b.x.p || Math.abs(a.x.hi - 18) - Math.abs(b.x.hi - 18))[0]; if (pick && pick.x.p <= 40) out.push({ icon: 'sun', text: D.sayDay(pick.d, { weekday: 'long' }) + ' looks best for outdoor plans this weekend: ' + deg(pick.x.hi) + ', ' + pick.x.p + '% rain' }); }
@@ -198,11 +218,14 @@ const hero = day => {
 const strip = sel => {
   const t = today(); let s = '<div class="strip" role="tablist" aria-label="Days">';
   for (let d = t; d < t + 14; d++) { const x = D.wxDay(S.wx, d), g = x ? D.dayStory(S.wx, d, t, clock())?.glyph ?? D.skyOf(x.code) : null;
-    s += '<button class="tile' + (d === sel ? ' on' : '') + (d === t ? ' today' : '') + '" data-act="day" data-d="' + d + '" role="tab" aria-selected="' + (d === sel) + '" aria-label="' + esc(longDay(d) + (x ? ', high ' + deg(x.hi) + ', ' + D.SKYWORD[g] : '')) + '"><span class="wd">' + (d === t ? 'Today' : esc(D.sayDay(d, { weekday: 'short' }))) + '</span><span class="dn">' + D.partsOf(d).n + '</span><span class="hi">' + (x ? I.sky(g) + deg(x.hi) : '–') + '</span></button>'; }
+    s += '<button class="tile' + (d === sel ? ' on' : '') + (d === t ? ' today' : '') + (isWork(d) ? ' work' : '') + '" data-act="day" data-d="' + d + '" role="tab" aria-selected="' + (d === sel) + '" aria-label="' + esc(longDay(d) + (x ? ', high ' + deg(x.hi) + ', ' + D.SKYWORD[g] : '') + (isWork(d) ? ', ' + hers() + ' work day' : '')) + '"><span class="wd">' + (d === t ? 'Today' : esc(D.sayDay(d, { weekday: 'short' }))) + '</span><span class="dn">' + D.partsOf(d).n + '</span><span class="hi">' + (x ? I.sky(g) + deg(x.hi) : '–') + '</span></button>'; }
   return s + '</div>';
 };
 const calCard = () => '<div class="callout">' + ic('calendar') + '<div><b>See what fits your day</b><span>Let the app read your phone’s calendar to sort out events that clash with your plans. It never leaves your phone.</span><div class="row">' +
   (S.calState === 'blocked' ? '<button class="btn gold" data-act="settings">Open app settings</button>' : '<button class="btn gold" data-act="askcal">Allow calendar</button>') + '<button class="btn glass" data-act="nocal">Not now</button></div></div></div>';
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const shiftCard = g => '<div class="callout work">' + ic('calendar') + '<div><b>Are these her work shifts?</b><span>' + g.n + ' entries in the next six weeks are called “' + esc(g.title) + '”. If they’re hers, those days get a family window: ' + esc(D.span(D.WIN[0], D.WIN[1])) + ' is iffy, and earlier or later events are out.</span><div class="row">' +
+  '<button class="btn gold" data-act="shiftyes">Yes, they’re hers</button><button class="btn glass" data-act="shiftno">No</button></div></div></div>';
 const todayView = () => {
   const t = today(), sel = S.sel != null && S.sel >= t ? S.sel : t, m = dayModel(sel);
   let h = hero(sel) + strip(sel);
@@ -212,13 +235,23 @@ const todayView = () => {
   if (tips.length) h += '<ul class="tips" aria-label="Good to know">' + tips.map(x => '<li>' + ic(x.icon) + '<span>' + esc(x.text) + '</span></li>').join('') + '</ul>';
   if (m.deals.length) h += '<div class="links">' + m.deals.map(r => '<button class="pill" data-act="url" data-url="' + esc(r.url) + '">' + ic(/santa/i.test(r.title) ? 'gift' : /eat/i.test(r.title) ? 'tag' : 'web') + esc(r.title) + ic('right', 'sm') + '</button>').join('') + '</div>';
   if (A && S.calState !== 'granted' && S.prefs.calCard) h += calCard();
-  h += sec(!S.cal ? (sel === t ? 'Today’s events' : 'Events') : m.open.length ? 'Open for you' : 'Nothing open for you', m.open.length, S.cal ? 'check' : 'calendar');
-  if (m.open.length) h += m.open.map(o => card(o.r)).join('');
-  else if (!m.risky.length && !m.clash.length) h += empty('sunset', m.n ? 'All done for the day' : 'Nothing listed for this day', m.n ? 'Today’s events are over. Pick another day above.' : 'Pick another day above, or look through Explore.');
-  if (m.risky.length) h += fold('risk', 'Weather risk', m.risky.length, 'alert', m.risky.map(o => card(o.r, { risk: o.risk })).join(''));
-  if (m.clash.length) h += fold('clash', 'Clashes with your plans', m.clash.length, 'calx', m.clash.map(o => card(o.r, { clash: o.fit.by })).join(''));
-  if (m.trips.length) h += fold('trips', 'Day trips nearby', m.trips.length, 'car', m.trips.map(r => card(r)).join(''));
-  if (m.coming.length) h += sec('Coming up', 0, 'calendar') + m.coming.map(r => card(r, { leaf: true })).join('') + '<button class="more" data-act="tab" data-tab="explore">See every event in Explore' + ic('right') + '</button>';
+  if (S.cal?.guess && S.prefs.shift == null) h += shiftCard(S.cal.guess);
+  if (m.work) {   // her work day: the family window is iffy; before it is her shift, after it bedtime
+    const w = winOf(sel);
+    h += '<div class="workbar" role="note">' + ic('alert') + '<span><b>' + esc(cap(hers()) + ' work day') + '</b>Family time ' + esc(D.span(w[0], w[1])) + ' is iffy</span></div>';
+    h += sec('Iffy: if ' + (herName() || 'she') + '’s home in time', m.iffy.length, 'alert', 'iffy');
+    if (m.iffy.length) h += m.iffy.map(o => card(o.r, { fit: o.fit })).join('');
+    else if (!m.risky.length) h += '<p class="quietline">Nothing listed for ' + esc(D.span(w[0], w[1])) + (m.out.length ? '. Earlier and later events are below.' : '.') + '</p>';
+  } else {
+    h += sec(!S.cal ? (sel === t ? 'Today’s events' : 'Events') : m.open.length ? 'Open for you' : 'Nothing open for you', m.open.length, S.cal ? 'check' : 'calendar');
+    if (m.open.length) h += m.open.map(o => card(o.r)).join('');
+    else if (!m.risky.length && !m.clash.length) h += empty('sunset', m.n ? 'All done for the day' : 'Nothing listed for this day', m.n ? 'Today’s events are over. Pick another day above.' : 'Pick another day above, or look through Explore.');
+  }
+  if (m.risky.length) h += fold('risk', 'Weather risk', m.risky.length, 'alert', m.risky.map(o => card(o.r, { risk: o.risk, fit: o.fit })).join(''));
+  if (m.clash.length) h += fold('clash', 'Clashes with your plans', m.clash.length, 'calx', m.clash.map(o => card(o.r, { fit: o.fit })).join(''));
+  if (m.out.length) h += fold('out', 'Not for the family ' + (sel === t ? 'today' : 'that day'), m.out.length, 'alert', m.out.map(o => card(o.r, { fit: o.fit })).join(''));
+  if (m.trips.length) h += fold('trips', 'Day trips nearby', m.trips.length, 'car', m.trips.map(o => card(o.r, { fit: o.fit })).join(''));
+  if (m.coming.length) h += sec('Coming up', 0, 'calendar') + m.coming.map(r => card(r, { leaf: true, fit: D.fitOf(r, S.cal) })).join('') + '<button class="more" data-act="tab" data-tab="explore">See every event in Explore' + ic('right') + '</button>';
   h += '<button class="more ideas-link" data-act="tab" data-tab="ideas">' + ic('ideas') + 'Places to go ' + (sel === t ? 'today' : 'any day') + ', not just events' + ic('right') + '</button>';
   return h;
 };
@@ -227,6 +260,7 @@ const todayView = () => {
 const WHEN = [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['weekend', 'Weekend'], ['week', '7 days'], ['all', 'All']];
 const FLAGS = [['free', 'Free', 'tag'], ['tots', 'Ages 0–3', 'smile'], ['fits', 'Fits my calendar', 'check'], ['quiet', 'Less crowded', 'people'], ['inside', 'Indoors', 'house'], ['outside', 'Outdoors', 'tree'], ['new', 'New', 'sparkle'], ['trips', 'Day trips', 'car']];
 const rangeOf = w => { const t = today(), wd = D.partsOf(t).weekday; if (w === 'today') return [t, t]; if (w === 'tomorrow') return [t + 1, t + 1]; if (w === 'weekend') return wd === 0 ? [t, t] : wd === 6 ? [t, t + 1] : [t + 6 - wd, t + 7 - wd]; if (w === 'week') return [t, t + 6]; return [t, t + 400]; };
+const fits = r => { const s = D.fitOf(r, S.cal).s; return s === 'open' || s === 'iffy'; };   // iffy ones still fit, in yellow
 const exploreList = () => {
   const [a, b] = rangeOf(S.when), q = D.keyOf(S.q), F = S.flags;
   return live().filter(r => {
@@ -234,7 +268,7 @@ const exploreList = () => {
     const ab = aboutOf(r);
     if (F.has('free') && !r.free) return false;
     if (F.has('tots') && !(r.tots || /bab|toddler|infant/i.test(ab?.ages ?? ''))) return false;
-    if (F.has('fits') && D.fitOf(r, S.cal).s !== 'open') return false;
+    if (F.has('fits') && !fits(r)) return false;
     if (F.has('quiet') && crowd(r).level > 1) return false;
     if (F.has('inside') && D.isOutdoor(r, ab)) return false;
     if (F.has('outside') && !D.isOutdoor(r, ab)) return false;
@@ -255,8 +289,8 @@ const exploreParts = () => {
   let h = '';
   if (!S.events.length) h = S.loading ? '<div style="height:12px"></div>' + skeleton(4) : empty('calendar', 'No events yet', 'Pull the newest events from Today.');
   else if (!list.length) h = empty('search', 'Nothing matches', 'Try a wider date range or fewer filters.', '<button class="btn glass" data-act="reset">Clear filters</button>');
-  else { const free = list.filter(r => r.free).length; h = '<div class="count">' + list.length + ' event' + (list.length === 1 ? '' : 's') + ' · ' + free + ' free' + (S.cal ? ' · ' + list.filter(r => D.fitOf(r, S.cal).s === 'open').length + ' fit your calendar' : '') + '</div>';
-    for (const [d, rows] of byDay) { const x = D.wxDay(S.wx, d); h += '<div class="dayhead"><b>' + esc(dayWord(d) === D.sayDay(d, { weekday: 'long' }) ? shortDay(d) : dayWord(d) + ', ' + D.sayDay(d, { month: 'short', day: 'numeric' })) + '</b>' + (x ? '<span class="w">' + I.sky(D.dayStory(S.wx, d, today(), clock())?.glyph ?? D.skyOf(x.code)) + deg(x.hi) + '</span>' : '') + '<span class="n">' + rows.length + '</span></div>' + rows.map(r => card(r, { risk: D.riskOf(r, S.wx, aboutOf(r)), clash: D.fitOf(r, S.cal).by })).join(''); }
+  else { const free = list.filter(r => r.free).length; h = '<div class="count">' + list.length + ' event' + (list.length === 1 ? '' : 's') + ' · ' + free + ' free' + (S.cal ? ' · ' + list.filter(fits).length + ' fit your calendar' : '') + '</div>';
+    for (const [d, rows] of byDay) { const x = D.wxDay(S.wx, d); h += '<div class="dayhead' + (isWork(d) ? ' work' : '') + '"><b>' + esc(dayWord(d) === D.sayDay(d, { weekday: 'long' }) ? shortDay(d) : dayWord(d) + ', ' + D.sayDay(d, { month: 'short', day: 'numeric' })) + '</b>' + (isWork(d) ? '<span class="wk">' + ic('alert') + 'Work day</span>' : '') + (x ? '<span class="w">' + I.sky(D.dayStory(S.wx, d, today(), clock())?.glyph ?? D.skyOf(x.code)) + deg(x.hi) + '</span>' : '') + '<span class="n">' + rows.length + '</span></div>' + rows.map(r => card(r, { risk: D.riskOf(r, S.wx, aboutOf(r)), fit: D.fitOf(r, S.cal) })).join(''); }
     if (list.length > shown.length) h += '<div class="count" style="text-align:center">Showing the first ' + shown.length + '. Narrow the dates to see the rest.</div>'; }
   $('#results').innerHTML = h;
   $('#cnt').textContent = '';
@@ -268,7 +302,7 @@ const savedView = () => {
   const t = today(), all = Object.values(S.saved).sort(byTime), next = all.filter(r => r.day >= t), past = all.filter(r => r.day < t), spots = IDS.LIST.filter(p => S.ideas[p.id]);
   let h = '<div class="page-top"><h1>Saved</h1><p>' + (next.length ? next.length + ' coming up' : 'Events and places you star show up here') + '</p></div>';
   if (!all.length && !spots.length) return h + empty('star', 'Nothing saved yet', 'Tap the star on any event or place to keep it here, with its weather and your calendar.');
-  if (next.length) h += next.map(r => card(r, { leaf: true, risk: D.riskOf(r, S.wx, aboutOf(r)), clash: D.fitOf(r, S.cal).by })).join('');
+  if (next.length) h += next.map(r => card(r, { leaf: true, risk: D.riskOf(r, S.wx, aboutOf(r)), fit: D.fitOf(r, S.cal) })).join('');
   if (spots.length) h += sec('Places', spots.length, 'pin') + spots.map(p => ideaCard(p, t)).join('');
   if (past.length) h += sec('Already happened', past.length, 'clock') + past.map(r => card(r, { leaf: true })).join('');
   return h;
@@ -336,9 +370,11 @@ const ideasView = () => {
   const t = today(), day = ideaDay(), c = clock();
   let h = '<div class="page-top"><h1>Ideas</h1><p>Places to go any day, not just on an event’s date</p></div>';
   h += '<div class="iseg"><div class="seg" role="tablist" aria-label="Day">' + ideaDays().map(d => '<button data-act="iday" data-d="' + d + '" role="tab" aria-selected="' + (d === day) + '"' + (d === day ? ' class="on"' : '') + '>' + (d === t ? 'Today' : d === t + 1 ? 'Tomorrow' : esc(D.sayDay(d, { weekday: 'short' }) + ' ' + D.partsOf(d).n)) + '</button>').join('') + '</div></div>';
-  const pd = day === t && c >= 1050 ? t + 1 : day, pk = IDS.picks(pd, pd === t ? c : 600, S.wx, t, c), w = pk.w;
+  // on her work day the picks are places for the family window, near home (no day trips)
+  const pd = day === t && c >= 1050 ? t + 1 : day, win = isWork(pd) ? winOf(pd) : null, pk = IDS.picks(pd, win ? Math.max(win[0], pd === t ? c : 0) : pd === t ? c : 600, S.wx, t, c, 3, win), w = pk.w;
   if (pk.list.length) {
     h += sec(pd === t ? 'Good for today' : pd === t + 1 ? 'Good for tomorrow' : 'Good for ' + D.sayDay(pd, { weekday: 'long' }), 0, 'sparkle');
+    if (win) h += '<p class="wxline iffy">' + ic('alert') + '<span>' + esc(cap(hers()) + ' work day: picks for ' + D.span(win[0], win[1]) + ', if ' + (herName() || 'she') + '’s home in time') + '</span></p>';
     if (w) h += '<p class="wxline">' + I.sky(w.story?.glyph ?? D.skyOf(w.x.code)) + '<span>' + esc((w.story?.long ?? D.SKYWORD[D.skyOf(w.x.code)]) + ' · high ' + deg(w.x.hi) + ', low ' + deg(w.x.lo)) + '</span></p>';
     h += '<div class="picks">' + pk.list.map(o => pickCard(o, pd, w)).join('') + '</div>';
   }
@@ -427,6 +463,8 @@ const sheetView = id => {
   h += '<div class="chiprow">' + chips.join('') + '</div>';
   // the calendar and the weather, side by side
   const calBox = fit.s === 'open' ? '<div class="big-line ok">' + ic('check') + '<b>You’re free</b></div><p>' + (fit.near ? 'Close to ' + esc(fit.near.title || 'something') + ' (' + D.span(fit.near.s, fit.near.e) + '), but it fits.' : 'Nothing on your calendar then.') + '</p>'
+    : fit.s === 'iffy' ? '<div class="big-line iffy">' + ic('alert') + '<b>Iffy</b></div><p>' + esc(cap(hers()) + ' work day: family time is ' + D.span(fit.w[0], fit.w[1]) + ', if ' + (herName() || 'she') + '’s home in time.') + '</p>'
+    : fit.s === 'out' ? '<div class="big-line out">' + ic('alert') + '<b>Not for the family</b></div><p>' + esc((fit.why === 'shift' ? 'It’s during ' + hers() + ' shift.' : 'It’s too close to bedtime.') + ' Family time that day is ' + D.span(fit.w[0], fit.w[1]) + '.') + '</p>'
     : fit.s === 'clash' ? '<div class="big-line no">' + ic('calx') + '<b>Clashes</b></div><p>' + esc((fit.by.title || 'Busy') + ', ' + (fit.by.s <= 0 && fit.by.e >= 1440 ? 'all day' : D.span(fit.by.s, fit.by.e))) + '</p>'
     : A && S.calState !== 'granted' ? '<div class="big-line">' + ic('calendar') + '<b>Not checked</b></div><p><button class="linkbtn" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '" style="margin:0">Connect your calendar</button></p>' : '<div class="big-line">' + ic('calendar') + '<b>Not checked</b></div><p>Your calendar isn’t read this far ahead.</p>';
   const wxBox = w ? '<div class="big-line">' + I.sky(w.sky, '', r.start >= 0 && w.set > 0 && r.start > w.set) + '<b>' + deg(w.t) + '</b></div><p>' + esc(D.SKYWORD[w.sky]) + ' · feels ' + deg(w.a) + (w.p >= 10 ? ' · ' + w.p + '% chance of ' + (w.sky === 'snow' ? 'snow' : 'rain') : '') + (risk ? '' : out ? '<br><span class="ok">Fine for outside</span>' : '') + (risk ? '<br><span class="no">' + esc(riskWords(risk)) + '</span>' : '') + '</p>' : '<div class="big-line">' + I.sky('partly') + '<b>–</b></div><p>' + (r.day - t > 15 ? 'The forecast reaches 16 days ahead.' : 'No forecast yet.') + '</p>';
@@ -439,7 +477,8 @@ const sheetView = id => {
   // the event's own words
   if (a?.text) { const long = a.text.length > 420 && !S.more[r.id]; h += '<div class="box"><h3>About</h3><div class="about' + (long ? ' cut' : '') + '">' + esc(a.text) + '</div>' + (long ? '<button class="linkbtn" data-act="moretext" data-id="' + esc(r.id) + '">Read more' + ic('down') + '</button>' : '') + (a.agesLong && a.agesLong !== a.ages ? '<p>Ages: ' + esc(a.agesLong) + '</p>' : '') + '</div>'; }
   else if (r.src === 'K' && !r.deal) h += '<div class="box"><h3>About</h3>' + (S.failed[r.id] ? '<p>The details didn’t load.</p><button class="linkbtn" data-act="retry" data-id="' + esc(r.id) + '">' + ic('refresh') + 'Try again</button>' : '<div class="skel thin"></div><div class="skel thin" style="width:85%"></div><div class="skel thin" style="width:60%"></div>') + '</div>';
-  if (others.length) h += '<div class="box"><h3>Other dates</h3><div class="dates">' + others.slice(0, 12).map(o => '<button data-act="open" data-id="' + esc(o.id) + '"' + (D.fitOf(o, S.cal).s === 'clash' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', clashes with your plans') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + esc(D.sayDay(o.day, { weekday: 'short' }) + (o.start < 0 ? '' : ' ' + D.hm(o.start))) + '</span></button>').join('') + '</div></div>';
+  if (others.length) h += '<div class="box"><h3>Other dates</h3><div class="dates">' + others.slice(0, 12).map(o => { const f = D.fitOf(o, S.cal), say = esc(D.sayDay(o.day, { weekday: 'short' }) + (o.start < 0 ? '' : ' ' + D.hm(o.start)));
+    return '<button data-act="open" data-id="' + esc(o.id) + '"' + (f.s === 'clash' || f.s === 'out' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', ' + (f.s === 'out' ? outWords(f).toLowerCase() : 'clashes with your plans')) + '"' : f.s === 'iffy' ? ' class="iffy" aria-label="' + esc(shortDay(o.day) + ', iffy: ' + hers() + ' work day') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + say + '</span></button>'; }).join('') + '</div></div>';
   if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
   h += '<div class="src">From ' + (r.src === 'L' ? 'the Lexington Public Library' : 'Lex Fun 4 Kids') + '</div></div>';
   h += '<div class="actions"><button class="act' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' + ic('star') + (on ? 'Saved' : 'Save') + '</button><button class="act main" data-act="addcal" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Add to calendar</button><button class="act" data-act="share" data-id="' + esc(r.id) + '">' + ic('share') + 'Share</button><button class="act" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button></div>';
@@ -452,6 +491,9 @@ const infoView = () => {
     '<div class="box"><h3>Updated</h3><div class="kv">Events<span>' + ago(S.at) + '</span></div><div class="kv">Forecast<span>' + ago(S.wxAt) + '</span></div><div class="kv">Events kept<span>' + S.events.length + ', six weeks ahead</span></div><div class="row"><button class="btn gold" data-act="refresh">' + ic('refresh', S.loading ? 'spin' : '') + 'Refresh now</button></div></div>' +
     '<div class="box"><h3>Your calendar</h3><p style="margin-top:0">' + (S.calState === 'granted' ? 'Connected: ' + (S.cal ? S.cal.n + ' entries read for the next six weeks. Events marked “free” in your calendar don’t block anything.' : 'reading…') : 'Not connected. With it, events that clash with your plans move to their own section.') + ' Your calendar never leaves the phone.</p>' +
     (S.calState === 'granted' ? '' : '<div class="row">' + (S.calState === 'blocked' ? '<button class="btn glass" data-act="settings">Open app settings</button>' : '<button class="btn gold" data-act="askcal">Allow calendar</button>') + '</div>') + '</div>' +
+    (S.calState !== 'granted' ? '' : '<div class="box"><h3>Her work days</h3>' + (S.prefs.shift
+      ? '<p style="margin-top:0">' + esc('Entries that start with “' + S.prefs.shift + '” mark ' + hers() + ' work days (' + Object.keys(S.cal?.work ?? {}).length + ' in the next six weeks). On those days, family events from ' + D.span(D.WIN[0], D.WIN[1]) + ' are iffy; earlier ones are during her shift, later ones too close to bedtime.') + '</p><div class="row"><button class="btn glass" data-act="shiftoff">Stop marking work days</button></div>'
+      : '<p style="margin-top:0">' + (S.prefs.shift === '' ? 'Not marked. ' : '') + 'The app can mark her work days from her shift entries in your calendar.</p><div class="row"><button class="btn gold" data-act="shiftfind">Look for her shifts</button></div>') + '</div>') +
     '<div class="box"><h3>Units</h3><div class="row" style="margin-top:0"><button class="btn ' + (S.prefs.unit === 'F' ? 'gold' : 'glass') + '" data-act="unit" data-u="F">°F</button><button class="btn ' + (S.prefs.unit === 'C' ? 'gold' : 'glass') + '" data-act="unit" data-u="C">°C</button></div></div>' +
     '<div class="box"><h3>Where it comes from</h3><div class="kv">Events<span>Lex Fun 4 Kids, Lexington Public Library</span></div><div class="kv">Forecast<span>Open-Meteo</span></div><div class="kv">Places<span>Wikipedia</span></div><div class="kv">Ideas<span>Each place’s own site, checked December 2026</span></div><div class="kv">School days<span>Fayette County Public Schools 2026–27</span></div><p>School breaks follow the district’s published calendar. Snow days can move the end of the year.</p></div>' +
     '<div class="box"><h3>The crowd estimate</h3><p style="margin-top:0">These events don’t publish attendance, so the gauge adds up what usually moves crowds: weekends and the hour, school breaks and holidays, the weather, free entry, sign-up limits, and whether an event runs once or on many days. Each event shows its reasons.</p></div>' +
@@ -466,7 +508,7 @@ const widgetTips = () => {
   if (week.length >= 3) { const b = week.reduce((a, o) => (score(o) > score(a) ? o : a)); out.push({ i: 'sun', l: 'Best day out', v: (b.d === t ? 'Today' : b.d === t + 1 ? 'Tomorrow' : D.sayDay(b.d, { weekday: 'short' })) + ' · ' + deg(b.x.hi) + ', ' + D.SKYWORD[D.skyOf(b.x.code)].toLowerCase(), d: b.d }); }
   const x = D.wxDay(S.wx, t); if (x?.set > 0) out.push({ i: 'sunset', l: 'Sunset today', v: D.hm(x.set) });
   for (let d = t; d < t + 60; d++) { const h = D.holidayOn(d); if (h) { out.push({ i: 'gift', l: 'Next holiday', v: h + ' · ' + (d === t ? 'today' : d === t + 1 ? 'tomorrow' : D.sayDay(d, { month: 'short', day: 'numeric' })), d }); break; } }
-  const free = new Set(live().filter(r => r.day < t + 7 && r.free && !r.deal && !r.town && D.fitOf(r, S.cal).s !== 'clash').map(D.seriesOf)).size;
+  const free = new Set(live().filter(r => r.day < t + 7 && r.free && !r.deal && !r.town && fits(r)).map(D.seriesOf)).size;
   out.push({ i: 'tag', l: 'Free, next 7 days', v: free + ' event' + (free === 1 ? '' : 's') });
   return out.slice(0, 4);
 };
@@ -475,10 +517,13 @@ const widgetModel = () => {
   const row = (r, s, lead) => ({ id: r.id, t: r.title, k: r.kind, a: r.start, e: r.end, m: (lead ? D.sayDay(r.day, { weekday: 'short' }) + ' ' + D.partsOf(r.day).n + ' · ' : '') + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : ''), f: r.free ? 1 : 0, n: isNew(r) ? 1 : 0, s: s ?? '' });
   for (let d = t; d < t + 14; d++) {
     const m = dayModel(d), x = D.wxDay(S.wx, d), st = D.dayStory(S.wx, d, t, c), sch = D.schoolOn(d);
+    // her work day: its family window (wl: the yellow line), what is iffy in it, and how many are out
+    const w = m.work ? winOf(d) : null;
     days.push({ d, hol: D.holidayOn(d) ?? '', school: sch.known && sch.out && !sch.weekend ? sch.name : '', x: x ? { hi: x.hi, lo: x.lo, g: st?.glyph ?? D.skyOf(x.code), long: st?.long ?? '', short: st?.short ?? '', set: x.set } : null,
-      open: m.open.map(o => row(o.r)), risky: m.risky.map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: m.trips.map(r => row(r)), coming: m.coming.slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });
+      work: w ? 1 : 0, wl: w ? cap(hers()) + ' work day · iffy ' + D.span(w[0], w[1]) : '', iffy: m.iffy.map(o => row(o.r, 'Iffy')), out: m.out.length,
+      open: m.open.map(o => row(o.r)), risky: m.risky.map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: m.trips.map(o => row(o.r, o.fit.s === 'iffy' ? 'Iffy' : '')), coming: m.coming.slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });
   }
-  return { v: 1, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light } : null, days, tips: widgetTips() };
+  return { v: 2, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light } : null, days, tips: widgetTips() };
 };
 let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
 let wAt = 0;
@@ -499,7 +544,22 @@ const paint = () => {
   deep();
 };
 const paintSheet = () => { const y = PANEL.scrollTop; PANEL.innerHTML = S.info ? infoView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
-const deep = () => { try { A?.deep(!!(S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
+const deep = () => { try { A?.deep(!!(H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
+// BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
+// the last page before the app closes, and its tab starts the trail over
+const H = [];
+const here = () => ({ tab: S.tab, sel: S.sel, open: S.open, idea: S.idea, info: S.info, fromIdea: S.fromIdea, y: scrollY, py: SHEET.hidden ? 0 : PANEL.scrollTop });
+const remember = () => { H.push(here()); if (H.length > 40) H.shift(); };
+const restore = p => {
+  const moved = S.tab !== p.tab;
+  S.tab = p.tab; S.sel = p.sel; history.replaceState(null, '', '#' + S.tab);
+  S.open = null; S.info = false; S.idea = null; S.fromIdea = null;
+  if (p.open && find(p.open)) { S.open = p.open; S.fromIdea = p.fromIdea; } else if (p.idea && ideaById(p.idea)) S.idea = p.idea; else if (p.info) S.info = true;
+  const sheet = !!(S.open || S.idea || S.info);
+  SHEET.hidden = !sheet; document.documentElement.classList.toggle('locked', sheet); if (!sheet) PANEL.innerHTML = '';
+  if (moved) VIEW.innerHTML = '';
+  paint(); scrollTo(0, p.y); if (sheet) PANEL.scrollTop = p.py;
+};
 const openIdea = id => { if (!ideaById(id)) return; S.idea = id; S.open = null; S.info = false; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = ideaSheet(id); PANEL.scrollTop = 0; deep(); };
 const openSheet = id => {
   const r = S.events.find(x => x.id === id) ?? S.saved[id]; if (!r) return;
@@ -515,6 +575,8 @@ const closeSheet = () => {
 const settle = () => { VIEW.classList.add('anim'); setTimeout(() => VIEW.classList.remove('anim'), 450); };   // cards rise in only when the view changes
 const go = tab => { if (S.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; } S.tab = tab; history.replaceState(null, '', '#' + tab); VIEW.innerHTML = ''; settle(); paint(); scrollTo(0, 0); };
 const back = () => {
+  if (H.length) { restore(H.pop()); return true; }
+  // nothing remembered (the app opened from the widget, say): close what is open, then Today, then out
   if (S.open || S.info || S.idea) { closeSheet(); return true; }
   if (S.tab !== 'today') { go('today'); return true; }
   if (S.sel != null && S.sel !== today()) { S.sel = null; paint(); scrollTo(0, 0); return true; }
@@ -525,17 +587,23 @@ let tt; const toast = msg => { const el = $('#toast'); el.textContent = msg; el.
 // TAPS
 const find = id => S.events.find(x => x.id === id) ?? S.saved[id];
 const ACTS = {
-  tab: b => go(b.dataset.tab),
-  day: b => { S.sel = +b.dataset.d === today() ? null : +b.dataset.d; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
-  open: b => openSheet(b.dataset.id),
-  close: () => closeSheet(),
-  info: () => openInfo(),
+  tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
+  // hopping from day to day is one step: back returns to where the hopping started
+  day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
+  open: b => { remember(); openSheet(b.dataset.id); },
+  close: () => back(),
+  info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { delete S.saved[r.id]; toast('Removed from Saved'); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
   fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
   refresh: () => refresh(),
   unit: b => { S.prefs.unit = b.dataset.u || (S.prefs.unit === 'C' ? 'F' : 'C'); store.set('prefs', S.prefs); paint(); },
   askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
   nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later under About'); },
+  // her shifts: which entries they are lives in the phone's settings only
+  shiftyes: () => { const g = S.cal?.guess; if (!g) return; S.prefs.shift = g.key; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast(cap(hers()) + ' work days are marked'); }); },
+  shiftno: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); if (S.cal) S.cal.guess = null; paint(); toast('You can turn it on later under About'); },
+  shiftoff: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast('Work days are no longer marked'); }); },
+  shiftfind: async () => { delete S.prefs.shift; store.set('prefs', S.prefs); await readCalendar(); fresh(); if (S.cal?.guess) { H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); } else { S.prefs.shift = ''; store.set('prefs', S.prefs); toast('No repeating work entries in the next six weeks'); paint(); } },
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
   dir: b => { const r = find(b.dataset.id); if (r) A?.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(whereTo(r))); },
@@ -548,7 +616,7 @@ const ACTS = {
   kind: b => { const k = +b.dataset.k; S.kind = S.kind === k ? -1 : k; exploreParts(); },
   reset: () => { S.flags.clear(); S.kind = -1; S.q = ''; S.when = 'all'; VIEW.innerHTML = ''; exploreView(); },
   clearq: () => { S.q = ''; const q = $('#q'); q.value = ''; q.nextElementSibling.hidden = true; exploreParts(); },
-  idea: b => openIdea(b.dataset.id),
+  idea: b => { remember(); openIdea(b.dataset.id); },
   isave: b => { const id = b.dataset.id; if (S.ideas[id]) { delete S.ideas[id]; toast('Removed from Saved'); } else { S.ideas[id] = now(); toast('Saved'); } store.set('ideas', S.ideas); paint(); },
   idir: b => { const p = ideaById(b.dataset.id); if (!p) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(IDS.whereOf(p, ideaDay()).a); A ? A.open(u) : window.open(u); },
   ishare: b => { const p = ideaById(b.dataset.id); if (p && A) A.share(p.n, p.n + '\n' + p.what + '\n' + IDS.whereOf(p, ideaDay()).a + (p.url ? '\n' + p.url : '')); },
@@ -556,7 +624,7 @@ const ACTS = {
   iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); paint(); },
   iday: b => { S.iday = +b.dataset.d; settle(); paint(); },
   ireset: () => { S.icat = 'all'; S.iflags.clear(); paint(); },
-  iev: b => { const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
+  iev: b => { remember(); const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACTS[b.dataset.act]?.(b, e); });
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it
@@ -582,5 +650,5 @@ try { A?.ready(); } catch {}
 try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
 readCalendar().then(() => { fresh(); paint(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); }
-window.FE = { S, refresh, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };
+window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };
 })();
