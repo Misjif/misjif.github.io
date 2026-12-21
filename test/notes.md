@@ -1,8 +1,12 @@
-**Lexington Family Events 1.12: a weekly check-in, and weekends planned on purpose.** It installs over 1.11.1 and keeps everything.
+**Lexington Family Events 1.13: Outing day.** It installs over 1.12 and keeps everything.
 
-- **Weekly check-in, about 5 minutes.** A bar on Today (and a button on the Plan tab) opens it: your week, what to book, this weekend, something for her, then a short summary to send her. One step a screen, and any step can be skipped. When the phones are paired, the summary goes straight to her app.
-- **This weekend, on Today.** "Plan my Saturday" picks one outing that fits: around the nap, with the least hassle, and with a rain backup when it's outdoors. Tap "Another" for a different one, or "Plan it".
-- **Keep it empty, on purpose.** An open weekend can be marked as a rest weekend. It shows as planned rest, not as something that slipped, and the reminder for it stops.
-- **Reminders, two a day at most, never at night:** Sunday at 7 PM for the check-in, and Thursday at 7 PM if the weekend is still open. That one has "Plan it" and "Keep it empty" right on the notification, and "Keep it empty" works without opening the app. Turn them on at the end of the check-in.
-- **Going?** Every event and place page has "Plan it". A yes to her question about an event is planned too. "Not going after all" takes it off.
-- **Invitations:** in the check-in, add a party you're invited to, with a reply-by date. You get a reminder the evening before it's due.
+- **On a plan's day, Today opens with it:** "Today: Storytime · 10:30 AM, Leave by 10 AM (in 30 min)". Tap it for the outing, one step at a time:
+  - **Pack:** a list made for this outing (the weather, the kind of place, a little one's needs). Tap each thing as it goes in the bag.
+  - **Get ready:** the times, from getting ready to the start, with the next one lit.
+  - **Go:** directions, and parking notes where the app has them.
+  - **There:** indoors or out, how busy, how active, the place's tips, tickets when it needs them, and your own notes for next time.
+  - **After:** "Liked it" or "Not really", then "Do it again?" Liked places come up more in the picks, and last year's favorites come back in the weekly check-in.
+- **Leave by** = the start, less the drive (20 minutes in town, more for other towns and day trips), less 10 minutes to get a little one into the car.
+- **The widget's day line says when to leave** on an outing's day ("Leave in 25 min · Storytime"), staying true as the minutes pass. Tap it to open the outing.
+- **Rain on the way?** If a planned outing is outdoors and has a rain backup, a banner offers to switch to it.
+- **Reminders** (still two a day at most, never at night): 15 minutes before leaving, the morning of, and "How was it?" that evening, with "Liked it" and "Not really" right on the notification.

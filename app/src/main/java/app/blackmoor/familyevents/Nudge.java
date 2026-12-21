@@ -25,7 +25,7 @@ import org.json.JSONObject;
  * marks a rest weekend without opening the app; the app takes it the next time it opens.
  */
 public class Nudge extends BroadcastReceiver {
-    static final String FIRE = "app.blackmoor.familyevents.NUDGE", REST = "app.blackmoor.familyevents.REST", CHANNEL = "plans";
+    static final String FIRE = "app.blackmoor.familyevents.NUDGE", REST = "app.blackmoor.familyevents.REST", RATE = "app.blackmoor.familyevents.RATE", CHANNEL = "plans";
     private static final int MAX = 8;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("nudges", Context.MODE_PRIVATE); }
@@ -52,6 +52,13 @@ public class Nudge extends BroadcastReceiver {
         return q;
     }
 
+    /** 1.13: "Liked it" or "Not really" from a notification: the answers, for the app to take (then cleared). */
+    static String takeRates(Context c) {
+        String q = prefs(c).getString("rates", "[]");
+        prefs(c).edit().remove("rates").apply();
+        return q;
+    }
+
     static boolean allowed(Context c) {
         return Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
@@ -66,6 +73,14 @@ public class Nudge extends BroadcastReceiver {
                 try { q = new JSONArray(prefs(c).getString("rest", "[]")); } catch (JSONException e) { q = new JSONArray(); }
                 q.put(sat);
                 prefs(c).edit().putString("rest", q.toString()).apply();
+            }
+            if (nm != null) nm.cancel(i.getIntExtra("n", 0));
+            return;
+        }
+        if (RATE.equals(i.getAction())) {
+            String p = i.getStringExtra("p");
+            if (p != null && p.length() <= 300) {
+                try { JSONArray q = new JSONArray(prefs(c).getString("rates", "[]")); q.put(new JSONObject().put("p", p).put("v", i.getIntExtra("v", 0))); prefs(c).edit().putString("rates", q.toString()).apply(); } catch (JSONException ignored) { }
             }
             if (nm != null) nm.cancel(i.getIntExtra("n", 0));
             return;
@@ -103,7 +118,16 @@ public class Nudge extends BroadcastReceiver {
             PendingIntent rest = PendingIntent.getBroadcast(c, id + 2, new Intent(c, Nudge.class).setAction(REST).putExtra("sat", n.optLong("rest")).putExtra("n", id), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_check), "Keep it empty", rest).build());
         }
+        if (n.has("rate")) {   // 1.13: how was it? One tap, with the app closed
+            String p = n.optString("rate");
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_check), "Liked it", rate(c, id + 3, p, 1, id)).build());
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_calendar), "Not really", rate(c, id + 4, p, 0, id)).build());
+        }
         nm.notify(id, b.build());
+    }
+
+    private static PendingIntent rate(Context c, int code, String p, int v, int n) {
+        return PendingIntent.getBroadcast(c, code, new Intent(c, Nudge.class).setAction(RATE).putExtra("p", p).putExtra("v", v).putExtra("n", n), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     private static PendingIntent open(Context c, int code, String page) {

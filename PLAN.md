@@ -20,6 +20,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.11 | 11. A calmer widget: the time, the weather now and the three picks; see-through background | Released 21 Dec 2026 (134 of 134; the test's screenshots `14c-widget-4x3`, `14-widget-large-and-wide`, `16-widget-small-and-tall` show each size) | [family-events-v1.11](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11) |
 | 1.11.1 | 11. The weather opens Pixel Weather; the temperature now refreshes itself | Released 21 Dec 2026 (136 of 136; the test phone has no Pixel Weather, so its tap opened the Google app's weather search, the fallback) | [family-events-v1.11.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11.1) |
 | 1.12 | 12. Weekly check-in, rest weekends (Keep it empty), Plan my Saturday, nudges | Released 21 Dec 2026 (152 of 152; her web app updated). On the test phone a Thursday-style nudge came, and its "Keep it empty" marked the rest weekend with the app closed | [family-events-v1.12](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.12) |
+| 1.13 | 13. Outing day: the outing card and screen (pack, get ready, go, there, after), leave by, the widget's day line, rain switch, ratings | Building: local checks pass |  |
 
 **Next** (Brian, 21 Dec 16:49, "build it all"): 13 to 15 below, one checkpoint each (1.13 to 1.15); 12 is out as 1.12. Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
 
@@ -218,10 +219,12 @@ Limits on all of it: at most 2 nudges a day, quiet hours (9 PM to 8 AM), every p
 - **What to expect:** indoors or out, how busy, how active, plus his own notes per place (`S.notes[placeKey]`), kept for next time.
 - **Tickets:** a link and a confirmation note on the plan.
 - **Rain backup:** if rain becomes likely at its time, a banner offers to switch to the backup.
-- **Widget:** on the day, a slim row under the head: "Leave in 25 min · <name>" (a Chronometer counting down), which opens the outing.
+- **Widget:** on the day, the head's day line becomes "Leave in 25 min · <name>", then "Time to leave", then "On now", and a tap opens the outing. Built as the day line, not a new row (the 4 × 3 has no height to spare), and in minutes, not a ticking Chronometer (calmer, as asked for in 11). `EventsWidget.tick` redraws it with a non-waking RTC alarm: when the minute changes in the last hour before leaving, every 5 minutes before that, then at the start and the end.
 - **Nudges:**
-  - the morning of (8 AM, or 2 hours before leaving if that's later): "Outing today: <name>, leave by <time>";
-  - 15 minutes before leaving.
+  - the morning of (8 AM, or 2 hours before leaving if that's later, skipped when that's within 45 minutes of leaving): "Today: <name>", leave by;
+  - 15 minutes before leaving;
+  - the evening of (7:30 PM, when it ended by 6:30): "How was <name>?" with "Liked it" and "Not really" on the notification (`Nudge` RATE, taken with `FamilyAndroid.takeRates()`).
+  - The two a day are picked by what matters most: leaving 1, the check-in and an RSVP 2, the morning of and an open weekend 3, how was it 4. The rest of a day's nudges wait in the app (an unrated outing asks on Today for two days).
 - **After the outing** (the evening of, 7:30 PM): "How was <name>?" Two taps (liked it, do it again) go into `S.history`. Liked places rank higher in the picks, and last year's outings come back as traditions in the check-in.
 
 ### 14. "I've got this" (1.14)

@@ -1,5 +1,6 @@
 package app.blackmoor.familyevents;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.SearchManager;
 import android.appwidget.AppWidgetManager;
@@ -41,6 +42,7 @@ import java.util.Map;
  */
 public class EventsWidget extends AppWidgetProvider {
     static final String OPEN = "app.blackmoor.familyevents.OPEN";
+    static final String TICK = "app.blackmoor.familyevents.TICK";   // 1.13: a redraw on an outing's day
     private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", FILTER = "app.blackmoor.familyevents.W_FILTER", PICK = "app.blackmoor.familyevents.W_PICK", PREFS = "widget";
     private static String filt = "all";   // the filter of the widget being drawn (FKEY); "all" is the day view
     // FILTERS, as in the Claude widget it was copied from: each lists what matches in the next 3 weeks, by date
@@ -72,7 +74,7 @@ public class EventsWidget extends AppWidgetProvider {
     }
     static String takeStars(Context c) { String s = prefs(c).getString("stars", "{}"); prefs(c).edit().remove("stars").apply(); return s; }
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
-    private static final long HOUR = 3_600_000L;
+    private static final long HOUR = 3_600_000L, MIN = 60_000L;
     private static final int COMPACT = 0, TALL = 1, STRIP = 2, CARDS = 3, FULL = 4, TALLW = 5;   // 1.11: COMPACT the time and weather; STRIP and TALL the picks in a line each; CARDS and TALLW in two; FULL the day's events too
     private static final String[] SLOTS = {"book", "kid", "fam"};
     private static final int[] BADGE = {R.drawable.w_badge0, R.drawable.w_badge1, R.drawable.w_badge2, R.drawable.w_badge3, R.drawable.w_badge4, R.drawable.w_badge5};
@@ -115,6 +117,33 @@ public class EventsWidget extends AppWidgetProvider {
     static void updateAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, EventsWidget.class))) update(c, m, id);
+        tick(c);
+    }
+
+    /** 1.13: on an outing's day the widget is drawn again as the minutes pass, so "Leave in 25 min" stays true: when the minute
+     *  changes in the last hour before leaving, every 5 minutes before that, then at the start and at the end. Not a wake-up alarm:
+     *  it comes while the phone is in use, which is when the widget can be seen. */
+    static void tick(Context c) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (am == null) return;
+        PendingIntent pi = PendingIntent.getBroadcast(c, 7, new Intent(c, EventsWidget.class).setAction(TICK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        JSONObject m = model(c), out = m == null ? null : m.optJSONObject("out");
+        long now = System.currentTimeMillis(), at = 0;
+        if (out != null && now < out.optLong("end")) {
+            long leave = out.optLong("leave"), start = out.optLong("start");
+            if (leave > now) { long left = leave - now, k = (left + MIN - 1) / MIN, step = left > HOUR ? 5 : 1; at = leave - Math.max(0, k - step) * MIN; }
+            else if (start > now) at = start;
+            else at = out.optLong("end");
+        }
+        if (at > now) am.set(AlarmManager.RTC, at, pi); else am.cancel(pi);
+    }
+
+    private static String inWords(long ms) { long m = (ms + MIN - 1) / MIN; return m >= 60 ? (m / 60) + " h" + (m % 60 > 0 ? " " + (m % 60) + " min" : "") : m + " min"; }
+
+    /** Opens the app on one of its pages (an outing, from the widget's outing line). */
+    static PendingIntent openPage(Context c, String page) {
+        Intent i = new Intent(c, MainActivity.class).setAction(OPEN).setData(Uri.parse("fe-open://page/" + Uri.encode(page))).putExtra("page", page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** Events or weather older than 3 hours, from another day, or none yet: time for the refresh in the background. */
@@ -130,6 +159,7 @@ public class EventsWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         for (int id : ids) update(c, m, id);
+        tick(c);
         RefreshJob.keep(c);
         if (stale(c) || Sites.calendarChanged(c, LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli())) RefreshJob.now(c, false);
         if (nowOld(c)) RefreshJob.weatherNow(c);   // 1.11.1: the temperature now stays within the hour
@@ -143,6 +173,7 @@ public class EventsWidget extends AppWidgetProvider {
     public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
         String a = i.getAction();
+        if (TICK.equals(a)) { updateAll(c); return; }
         int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).putString("filt." + id, "all").putBoolean("pick." + id, false).apply(); update(c, AppWidgetManager.getInstance(c), id); }   // a day: its full list
         else if (WEEK.equals(a)) {
@@ -367,6 +398,17 @@ public class EventsWidget extends AppWidgetProvider {
         String line = LocalDate.ofEpochDay(sel).format(TITLE) + (!hol.isEmpty() ? " · " + hol : wide && !school.isEmpty() ? " · " + school : "");
         if (age > 24 * HOUR) line += " · events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday");
         v.setTextViewText(R.id.title, line);
+        // 1.13: an outing today takes the day's line: "Leave in 25 min · Storytime", then "Time to leave", then "On now". A tap opens it
+        JSONObject out = isToday ? model.optJSONObject("out") : null;
+        long ms = System.currentTimeMillis();
+        if (out != null && ms < out.optLong("end")) {
+            long leave = out.optLong("leave"), start = out.optLong("start");
+            String when = leave == 0 && start == 0 ? "Today" : leave > ms + 30_000 ? "Leave in " + inWords(leave - ms) : start > ms ? "Time to leave" : "On now";
+            v.setTextViewText(R.id.title, when + " · " + out.optString("t"));
+            v.setTextColor(R.id.title, 0xFFFFD27A);
+            v.setOnClickPendingIntent(R.id.hrow2, openPage(c, "outing"));
+            v.setContentDescription(R.id.hrow2, when + ", " + out.optString("t") + ". Opens the outing.");
+        }
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
         if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 32); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 26); }
         String temp, said;

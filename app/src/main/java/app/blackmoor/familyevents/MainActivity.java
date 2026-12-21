@@ -288,6 +288,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public String takeRest() { return Nudge.takeRest(getApplicationContext()); }
+        @JavascriptInterface public String takeRates() { return Nudge.takeRates(getApplicationContext()); }
 
         /** granted, ask (never asked), denied (asked; may ask again) or blocked (only the app's settings can allow it now) */
         @JavascriptInterface

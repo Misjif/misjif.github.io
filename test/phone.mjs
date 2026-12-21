@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.12');
+  is('version', await js('FamilyAndroid.version()'), '1.13');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -391,6 +391,22 @@ await step('the Home screen widget', async () => {
   } catch (e) { bad++; console.log('FAIL calendar change:', String(e.message).split('\n')[0]); }
   console.log(sh(`dumpsys jobscheduler | grep -A3 "${PKG}" | head -20 || true`));
   await key('HOME', 800);
+});
+
+// 1.13: an outing today: the card on Today, its packing list, and the widget's day line saying when to leave (a tap opens the outing)
+await step('an outing today', async () => {
+  await js('scrollTo(0, 0)');
+  const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 120) / 15) * 15; if (s > 1435) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive); const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 60, title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
+  if (!plan) { console.log('an outing today: too late in the day here to try'); return; }
+  yes('Today opens with the outing: ' + await text('.outbar'), /Leave by .*\(in (\d+ h|\d+ min)/.test(await text('.outbar') ?? '')); await shot('19-outing-today');
+  await tap('.outbar', .5, .5, 1000); is('the outing opens on its packing list', await text('.ci-h'), 'Pack');
+  const n = await js('document.querySelectorAll(".pack button").length'); for (let i = 1; i <= n; i++) await tap(`.pack li:nth-child(${i}) button`, .5, .5, 300);
+  yes('every item ticked: packed (' + n + ' items)', n >= 3 && /Packed/.test(await text('.out') ?? '')); await shot('19b-outing-pack');
+  await back(); await key('HOME', 1500); await lab('374x419', 1500);
+  let xml = ui(); const line = findAll(xml, /^Leave in \d/)[0];
+  yes('the widget’s day line says when to leave: ' + line?.t, !!line); await shot('19c-widget-outing');
+  if (line) { sh(`input tap ${line.x} ${line.y}`); await wait(2500); await attach(); yes('…and a tap on it opens the outing', await until('!!document.querySelector(".out .ci-h")', 8000)); await shot('19d-outing-from-widget'); }
+  await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`); await back();
 });
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
