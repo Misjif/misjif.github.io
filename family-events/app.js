@@ -18,7 +18,7 @@ const S = {
   tab: 'today', sel: null, q: '', when: 'week', kind: -1, flags: new Set(), open: null, info: false, more: {}, failed: {},
   idea: null, fromIdea: null, iday: null, icat: 'all', iflags: new Set(), ideas: store.get('ideas', {}),
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
-  hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rplans: null, tips: store.get('tips', { on: true, seen: {} }), rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
+  hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rplans: null, tips: store.get('tips', { on: true, seen: {} }), off: store.get('off', {}), oplan: null, rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true, care: true, kbed: true, kclash: true, big: true },
   wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),
   book: store.get('book', {}), reg: store.get('reg', {}),   // what he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
@@ -44,9 +44,10 @@ window.FEnative = {
   back: () => back(),
   room: r => setRoom(r),
   resume: () => resume(),
-  notify: () => paint(),   // the answer to the notifications question
+  notify: () => paint(),
+  calWrite: () => { calSync(); paint(); },   // 1.16: writing to his calendar, allowed (or not)   // the answer to the notifications question
   // a tap on the Home screen widget: an event, or a day
-  go: (to = {}) => { if (BG) return; H.length = 0; if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; } if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); const pl = to.page === 'rate' ? toRate() : outingNow() ?? plansOn(today())[0]; if (pl) openOuting(pl.id, to.page === 'rate' ? 4 : undefined); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
+  go: (to = {}) => { if (BG) return; H.length = 0; if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; } if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); const pl = to.page === 'rate' ? toRate() : outingNow() ?? plansOn(today())[0]; if (pl) openOuting(pl.id, to.page === 'rate' ? 4 : undefined); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
 const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
@@ -352,7 +353,7 @@ const todayView = () => {
   const t = today(), sel = S.sel != null && S.sel >= t ? S.sel : t, m = dayModel(sel);
   let h = hero(sel) + strip(sel);
   if (S.err) h += '<div class="bar">' + ic('alert') + '<span>' + esc(S.err) + '</span><button data-act="refresh">Try again</button></div>';
-  if (!WEB) h += outingCard();
+  if (!WEB) h += outingCard() + offCard();
   h += asksCard();
   if (!WEB) h += checkinBar() + weekendCard(); else { if (S.week?.text && wkKey(today()) <= S.week.wk) h += weekNote(); h += herPlans(); }
   if (S.events.length) h += weekView();
@@ -849,9 +850,9 @@ const wkKey = d => d - ((D.partsOf(d).weekday + 6) % 7);   // the Monday that st
 const ciWeek = () => wkKey(today() + 1);   // the week the check-in plans: this one, or from Sunday the next
 const plansOn = d => Object.values(S.plans).filter(p => p.day === d).sort((a, b) => a.start - b.start);
 const planIdOf = (src, ref, day) => src + '|' + ref + '|' + day;
-const weekendOf = sat => { const pl = [...plansOn(sat), ...plansOn(sat + 1)]; return pl.length ? { s: 'planned', pl } : S.rest[sat] ? { s: 'rest' } : { s: 'open' }; };
+const weekendOf = sat => { const pl = [...plansOn(sat), ...plansOn(sat + 1)]; return pl.length ? { s: 'planned', pl } : S.rest[sat] || (S.off[sat] && S.off[sat + 1]) ? { s: 'rest' } : { s: 'open' }; };
 const savePlans = () => { store.set('plans', S.plans); store.set('rest', S.rest); share(); };
-const addPlan = p => { S.plans[p.id] = { at: now(), st: { booked: false, packed: false, done: false }, ...S.plans[p.id], ...p }; const wd = D.partsOf(p.day).weekday; if (wd === 6) delete S.rest[p.day]; if (wd === 0) delete S.rest[p.day - 1]; savePlans(); };
+const addPlan = p => { S.plans[p.id] = { at: now(), st: { booked: false, packed: false, done: false }, ...S.plans[p.id], ...p }; const wd = D.partsOf(p.day).weekday; if (wd === 6) delete S.rest[p.day]; if (wd === 0) delete S.rest[p.day - 1]; delete S.off[p.day]; savePlans(); toCal(S.plans[p.id]); };
 const planOfEvent = r => ({ id: planIdOf('ev', r.id, r.day), src: 'ev', ref: r.id, day: r.day, start: r.start, end: r.end > r.start ? r.end : r.start < 0 ? -1 : r.start + 60, title: r.title, place: placeLine(r), kind: r.kind });
 const planOfPlace = (p, day, start, end) => ({ id: planIdOf('idea', p.id, day), src: 'idea', ref: p.id, day, start, end, title: p.n, place: p.area || '', cat: p.c });
 const tidyPlans = () => { const t = today(); let n = 0; for (const [id, p] of Object.entries(S.plans)) if (p.day < t - 60) { delete S.plans[id]; n++; } for (const k of Object.keys(S.rest)) if (+k < t - 1) { delete S.rest[k]; n++; } if (n) { store.set('plans', S.plans); store.set('rest', S.rest); } };
@@ -907,15 +908,15 @@ const planMyDay = (day, energy = 'ok', skip = []) => {
 const planWeekend = () => {
   const t = today(), sat = satOf(t), skip = S.wkplan?.sat === sat ? S.wkplan.skip ?? [] : [], energy = S.ci?.energy ?? 'ok';
   let pick = null;
-  for (const d of [sat, sat + 1]) { if (d < t || plansOn(d).length) continue; pick = planMyDay(d, energy, skip); if (pick) break; }
+  for (const d of [sat, sat + 1]) { if (d < t || plansOn(d).length || S.off[d]) continue; pick = planMyDay(d, energy, skip); if (pick) break; }
   S.wkplan = pick ? { ...pick, sat, skip } : { none: true, sat, skip };
 };
-const propCard = o => {
+const propCard = (o, ok = 'wkok', more = 'wkmore') => {
   const title = o.r ? o.r.title : o.p.n, where = o.r ? placeLine(o.r) : o.p.area || '';
   return '<div class="prop"><div class="prop-h">' + ic('sparkle') + '<b>' + esc(pickDay(o.day) + ' · ' + D.span(o.start, o.end)) + '</b><span class="hz h' + o.hz.n + '">' + HWORD[o.hz.n] + '</span></div>' +
     '<button class="prop-t" data-act="' + (o.r ? 'open' : 'wplace') + '" data-id="' + esc(o.r ? o.r.id : o.p.id) + '" data-d="' + o.day + '"><b>' + esc(title) + '</b><span>' + esc(where + (o.hz.why.length ? ' · ' + o.hz.why.join(', ') : '')) + '</span></button>' +
     (o.backup ? '<p class="prop-b">' + ic('umbrella') + 'Rain backup: ' + esc(o.backup.r ? o.backup.r.title : o.backup.p.n) + '</p>' : '') +
-    '<div class="row"><button class="btn gold" data-act="wkok">' + ic('check') + 'Plan it</button><button class="btn glass" data-act="wkmore">' + ic('refresh') + 'Another</button></div></div>';
+    '<div class="row"><button class="btn gold" data-act="' + ok + '">' + ic('check') + 'Plan it</button><button class="btn glass" data-act="' + more + '">' + ic('refresh') + 'Another</button></div></div>';
 };
 const weekendCard = () => {
   const t = today(), sat = satOf(t), w = weekendOf(sat), sd = d => D.sayDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -1205,6 +1206,7 @@ const TIPS = [
   { id: 'h-plans', s: 'today', q: '.herplans', w: 'web', t: 'His plans', x: 'What’s planned, who’s got it, and how far along it is. “I’ve got this” takes one.' },
   { id: 't-out', s: 'today', q: '.outbar', w: 'his', t: 'Outing day', x: 'On a plan’s day this says when to leave. Tap it for the packing list, the times and directions.' },
   { id: 't-rate', s: 'today', q: '#rate', w: 'his', t: 'How was it?', x: 'Two taps after an outing. Liked places come up more, and favorites come back next year.' },
+  { id: 't-off', s: 'today', q: '.offbar', w: 'his', t: 'Her days off', x: 'Nothing is planned on her days off in the next 10 days. This stays, here and on the widget, until you plan one or keep time free on purpose.' },
   { id: 't-ci', s: 'today', q: '.cibar', w: 'his', t: 'Weekly check-in', x: 'About 5 minutes, one step at a time: your week, what to book, this weekend, and a summary to send her.' },
   { id: 't-wk', s: 'today', q: '#wkend', w: 'his', t: 'This weekend', x: '“Plan my Saturday” picks one outing that works around the nap. Or keep it empty, on purpose: a rest weekend counts as planned.' },
   { id: 't-asks', s: 'today', q: '.asks', t: 'Questions between you', x: 'When one of you asks about an event, it waits here until it’s answered.' },
@@ -1225,12 +1227,13 @@ const TIPS = [
   { id: 'd-plan', s: 'idea', q: '.planbox', w: 'his', t: 'Going?', x: 'Plan it for a time that works around the nap.' },
   { id: 'c-steps', s: 'checkin', q: '.ci .dots', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
   { id: 'o-steps', s: 'outing', q: '.out .dots', t: 'Outing day', x: 'Pack, get ready, go, there, after. It opens on the step that fits the time.' },
+  { id: 'f-days', s: 'offdays', q: '.offl', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” picks one outing for that day. “Keep it free” says the day is open on purpose. Either one clears the reminder.' },
   { id: 'a-tips', s: 'about', q: '#tipsbox', t: 'These tips', x: 'Turn them off, or play the whole tour again.' },
 ];
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 const tipOK = t => !t.w || (t.w === 'web') === WEB;
-const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info ? 'about' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'offdays' ? 'offdays' : S.info ? 'about' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
@@ -1267,6 +1270,53 @@ const tipQ = () => {
   b.hidden = !show;
 };
 const tipsBox = () => '<div class="box" id="tipsbox"><h3>Tips</h3><div class="kv">Show tips<button class="switch' + (S.tips.on ? ' on' : '') + '" role="switch" aria-checked="' + S.tips.on + '" aria-label="Show tips" data-act="tips"><i></i></button></div><p style="margin:6px 0 0">Bubbles point out each feature the first time a screen opens. The round “?” shows them again.</p><button class="btn glass sm" data-act="treplay" style="margin-top:10px">' + ic('repeat') + 'Play the tour again</button></div>';
+
+// 1.16: COMMITTED PLANS GO INTO HIS CALENDAR (his Google account's main one), and come off again with "Not going after all".
+// Plans made before 1.16, or while the calendar couldn't be written to, go in once it can
+let askedWrite = false;
+const calWrite = () => !WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'granted';
+const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.calWrite?.() === 'blocked') return; askedWrite = true; A.askCalWrite(); };
+const toCal = p => {
+  if (!p || p.cal || WEB || BG || !A?.calAdd || p.day < today()) return;
+  if (!calWrite()) { askCalWrite(); return; }
+  try {
+    const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || '');
+    const id = A.calAdd(JSON.stringify({ title: p.title, where, url: o.r?.url || o.p?.url || '', day: p.day, start: p.start >= 0 ? D.msOf(p.day, p.start) : 0, end: p.start >= 0 ? D.msOf(p.day, endOf(p)) : 0, plan: p.id }));
+    if (id) { p.cal = id; store.set('plans', S.plans); }
+  } catch (e) { console.log('cal: ' + e.message); }
+};
+const fromCal = p => { if (!p?.cal || WEB || !A?.calDrop) return; try { A.calDrop(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } p.cal = null; };
+const calSync = () => { if (WEB || BG || !A?.calAdd || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) toCal(p); };   // asks on its own only where reading is allowed (Android then grants writing without a question)
+const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });
+
+// 1.16: HER DAYS OFF, the next 10 days. When none of them has a plan or is kept free on purpose, a nudge (a bar on Today, and beside
+// the widget's picks) stays until he plans one or keeps time free. Her work days come from his calendar; without them, weekends and holidays
+const OFFWIN = 10;
+const knownWork = () => !!S.prefs.shift && !!S.cal;
+const offDays = () => { const t = today(), L = []; for (let d = t; d < t + OFFWIN; d++) { const wd = D.partsOf(d).weekday, off = knownWork() ? !isWork(d) : wd === 0 || wd === 6 || !!D.holidayOn(d); if (off && !(d === t && clock() >= 1080)) L.push(d); } return L; };
+const keptFree = d => !!S.off[d] || !!S.rest[d] || (D.partsOf(d).weekday === 0 && !!S.rest[d - 1]);
+const offNudge = () => { if (WEB) return null; const L = offDays(); return L.length && !L.some(d => plansOn(d).length || keptFree(d)) ? L : null; };
+const saveOff = () => store.set('off', S.off);
+const offWords = L => L.length > 4 ? L.length + ' days' : L.map(d => D.sayDay(d, { weekday: 'short' })).join(', ');
+const offCard = () => { const L = offNudge(); return L ? '<button class="offbar" data-act="offdays">' + ic('calendar') + '<span><b>' + esc('Nothing planned on ' + hers() + ' days off') + '</b><i>' + esc('Next 10 days: ' + offWords(L)) + '</i></span>' + ic('right') + '</button>' : ''; };
+const openOffdays = () => { remember(); S.oplan = null; S.info = 'offdays'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = offView(); PANEL.scrollTop = 0; deep(); };
+const offView = () => {
+  const L = offDays(), nudge = offNudge(), sd = d => D.sayDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
+  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>' + esc(cap(hers()) + ' days off') + '</h1></div><div class="info-body ci">';
+  h += '<p class="ci-p">' + (!L.length ? 'No days off in the next 10 days.' : nudge ? 'Nothing planned yet in the next 10 days. Plan something, or keep a day free on purpose.' : 'The next 10 days.') + (knownWork() ? '' : ' Without her shifts marked, these are the weekends and holidays.') + '</p><ul class="offl">';
+  for (const d of L) {
+    const pl = plansOn(d);
+    h += '<li><b>' + esc(sd(d)) + '</b>';
+    if (pl.length) h += '<span class="ok">' + ic('check') + esc(pl.map(p => p.title).join(', ')) + '</span>';
+    else if (keptFree(d)) h += '<span class="ok">' + ic('smile') + 'Kept free, on purpose</span>' + (S.off[d] ? '<button class="linkbtn" data-act="ounfree" data-d="' + d + '">Undo</button>' : '');
+    else h += '<div class="row"><button class="btn gold sm" data-act="oplan" data-d="' + d + '">' + ic('sparkle') + 'Plan something</button><button class="btn glass sm" data-act="ofree" data-d="' + d + '">' + ic('smile') + 'Keep it free</button></div>' +
+      (S.oplan?.day === d ? (S.oplan.none ? '<p class="ci-p">Nothing fits that day. Keep it free, or look in Explore.</p>' : propCard(S.oplan, 'oook', 'oomore')) : '');
+    h += '</li>';
+  }
+  const open = L.filter(d => !plansOn(d).length && !keptFree(d));
+  return h + '</ul>' + (open.length > 1 ? '<button class="btn glass" data-act="oallfree">' + ic('smile') + 'Keep them all free</button>' : '') + '</div>';
+};
+// the widget's date opens Nori (his family calendar); see EventsWidget.nori
 
 // HIS PHONE, PAIRED: it hands the events and what fits the family to her app. No calendar entries go: only each event's fit and her work days.
 let shareT = 0, sharedJ = '';
@@ -1319,7 +1369,7 @@ const infoView = () => {
   return '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>About</h1></div><div class="info-body">' + pairBox() +
     '<div class="box"><h3>Updated</h3><div class="kv">Events<span>' + ago(S.at) + '</span></div><div class="kv">Forecast<span>' + ago(S.wxAt) + '</span></div><div class="kv">Events kept<span>' + S.events.length + ', six weeks ahead</span></div><div class="row"><button class="btn gold" data-act="refresh">' + ic('refresh', S.loading ? 'spin' : '') + 'Refresh now</button></div></div>' +
     (WEB ? webShareBox() : (
-    '<div class="box"><h3>Your calendar</h3><p style="margin-top:0">' + (S.calState === 'granted' ? 'Connected: ' + (S.cal ? S.cal.n + ' entries read for the next six weeks. Events marked “free” in your calendar don’t block anything.' : 'reading…') : 'Not connected. With it, events that clash with your plans move to their own section.') + ' Your calendar never leaves the phone.</p>' +
+    '<div class="box"><h3>Your calendar</h3><p style="margin-top:0">' + (S.calState === 'granted' ? 'Connected: ' + (S.cal ? S.cal.n + ' entries read for the next six weeks. Events marked “free” in your calendar don’t block anything.' : 'reading…') : 'Not connected. With it, events that clash with your plans move to their own section.') + ' Your calendar never leaves the phone.' + (calWrite() && A.calName?.() ? ' Plans you commit to go into ' + esc(A.calName()) + '.' : '') + '</p>' +
     (S.calState === 'granted' ? '' : '<div class="row">' + (S.calState === 'blocked' ? '<button class="btn glass" data-act="settings">Open app settings</button>' : '<button class="btn gold" data-act="askcal">Allow calendar</button>') + '</div>') + '</div>' +
     (S.calState !== 'granted' ? '' : '<div class="box"><h3>Her work days</h3>' + (S.prefs.shift
       ? '<p style="margin-top:0">' + esc('Entries that start with “' + S.prefs.shift + '” mark ' + hers() + ' work days (' + Object.keys(S.cal?.work ?? {}).length + ' in the next six weeks). On those days, family events from ' + D.span(D.WIN[0], D.WIN[1]) + ' are iffy; earlier ones are during her shift, later ones too close to bedtime.') + '</p><div class="row"><button class="btn glass" data-act="shiftoff">Stop marking work days</button></div>'
@@ -1367,7 +1417,7 @@ const widgetModel = () => {
   }
   const wp = weekPicks(), pk = o => ({ ...(o.u ? { u: o.u } : {}), w: pickDay(o.d), k: o.key, t: o.r ? o.r.title : o.p.n, m: o.when ?? pickDay(o.d) + ' · ' + (o.p.area || ''), ...(o.r ? { o: o.r.id } : { p: o.p.id }), d: o.d });
   const week = { k: wkState().k, slots: WSLOTS.map(([slot, label]) => ({ s: slot, l: label ?? kidLabel(), c: wp[slot].map(pk) })) };
-  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel() };
+  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel(), off: (L => L ? { n: L.length, w: hers() } : null)(offNudge()) };
 };
 let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
 let wAt = 0;
@@ -1376,7 +1426,7 @@ let wAt = 0;
 const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['ideas', 'Ideas'], ['plan', 'Plan'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
 const paint = () => {
   if (BG) return;
-  toWidget(); toNudges(); syncPlans();
+  toWidget(); toNudges(); syncPlans(); calSync();
   const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
   if (S.tab === 'explore') exploreView();
   else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
@@ -1387,7 +1437,7 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info ? infoView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'offdays' ? offView() : S.info ? infoView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
 const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
@@ -1450,7 +1500,7 @@ const ACTS = {
   wkunrest: () => { delete S.rest[satOf(today())]; savePlans(); paint(); },
   plan: b => { const r = find(b.dataset.id); if (!r) return; addPlan(planOfEvent(r)); toast('Planned for ' + pickDay(r.day)); paint(); },
   planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, slot = SLOTS().find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; addPlan(planOfPlace(p, d, slot[0], slot[1])); toast('Planned for ' + pickDay(d)); paint(); },
-  unplan: b => { delete S.plans[b.dataset.p]; savePlans(); toast('Taken off the plan'); paint(); },
+  unplan: b => { fromCal(S.plans[b.dataset.p]); delete S.plans[b.dataset.p]; savePlans(); toast('Taken off the plan'); paint(); },
   outing: b => openOuting(b.dataset.p),
   onext: () => { if (!S.out) return; S.out.step = Math.min(OSTEPS.length - 1, S.out.step + 1); paintSheet(); PANEL.scrollTop = 0; },
   oback: () => { if (!S.out) return; S.out.step = Math.max(0, S.out.step - 1); paintSheet(); PANEL.scrollTop = 0; },
@@ -1460,7 +1510,7 @@ const ACTS = {
   orate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; rate(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Glad it was good' : 'Noted'); paint(); },
   oagain: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; again(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'It’ll come back around' : 'Noted'); paint(); },
   odone: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; savePlans(); closeSheet(); },
-  oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } delete S.plans[pl.id]; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); addPlan(np); if (S.out?.id === pl.id) S.out.id = np.id; toast('Switched to ' + np.title); paint(); },
+  oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } fromCal(pl); delete S.plans[pl.id]; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); addPlan(np); if (S.out?.id === pl.id) S.out.id = np.id; toast('Switched to ' + np.title); paint(); },
   claim: b => { const id = b.dataset.p, pl = WEB ? S.rplans?.find(x => x.id === id) : S.plans[id]; if (!pl) return; const own = pl.own && mine(pl) ? null : meOwn(); pl.own = own; if (!WEB) store.set('plans', S.plans); if (P?.ready && P.paired()) P.claim(id, own).catch(e => toast('Couldn’t share it just now')); toast(own ? 'You’ve got this' : 'Handed back'); if (S.open || S.idea || S.info) paintSheet(); paint(); },
   tnext: () => { if (!tour) return; if (tour.i < tour.L.length - 1) { tour.i++; showTip(); } else endTour(); },
   tback: () => { if (!tour || !tour.i) return; tour.i--; showTip(); },
@@ -1469,6 +1519,13 @@ const ACTS = {
   tipq: () => { const L = tipsHere(true); if (L.length) startTour(L); else toast('No tips for this screen'); },
   tips: () => { S.tips.on = !S.tips.on; saveTips(); paintSheet(); tipQ(); },
   treplay: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); if (S.tab !== 'today') go('today'); scrollTo(0, 0); maybeTour(); },
+  offdays: () => openOffdays(),
+  oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; paintSheet(); },
+  oomore: () => { const o = S.oplan; if (!o) return; const skip = [...(o.skip ?? []), o.key].filter(Boolean), pick = planMyDay(o.day, 'ok', skip); S.oplan = pick ? { ...pick, day: o.day, skip } : { none: true, day: o.day, skip }; paintSheet(); },
+  oook: () => { const o = S.oplan; if (!o || o.none) return; addPlan(pickPlan(o)); S.oplan = null; toast('Planned for ' + pickDay(o.day)); paintSheet(); paint(); },
+  ofree: b => { S.off[+b.dataset.d] = { at: now() }; saveOff(); S.oplan = null; toast('Kept free, on purpose'); paintSheet(); paint(); },
+  ounfree: b => { delete S.off[+b.dataset.d]; saveOff(); paintSheet(); paint(); },
+  oallfree: () => { for (const d of offDays()) if (!plansOn(d).length && !keptFree(d)) S.off[d] = { at: now() }; saveOff(); S.oplan = null; toast('Kept free, on purpose'); paintSheet(); paint(); },
   ciinv: () => { S.ci.inv = true; paintSheet(); },
   ciinvadd: () => { const w = ($('#invw')?.value ?? '').trim(), d = dayOfInput($('#invd')?.value), tm = /^(\d{2}):(\d{2})$/.exec($('#invt')?.value ?? ''), r = dayOfInput($('#invr')?.value); if (!w || d == null) { toast('Add what it is and the day'); return; } const st = tm ? +tm[1] * 60 + +tm[2] : -1; addPlan({ id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), d), src: 'invite', ref: null, day: d, start: st, end: st < 0 ? -1 : st + 120, title: w, place: '', ...(r != null ? { rsvp: r } : {}) }); S.ci.inv = false; toast('Added'); paint(); },
   cifav: () => { S.prefs.herfav = ($('#herfav')?.value ?? '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); store.set('prefs', S.prefs); S.ci.favEdit = false; paintSheet(); },
@@ -1494,7 +1551,7 @@ const ACTS = {
   askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
   nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later under About'); },
   // her shifts: which entries they are lives in the phone's settings only
-  booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); paint(); toast('Marked booked'); ACTS.addcal(b); },
+  booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); const pid = planIdOf('ev', r.id, r.day); if (S.plans[pid]) { S.plans[pid].st = { ...S.plans[pid].st, booked: true }; savePlans(); toCal(S.plans[pid]); } else addPlan({ ...planOfEvent(r), st: { booked: true, packed: false, done: false } }); paint(); toast('Marked booked, and planned'); },   // 1.16: booked is a plan, and goes on his calendar
   remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o) return; calAdd({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url }); },
   bskip: b => { S.book[b.dataset.k] = { s: 'skip', at: now() }; store.set('book', S.book); paint(); toast('Skipped'); },
   bunskip: () => { for (const k in S.book) if (S.book[k].s === 'skip') delete S.book[k]; store.set('book', S.book); paint(); },
