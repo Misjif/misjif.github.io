@@ -20,7 +20,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.11 | 11. A calmer widget: the time, the weather now and the three picks; see-through background | Released 21 Dec 2026 (134 of 134; the test's screenshots `14c-widget-4x3`, `14-widget-large-and-wide`, `16-widget-small-and-tall` show each size) | [family-events-v1.11](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11) |
 | 1.11.1 | 11. The weather opens Pixel Weather; the temperature now refreshes itself | Released 21 Dec 2026 (136 of 136; the test phone has no Pixel Weather, so its tap opened the Google app's weather search, the fallback) | [family-events-v1.11.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11.1) |
 
-**Next**: step 3 (2.0), notifications both ways and the event on both Google Calendars (see 9). It waits on Brian's setup: the `FE_FIREBASE` secret (that turns pairing on), then Blaze, `FE_VAPID`, `FE_ANDROID` and the one-time Cloud Shell deploy. Build and test it for real once those are in.
+**Next** (Brian, 21 Dec 16:49, "build it all"): 12 to 15 below, one checkpoint each (1.12 to 1.15). Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
 
 ## What Brian asked for, in short
 
@@ -152,6 +152,92 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
     - The Web Push key: Cloud Messaging → Web Push certificates, public key → secret `FE_VAPID`.
     - An Android app in the project for `app.blackmoor.familyevents`: google-services.json → secret `FE_ANDROID`.
     - The Cloud Shell deploy.
+
+### Why 12 to 15 exist (Brian, 21 Dec 16:25 to 16:49)
+
+The app exists because planning is hard for him (he has said so), and his wife ended up carrying the family's "thought work".
+
+Research behind the design:
+- Household thought work has four jobs: anticipating needs, finding options, deciding, and monitoring (Daminger, *American Sociological Review* 2019). Women in her study did more of the anticipating and monitoring.
+- ADHD supports work best when they make information, time and motivation visible, at the point of performance (Barkley).
+
+So the app takes over the anticipating and the monitoring:
+- one weekly moment to notice (12);
+- one screen on the day to follow through (13);
+- one button that makes his part visible to her (14);
+- a guided tour that teaches it all (15).
+
+Limits on all of it: at most 2 nudges a day, quiet hours (9 PM to 8 AM), every part skippable, no new settings to set up.
+
+### 12. Weekly check-in, rest weekends, Plan my Saturday (1.12)
+
+- **Plans:** `S.plans` holds what the family is actually going to, as opposed to Saved (just interested).
+  - Each plan is `{id, src: ev|idea|invite, ref, day, start, end, title, place, kind, at, st: {booked, packed, done}}`.
+  - Plans come from:
+    - "Plan it" on an event or place page;
+    - approving "Plan my Saturday";
+    - an ask answered yes;
+    - an invitation added in the check-in.
+- **This weekend card** (Today, top): the coming Saturday and Sunday. It is one of three things:
+  - its plans;
+  - "Rest weekend, on purpose ✓" (`S.rest[saturday] = {at}`, with Undo);
+  - "This weekend is open", with **Plan my Saturday** and **Keep it empty**.
+  A rest weekend counts as planned.
+- **Plan my Saturday:** one tap builds a plan for the open day (Saturday, else Sunday). The pick is the best event or place that:
+  - fits the family (fit, not too hard for a little one);
+  - leaves nap time free (default 12:30–2:30; morning, else after the nap);
+  - suits the energy picked;
+  - has the lowest hassle.
+  It comes with a rain backup (an indoor option near the same time) when it's outdoors or rain is likely. Buttons: Plan it, Another, Keep it empty.
+- **Hassle score** (Easy, Some hassle, Big outing): booking needed, drive (day trips), crowds, a nap conflict, cost. The energy question (Low, OK, Good) limits Plan my Saturday: Low means Easy only.
+- **Weekly check-in** (`S.info = 'checkin'`, one step a screen, progress dots, every step skippable):
+  1. *Your week:* the next 7 days, each marked with her work days, holidays and school breaks, plans and invitations. "+ Something we're invited to" (what, day, time, RSVP by) makes an invite plan with an RSVP reminder.
+  2. *Book now:* the red and yellow Book ahead items (up to 3), with Tickets, Booked and Skip.
+  3. *This weekend:* the card above, with the energy question.
+  4. *Something for her* (every other week): an event or place that matches "Things she loves" (a short list he types once, kept on his phone). With no list, it offers to start one.
+  5. *Send it:* a short summary goes to her app when paired, or else to the share sheet. Then "Week planned ✓", with a streak of weeks planned (rest weekends count).
+  Shown on Today as "Weekly check-in · 5 min" from Sunday until it's done that week. It's also reachable from the Plan tab.
+- **Nudges (his phone, Android):**
+  - The app works out the next week's nudges (`nudgesOf`) and hands them over with `FamilyAndroid.nudges(json)`. The `Nudge` receiver sets them with AlarmManager (`setAndAllowWhileIdle`, no exact-alarm permission) and posts them on the "Plans" channel (POST_NOTIFICATIONS, asked once from the check-in or Today).
+  - The nudges:
+    - Sunday 7 PM: the check-in, if not done;
+    - Thursday 7 PM: an open weekend, with the actions "Plan it" and "Keep it empty". The second marks the rest without opening the app (prefs `rest`, taken with `FamilyAndroid.takeRest()`).
+  - Quiet hours and the 2-a-day cap apply in `nudgesOf`.
+  - Her phone's nudges come with step 3 of 9.
+
+### 13. Outing day (1.13)
+
+- On a plan's day, Today opens with the outing card: "Today: <name> · <time> · Leave by <time> (in 1 h 20 min)". It opens the outing screen (`S.info = 'outing'`), which shows one step at a time:
+  - Pack: a list built from the kind, the weather, the time of day and a toddler's needs, with checkboxes. All checked marks it packed.
+  - Get ready: starts 30 minutes before leaving, with a countdown.
+  - Go: directions, and parking notes.
+  - There: tickets and the "what to expect" notes.
+  - After: two taps.
+- **Leave by** = start − drive − 10 minutes (getting a little one into the car). Drive: 20 minutes in Lexington by default, a place's own `drive` for day trips, and a town table for events out of town.
+- **What to expect:** indoors or out, how busy, how active, plus his own notes per place (`S.notes[placeKey]`), kept for next time.
+- **Tickets:** a link and a confirmation note on the plan.
+- **Rain backup:** if rain becomes likely at its time, a banner offers to switch to the backup.
+- **Widget:** on the day, a slim row under the head: "Leave in 25 min · <name>" (a Chronometer counting down), which opens the outing.
+- **Nudges:**
+  - the morning of (8 AM, or 2 hours before leaving if that's later): "Outing today: <name>, leave by <time>";
+  - 15 minutes before leaving.
+- **After the outing** (the evening of, 7:30 PM): "How was <name>?" Two taps (liked it, do it again) go into `S.history`. Liked places rank higher in the picks, and last year's outings come back as traditions in the check-in.
+
+### 14. "I've got this" (1.14)
+
+- A button on any plan. He claims it, and it shows his name. On her side (her app, paired) it shows progress: Planned, Booked (if it needs booking), Packed, Done. The progress comes from Book ahead, the packing list and the outing's end.
+- Plans are shared at `fe/<key>/plans/<id>` (title, day, time, place, owner, status), with no calendar entries. Her app lists them on Today ("This weekend") and can claim one too.
+- The weekly summary from the check-in is shared at `fe/<key>/week` and shown in her app. Push to her phone comes with step 3 of 9.
+- Small wins: the check-in streak, and "N outings this month".
+
+### 15. Guided tour (1.15)
+
+- Floating bubbles point at each feature (a dimmed page with a lit spot), with Back, Next, "Skip these" and "Turn off tips".
+- On by default. The switch is in About ("Show tips"), along with "Replay the tour".
+- Each screen's tips show the first time it opens (Today, Explore, Ideas, Plan, Saved, an event page, the check-in, an outing, About). A floating "?" replays that screen's tips while tips are on.
+- Tips for new features show once after an update.
+- Her app gets its own tips (pairing, asks, plans).
+- Written as a table (`TIPS`: screen, target selector, title, text) so each new feature adds its tip.
 
 ### 11. A calmer widget (Brian, 21 Dec 15:26): 1.11, and 1.11.1
 
