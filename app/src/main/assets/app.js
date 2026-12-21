@@ -18,7 +18,7 @@ const S = {
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
   about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true },
-  wins: store.get('wins', {}),   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
+  wins: store.get('wins', {}), adjust: null,   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
 };
 const now = () => Date.now(), today = () => D.dayOf(now()), clock = () => D.clockOf(now());
 const deg = c => (c == null ? '–' : Math.round(S.prefs.unit === 'C' ? c : c * 1.8 + 32) + '°');
@@ -238,7 +238,7 @@ const todayView = () => {
   if (S.cal?.guess && S.prefs.shift == null) h += shiftCard(S.cal.guess);
   if (m.work) {   // her work day: the family window is iffy; before it is her shift, after it bedtime
     const w = winOf(sel);
-    h += '<div class="workbar" role="note">' + ic('alert') + '<span><b>' + esc(cap(hers()) + ' work day') + '</b>Family time ' + esc(D.span(w[0], w[1])) + ' is iffy</span></div>';
+    h += '<div class="workbar" role="note">' + ic('alert') + '<span><b>' + esc(cap(hers()) + ' work day') + '</b>Family time ' + esc(D.span(w[0], w[1])) + ' is iffy</span><button class="btn glass sm" data-act="adjust" data-d="' + sel + '" aria-expanded="' + (S.adjust === sel) + '">' + ic('adjust') + (S.adjust === sel ? 'Done' : 'Adjust') + '</button></div>' + (S.adjust === sel ? winRow(sel, true) : '');
     h += sec('Iffy: if ' + (herName() || 'she') + '’s home in time', m.iffy.length, 'alert', 'iffy');
     if (m.iffy.length) h += m.iffy.map(o => card(o.r, { fit: o.fit })).join('');
     else if (!m.risky.length) h += '<p class="quietline">Nothing listed for ' + esc(D.span(w[0], w[1])) + (m.out.length ? '. Earlier and later events are below.' : '.') + '</p>';
@@ -306,6 +306,38 @@ const savedView = () => {
   if (spots.length) h += sec('Places', spots.length, 'pin') + spots.map(p => ideaCard(p, t)).join('');
   if (past.length) h += sec('Already happened', past.length, 'clock') + past.map(r => card(r, { leaf: true })).join('');
   return h;
+};
+
+// PLAN: her work days, each with its family window, which he moves with two handles; the day's events sit on the track and
+// turn yellow (inside, iffy) or red (outside) as he drags. Stored on the phone by day
+const LO = 600, HI = 1200;   // the track: 10 AM to 8 PM
+const at01 = m => (Math.min(HI, Math.max(LO, m)) - LO) / (HI - LO);
+const dayEvents = d => S.events.filter(r => r.day === d && !r.deal).sort(byTime);
+const marks = d => dayEvents(d).map(r => { const a = r.start < 0 ? 540 : r.start, e = r.start < 0 ? 1200 : r.end > r.start ? r.end : r.start + 60; if (e <= LO || a >= HI) return ''; const f = D.fitOf(r, S.cal); return '<i class="mk ' + f.s + '" style="left:' + (at01(a) * 100).toFixed(2) + '%;width:' + Math.max(1.6, (at01(e) - at01(a)) * 100).toFixed(2) + '%"></i>'; }).join('');
+const winSum = d => { const ev = dayEvents(d).map(r => ({ r, f: D.fitOf(r, S.cal) })), iffy = ev.filter(x => x.f.s === 'iffy'), out = ev.filter(x => x.f.s === 'out').length;
+  return (iffy.length ? '<b class="y">' + iffy.length + ' iffy</b> ' + esc(iffy.slice(0, 3).map(x => x.r.title + (x.r.start >= 0 ? ' ' + D.hm(x.r.start) : '')).join(', ')) + (iffy.length > 3 ? '…' : '') : '<b class="y">Nothing iffy</b>') + (out ? ' · <b class="r">' + out + ' out</b>' : ''); };
+const winTop = d => { const w = winOf(d), kind = String(S.cal?.work?.[d]?.t ?? '').split(/\s+[–—-]\s+/)[1] ?? '';
+  return '<b>' + esc(dayWord(d) === D.sayDay(d, { weekday: 'long' }) ? shortDay(d) : dayWord(d) + ', ' + D.sayDay(d, { month: 'short', day: 'numeric' })) + '</b>' + (kind ? '<span class="kind">' + esc(kind) + '</span>' : '') + '<span class="wv">' + esc(D.span(w[0], w[1])) + '</span>' + (S.wins[d] ? '<button class="linkbtn" data-act="wreset" data-d="' + d + '" aria-label="Back to ' + esc(D.span(D.WIN[0], D.WIN[1])) + '">' + ic('refresh') + 'Reset</button>' : ''); };
+const winRow = (d, inline) => { const w = winOf(d);
+  return '<section class="wrow' + (inline ? ' inline' : '') + '" data-d="' + d + '"><div class="wtop">' + winTop(d) + '</div>' +
+    '<div class="range" style="--a:' + at01(w[0]) + ';--b:' + at01(w[1]) + '"><div class="track"><div class="fill"></div>' + marks(d) + '</div><span class="tip a" aria-hidden="true">' + D.hm(w[0]) + '</span><span class="tip b" aria-hidden="true">' + D.hm(w[1]) + '</span>' +
+    '<input type="range" class="ra" min="' + LO + '" max="' + HI + '" step="15" value="' + w[0] + '" data-d="' + d + '" aria-label="Family time starts, ' + esc(shortDay(d)) + '" aria-valuetext="' + D.hm(w[0]) + '">' +
+    '<input type="range" class="rb" min="' + LO + '" max="' + HI + '" step="15" value="' + w[1] + '" data-d="' + d + '" aria-label="Family time ends, ' + esc(shortDay(d)) + '" aria-valuetext="' + D.hm(w[1]) + '"></div>' +
+    '<div class="ticks" aria-hidden="true"><span>10 AM</span><span>12</span><span>2 PM</span><span>4 PM</span><span>6 PM</span><span>8 PM</span></div><p class="wsum">' + winSum(d) + '</p></section>'; };
+const setWin = (d, a, b) => { if (a === D.WIN[0] && b === D.WIN[1]) delete S.wins[d]; else S.wins[d] = [a, b]; for (const k in S.wins) if (+k < today()) delete S.wins[k]; store.set('wins', S.wins); if (S.cal) S.cal.win = S.wins; fresh(); };
+const winLive = row => { const d = +row.dataset.d, w = winOf(d), r = row.querySelector('.range'); r.style.setProperty('--a', at01(w[0])); r.style.setProperty('--b', at01(w[1]));
+  r.querySelector('.tip.a').textContent = D.hm(w[0]); r.querySelector('.tip.b').textContent = D.hm(w[1]); r.querySelector('.ra').setAttribute('aria-valuetext', D.hm(w[0])); r.querySelector('.rb').setAttribute('aria-valuetext', D.hm(w[1]));
+  r.querySelector('.ra').style.zIndex = w[0] > (LO + HI) / 2 ? 3 : 2;   // a handle pushed far right stays on top, so it can come back
+  r.querySelector('.track').innerHTML = '<div class="fill"></div>' + marks(d); row.querySelector('.wtop').innerHTML = winTop(d); row.querySelector('.wsum').innerHTML = winSum(d); };
+const planView = () => {
+  const t = today();
+  let h = '<div class="page-top"><h1>Plan</h1><p>' + esc(cap(hers()) + ' work days and their family time') + '</p></div>';
+  if (S.calState !== 'granted') return h + empty('calendar', 'Connect your calendar', 'Her work days come from her shifts in your calendar.', '<button class="btn gold" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '">Allow calendar</button>');
+  if (!S.prefs.shift) return h + empty('calendar', 'No work days marked', 'The app can mark her work days from her shift entries in your calendar.', '<button class="btn gold" data-act="shiftfind">Look for her shifts</button>');
+  const days = Object.keys(S.cal?.work ?? {}).map(Number).filter(d => d >= t).sort((a, b) => a - b);
+  h += sec(cap(hers()) + ' work days', days.length, 'alert', 'iffy');
+  if (!days.length) return h + empty('sunset', 'No work days ahead', 'None in the next six weeks of your calendar.');
+  return h + '<p class="quietline">Drag the two handles to when the family could go out that day. Events inside the yellow stretch are iffy; the rest turn red.</p>' + days.map(d => winRow(d)).join('');
 };
 
 // IDEAS: places to go any day. Their hours, the weather, a crowd estimate, and today's best three
@@ -529,14 +561,14 @@ let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearT
 let wAt = 0;
 
 // PAINTING
-const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['ideas', 'Ideas'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
+const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['ideas', 'Ideas'], ['plan', 'Plan'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
 const paint = () => {
   if (BG) return;
   toWidget();
   const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
   if (S.tab === 'explore') exploreView();
   else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
-    VIEW.innerHTML = S.tab === 'saved' ? savedView() : S.tab === 'ideas' ? ideasView() : todayView(); const st = $('.strip'); if (st) st.scrollLeft = stripX;
+    VIEW.innerHTML = S.tab === 'saved' ? savedView() : S.tab === 'ideas' ? ideasView() : S.tab === 'plan' ? planView() : todayView(); const st = $('.strip'); if (st) st.scrollLeft = stripX;
     const pk = $('.picks'); if (pk) pk.scrollLeft = px; document.querySelectorAll('.ichips .chips').forEach((e, i) => { e.scrollLeft = cx[i] ?? 0; }); }
   if (S.tab !== 'explore' || !document.activeElement || document.activeElement.id !== 'q') scrollTo(0, y);
   tabs();
@@ -600,6 +632,8 @@ const ACTS = {
   askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
   nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later under About'); },
   // her shifts: which entries they are lives in the phone's settings only
+  adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
+  wreset: b => { const d = +b.dataset.d; setWin(d, D.WIN[0], D.WIN[1]); paint(); },
   shiftyes: () => { const g = S.cal?.guess; if (!g) return; S.prefs.shift = g.key; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast(cap(hers()) + ' work days are marked'); }); },
   shiftno: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); if (S.cal) S.cal.guess = null; paint(); toast('You can turn it on later under About'); },
   shiftoff: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast('Work days are no longer marked'); }); },
@@ -628,6 +662,13 @@ const ACTS = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACTS[b.dataset.act]?.(b, e); });
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.matches?.('.range input')) return;
+  const row = el.closest('.wrow'), a = row.querySelector('.ra'), b = row.querySelector('.rb'); let lo = +a.value, hi = +b.value;
+  if (hi - lo < 30) { if (el === a) lo = hi - 30; else hi = lo + 30; a.value = lo; b.value = hi; }   // at least half an hour
+  setWin(+row.dataset.d, lo, hi); winLive(row);
+});
+document.addEventListener('change', e => { if (!e.target.matches?.('.range input')) return; if (S.tab === 'today') paint(); else toWidget(); });
 document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; e.target.nextElementSibling.hidden = !S.q; exploreParts(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); });
 // left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
@@ -643,7 +684,7 @@ if (BG) {
   return;
 }
 setRoom(A?.room?.() ?? '24,16,0');
-S.tab = ['today', 'explore', 'ideas', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+S.tab = ['today', 'explore', 'ideas', 'plan', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 paint();
 try { A?.ready(); } catch {}

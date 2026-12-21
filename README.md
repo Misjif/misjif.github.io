@@ -24,7 +24,7 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 
 ## Her work days
 
-His calendar holds her shifts. Once he confirms which entries they are (the app suggests a repeating title with a work word, and keeps his answer in its settings on the phone, never in this code), each day with a shift gets a family window: 3:00 to 5:30 PM. Events with an hour inside it (all of it, if shorter) are iffy, in yellow; earlier ones are during her shift and later ones too close to bedtime, in red, and never suggested. His own entries still clash as before. `data.js` (`shiftGuess`, `shiftDays`, `fitOf`) works it out.
+His calendar holds her shifts. Once he confirms which entries they are (the app suggests a repeating title with a work word, and keeps his answer in its settings on the phone, never in this code), each day with a shift gets a family window: 3:00 to 5:30 PM. Events with an hour inside it (all of it, if shorter) are iffy, in yellow; earlier ones are during her shift and later ones too close to bedtime, in red, and never suggested. His own entries still clash as before. He moves any day's window in the Plan tab (two handles, 10 AM to 8 PM in 15-minute steps), or from Today's Adjust; the app keeps it on the phone by day. `data.js` (`shiftGuess`, `shiftDays`, `fitOf`) works it out; `app.js` draws the Plan tab.
 
 ## Rules
 

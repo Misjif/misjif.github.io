@@ -322,3 +322,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .wxline.iffy { color: var(--iffy); } .wxline.iffy .ic { width: 18px; height: 18px; flex: none; }
 .callout.work { background: linear-gradient(135deg, rgba(255, 225, 90, .16), rgba(255, 225, 90, .03) 70%); border-color: rgba(255, 225, 90, .3); }
 .callout.work > .ic { color: var(--iffy); }
+
+/* PLAN: her work days' family windows, two handles on a 10 AM to 8 PM track, the day's events on it */
+.btn.sm { height: 38px; padding: 0 14px; font-size: 13.5px; gap: 6px; margin-left: auto; flex: none; } .btn.sm .ic { width: 17px; height: 17px; }
+.wrow { margin: 0 16px 12px; padding: 14px 16px 10px; border-radius: var(--r); background: var(--card); border: 1px solid rgba(255, 225, 90, .22); }
+.wrow.inline { margin-top: 8px; }
+.wtop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 32px; }
+.wtop b { font-size: 16px; } .wtop .kind { color: var(--soft2); font-size: 13px; }
+.wtop .wv { margin-left: auto; color: var(--iffy); font-weight: 700; font-feature-settings: "tnum"; }
+.wtop .linkbtn { margin: 0; min-height: 32px; font-size: 13px; } .wtop .linkbtn .ic { width: 15px; height: 15px; }
+.range { position: relative; height: 70px; margin-top: 2px; touch-action: pan-y; }
+.range .track { position: absolute; left: 16px; right: 16px; top: 38px; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, .1); }
+.range .fill { position: absolute; top: 0; bottom: 0; left: calc(var(--a) * 100%); width: calc((var(--b) - var(--a)) * 100%); border-radius: 7px; background: rgba(255, 225, 90, .3); box-shadow: inset 0 0 0 1.5px rgba(255, 225, 90, .65); }
+.range .mk { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; z-index: 1; }
+.mk.iffy { background: var(--iffy); } .mk.out { background: var(--red); } .mk.clash { background: var(--soft2); } .mk.open { background: var(--mint); }
+.range .tip { position: absolute; top: 4px; left: calc(16px + (100% - 32px) * var(--a)); transform: translateX(-50%); padding: 2px 8px; border-radius: 10px; background: #2A3B69; font-size: 12.5px; font-weight: 700; color: var(--iffy); white-space: nowrap; font-feature-settings: "tnum"; }
+.range .tip.b { left: calc(16px + (100% - 32px) * var(--b)); }
+.range input { position: absolute; left: 0; right: 0; top: 27px; width: 100%; height: 36px; margin: 0; background: none; -webkit-appearance: none; appearance: none; pointer-events: none; z-index: 2; }
+.range input.rb { z-index: 2; }
+.range input::-webkit-slider-runnable-track { background: none; height: 36px; }
+.range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 32px; height: 32px; margin-top: 2px; border-radius: 50%; background: var(--iffy); border: 4px solid #1A2142; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); cursor: grab; }
+.range input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--sky); outline-offset: 2px; }
+.ticks { display: flex; justify-content: space-between; margin: -4px 4px 0; font-size: 11.5px; color: var(--faint); }
+.wsum { margin: 8px 0 2px; font-size: 13.5px; color: var(--soft); line-height: 1.4; } .wsum .y { color: var(--iffy); } .wsum .r { color: var(--red); }
+.workbar .btn.sm { margin-left: auto; }

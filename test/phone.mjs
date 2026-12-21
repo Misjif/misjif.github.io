@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.2');
+  is('version', await js('FamilyAndroid.version()'), '1.3');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -157,6 +157,19 @@ await step('ideas: places to go any day', async () => {
   await tap('.ev.idea .star', .5, .5, 900); yes('and leaves it with its star', await js(`!FE.S.ideas[${JSON.stringify(id)}]`));
   await back(); is('Back goes to the page before: Ideas', await js('location.hash'), '#ideas');
   await back(); is('…then to Today', await js('location.hash'), '#today');
+});
+
+await step('plan: her work days’ family time', async () => {
+  await tap('.tab[data-tab=plan]', .5, .5, 1000); is('the Plan tab', await js('location.hash'), '#plan');
+  is('a row for each of her work days', await js('document.querySelectorAll(".wrow").length'), 2); await shot('12b-plan');
+  const d4 = await js('D.dayOf(Date.now()) + 4'), lego = `D.fitOf(FE.S.events.find(r => r.day === ${d4} && /LEGO Build Club/.test(r.title)), FE.S.cal).s`;
+  // a real drag of the end handle, 5:30 PM toward 4:15 PM: the LEGO club (4 to 5 PM) no longer fits an hour, and turns red
+  const [x1, x2, y] = await js(`(() => { const el = document.querySelector('.wrow[data-d="${d4}"] .rb'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(), k = devicePixelRatio, x = v => (r.left + 16 + (r.width - 32) * (v - 600) / 600) * k; return [x(1050), x(975), (r.top + r.height / 2) * k].map(Math.round); })()`);
+  await wait(400); sh(`input swipe ${x1} ${y} ${x2} ${y} 700`); await wait(1200);
+  const w = await js(`FE.S.wins[${d4}]`); yes('the handle moved: ' + JSON.stringify(w), w && w[0] === 900 && w[1] < 1020);
+  is('the LEGO club turns red', await js(lego), 'out'); await shot('12c-plan-moved');
+  await tap(`.wrow[data-d="${d4}"] [data-act=wreset]`, .5, .5, 800); is('Reset: iffy again', await js(lego), 'iffy');
+  await back(); is('Back goes to Today', await js('location.hash'), '#today');
 });
 
 await step('share, the calendar app, directions', async () => {
