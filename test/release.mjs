@@ -9,7 +9,7 @@ try { adb('uninstall', PKG); } catch {}
 sh('logcat -c');
 const inst = adb('install', 'dist/family-events.apk'); is('Android accepts its signature and installs it', inst.split('\n').pop(), 'Success');
 const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '1.1');
-is('asks for the internet and the calendar, nothing else', [...new Set((pkg.match(/requested permissions:[\s\S]*?(?=\n\s*\w+ permissions:|\n\s*User 0)/) ?? [''])[0].match(/android\.permission\.\w+/g) ?? [])].sort(), ['android.permission.INTERNET', 'android.permission.READ_CALENDAR']);
+is('asks for the internet and the calendar (and the network state, which Android grants with the app), nothing else', [...new Set((pkg.match(/requested permissions:[\s\S]*?(?=\n\s*\w+ permissions:|\n\s*User 0)/) ?? [''])[0].match(/android\.permission\.\w+/g) ?? [])].sort(), ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR']);
 yes('not a test build', !/DEBUGGABLE/.test((pkg.match(/flags=\[[^\]]*\]/) ?? [''])[0]));
 yes('Android lists its Home screen widget', /app\.blackmoor\.familyevents\/(app\.blackmoor\.familyevents)?\.EventsWidget/.test(sh('dumpsys appwidget') + sh(`cmd package query-receivers --brief -a android.appwidget.action.APPWIDGET_UPDATE -p ${PKG} 2>&1 || true`)));
 sh('input keyevent HOME'); await wait(1500); sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await wait(5000); is('starts from its icon', top(), MAIN); await shot('r1-from-the-icon-offline');

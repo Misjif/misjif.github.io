@@ -33,20 +33,26 @@ public class RefreshJob extends JobService {
 
     /** Every 4 hours or so, with any network. Kept as it is when it is already there. */
     static void keep(Context c) {
-        JobScheduler s = c.getSystemService(JobScheduler.class);
-        if (s == null || s.getPendingJob(EVERY) != null) return;
-        s.schedule(new JobInfo.Builder(EVERY, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(4 * HOUR, HOUR).build());
+        try {
+            JobScheduler s = c.getSystemService(JobScheduler.class);
+            if (s == null || s.getPendingJob(EVERY) != null) return;
+            s.schedule(new JobInfo.Builder(EVERY, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(4 * HOUR, HOUR).build());
+        } catch (RuntimeException e) { Log.w(TAG, "not kept: " + e); }   // the widget draws all the same
     }
 
     /** As soon as there is a network: the widget's refresh button, or old news. */
     static void now(Context c) {
-        JobScheduler s = c.getSystemService(JobScheduler.class);
-        if (s != null) s.schedule(new JobInfo.Builder(NOW, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        try {
+            JobScheduler s = c.getSystemService(JobScheduler.class);
+            if (s != null) s.schedule(new JobInfo.Builder(NOW, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        } catch (RuntimeException e) { Log.w(TAG, "not now: " + e); }
     }
 
     static void stop(Context c) {
-        JobScheduler s = c.getSystemService(JobScheduler.class);
-        if (s != null) { s.cancel(EVERY); s.cancel(NOW); }
+        try {
+            JobScheduler s = c.getSystemService(JobScheduler.class);
+            if (s != null) { s.cancel(EVERY); s.cancel(NOW); }
+        } catch (RuntimeException e) { Log.w(TAG, "not stopped: " + e); }
     }
 
     @Override

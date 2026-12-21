@@ -27,7 +27,7 @@ const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 1
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A6 -i "requested permissions" | grep -o "android.permission.[A-Z_]*" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet and the calendar, nothing else', perms, ['android.permission.INTERNET', 'android.permission.READ_CALENDAR']);
+is('asks for the internet and the calendar (and the network state, which Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {

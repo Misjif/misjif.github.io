@@ -1,6 +1,6 @@
 # Lexington Family Events for Android
 
-Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and the Lexington Public Library's events for children, six weeks ahead, with the forecast, the phone's own calendar (what fits), the school calendar, and an estimate of how busy each event will be. Every screen lies inside the APK. It asks for the internet and the calendar (read only, after Android's own question), nothing else.
+Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and the Lexington Public Library's events for children, six weeks ahead, with the forecast, the phone's own calendar (what fits), the school calendar, and an estimate of how busy each event will be. Every screen lies inside the APK. It asks for the internet and the calendar (read only, after Android's own question), nothing else. It also has the network state, which Android grants with the app without asking: the widget's refresh in the background waits for a connection.
 
 **Get it:** `family-events.apk` under [Releases](https://github.com/Misjif/misjif.github.io/releases) (tag `family-events-v…`).
 
