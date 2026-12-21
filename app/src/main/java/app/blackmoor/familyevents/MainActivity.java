@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
             long day = i.getLongExtra("day", -1);
             if (open != null && open.matches("[KL]:[\\w:.-]{1,200}")) o.put("open", open);
             if (day > 0 && day < 100000) o.put("day", day);
-            if (fold != null && fold.matches("clash|trips|risk|out")) o.put("fold", fold);
+            if (fold != null && fold.matches("clash|trips|risk|out|big")) o.put("fold", fold);
             if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }

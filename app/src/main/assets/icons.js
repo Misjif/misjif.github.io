@@ -62,6 +62,7 @@ const P = {
   sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/>',
   moon: '<path d="M19.4 14.6A8 8 0 0 1 9.4 4.6a8 8 0 1 0 10 10z"/>',
   more: '<circle cx="5.5" cy="12" r="1.3" class="f"/><circle cx="12" cy="12" r="1.3" class="f"/><circle cx="18.5" cy="12" r="1.3" class="f"/>',
+  walk: '<circle cx="13.6" cy="4.6" r="1.9"/><path d="M12.6 8l-1.4 5.4M12.4 9.2 9.4 10.8l-1.2 2.9M12.7 9.6l2 2.6 2.6.9M11.2 13.4l2.4 3 .8 4.2M11.2 13.4l-1 3.8-2.6 3.2"/>',
   filter: '<path d="M4 7h9.5M17.5 7H20M4 17h2.5M10.5 17H20"/><circle cx="15.5" cy="7" r="2"/><circle cx="8.5" cy="17" r="2"/>',
 };
 const ic = (name, cls = '', label = '') => '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' + (P[name] ?? P.dot) + '</svg>';

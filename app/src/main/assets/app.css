@@ -90,6 +90,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .st { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--soft); }
 .st .ic { width: 17px; height: 17px; }
 .st.warn { color: var(--rose); }
+.st.big { color: var(--rose); }
+/* how active: Low (sky), Medium (gold), High (rose) */
+.act1 { color: var(--sky); } .act2 { color: var(--gold); } .act3 { color: var(--rose); }
+.lvls { display: flex; gap: 6px; margin: 2px 0 12px; }
+.lvl { flex: 1; height: 34px; border-radius: 17px; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: rgba(255, 255, 255, .06); color: var(--faint); }
+.lvl.on.act1 { background: var(--sky); color: var(--onGold); } .lvl.on.act2 { background: var(--gold); color: var(--onGold); } .lvl.on.act3 { background: var(--rose); color: var(--onGold); }
+.actwhy { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--soft); }
+.actwhy .ic { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--soft2); }
+.actwhy b { font-weight: 700; }
 .tags { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
 .tag { display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 9px; border-radius: 13px; font-size: 12px; font-weight: 600; background: rgba(255, 255, 255, .08); color: var(--soft); white-space: nowrap; }
 .tag .ic { width: 14px; height: 14px; stroke-width: 2; }

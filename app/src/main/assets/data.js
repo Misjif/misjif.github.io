@@ -311,7 +311,55 @@ const tidy = rows => { const seen = new Set(), out = []; for (const r of rows.so
 const merge = (old, fresh, today, covers) => tidy([...(old ?? []).filter(r => r.day >= today && !covers(r)), ...fresh.filter(r => r.day >= today && r.day <= today + AHEAD + 2)]);
 const seriesOf = r => r.src + '|' + keyOf(r.title) + '|' + keyOf(r.place);
 
+// HOW ACTIVE: 1 low (mostly sitting), 2 medium (on your feet), 3 high (hikes, sports, jumping). The title decides first, then the
+// place, then the event's own words; with no clue, its kind does.
+const ACT = [
+  [DRIVE, 1, 'You stay in your car'],
+  [/\bhik(e|es|ing)\b|trail (walk|run)/i, 3, 'A trail hike'],
+  [/\b(5|10) ?k\b|fun run|\brace\b|marathon|\btrot\b/i, 3, 'A run or a race'],
+  [/\bclimb|boulder|ninja|parkour|obstacle/i, 3, 'Climbing'],
+  [/skat(e|es|ing)\b/i, 3, 'Skating'],
+  [/sledd?(ing)?\b|\bski(ing)?\b|snowboard/i, 3, 'Sledding or skiing'],
+  [/\bbik(e|es|ing)\b|cycling|\bbmx\b/i, 3, 'Biking'],
+  [/kayak|canoe|paddl/i, 3, 'Paddling'],
+  [/trampoline|sky ?zone|leapers|bounce|\bjump/i, 3, 'Jumping'],
+  [/open gym|gymnastic|tumbl|\bcheer/i, 3, 'Tumbling and running around'],
+  [/soccer|basketball|baseball|softball|football|volleyball|tennis|pickleball|lacrosse|hockey|\bgolf|martial|karate|taekwondo|dodgeball|\bsports?\b/i, 3, 'Sports'],
+  [/\bswim/i, 3, 'Swimming'],
+  [/boot ?camp|workout|zumba|fitness/i, 3, 'A workout'],
+  [/yoga|movement|danc(e|ing)/i, 2, 'Moving to music'],
+  [/story ?walk|walk[- ]?(thru|through)|light walk|stroll|nature walk|bird walk|scavenger|egg hunt|parade/i, 2, 'Some walking'],
+  [/story ?time|lapsit|book club|read(ing)? to|puppet|bingo|trivia|chess|homework/i, 1, 'Mostly sitting'],
+  [/\bshows?\b|theat(er|re)|concert|symphony|orchestra|ballet|nutcracker|musical|\bopera\b|movie|\bfilm\b|matinee|magic|circus/i, 1, 'A seated show'],
+  [/tea party|breakfast|brunch|\blunch\b|dinner|santa|claus|photos? with|meet (and|&) greet/i, 1, 'A sit-down visit'],
+  [/craft|lego|\barts?\b|paint|draw|workshop|\bclass\b|cook|bak(e|ing)|\bsew|knit|clay|pottery|science|\bste(a)?m\b/i, 1, 'A table activity, mostly sitting'],
+  [/party|celebrat|\bbash\b/i, 2, 'A party, on your feet'],
+  [/\bzoo\b|aquarium|museum|exhibit|festival|\bfair\b|market|carnival|winter village|garden|\bfarm\b|orchard|pumpkin|corn maze|hayride|pony|\bpark\b/i, 2, 'Walking around'],
+  [/play ?(date|group|time)|open play|playground|splash|discover|explor/i, 2, 'Playtime, on the move']];
+const ACTKIND = [[1, 'Mostly sitting'], [1, 'A seated show'], [2, 'Some walking'], [1, 'A table activity, mostly sitting'], [3, 'Running around'], [2, 'Some moving around']];
+const actOf = (r, about) => {
+  for (const s of [r.title, r.place ?? '', about?.text ?? '']) for (const [re, n, why] of ACT) if (re.test(s)) return { n, why };
+  const [n, why] = ACTKIND[r.kind] ?? ACTKIND[5]; return { n, why };
+};
+
+// HARD WITH A LITTLE ONE (a baby or a toddler): trail hikes, races, climbing, skating, sports, workouts, and programs for older
+// children. Anything made for babies or toddlers, or for all ages, never is.
+const HARD = [[/\bhik(e|es|ing)\b/i, 'a trail hike'], [/\b(5|10) ?k\b|fun run|\brace\b|marathon/i, 'a run or a race'], [/\bclimb|boulder|ninja|parkour/i, 'climbing'],
+  [/skat(e|es|ing)\b/i, 'skating'], [/sledd?(ing)?\b|\bski(ing)?\b|snowboard/i, 'sledding or skiing'], [/\bbik(e|es|ing)\b|cycling|\bbmx\b/i, 'biking'], [/kayak|canoe|paddl/i, 'paddling'],
+  [/soccer|basketball|baseball|softball|football|volleyball|tennis|pickleball|lacrosse|hockey|\bgolf|martial|karate|taekwondo|dodgeball/i, 'a sport for older kids'], [/boot ?camp|workout|zumba|fitness/i, 'a workout'],
+  [/\b(teens?|tweens?)\b|adults? only|\b(18|21) ?\+|\bgrades? ?(\d|k\b)|kindergarten and up|\bages? ([4-9]|1\d) ?(\+|and up|or older|(to|-|–) ?\d+)/i, 'for older kids']];
+const TINY = /bab(y|ies)|toddler|infant|\btots?\b|little leapers|lapsit|stroller|\b0 ?(to|-|–) ?\d|under ?[2-5]\b|[2-5] and under|all ages/i, OLDER = /^\s*(children|tween|teen|adult)/i;
+const babyHard = (r, about) => {
+  const words = r.title + ' ' + (about?.text ?? ''), ages = String(about?.agesLong || about?.ages || '').split(/,\s*/).filter(Boolean);
+  // made for little ones: its own words say so, or every age group it lists is babies or toddlers (a list that only includes toddlers among
+  // older groups is a family listing: a trail hike tagged "Toddlers, Preschoolers, Elementary" is still a trail hike)
+  if (r.tots || TINY.test(words) || (ages.length && ages.every(a => /bab|toddler|infant/i.test(a)))) return '';
+  if (ages.length && ages.every(a => OLDER.test(a))) { const m = /(\d+)\s*[-–]\s*(\d+)\s*y/i.exec(ages.join(' ')); return m ? 'for ages ' + m[1] + ' to ' + m[2] : 'for older kids'; }
+  for (const [re, why] of HARD) if (re.test(words)) return why;
+  return '';
+};
+
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS,
   dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
-  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isOutdoor, riskOf, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
+  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

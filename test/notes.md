@@ -1,19 +1,16 @@
-**Lexington Family Events 1.5: This week, a page for you and your son, and the widget caught up.** It installs over 1.4 and keeps everything.
+**Lexington Family Events 1.6: fit for a little one, and how active each thing is.** It installs over 1.5 and keeps everything.
 
-- **This week**, always at the top of Today and on the widget, with three picks:
-  - **Book ahead:** one family event to book, her days off first, with its deadline.
-  - **You and your son:** a day trip (or a little-ones place) on a day that week that isn't a daycare day, weather in mind.
-  - **Family day out:** a place from Ideas on one of her days off.
-  - Each pick has its own refresh button for another idea. What you turn down stays away until the week changes, in the app and on the widget alike.
-- **A page for you and your son:** a switch at the top of Today. On her work days, before the family window, Today opens on your side.
-  - It lists that day's baby and toddler events. Her shifts don't matter there; your calendar, his daycare hours and bedtime (nothing starting after 5:30 PM) do.
-  - It follows his age with the library's groups (babies up to 18 months, toddlers 18 to 36 months), and adds three little-ones places, one of each kind.
-  - Set up once: his name, birthday month, and daycare days and hours. They stay on your phone.
+- **Fit for a little one.** Hikes, races, climbing, skating, sledding, biking, paddling, sports, workouts and programs only for older children (like the library's "Children, 6 to 11") aren't suggested any more: not on Today, in This week, in Book ahead, in Ideas' top picks, or on the widget.
+  - On Today they wait in a folded section, "Better when [his name]'s older" (or "Better for older kids"), each with its reason. Explore and Ideas still list them, marked "Hard with a little one".
+  - Anything made for babies or toddlers is never folded away. A listing that only tags toddlers among older ages is a family listing: a trail hike tagged "Toddlers, Preschoolers, Elementary" is still a trail hike.
+  - It follows his birth month on the phone: from age 4 the rules relax. Before it's set, the app assumes a little one.
+- **How active:** Low, Medium or High activity, with the reason ("Mostly sitting", "A trail hike").
+  - A tag on every event and place card, beside the crowd tag.
+  - A "How active" box on each event's and place's page, under "How busy".
+  - Explore can show only Low activity.
 - **The widget:**
-  - the temperature now beside the day's forecast;
-  - This week's three picks with their own refresh buttons, from about 4 × 4 (and on narrow widgets from about 2 × 4);
-  - on her work days, your and your son's things first;
-  - the red "Not for the family" line opens that section in the app.
-  The four things to know now show from about 4 × 6.
-
-The crowd gauges and the "book by" dates for tickets are estimates.
+  - a filter chip on the weather line of a wide widget: All, then Free, then Ages 0–3, then All again;
+  - a folded "Better when he's older" line that opens that section in the app.
+- **Fixes:**
+  - This week's "Book ahead" pick now updates when an event's details arrive (it stayed empty before).
+  - An empty pick says "Nothing to book this week" instead of "No more ideas", unless you turned ideas down.

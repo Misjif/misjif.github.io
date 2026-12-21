@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.5');
+  is('version', await js('FamilyAndroid.version()'), '1.6');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -188,6 +188,20 @@ await step('plan: book ahead', async () => {
   await back(); is('Back goes to Today', await js('location.hash'), '#today');
 });
 
+await step('a little one, and how active', async () => {
+  const d1 = await js('D.dayOf(Date.now()) + 1');
+  await js('scrollTo(0, 0)'); await tap(`.tile[data-d="${d1}"]`, .5, .5, 1200);
+  yes('the hike and the program for ages 6 to 11 wait, folded, under Better for older kids', await js('(() => { const f = document.querySelector(".sec.fold.big"); return !!f && f.getAttribute("aria-expanded") === "false" && /Better for older kids/.test(f.textContent) && +f.querySelector(".n").textContent >= 2; })()'));
+  yes('every card says how active it is', await js('(() => { const c = [...document.querySelectorAll("#view .ev:not(.idea)")]; return c.length > 0 && c.every(e => e.querySelector(".tag.act1, .tag.act2, .tag.act3")); })()'));
+  await tap('.sec.fold.big', .5, .5, 900);
+  const hike = await js('[...document.querySelectorAll("#view .ev")].find(e => /Saturday Nature Hike/.test(e.textContent))?.querySelector(".st.big")?.textContent');
+  yes('the hike says why: ' + hike, /Hard with a little one: a trail hike/.test(hike ?? ''));
+  await js('[...document.querySelectorAll("#view .ev")].find(e => /Saturday Nature Hike/.test(e.textContent)).querySelector(".ev-hit").click()'); await wait(1300);
+  yes('its page: High activity, and why', await js('!!document.querySelector("#panel .lvl.on.act3") && /A trail hike/.test(document.querySelector("#panel .actwhy")?.textContent ?? "")'));
+  await js('document.querySelector("#panel .lvls").scrollIntoView({ block: "center" })'); await shot('06b-how-active', 600);
+  await back(); await tap('.sec.fold.big', .5, .5, 600); await back(); is('Back goes to today', await js('FE.S.sel'), null);
+});
+
 await step('you and your son', async () => {
   const d4 = await js('D.dayOf(Date.now()) + 4');
   await js('scrollTo(0, 0)'); await tap(`.tile[data-d="${d4}"]`, .5, .5, 1200);
@@ -265,6 +279,9 @@ await step('the Home screen widget', async () => {
   const before = findAll(xml, /^Family day out: /)[0]?.t, nxt = findAll(xml, /^Another idea: Family day out$/)[0];
   yes('this week’s picks, with their own refresh buttons', findAll(xml, /^Another idea: /).length >= 2);
   if (nxt) { sh(`input tap ${nxt.x} ${nxt.y}`); await wait(1800); xml = ui(); const after = findAll(xml, /^Family day out: /)[0]?.t; yes('a refresh on the widget shows another idea: ' + before + ' → ' + after, !!after && after !== before); await shot('14d-widget-this-week'); }
+  // its filter chip, in turn: All, Free, Ages 0–3, then All again
+  for (const want of ['free events', 'events for ages 0 to 3', 'all events']) { const ch = findAll(xml, /^Showing .*Change the filter$/)[0]; if (ch) { sh(`input tap ${ch.x} ${ch.y}`); await wait(1600); xml = ui(); } yes('the filter chip now shows ' + want, findAll(xml, new RegExp('^Showing ' + want)).length > 0); if (want === 'free events') await shot('14e-widget-free-only'); }
+  yes('the widget is handed the count of things for older kids', (model()?.days ?? []).some(x => x.big > 0));
   if (tiles[4]) { const t4 = findAll(xml, /, high -?\d+°/)[4]; sh(`input tap ${t4.x} ${t4.y}`); await wait(2000); xml = ui(); const w = (model()?.days ?? []).find(x => x.work === 1 && /work day · iffy/.test(x.wl)); yes('her work day in the widget (its head follows his son’s rows): ' + w?.wl, w); yes('…with his and his son’s things first', findAll(xml, /^Test & me · \d/).length); await shot('14c-widget-her-work-day'); }
   if (tiles[2]) { sh(`input tap ${tiles[2].x} ${tiles[2].y}`); await wait(2000); xml = ui(); const t2 = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+/)[0]; yes('a day in the row shows that day: ' + t2?.t, t2); await shot('15-widget-another-day'); }
   await lab('179x204,179x419');

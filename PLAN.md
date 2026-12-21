@@ -12,8 +12,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
 | 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
+| 1.6 | 7. Fit for a little one, how active, widget filter | Code written, built next | |
 
-**Next:** all six checkpoints are out. Open: the Claude widget's filter chips (All, Weekend, Free, Ages 0 to 3) are not in the app's widget (no room on a 4 × 4 next to This week). A 1.6 could add Free and Ages 0 to 3 chips on the taller sizes, with Weekend jumping the day row to Saturday, if Brian wants them. After that: anything he finds while testing.
+**Next:** release 1.6 (checkpoint 7). After that: anything Brian finds while testing.
 
 ## What Brian asked for, in short
 
@@ -24,6 +25,8 @@ This repository is public. Never write a family member's name, an address, a bir
 - **The widget** must keep up with every app feature, look like the Claude widget it was copied from, show the time, temperature and forecast, open the phone's alarms from the time, and open the app from everything else.
 - **Back swipe** goes to the previous page, never straight out of the app.
 - **Weekly picks** (last): a "This week" section always at the top of Today and on the widget, with three picks, each with its own refresh: one family event to book ahead, one outing or day trip for him and their son (any day that week), and one non-event place from Ideas on one of her days off.
+- **Fit for a 16-month-old** (21 Dec, after 1.5): a hike isn't a good suggestion with a baby. Rethink what qualifies as family-friendly for a toddler.
+- **A physical activity gauge** (21 Dec): how active each event or place is (a hike high, a library storytime low), placed where it helps most.
 - **Keep testing lean:** catch errors, but one emulator run per release, and checks only for new parts.
 
 ## How it works now
@@ -73,6 +76,20 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
   2. **[Son] & me outing:** a day trip or outing for him and their son, on a day that week that isn't a daycare day (Ideas `tots`, or a baby/toddler event).
   3. **Family place:** an Ideas place (not an event) on one of her days off that week, weather-aware.
 - Each card has its own refresh button. It shows the next-best candidate, and remembers what he turned down that week (stored by week).
+
+### 7. Fit for a little one, how active, widget filter (1.6)
+
+- `data.js`: `actOf(r, about)` gives `{ n: 1–3, why }`. The title decides first, then the place, then the event's own words; with no clue, its kind does. `babyHard(r, about)` gives a reason ("a trail hike", "for ages 6 to 11") or "".
+  - It is never hard if the event is made for little ones: `r.tots`, its own words, or every listed age group being babies or toddlers. A list that includes toddlers among older groups doesn't count.
+  - It is hard if every library group is older (Children, Tween, Teen, Adult), or for hikes, races, climbing, skating, sledding, biking, paddling, sports, workouts, or ages 4 and up.
+- `ideas.js`: each place has `act: [n, why]` and, where hard, `hard: 'why'` (Raven Run, Hisle Farm, Natural Bridge, Sky Zone, Champs, the Ice Center). `scoreOf` / `picks` take `little`.
+- `app.js`:
+  - `little()` is true unless his birth month says 4 or older. `hardFor(r)` applies it.
+  - `dayModel().big` holds the hard events, which are folded on Today as `bigTitle()`. They are left out of `coming`, `bookList`, `kidFit`, the weekly picks and the Ideas picks.
+  - `actTag` and `actBox` draw the tag and the gauge. Explore's flag `easy` keeps only Low activity.
+- Widget:
+  - The chip `filt` sits on the weather line when wide. It cycles `filt.<id>` in prefs (all, free, tots) through `W_FILTER`. `live()` filters rows by `f` / `y`.
+  - A folded `big` head opens the app at fold `big` (MainActivity accepts it).
 
 ## Build, test, sign, release
 

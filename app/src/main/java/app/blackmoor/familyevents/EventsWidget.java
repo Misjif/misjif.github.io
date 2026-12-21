@@ -38,7 +38,8 @@ import java.util.Map;
  */
 public class EventsWidget extends AppWidgetProvider {
     static final String OPEN = "app.blackmoor.familyevents.OPEN";
-    private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", PREFS = "widget";
+    private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", FILTER = "app.blackmoor.familyevents.W_FILTER", PREFS = "widget";
+    private static String filt = "all";   // the filter of the widget being drawn: all, free (f) or tots (y: made for babies and toddlers)
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
     private static final long HOUR = 3_600_000L;
     private static final int COMPACT = 0, TALL = 1, STRIP = 2, CARDS = 3, FULL = 4, TALLW = 5;   // CARDS: the week's picks; FULL: the four things to know too; TALLW: narrow, with the picks
@@ -102,6 +103,11 @@ public class EventsWidget extends AppWidgetProvider {
             String slot = i.getStringExtra("slot"), key = i.getStringExtra("key");
             if (slot != null && slot.matches("book|kid|fam") && key != null && key.matches("[\\w|: .'’&-]{1,200}")) { String was = prefs(c).getString("wk." + slot, ""); prefs(c).edit().putString("wk." + slot, was.isEmpty() ? key : was + "\n" + key).apply(); }
             updateAll(c);
+        }
+        else if (FILTER.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) {   // its filter, in turn: all, free, ages 0 to 3
+            String f = prefs(c).getString("filt." + id, "all");
+            prefs(c).edit().putString("filt." + id, "all".equals(f) ? "free" : "free".equals(f) ? "tots" : "all").apply();
+            update(c, AppWidgetManager.getInstance(c), id);
         }
         else if (REFRESH.equals(a)) { prefs(c).edit().putLong("busy", System.currentTimeMillis()).apply(); RefreshJob.now(c, true); updateAll(c); }
     }
@@ -189,6 +195,7 @@ public class EventsWidget extends AppWidgetProvider {
             if (e == null) continue;
             int s = e.optInt("a", -1), end = e.optInt("e", -1);
             if (today && s >= 0 && (end > s ? end : s + 60) <= clock) continue;
+            if ("free".equals(filt) && e.optInt("f") != 1 || "tots".equals(filt) && e.optInt("y") != 1) continue;
             out.add(e);
         }
         return out;
@@ -305,6 +312,18 @@ public class EventsWidget extends AppWidgetProvider {
         if (age > 24 * HOUR) sub = "Events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday") + " · " + sub;
         if (!wide) sub = (lead.isEmpty() ? LocalDate.ofEpochDay(sel).format(SHORT) + " · " : lead) + (!hol.isEmpty() ? hol + " · " : "") + sub;
         v.setTextViewText(R.id.sub, sub);
+        // its filter: one chip on the weather line of a wide widget (All, Free, then Ages 0–3); a narrow one shows all
+        filt = wide ? prefs(c).getString("filt." + id, "all") : "all";
+        if (wide) {
+            boolean on = !"all".equals(filt);
+            v.setViewVisibility(R.id.filt, View.VISIBLE);
+            v.setTextViewText(R.id.filtt, "free".equals(filt) ? "Free" : "tots".equals(filt) ? "Ages 0–3" : "All");
+            v.setInt(R.id.filt, "setBackgroundResource", on ? R.drawable.w_chip_on : R.drawable.w_chip);
+            v.setTextColor(R.id.filtt, on ? ON_GOLD : SOFT);
+            v.setInt(R.id.filti, "setColorFilter", on ? ON_GOLD : SOFT);
+            v.setContentDescription(R.id.filt, "Showing " + ("free".equals(filt) ? "free events" : "tots".equals(filt) ? "events for ages 0 to 3" : "all events") + ". Change the filter");
+            v.setOnClickPendingIntent(R.id.filt, mine(c, FILTER, id, 0));
+        }
         if (size == TALL || size == TALLW || size == CARDS || size == FULL) v.setInt(R.id.sub, "setMaxLines", 2);
         v.setOnClickPendingIntent(R.id.head, openApp(c, "head/" + sel, null, sel, null));
         v.setOnClickPendingIntent(R.id.refresh, mine(c, REFRESH, id, 0));
@@ -355,7 +374,7 @@ public class EventsWidget extends AppWidgetProvider {
                 RemoteViews r = new RemoteViews(pkg, R.layout.w_pick);
                 r.setImageViewResource(R.id.picon, "book".equals(slot) ? R.drawable.wi_ticket : "kid".equals(slot) ? R.drawable.wi_users : R.drawable.wi_sun);
                 r.setInt(R.id.picon, "setColorFilter", "book".equals(slot) ? GOLD : "kid".equals(slot) ? SKY : MINT);
-                if (o == null) { r.setTextViewText(R.id.plabel, label); r.setTextViewText(R.id.ptitle, "No more ideas this week"); r.setViewVisibility(R.id.pnext, View.GONE); }
+                if (o == null) { r.setTextViewText(R.id.plabel, label); r.setTextViewText(R.id.ptitle, cands == null || cands.length() == 0 ? ("book".equals(slot) ? "Nothing to book this week" : "Nothing fits this week") : "No more ideas this week"); r.setViewVisibility(R.id.pnext, View.GONE); }
                 else {
                     r.setTextViewText(R.id.plabel, label + " · " + o.optString("m"));
                     r.setTextViewText(R.id.ptitle, o.optString("t"));
@@ -393,13 +412,15 @@ public class EventsWidget extends AppWidgetProvider {
             for (JSONObject e : risky) { rows.add(row(c, e, false, ROSE)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 1); }
         }
         if (!clash.isEmpty()) { rows.add(head(c, "Clashes with your plans · " + clash.size(), R.drawable.wi_calx, SOFT, true)); taps.add(new Tap(null, sel, "clash")); keys.add(3L); }
+        int big = day == null ? 0 : day.optInt("big");   // hikes and older kids' programs, in the app
+        if (big > 0) { rows.add(head(c, day.optString("bl", "Better for older kids") + " · " + big, R.drawable.wi_people, SOFT, true)); taps.add(new Tap(null, sel, "big")); keys.add(9L); }
         if (out > 0) { rows.add(head(c, "Not for the family · " + out, R.drawable.wi_alert, RED, true)); taps.add(new Tap(null, sel, "out")); keys.add(6L); }
         if (!trips.isEmpty()) { rows.add(head(c, "Day trips nearby · " + trips.size(), R.drawable.wi_car, SOFT, true)); taps.add(new Tap(null, sel, "trips")); keys.add(4L); }
         if (!coming.isEmpty()) {
             rows.add(head(c, "Coming up", R.drawable.wi_calendar, SKY, false)); taps.add(null); keys.add(5L);
             for (JSONObject e : coming) { rows.add(row(c, e, true, 0)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 2); }
         }
-        v.setTextViewText(R.id.empty, model.optLong("data", 0) == 0 ? c.getString(R.string.widget_first) : "Nothing listed for this day");
+        v.setTextViewText(R.id.empty, model.optLong("data", 0) == 0 ? c.getString(R.string.widget_first) : "free".equals(filt) ? "No free events this day" : "tots".equals(filt) ? "Nothing for ages 0–3 this day" : "Nothing listed for this day");
         if (Build.VERSION.SDK_INT >= 31) {
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
             for (int k = 0; k < rows.size(); k++) {
