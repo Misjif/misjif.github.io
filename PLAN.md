@@ -10,8 +10,8 @@ This repository is public. Never write a family member's name, an address, a bir
 |---|---|---|---|
 | 1.2 | 1. Her work days, Back through pages, clock on the widget | Released 21 Dec 2026 (87 of 87 phone checks) | [family-events-v1.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.2) |
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
-| 1.4 | 3. Book ahead | Signed; phone test re-running (the first run's only failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) (once posted) |
-| 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Code written, built next | |
+| 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
+| 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Built; signed next, then its phone test | |
 
 **Next:** release 1.5 (checkpoints 4–6: `kidFit` / `kidSide` / `kidSetup` / `modeOf`, `weekPicks` / `weekView` in `app.js`, the week block and son's rows in `EventsWidget`, `w_pick.xml`). After that: anything Brian finds while testing.
 
@@ -88,4 +88,6 @@ Notes:
 - **The signing key is never in this repository.** Brian has the file. A new session asks him to attach it. Sign every version with that same key, or Android won't install it over the old one.
 - A signed commit whose message says `[tested <commit>]` reuses that commit's passed phone test when the code is the same (`test/phone.sh`).
 - Pushes queue, they don't cancel (`cancel-in-progress: false`).
+- The widget's tip cards show from about 4 × 6 (560 dp); This week's picks from 4 × 4 (400 dp), or 2 × 4 when narrow. The phone test's widget is 374 × 419 dp: check the cards in what the app hands the widget (`model()`), not on its screen.
+- `git worktree add` needs a commit that exists locally (`git fetch` of one branch may not update `origin/…`): use the commit's hash.
 - Never change the app id `app.blackmoor.familyevents`.
