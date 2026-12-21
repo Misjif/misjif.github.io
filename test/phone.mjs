@@ -119,13 +119,15 @@ await step('ideas: places to go any day', async () => {
   await tap('.tab[data-tab=ideas]', .5, .5, 1200); is('the Ideas tab', await js('location.hash'), '#ideas'); await shot('08b-ideas');
   is('every place is listed', await js('document.querySelectorAll("#view .ev.idea").length'), 39);
   const picks = await js('[...document.querySelectorAll(".pick b")].map(b => b.textContent)'); yes('a few picks for the day: ' + picks.join(' | '), picks.length >= 2);
+  await js('document.querySelector("[data-act=icat][data-k=library]").scrollIntoView({ inline: "center", block: "center" })'); await wait(500);   // the chips scroll sideways
   await tap('[data-act=icat][data-k=library]', .5, .5, 900); is('Libraries: the six branches', await js('document.querySelectorAll("#view .ev.idea").length'), 6);
   const id = await js('document.querySelector(".ev.idea .ev-hit").dataset.id'), name = await js('document.querySelector(".ev.idea .t").textContent');
   await tap('.ev.idea .ev-hit', .4, .5, 1400); yes('a place in full: ' + await text('.sheet-body h1'), await js(`FE.S.idea === ${JSON.stringify(id)}`));
-  const hours = await text('.fact b.st'); yes('its hours today: ' + hours, /open|closed|opens/i.test(hours));
+  const hours = await text('.fact b.st'); yes('its hours today: ' + hours, /open|closed|opens/i.test(hours) && /library|branch/i.test(await text('.sheet-body h1')));
   yes('directions to it', await js('!!document.querySelector(".actions [data-act=idir]")')); await shot('08c-idea');
   await tap('.actions [data-act=isave]', .5, .5, 900); yes('saved', await js(`!!FE.S.ideas[${JSON.stringify(id)}]`));
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
+  await js('document.querySelector("[data-act=icat][data-k=all]").scrollIntoView({ inline: "center", block: "center" })'); await wait(400);
   await tap('[data-act=icat][data-k=all]', .5, .5, 600);
   await tap('.tab[data-tab=saved]', .5, .5, 1000); yes('the place is in Saved', await js(`[...document.querySelectorAll("#view .ev.idea .t")].some(e => e.textContent === ${JSON.stringify(name)})`));
   await tap('.ev.idea .star', .5, .5, 900); yes('and leaves it with its star', await js(`!FE.S.ideas[${JSON.stringify(id)}]`));
