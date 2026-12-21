@@ -131,6 +131,37 @@
                 android:src="@drawable/wi_right" />
         </LinearLayout>
 
+        <!-- this week: three picks, each with its own refresh (from about 4 × 4) -->
+        <LinearLayout
+            android:id="@+id/week"
+            android:layout_width="match_parent"
+            android:layout_height="146dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/w_sheet"
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="4dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/whead"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:paddingStart="10dp"
+                android:text="@string/widget_week"
+                android:textColor="@color/w_gold"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/picks"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+        </LinearLayout>
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"

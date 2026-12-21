@@ -2,7 +2,7 @@
 <resources>
     <string name="name">Lexington Family Events</string>
     <string name="short_name">Family Events</string>
-    <string name="version">1.4</string>
+    <string name="version">1.5</string>
     <string name="none">No app on this phone can open that</string>
     <string name="widget_name">Family Events</string>
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>
@@ -11,4 +11,5 @@
     <string name="widget_refreshing">Getting the newest events</string>
     <string name="widget_earlier">Earlier days</string>
     <string name="widget_later">Later days</string>
+    <string name="widget_week">This week</string>
 </resources>

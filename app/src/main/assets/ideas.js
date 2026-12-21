@@ -235,7 +235,7 @@ const dayWeather = (wx, day, today, clock) => {
   const story = D.dayStory(wx, day, today, clock), hi = x.hi;
   return { x, story, wet: !!story?.wet, cold: hi <= 4, hot: hi >= 31, nice: hi >= 13 && hi <= 28 && !story?.wet && x.p < 40 };
 };
-const scoreOf = (p, day, min, wx, w, win) => {
+const scoreOf = (p, day, min, wx, w, win, any = false) => {   // any: a day trip suits any day (him and their son), not just days off
   const st = statusOf(p, day, min, wx);
   if (['shut', 'season', 'done'].includes(st.k)) return null;
   // her work day: only a place open for an hour of the family window (from 3:00 to 5:30 PM, or as he moved it), and no day trips
@@ -252,7 +252,7 @@ const scoreOf = (p, day, min, wx, w, win) => {
   const at = st.k === 'later' ? st.a + 30 : min, c = crowdOf(p, day, at, wx);
   s -= c.level * 7; if (c.level === 0) why.push('quiet');
   if (p.cost === 0) { s += 6; why.push('free'); }
-  if (p.c === 'trip') s += off ? 6 : -22;
+  if (p.c === 'trip') s += off || any ? 6 : -22;
   if (p.c === 'trip' && min > 840) s -= 30;
   if (p.c === 'library' && p.id !== 'lib-central') s -= 6;   // one library is enough for a list of three
   return { p, s, st, c, why };

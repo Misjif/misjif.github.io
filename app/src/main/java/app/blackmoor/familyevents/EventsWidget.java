@@ -38,16 +38,17 @@ import java.util.Map;
  */
 public class EventsWidget extends AppWidgetProvider {
     static final String OPEN = "app.blackmoor.familyevents.OPEN";
-    private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", PREFS = "widget";
+    private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", PREFS = "widget";
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
     private static final long HOUR = 3_600_000L;
-    private static final int COMPACT = 0, TALL = 1, STRIP = 2, CARDS = 3;
+    private static final int COMPACT = 0, TALL = 1, STRIP = 2, CARDS = 3, FULL = 4, TALLW = 5;   // CARDS: the week's picks; FULL: the four things to know too; TALLW: narrow, with the picks
+    private static final String[] SLOTS = {"book", "kid", "fam"};
     private static final int[] BADGE = {R.drawable.w_badge0, R.drawable.w_badge1, R.drawable.w_badge2, R.drawable.w_badge3, R.drawable.w_badge4, R.drawable.w_badge5};
     private static final int[] KICON = {R.drawable.wi_book, R.drawable.wi_ticket, R.drawable.wi_gift, R.drawable.wi_palette, R.drawable.wi_bolt, R.drawable.wi_users};
     private static final int[] LIGHT = {0xFF9CD1FF, 0xFFDDBFFF, 0xFFFFA599, 0xFF8CE0C3, 0xFFC6E584, 0xFFE6ECF8};
     private static final String[] KIND = {"Storytime", "Show", "Holiday event", "Make and learn", "Get moving", "Family fun"};
     private static final int GOLD = 0xFFFFC75A, SKY = 0xFF8ED8FF, ROSE = 0xFFFFA393, SOFT = 0xFFC6D5EE, ON_GOLD = 0xFF1A2142;
-    private static final int IFFY = 0xFFFFE15A, RED = 0xFFFF7A7A;   // her work day: yellow inside the family window, red outside it
+    private static final int IFFY = 0xFFFFE15A, RED = 0xFFFF7A7A, MINT = 0xFF8CE0C3;   // her work day: yellow inside the family window, red outside it
     private static final DateTimeFormatter TITLE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US), WD = DateTimeFormatter.ofPattern("EEE", Locale.US), SHORT = DateTimeFormatter.ofPattern("EEE d", Locale.US), LONG = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US);
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
@@ -97,6 +98,11 @@ public class EventsWidget extends AppWidgetProvider {
         String a = i.getAction();
         int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).apply(); update(c, AppWidgetManager.getInstance(c), id); }
+        else if (WEEK.equals(a)) {
+            String slot = i.getStringExtra("slot"), key = i.getStringExtra("key");
+            if (slot != null && slot.matches("book|kid|fam") && key != null && key.matches("[\\w|: .'’&-]{1,200}")) { String was = prefs(c).getString("wk." + slot, ""); prefs(c).edit().putString("wk." + slot, was.isEmpty() ? key : was + "\n" + key).apply(); }
+            updateAll(c);
+        }
         else if (REFRESH.equals(a)) { prefs(c).edit().putLong("busy", System.currentTimeMillis()).apply(); RefreshJob.now(c, true); updateAll(c); }
     }
 
@@ -117,13 +123,15 @@ public class EventsWidget extends AppWidgetProvider {
                 map.put(new SizeF(100, 80), draw(c, model, id, sel, today, COMPACT, false));
                 map.put(new SizeF(250, 80), draw(c, model, id, sel, today, COMPACT, true));
                 map.put(new SizeF(100, 280), draw(c, model, id, sel, today, TALL, false));
+                map.put(new SizeF(100, 400), draw(c, model, id, sel, today, TALLW, false));
                 map.put(new SizeF(250, 220), draw(c, model, id, sel, today, STRIP, true));
-                map.put(new SizeF(250, 430), draw(c, model, id, sel, today, CARDS, true));
+                map.put(new SizeF(250, 400), draw(c, model, id, sel, today, CARDS, true));
+                map.put(new SizeF(250, 560), draw(c, model, id, sel, today, FULL, true));
                 m.updateAppWidget(id, new RemoteViews(map));
             } else {
                 Bundle o = m.getAppWidgetOptions(id);
                 int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
-                m.updateAppWidget(id, draw(c, model, id, sel, today, w >= 250 && h >= 430 ? CARDS : w >= 250 && h >= 220 ? STRIP : h >= 280 ? TALL : COMPACT, w >= 250));
+                m.updateAppWidget(id, draw(c, model, id, sel, today, w >= 250 && h >= 560 ? FULL : w >= 250 && h >= 400 ? CARDS : w >= 250 && h >= 220 ? STRIP : h >= 400 ? TALLW : h >= 280 ? TALL : COMPACT, w >= 250));
             }
         } catch (Exception e) {
             Log.w(TAG, "drawing: " + e);
@@ -201,6 +209,25 @@ public class EventsWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /** The week's picks he turned down on the widget, for the app to take too: {"k": week, "book": [...], "kid": [...], "fam": [...]}. */
+    static String weekSkips(Context c) {
+        SharedPreferences p = prefs(c);
+        try { JSONObject o = new JSONObject().put("k", p.getLong("wk.k", -1)); for (String s : SLOTS) { JSONArray a = new JSONArray(); for (String x : p.getString("wk." + s, "").split("\n")) if (!x.isEmpty()) a.put(x); o.put(s, a); } return o.toString(); }
+        catch (JSONException e) { return "{}"; }
+    }
+
+    /** Another idea for one of the week's picks: this one is turned down. */
+    private static PendingIntent nextPick(Context c, int id, String slot, String key) {
+        Intent i = new Intent(c, EventsWidget.class).setAction(WEEK).setData(Uri.parse("fe-widget://" + id + "/week/" + slot + "/" + Uri.encode(key))).putExtra("slot", slot).putExtra("key", key);
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** The app, at a place from Ideas, on a day. */
+    private static PendingIntent openPlace(Context c, String key, String idea, long day) {
+        Intent i = new Intent(c, MainActivity.class).setAction(OPEN).setData(Uri.parse("fe-open://" + Uri.encode(key))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("idea", idea).putExtra("day", day);
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     /** The phone's own alarms (its Clock app), from a tap on the time. */
     private static PendingIntent alarms(Context c) {
         return PendingIntent.getActivity(c, 2, new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -274,10 +301,11 @@ public class EventsWidget extends AppWidgetProvider {
             int set = x.optInt("set", -1);
             sub = deg(x.optDouble("hi"), f) + (f ? "F" : "C") + " / " + deg(x.optDouble("lo"), f) + " · " + x.optString(size == COMPACT ? "short" : "long") + (set > 0 && size != COMPACT ? " · sunset " + hm(c, set) : "");
         } else { v.setViewVisibility(R.id.sky, View.GONE); sub = "No forecast this far ahead"; }
+        if (isToday && now != null && now.has("t") && x != null) sub = deg(now.optDouble("t"), f) + " now · " + sub;   // the temperature now, then the day's forecast
         if (age > 24 * HOUR) sub = "Events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday") + " · " + sub;
         if (!wide) sub = (lead.isEmpty() ? LocalDate.ofEpochDay(sel).format(SHORT) + " · " : lead) + (!hol.isEmpty() ? hol + " · " : "") + sub;
         v.setTextViewText(R.id.sub, sub);
-        if (size == TALL || size == CARDS) v.setInt(R.id.sub, "setMaxLines", 2);
+        if (size == TALL || size == TALLW || size == CARDS || size == FULL) v.setInt(R.id.sub, "setMaxLines", 2);
         v.setOnClickPendingIntent(R.id.head, openApp(c, "head/" + sel, null, sel, null));
         v.setOnClickPendingIntent(R.id.refresh, mine(c, REFRESH, id, 0));
         boolean busy = System.currentTimeMillis() - prefs(c).getLong("busy", 0) < 3 * 60_000L;   // dim while its refresh runs
@@ -285,7 +313,7 @@ public class EventsWidget extends AppWidgetProvider {
         v.setContentDescription(R.id.refresh, c.getString(busy ? R.string.widget_refreshing : R.string.widget_refresh));
 
         // THE WEEK'S DAYS
-        if (size >= STRIP) {
+        if (size == STRIP || size == CARDS || size == FULL) {
             v.removeAllViews(R.id.strip);
             long start = today + ((sel - today) / 7) * 7;
             for (long d = start; d < start + 7; d++) {
@@ -311,6 +339,36 @@ public class EventsWidget extends AppWidgetProvider {
             v.setInt(R.id.next, "setImageAlpha", start + 7 <= today + 13 ? 255 : 80);
         } else v.setViewVisibility(R.id.stripRow, View.GONE);
 
+        // THIS WEEK: three picks, each with its own refresh (which turns that one down)
+        JSONObject wk = model.optJSONObject("week");
+        if ((size == CARDS || size == FULL || size == TALLW) && wk != null) {
+            SharedPreferences p = prefs(c);
+            if (p.getLong("wk.k", -1) != wk.optLong("k")) { SharedPreferences.Editor e = p.edit().putLong("wk.k", wk.optLong("k")); for (String sl : SLOTS) e.remove("wk." + sl); e.apply(); }   // a new week starts over
+            v.setViewVisibility(R.id.week, View.VISIBLE);
+            v.removeAllViews(R.id.picks);
+            JSONArray slots = wk.optJSONArray("slots");
+            for (int k = 0; slots != null && k < slots.length(); k++) {
+                JSONObject sl = slots.optJSONObject(k); if (sl == null) continue;
+                String slot = sl.optString("s"), label = sl.optString("l"), no = "\n" + p.getString("wk." + slot, "") + "\n";
+                JSONArray cands = sl.optJSONArray("c"); JSONObject o = null; int left = 0;
+                for (int j = 0; cands != null && j < cands.length(); j++) { JSONObject x = cands.optJSONObject(j); if (x != null && !no.contains("\n" + x.optString("k") + "\n")) { if (o == null) o = x; left++; } }
+                RemoteViews r = new RemoteViews(pkg, R.layout.w_pick);
+                r.setImageViewResource(R.id.picon, "book".equals(slot) ? R.drawable.wi_ticket : "kid".equals(slot) ? R.drawable.wi_users : R.drawable.wi_sun);
+                r.setInt(R.id.picon, "setColorFilter", "book".equals(slot) ? GOLD : "kid".equals(slot) ? SKY : MINT);
+                if (o == null) { r.setTextViewText(R.id.plabel, label); r.setTextViewText(R.id.ptitle, "No more ideas this week"); r.setViewVisibility(R.id.pnext, View.GONE); }
+                else {
+                    r.setTextViewText(R.id.plabel, label + " · " + o.optString("m"));
+                    r.setTextViewText(R.id.ptitle, o.optString("t"));
+                    r.setContentDescription(R.id.pick, label + ": " + o.optString("t") + ", " + o.optString("m"));
+                    r.setOnClickPendingIntent(R.id.pick, o.has("o") ? openApp(c, "wk/" + slot + "/" + o.optString("o"), o.optString("o"), o.optLong("d", today), null) : openPlace(c, "wk/" + slot + "/" + o.optString("p"), o.optString("p"), o.optLong("d", today)));
+                    r.setViewVisibility(R.id.pnext, left > 1 ? View.VISIBLE : View.GONE);
+                    r.setOnClickPendingIntent(R.id.pnext, nextPick(c, id, slot, o.optString("k")));
+                    r.setContentDescription(R.id.pnext, "Another idea: " + label);
+                }
+                v.addView(R.id.picks, r);
+            }
+        } else v.setViewVisibility(R.id.week, View.GONE);
+
         // THE DAY'S EVENTS
         List<RemoteViews> rows = new ArrayList<>();
         List<Tap> taps = new ArrayList<>();
@@ -319,6 +377,11 @@ public class EventsWidget extends AppWidgetProvider {
         boolean cal = model.optBoolean("cal"), work = day != null && day.optInt("work") == 1;
         int out = day == null ? 0 : day.optInt("out");
         if (work) {
+            List<JSONObject> kid = live(day, "kid", isToday, clock);   // his and their son's things that day, first
+            if (!kid.isEmpty()) {
+                rows.add(head(c, day.optString("kl", "You & your little one") + " · " + kid.size(), R.drawable.wi_users, SKY, false)); taps.add(new Tap(null, sel, null)); keys.add(8L);
+                for (JSONObject e : kid) { rows.add(row(c, e, false, 0)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 4); }
+            }
             rows.add(head(c, day.optString("wl", "Work day"), R.drawable.wi_alert, IFFY, false)); taps.add(new Tap(null, sel, null)); keys.add(7L);
             for (JSONObject e : live(day, "iffy", isToday, clock)) { rows.add(row(c, e, false, IFFY)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 3); }
         } else if (!open.isEmpty() || !risky.isEmpty() || !clash.isEmpty()) {
@@ -359,7 +422,7 @@ public class EventsWidget extends AppWidgetProvider {
         }
 
         // FOUR THINGS TO KNOW
-        if (size == CARDS) {
+        if (size == FULL) {
             JSONArray tips = model.optJSONArray("tips");
             v.removeAllViews(R.id.cardRow1);
             v.removeAllViews(R.id.cardRow2);

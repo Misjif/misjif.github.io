@@ -18,7 +18,7 @@ const S = {
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
   about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true },
-  wins: store.get('wins', {}), adjust: null,
+  wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),
   book: store.get('book', {}), reg: store.get('reg', {}),   // what he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
 };
 const now = () => Date.now(), today = () => D.dayOf(now()), clock = () => D.clockOf(now());
@@ -43,7 +43,7 @@ window.FEnative = {
   room: r => setRoom(r),
   resume: () => resume(),
   // a tap on the Home screen widget: an event, or a day
-  go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
+  go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
 const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
@@ -129,6 +129,7 @@ const places = async () => {
 const stale = () => !S.events.length || now() - S.at > 3 * HOUR || D.dayOf(S.at) !== today() || now() - S.wxAt > 3 * HOUR || D.dayOf(S.wxAt) !== today();
 // back in the app: what the widget's refresh fetched meanwhile, his calendar again, and new events and weather when old
 const resume = () => {
+  takeWidgetSkips();
   const at = store.get('at', 0), wxAt = store.get('wxAt', 0);
   if (at > S.at) { S.events = store.get('events', S.events); S.at = at; S.about = store.get('about', S.about); S.seen = store.get('seen', S.seen); }
   if (wxAt > S.wxAt) { S.wx = store.get('wx', S.wx); S.wxAt = wxAt; }
@@ -168,7 +169,7 @@ const card = (r, o = {}) => {
   if (D.driveThru(r)) tags.push('<span class="tag">' + ic('car') + 'Drive-thru</span>'); else if (out) tags.push('<span class="tag">' + ic('tree') + 'Outdoors</span>');
   if (a?.signup) tags.push('<span class="tag">' + ic('signup') + 'Sign-up</span>');
   // her work day (yellow: iffy, red: out) or his own plans, and the weather's risk
-  const f = o.fit ?? (o.clash ? { s: 'clash', by: o.clash } : null), status = fitLine(f) + (o.risk ? '<div class="st warn">' + ic('alert') + esc(riskWords(o.risk)) + '</div>' : '');
+  const f = o.fit ?? (o.clash ? { s: 'clash', by: o.clash } : null), status = fitLine(f) + kidLine(o.kid) + (o.risk ? '<div class="st warn">' + ic('alert') + esc(riskWords(o.risk)) + '</div>' : '');
   return '<article class="ev' + (f?.s === 'out' ? ' out' : '') + '" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + (o.leaf ? shortDay(r.day) + ', ' : '') + meta + (fitWords(f) ? ', ' + fitWords(f) : '') + ', ' + c.word.toLowerCase() + ' crowd likely') + '"></button>' +
     (o.leaf ? '<div class="leaf"><span>' + esc(D.sayDay(r.day, { month: 'short' })) + '</span><b>' + D.partsOf(r.day).n + '</b></div>' : '<div class="badge">' + ic(k.icon) + '</div>') +
     '<div class="body"><div class="t">' + esc(r.title) + '</div><div class="m">' + esc(meta) + '</div>' + status + '<div class="tags">' + tags.slice(0, 3).join('') + '<span class="tag c' + c.level + '">' + meter() + esc(c.word) + '</span></div></div>' +
@@ -239,12 +240,94 @@ const strip = sel => {
 const calCard = () => '<div class="callout">' + ic('calendar') + '<div><b>See what fits your day</b><span>Let the app read your phone’s calendar to sort out events that clash with your plans. It never leaves your phone.</span><div class="row">' +
   (S.calState === 'blocked' ? '<button class="btn gold" data-act="settings">Open app settings</button>' : '<button class="btn gold" data-act="askcal">Allow calendar</button>') + '<button class="btn glass" data-act="nocal">Not now</button></div></div></div>';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+// THIS WEEK: three picks for the next seven days, always first on Today and on the widget. Something for the family to book ahead
+// (her days off first), a day trip for him and their son (not on a daycare day), and a place from Ideas on one of her days off.
+// Each refreshes on its own; what he turned down is kept until the week changes (weeks start on Monday)
+const weekKey = () => { const t = today(); return t - ((D.partsOf(t).weekday + 6) % 7); };
+const wkState = () => { if (S.wk?.k !== weekKey()) { S.wk = { k: weekKey(), skip: { book: [], kid: [], fam: [] } }; store.set('wk', S.wk); } return S.wk; };
+let wpMemo = null;   // worked out once per change: every place on seven days is a lot of sums
+const weekPicks = () => {
+  const memo = [today(), Math.floor(clock() / 30), JSON.stringify(wkState().skip), S.at, S.wxAt, S.cal?.at ?? 0, JSON.stringify(S.book), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.wins), Object.keys(S.reg).length].join('|');
+  if (wpMemo?.k === memo) return wpMemo.v;
+  wpMemo = { k: memo, v: pickWeek() }; return wpMemo.v;
+};
+const pickWeek = () => {
+  const t = today(), skip = wkState().skip, days = Array.from({ length: 7 }, (_, i) => t + i), care = d => !!S.prefs.kid?.care?.days?.includes(D.partsOf(d).weekday);
+  const top = (list, n = 5) => { const seen = new Set(), out = []; for (const o of list.sort((a, b) => b.s - a.s)) { if (seen.has(o.key)) continue; seen.add(o.key); out.push(o); if (out.length === n) break; } return out; };
+  const book = bookList().filter(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.r.day <= t + 35 && !skip.book.includes(o.k)).map(o => ({ key: o.k, r: o.r, d: o.r.day, s: 100 - (o.f.s === 'iffy' ? 30 : 0) - (o.later ? 10 : 0) - Math.min(30, o.b.by - t) + o.b.risk * 3, when: D.sayDay(o.r.day, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + bookWords(o.b) }));
+  const kid = [], fam = [];
+  for (const d of days) {
+    const w = IDS.dayWeather(S.wx, d, t, clock()), min = d === t ? Math.max(clock(), 540) : 600;
+    if (!care(d)) for (const p of IDS.LIST.filter(p => p.tots)) { const sc = IDS.scoreOf(p, d, min, S.wx, w, null, true); if (sc && !skip.kid.includes(p.id)) kid.push({ key: p.id, p, d, s: sc.s + (p.c === 'trip' ? 15 : 0) + (isWork(d) ? 4 : 0) }); }   // a trip first; her work days suit him best
+    if (!isWork(d)) for (const p of IDS.LIST) { const sc = IDS.scoreOf(p, d, min, S.wx, w); if (sc && !skip.fam.includes(p.id)) fam.push({ key: p.id, p, d, s: sc.s + (D.partsOf(d).weekday % 6 === 0 ? 6 : 0) }); }
+  }
+  return { book: top(book), kid: top(kid), fam: top(fam) };
+};
+// the picks he turned down on the widget become the app's too
+const takeWidgetSkips = () => { try { const w = JSON.parse(A?.weekSkips?.() ?? 'null'), s = wkState(); if (!w || w.k !== s.k) return; let n = 0; for (const k of ['book', 'kid', 'fam']) for (const x of w[k] ?? []) if (!s.skip[k].includes(x)) { s.skip[k].push(x); n++; } if (n) store.set('wk', s); } catch {} };
+const WSLOTS = [['book', 'Book ahead', 'signup'], ['kid', null, 'smile'], ['fam', 'Family day out', 'people']];
+const pickDay = d => (d === today() ? 'Today' : d === today() + 1 ? 'Tomorrow' : D.sayDay(d, { weekday: 'long' }));
+const weekView = () => {
+  const w = weekPicks();
+  return '<section class="week" aria-label="This week"><div class="wk-head">' + ic('sparkle') + '<h2>This week</h2></div>' + WSLOTS.map(([slot, label, icon]) => { const o = w[slot][0], l = label ?? kidLabel();
+    if (!o) return '<div class="wk-row none"><div class="wk-ic">' + ic(icon) + '</div><div class="body"><span class="k">' + esc(l) + '</span><span class="m">No more ideas this week</span></div><button class="linkbtn" data-act="wagain" data-slot="' + slot + '">Start over</button></div>';
+    const title = o.r ? o.r.title : o.p.n, when = o.when ?? pickDay(o.d) + ' · ' + (o.p.area || '');
+    return '<div class="wk-row ' + slot + '"><button class="ev-hit" data-act="' + (o.r ? 'open' : 'wplace') + '" data-id="' + esc(o.r ? o.r.id : o.p.id) + '" data-d="' + o.d + '" aria-label="' + esc(l + ': ' + title + ', ' + when) + '"></button><div class="wk-ic">' + ic(icon) + '</div><div class="body"><span class="k">' + esc(l) + '</span><b>' + esc(title) + '</b><span class="m">' + esc(when) + '</span></div>' +
+      '<button class="round sm" data-act="wnext" data-slot="' + slot + '" data-key="' + esc(o.key) + '" aria-label="' + esc('Another idea: ' + l) + '">' + ic('refresh') + '</button></div>'; }).join('') + '</section>';
+};
+// HIM AND THEIR SON: baby and toddler things he can take him to. Her shifts don't matter here; his own plans, the daycare hours
+// on daycare days, and bedtime do. The son's name, birth month and daycare hours live in the phone's settings only
+const kidName = () => String(S.prefs.kid?.name ?? '').trim().slice(0, 24);
+const kidLabel = () => (kidName() ? kidName() + ' & me' : 'You & your little one');
+const monthsOld = d => { const b = S.prefs.kid?.born; if (!/^\d{4}-\d{2}$/.test(b ?? '')) return null; const P = D.partsOf(d); return (P.year - +b.slice(0, 4)) * 12 + P.month - +b.slice(5, 7); };
+const BANDS = [['baby', /\bbab(y|ies)\b|infant|lapsit|\b0 ?(-|to|–) ?18 ?m/i], ['toddler', /toddler|\b18 ?(-|to|–) ?36/i], ['older', /preschool|pre-?k\b|\b3 ?(-|to|–) ?5 ?y|elementary|school.?age|\b6 ?(-|to|–) ?11/i]];
+const kidFit = r => {
+  const ab = aboutOf(r); if (r.deal || !(r.tots || /bab|toddler|infant/i.test(ab?.ages ?? ''))) return null;
+  const words = [ab?.agesLong ?? ab?.ages ?? '', r.title].join(' '), bands = BANDS.filter(([, re]) => re.test(words)).map(([k]) => k), m = monthsOld(r.day), mine = m == null ? null : m < 18 ? 'baby' : m < 36 ? 'toddler' : 'older';
+  if (mine && bands.length && !bands.includes(mine) && !bands.includes('baby') && !bands.includes('toddler')) return null;   // only for older children
+  const near = mine && bands.length && !bands.includes(mine) ? (bands.includes('toddler') ? 'For toddlers, 18 to 36 months' : 'For babies, up to 18 months') : '';
+  const a = r.start < 0 ? 540 : r.start, e = r.start < 0 ? 1200 : r.end > r.start ? r.end : r.start + 60, c = S.prefs.kid?.care;
+  if (r.start >= 1050) return { s: 'bed', near };
+  if (c?.days?.includes(D.partsOf(r.day).weekday) && r.start >= 0 && a < c.to && e > c.from) return { s: 'care', near };
+  const f = S.cal ? D.fitOf(r, { ...S.cal, work: {} }) : { s: '?' };
+  return f.s === 'clash' ? { s: 'clash', by: f.by, near } : { s: 'ok', near };
+};
+const kidLine = k => (!k ? '' : k.s === 'care' ? '<div class="st">' + ic('clock') + 'At daycare then</div>' : k.s === 'bed' ? '<div class="st out">' + ic('alert') + 'Too close to bedtime</div>' : k.near ? '<div class="st kid">' + ic('smile') + esc(k.near) + '</div>' : '');
+// on her work day, before the family window, Today opens on his and their son's side; a tap switches
+const modeOf = sel => S.mode ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family');
+const modeSeg = md => '<div class="seg mode" role="tablist" aria-label="Who’s going">' + [['family', 'Family', 'people'], ['kid', kidLabel(), 'smile']].map(([k, l, i]) => '<button data-act="mode" data-m="' + k + '" role="tab" aria-selected="' + (md === k) + '"' + (md === k ? ' class="on"' : '') + '>' + ic(i) + esc(l) + '</button>').join('') + '</div>';
+const kidSetup = () => {
+  const k = S.prefs.kid ?? {}, c = k.care ?? {}, y = D.partsOf(today()).year, born = /^\d{4}-\d{2}$/.test(k.born ?? '') ? k.born : y + '-01'; S.kd ??= new Set(c.days ?? []);
+  const opt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + esc(l) + '</option>', times = (a, b, on) => Array.from({ length: (b - a) / 30 + 1 }, (_, i) => a + i * 30).map(m => opt(m, D.hm(m), m === on)).join('');
+  return '<div class="callout kidset">' + ic('smile') + '<div><b>The page for you two</b><span>His name, birthday month and daycare hours. They stay on this phone.</span>' +
+    '<label>Name<input id="kname" maxlength="24" autocomplete="off" value="' + esc(k.name ?? '') + '" placeholder="His name"></label>' +
+    '<label>Born<span class="pair2"><select id="kmon" aria-label="Birth month">' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => opt(String(i + 1).padStart(2, '0'), m, +born.slice(5) === i + 1)).join('') + '</select><select id="kyear" aria-label="Birth year">' + Array.from({ length: 6 }, (_, i) => y - i).map(v => opt(v, v, +born.slice(0, 4) === v)).join('') + '</select></span></label>' +
+    '<div class="lbl">Daycare days</div><div class="chips kdays">' + [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri']].map(([w, l]) => '<button class="chip' + (S.kd.has(w) ? ' on' : '') + '" data-act="kday" data-w="' + w + '" aria-pressed="' + S.kd.has(w) + '">' + l + '</button>').join('') + '</div>' +
+    '<label>Daycare hours<span class="pair2"><select id="kfrom" aria-label="Daycare starts">' + times(360, 720, c.from ?? 480) + '</select><select id="kto" aria-label="Daycare ends">' + times(720, 1140, c.to ?? 1020) + '</select></span></label>' +
+    '<div class="row"><button class="btn gold" data-act="kidsave">Save</button>' + (S.prefs.kid ? '<button class="btn glass" data-act="kidcancel">Cancel</button>' : '') + '</div></div></div>';
+};
+const kidSide = sel => {
+  const t = today(), ok = [], care = [], bed = [], clash = [];
+  for (const r of live().filter(r => r.day === sel && !r.deal).sort(byTime)) { const k = kidFit(r); if (k) (k.s === 'ok' ? ok : k.s === 'care' ? care : k.s === 'bed' ? bed : clash).push({ r, k }); }
+  let h = !S.prefs.kid || S.kidEdit ? kidSetup() : '';
+  h += sec('Good for you two', ok.length, 'smile', 'kid');
+  h += ok.length ? ok.map(o => card(o.r, { kid: o.k })).join('') : '<p class="quietline">No baby or toddler events listed ' + (sel === t ? 'for today' : 'that day') + '.</p>';
+  if (care.length) h += fold('care', 'At daycare', care.length, 'clock', care.map(o => card(o.r, { kid: o.k })).join(''));
+  if (bed.length) h += fold('kbed', 'Too close to bedtime', bed.length, 'alert', bed.map(o => card(o.r, { kid: o.k })).join(''));
+  if (clash.length) h += fold('kclash', 'Clashes with your plans', clash.length, 'calx', clash.map(o => card(o.r, { fit: { s: 'clash', by: o.k.by } })).join(''));
+  // places for the two of them that day (no day trips on a daycare day)
+  const careDay = S.prefs.kid?.care?.days?.includes(D.partsOf(sel).weekday), w = IDS.dayWeather(S.wx, sel, t, clock());
+  const kinds = new Set(), spots = IDS.LIST.filter(p => p.tots && !(careDay && p.c === 'trip')).map(p => IDS.scoreOf(p, sel, sel === t ? clock() : 600, S.wx, w)).filter(Boolean).sort((a, b) => b.s - a.s).filter(o => !kinds.has(o.p.c) && kinds.add(o.p.c)).slice(0, 3);   // one of each kind
+  if (spots.length) h += sec('Places for you two', 0, 'pin') + spots.map(o => ideaCard(o.p, sel)).join('');
+  return h + (S.prefs.kid && !S.kidEdit ? '<button class="more" data-act="kidedit">' + ic('adjust') + 'Change name, birthday or daycare</button>' : '');
+};
 const shiftCard = g => '<div class="callout work">' + ic('calendar') + '<div><b>Are these her work shifts?</b><span>' + g.n + ' entries in the next six weeks are called “' + esc(g.title) + '”. If they’re hers, those days get a family window: ' + esc(D.span(D.WIN[0], D.WIN[1])) + ' is iffy, and earlier or later events are out.</span><div class="row">' +
   '<button class="btn gold" data-act="shiftyes">Yes, they’re hers</button><button class="btn glass" data-act="shiftno">No</button></div></div></div>';
 const todayView = () => {
   const t = today(), sel = S.sel != null && S.sel >= t ? S.sel : t, m = dayModel(sel);
   let h = hero(sel) + strip(sel);
   if (S.err) h += '<div class="bar">' + ic('alert') + '<span>' + esc(S.err) + '</span><button data-act="refresh">Try again</button></div>';
+  if (S.events.length) h += weekView();
   if (!S.events.length) return h + (S.loading ? '<div style="height:16px"></div>' + skeleton(4) : empty('calendar', 'No events yet', 'Tap refresh to get the newest events.', '<button class="btn gold" data-act="refresh">' + ic('refresh') + 'Get events</button>'));
   const tips = tidbits(sel, m);
   if (tips.length) h += '<ul class="tips" aria-label="Good to know">' + tips.map(x => '<li>' + ic(x.icon) + '<span>' + esc(x.text) + '</span></li>').join('') + '</ul>';
@@ -252,6 +335,8 @@ const todayView = () => {
   if (A && S.calState !== 'granted' && S.prefs.calCard) h += calCard();
   if (S.cal?.guess && S.prefs.shift == null) h += shiftCard(S.cal.guess);
   h += schedCard();
+  const md = modeOf(sel); h += modeSeg(md);
+  if (md === 'kid') return h + kidSide(sel) + '<button class="more ideas-link" data-act="tab" data-tab="ideas">' + ic('ideas') + 'More places in Ideas' + ic('right') + '</button>';
   if (m.work) {   // her work day: the family window is iffy; before it is her shift, after it bedtime
     const w = winOf(sel);
     h += '<div class="workbar" role="note">' + ic('alert') + '<span><b>' + esc(cap(hers()) + ' work day') + '</b>Family time ' + esc(D.span(w[0], w[1])) + ' is iffy</span><button class="btn glass sm" data-act="adjust" data-d="' + sel + '" aria-expanded="' + (S.adjust === sel) + '">' + ic('adjust') + (S.adjust === sel ? 'Done' : 'Adjust') + '</button></div>' + (S.adjust === sel ? winRow(sel, true) : '');
@@ -608,10 +693,13 @@ const widgetModel = () => {
     // her work day: its family window (wl: the yellow line), what is iffy in it, and how many are out
     const w = m.work ? winOf(d) : null;
     days.push({ d, hol: D.holidayOn(d) ?? '', school: sch.known && sch.out && !sch.weekend ? sch.name : '', x: x ? { hi: x.hi, lo: x.lo, g: st?.glyph ?? D.skyOf(x.code), long: st?.long ?? '', short: st?.short ?? '', set: x.set } : null,
-      work: w ? 1 : 0, wl: w ? cap(hers()) + ' work day · iffy ' + D.span(w[0], w[1]) : '', iffy: m.iffy.map(o => row(o.r, 'Iffy')), out: m.out.length,
+      work: w ? 1 : 0, wl: w ? cap(hers()) + ' work day · iffy ' + D.span(w[0], w[1]) : '', kl: kidLabel(),
+      kid: w ? live().filter(r => r.day === d && !r.deal).map(r => ({ r, k: kidFit(r) })).filter(o => o.k?.s === 'ok').slice(0, 4).map(o => row(o.r, '')) : [], iffy: m.iffy.map(o => row(o.r, 'Iffy')), out: m.out.length,
       open: m.open.map(o => row(o.r)), risky: m.risky.map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: m.trips.map(o => row(o.r, o.fit.s === 'iffy' ? 'Iffy' : '')), coming: m.coming.slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });
   }
-  return { v: 2, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light } : null, days, tips: widgetTips() };
+  const wp = weekPicks(), pk = o => ({ k: o.key, t: o.r ? o.r.title : o.p.n, m: o.when ?? pickDay(o.d) + ' · ' + (o.p.area || ''), ...(o.r ? { o: o.r.id } : { p: o.p.id }), d: o.d });
+  const week = { k: wkState().k, slots: WSLOTS.map(([slot, label]) => ({ s: slot, l: label ?? kidLabel(), c: wp[slot].map(pk) })) };
+  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light } : null, days, tips: widgetTips() };
 };
 let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
 let wAt = 0;
@@ -695,6 +783,14 @@ const ACTS = {
   bunmark: b => { delete S.book[b.dataset.k]; store.set('book', S.book); paint(); },
   schedok: () => { delete S.prefs.newSched; store.set('prefs', S.prefs); paint(); },
   askoff: () => { const L = askOff(); if (A && L.length) A.share('Days to ask off', 'Days to ask off, for things to book:\n' + L.map(o => shortDay(o.r.day) + ': ' + o.r.title).join('\n')); },
+  wnext: b => { const s = wkState(); s.skip[b.dataset.slot].push(b.dataset.key); store.set('wk', s); paint(); },
+  wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
+  wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
+  mode: b => { S.mode = b.dataset.m; paint(); },
+  kday: b => { const w = +b.dataset.w; S.kd.has(w) ? S.kd.delete(w) : S.kd.add(w); b.classList.toggle('on', S.kd.has(w)); b.setAttribute('aria-pressed', S.kd.has(w)); },
+  kidsave: () => { const v = id => $('#' + id)?.value ?? ''; S.prefs.kid = { name: v('kname').trim().slice(0, 24), born: v('kyear') + '-' + v('kmon'), care: { days: [...(S.kd ?? [])].sort(), from: +v('kfrom') || 480, to: +v('kto') || 1020 } }; store.set('prefs', S.prefs); S.kidEdit = false; S.kd = null; paint(); toast('Saved on this phone'); },
+  kidedit: () => { S.kidEdit = true; S.kd = null; paint(); },
+  kidcancel: () => { S.kidEdit = false; S.kd = null; paint(); },
   adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
   wreset: b => { const d = +b.dataset.d; setWin(d, D.WIN[0], D.WIN[1]); paint(); },
   shiftyes: () => { const g = S.cal?.guess; if (!g) return; S.prefs.shift = g.key; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast(cap(hers()) + ' work days are marked'); }); },
@@ -747,6 +843,7 @@ if (BG) {
   return;
 }
 setRoom(A?.room?.() ?? '24,16,0');
+takeWidgetSkips();
 S.tab = ['today', 'explore', 'ideas', 'plan', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 paint();

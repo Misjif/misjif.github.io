@@ -147,16 +147,17 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { frame.removeView(web); web.destroy(); super.onDestroy(); }
 
-    /** A tap on the Home screen widget: one event, or a day (with a section to open). Nothing else comes in this way. */
+    /** A tap on the Home screen widget: one event, a place, or a day (with a section to open). Nothing else comes in this way. */
     private static String targetOf(Intent i) {
         if (i == null || !EventsWidget.OPEN.equals(i.getAction())) return "";
         try {
             JSONObject o = new JSONObject();
-            String open = i.getStringExtra("open"), fold = i.getStringExtra("fold");
+            String open = i.getStringExtra("open"), fold = i.getStringExtra("fold"), idea = i.getStringExtra("idea");
             long day = i.getLongExtra("day", -1);
             if (open != null && open.matches("[KL]:[\\w:.-]{1,200}")) o.put("open", open);
             if (day > 0 && day < 100000) o.put("day", day);
-            if (fold != null && fold.matches("clash|trips|risk")) o.put("fold", fold);
+            if (fold != null && fold.matches("clash|trips|risk|out")) o.put("fold", fold);
+            if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
     }
@@ -242,6 +243,8 @@ public class MainActivity extends Activity {
 
         /** The Home screen widget's news, worked out by the page. */
         @JavascriptInterface public void widget(String json) { EventsWidget.fromApp(getApplicationContext(), json); }
+        /** The week's picks he turned down on the widget. */
+        @JavascriptInterface public String weekSkips() { return EventsWidget.weekSkips(getApplicationContext()); }
         /** Where a tap on the widget asked to go, once, when the page starts. */
         @JavascriptInterface public String first() { String t = target; target = ""; return t; }
 

@@ -10,12 +10,10 @@ This repository is public. Never write a family member's name, an address, a bir
 |---|---|---|---|
 | 1.2 | 1. Her work days, Back through pages, clock on the widget | Released 21 Dec 2026 (87 of 87 phone checks) | [family-events-v1.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.2) |
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
-| 1.4 | 3. Book ahead | Signed; its phone test runs, then it posts | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) (once posted) |
-| 1.5 | 4. You and his son (titled with his name, from the phone's settings) | Code being written | |
-| 1.6 | 5. Widget match-up with the Claude widget, final pass | To do | |
-| 1.7 | 6. Weekly picks at the top of Today and the widget | To do | |
+| 1.4 | 3. Book ahead | Signed; phone test re-running (the first run's only failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) (once posted) |
+| 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Code written, built next | |
 
-**Next:** check that 1.4 posted (its phone test must say 0 failed). Then finish checkpoint 4 (code mostly written: `kidFit`, `kidSide`, `kidSetup`, `modeOf` in `app.js`; the son's rows in `EventsWidget`), add its phone checks, and release 1.5.
+**Next:** release 1.5 (checkpoints 4–6: `kidFit` / `kidSide` / `kidSetup` / `modeOf`, `weekPicks` / `weekView` in `app.js`, the week block and son's rows in `EventsWidget`, `w_pick.xml`). After that: anything Brian finds while testing.
 
 ## What Brian asked for, in short
 
@@ -53,7 +51,7 @@ Everything the user sees is in `app/src/main/assets/` (a WebView app; Java only 
 
 Library sign-up pages are fetched for events whose text or flag asks for sign-up (`bookDetails`, 10 a run, a day apart). Paid Lex Fun 4 Kids events get their details fetched (14 a run, a week apart). The list skips booked, skipped, out and clashing dates, and a full date gives way to the series' next one. A new month of shifts (`S.prefs.knownTo` moves on) shows a heads-up on Today and Plan. **Days to ask off** = must-book events past her last known shift. The widget's largest size shows the next thing to book.
 
-### 4. You and his son (1.5)
+### 4. You and his son (in 1.5)
 
 - A switch at the top of Today: **Family | [son's name] & me**. On her work days, before the family window starts, it opens on the son's side by itself; he can flip it.
 - Son's side: baby and toddler events (`r.tots`, or library ages "Baby (0-18 months)" / "Toddler (18-36 months)"). Rank the age group he is in now first, from his birth month; mark the other group.
@@ -62,12 +60,12 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
 - Setup card the first time (on the phone only): his name, birth month and year, daycare days and hours.
 - Widget: on her work days, a "[name] & me" head with those rows before the iffy family rows.
 
-### 5. Widget match-up (1.6)
+### 5. Widget match-up (in 1.5)
 
 - Put the app's widget next to the Claude widget (`family-4`, the published Claude widget) and close the gaps that RemoteViews allows: same colors and sections. Its filters (All, Weekend, Free, Ages 0 to 3), if they fit. Every app feature: work days, iffy and out, Book ahead, son's rows. Time, temperature and forecast at the top.
 - Full test sweep, notes, README.
 
-### 6. Weekly picks (1.7)
+### 6. Weekly picks (in 1.5)
 
 - A **This week** section, always first on Today and on the widget, with three cards:
   1. **Book ahead:** the top Book ahead item this week (or soonest deadline), on her days off.
