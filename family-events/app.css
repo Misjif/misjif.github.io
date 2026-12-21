@@ -437,3 +437,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .askrow i { font-style: normal; font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .askrow.new i { color: var(--ink); }
 .askrow > .ic:last-child { width: 18px; height: 18px; flex: none; color: var(--soft2); }
+
+/* Book ahead by urgency: each band's color on its heading, and on a card's edge and booking line (deeper is more urgent);
+   the kind's own colors stay on the date leaf */
+.ev.bk { box-shadow: inset 4px 0 0 var(--u, transparent); }
+.ev.bk .bst, .ev.bk .bst .ic { color: var(--u); }
+.uhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 18px 20px 8px; color: var(--u); }
+.uhead > .ic { width: 20px; height: 20px; }
+.uhead h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--u); }
+.uhead .n { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #10162E; background: var(--u); }
+.uhead .say { flex-basis: 100%; margin: -2px 0 0 28px; font-size: 13px; color: var(--soft); }
+.seg.bsort { margin: 6px 16px 2px; }
