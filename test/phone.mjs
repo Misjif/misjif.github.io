@@ -42,7 +42,7 @@ await step('first start', async () => {
   yes('the hills are drawn', await js('!!document.querySelector(".hero svg.scene path")'));
   yes('14 days in the strip', await js('document.querySelectorAll(".tile").length === 14'));
   yes('a day trip to another town is kept apart', await js('FE.S.events.some(r => r.town === "Georgetown")'));
-  const hosts = [...new Set((await (await fetch(BASE + '/_seen')).json()).map(x => x.split('/')[0]))].sort();
+  const hosts = [...new Set((await (await fetch(BASE + '/_seen')).json()).map(x => x.split('/')[0]).filter(h => h !== '_seen'))].sort();
   is('fetched only its own sites, through the stand-in', hosts, ['api.open-meteo.com', 'en.wikipedia.org', 'lexfun4kids.com', 'lexpublib.libnet.info']);
 }, true);
 
