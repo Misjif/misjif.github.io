@@ -277,7 +277,8 @@ const savedView = () => {
 // IDEAS: places to go any day. Their hours, the weather, a crowd estimate, and today's best three
 const ideaById = id => IDS.LIST.find(p => p.id === id) ?? null;
 const ideaDays = () => { const t = today(), out = [t, t + 1]; for (let d = t + 2; d <= t + 7 && out.length < 4; d++) { const wd = D.partsOf(d).weekday; if (wd === 0 || wd === 6) out.push(d); } return out; };
-const ideaDay = () => { const t = today(); return S.iday != null && S.iday >= t && S.iday <= t + 7 ? S.iday : t; };
+// from 5:30 PM most places have closed, so the tab starts on tomorrow (Today is still a tap away)
+const ideaDay = () => { const t = today(); return S.iday != null && S.iday >= t && S.iday <= t + 7 ? S.iday : clock() >= 1050 ? t + 1 : t; };
 const kStyle = k => '--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light;
 const statusWords = (p, day) => {
   const t = today(), st = IDS.statusOf(p, day, day === t ? clock() : null, S.wx);
@@ -363,7 +364,7 @@ const ideaSheet = id => {
   let h = '<div class="banner" style="' + kStyle(k) + '"><div class="orb" style="width:240px;height:240px;left:-60px;top:-40px"></div><div class="orb" style="width:140px;height:140px;left:44%;top:30%"></div><div class="art">' + ic(k.icon) + '</div>' + (pl?.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer">' : '') +
     '<div class="bar2"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><button class="round' + (on ? ' on' : '') + '" data-act="isave" data-id="' + p.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved' : 'Save') + '">' + ic('star') + '</button></div></div>';
   h += '<div class="sheet-body" style="' + kStyle(k) + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span><h1>' + esc(p.n) + '</h1><p class="lead">' + esc(p.what) + '</p>';
-  h += '<div class="facts"><div class="fact">' + ic('clock') + '<div><b class="st ' + sw.k + '">' + esc(day === t ? sw.t : dayName.replace(/^./, m => m.toUpperCase()) + ': ' + sw.t.replace(/^Open /, 'open ').replace(/^Closed /, 'closed ')) + '</b><span class="hours">' + esc(IDS.weekText(p, day)) + '</span></div></div>' +
+  h += '<div class="facts"><div class="fact">' + ic('clock') + '<div><b class="st ' + sw.k + '">' + esc(day === t ? sw.t : dayName.replace(/^./, m => m.toUpperCase()) + ': ' + sw.t.replace(/^Open /, 'open ').replace(/^Closed /, 'closed ')) + '</b>' + (IDS.weekText(p, day) === sw.t ? '' : '<span class="hours">' + esc(IDS.weekText(p, day)) + '</span>') + '</div></div>' +
     '<div class="fact">' + ic('pin') + '<div><b>' + esc(where.where || p.area) + '</b><span>' + esc(where.a.replace(/, (Lexington, )?KY \d{5}$/, '') + (p.drive ? ' · ' + p.drive.toLowerCase() + ' from Lexington' : '')) + '</span></div><button class="btn glass" data-act="idir" data-id="' + p.id + '">' + ic('go') + 'Directions</button></div>' +
     '<div class="fact">' + ic('tag') + '<div><b>' + (p.cost === 0 ? 'Free' : p.cost === 1 ? 'Low cost' : 'Paid entry') + '</b>' + (p.costNote ? '<span>' + esc(p.costNote) + '</span>' : '') + '</div></div></div>';
   h += '<div class="chiprow"><span class="tag">' + ic('smile') + esc(p.ages) + '</span><span class="tag">' + ic(p.io === 'in' ? 'house' : 'tree') + ioWord(p) + '</span><span class="tag">' + ic('clock') + esc(p.time) + '</span>' + (p.tots ? '<span class="tag">' + ic('sparkle') + 'Good for little ones</span>' : '') + '</div>';
@@ -553,7 +554,7 @@ const ACTS = {
   ishare: b => { const p = ideaById(b.dataset.id); if (p && A) A.share(p.n, p.n + '\n' + p.what + '\n' + IDS.whereOf(p, ideaDay()).a + (p.url ? '\n' + p.url : '')); },
   icat: b => { S.icat = b.dataset.k; paint(); },
   iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); paint(); },
-  iday: b => { S.iday = +b.dataset.d === today() ? null : +b.dataset.d; settle(); paint(); },
+  iday: b => { S.iday = +b.dataset.d; settle(); paint(); },
   ireset: () => { S.icat = 'all'; S.iflags.clear(); paint(); },
   iev: b => { const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
 };
