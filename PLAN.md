@@ -11,9 +11,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.2 | 1. Her work days, Back through pages, clock on the widget | Released 21 Dec 2026 (87 of 87 phone checks) | [family-events-v1.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.2) |
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
-| 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Signed; phone test running (the first run's 6 failures were all in the checks; app fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar) | |
+| 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
 
-**Next:** release 1.5 (checkpoints 4–6: `kidFit` / `kidSide` / `kidSetup` / `modeOf`, `weekPicks` / `weekView` in `app.js`, the week block and son's rows in `EventsWidget`, `w_pick.xml`). After that: anything Brian finds while testing.
+**Next:** all six checkpoints are out. Open: the Claude widget's filter chips (All, Weekend, Free, Ages 0 to 3) are not in the app's widget (no room on a 4 × 4 next to This week). A 1.6 could add Free and Ages 0 to 3 chips on the taller sizes, with Weekend jumping the day row to Saturday, if Brian wants them. After that: anything he finds while testing.
 
 ## What Brian asked for, in short
 
@@ -51,21 +51,22 @@ Everything the user sees is in `app/src/main/assets/` (a WebView app; Java only 
 
 Library sign-up pages are fetched for events whose text or flag asks for sign-up (`bookDetails`, 10 a run, a day apart). Paid Lex Fun 4 Kids events get their details fetched (14 a run, a week apart). The list skips booked, skipped, out and clashing dates, and a full date gives way to the series' next one. A new month of shifts (`S.prefs.knownTo` moves on) shows a heads-up on Today and Plan. **Days to ask off** = must-book events past her last known shift. The widget's largest size shows the next thing to book.
 
-### 4. You and his son (in 1.5)
+### 4. You and his son (1.5): released
 
-- A switch at the top of Today: **Family | [son's name] & me**. On her work days, before the family window starts, it opens on the son's side by itself; he can flip it.
+- A switch at the top of Today: **Family | [son's name] & me**. On her work days, before the family window starts, it opens on the son's side by itself; he can flip it, and the flip holds for that day only.
 - Son's side: baby and toddler events (`r.tots`, or library ages "Baby (0-18 months)" / "Toddler (18-36 months)"). Rank the age group he is in now first, from his birth month; mark the other group.
 - Fit for the two of them: his own calendar still clashes; her shifts don't matter; **daycare days and hours** (set on the phone; ask Brian for the hours) take those hours out; after 5:30 PM is too close to bedtime.
 - Ideas on that side: places with `tots: true`, no day trips on daycare days.
 - Setup card the first time (on the phone only): his name, birth month and year, daycare days and hours.
 - Widget: on her work days, a "[name] & me" head with those rows before the iffy family rows.
 
-### 5. Widget match-up (in 1.5)
+### 5. Widget match-up (1.5): released
 
 - Put the app's widget next to the Claude widget (`family-4`, the published Claude widget) and close the gaps that RemoteViews allows: same colors and sections. Its filters (All, Weekend, Free, Ages 0 to 3), if they fit. Every app feature: work days, iffy and out, Book ahead, son's rows. Time, temperature and forecast at the top.
 - Full test sweep, notes, README.
+- Not done: the filters (see Next).
 
-### 6. Weekly picks (in 1.5)
+### 6. Weekly picks (1.5): released
 
 - A **This week** section, always first on Today and on the widget, with three cards:
   1. **Book ahead:** the top Book ahead item this week (or soonest deadline), on her days off.
