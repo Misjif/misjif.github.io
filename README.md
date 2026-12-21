@@ -1,6 +1,6 @@
 # Lexington Family Events for Android
 
-Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and the Lexington Public Library's events for children, six weeks ahead, with the forecast, the phone's own calendar (what fits), the school calendar, and an estimate of how busy each event will be. Every screen lies inside the APK. It asks for the internet and the calendar (read only, after Android's own question), nothing else. It also has the network state, which Android grants with the app without asking: the widget's refresh in the background waits for a connection.
+Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and the Lexington Public Library's events for children, six weeks ahead, with the forecast, the phone's own calendar (what fits), the school calendar, and an estimate of how busy each event will be. Its Ideas tab adds family-friendly places to go any day, with their hours, seasons and a busy estimate. Every screen lies inside the APK. It asks for the internet and the calendar (read only, after Android's own question), nothing else. It also has the network state, which Android grants with the app without asking: the widget's refresh in the background waits for a connection.
 
 **Get it:** `family-events.apk` under [Releases](https://github.com/Misjif/misjif.github.io/releases) (tag `family-events-v…`).
 
@@ -8,7 +8,7 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 
 | Path | What it is |
 |---|---|
-| `app/src/main/assets/` | The app's screens. `data.js`: the sources and what the app works out from them (calendar fit, weather risk, crowd estimate, school days, holidays). `app.js`: the screens. `icons.js`: icons, the sky's glyphs, the hills. `app.css`: the look |
+| `app/src/main/assets/` | The app's screens. `data.js`: the sources and what the app works out from them (calendar fit, weather risk, crowd estimate, school days, holidays). `ideas.js`: the places of the Ideas tab (hours, seasons, holiday closures, prices, checked December 2026) and their open status, busy estimate and picks for the day. `app.js`: the screens. `icons.js`: icons, the sky's glyphs, the hills. `app.css`: the look |
 | `app/src/main/java/` | What only the phone can do: fetch the four sites, read the calendar, fill in a new calendar event, share, open links and maps, Back, the screen's edges. `EventsWidget`: the Home screen widget. `RefreshJob`: the widget's refresh in the background, with the app's own page and no screen |
 | `app/src/main/res/` | Icon, start picture, theme, and the widget's layouts and pictures (`wi_*` and `ws_*` are made from `icons.js` by `test/vectors.mjs`) |
 | `app/src/debug/` | Test build only: may fetch from a stand-in for the sites on the test machine; `WidgetLab` holds the widget at chosen sizes for the test |

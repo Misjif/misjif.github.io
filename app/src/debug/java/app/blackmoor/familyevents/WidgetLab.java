@@ -30,6 +30,9 @@ public class WidgetLab extends Activity {
     private static final String TAG = "WidgetLab";
     private static final int HOST = 4712;
     private AppWidgetHost host;
+    // the newest test screen: a screen that is replaced closes after the new one opened, and the host number is shared,
+    // so only the newest may stop listening (else the new screen's widgets never get their updates)
+    private static WidgetLab live;
     private final List<Integer> ids = new ArrayList<>();
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -51,6 +54,7 @@ public class WidgetLab extends Activity {
         });
         setContentView(root);
 
+        live = this;
         host = new AppWidgetHost(this, HOST);
         host.deleteHost();   // ids left from a test screen that was stopped without closing
         host.startListening();
@@ -98,7 +102,7 @@ public class WidgetLab extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (host != null) { host.stopListening(); for (int id : ids) host.deleteAppWidgetId(id); }
+        if (host != null) { if (live == this) { host.stopListening(); live = null; } for (int id : ids) host.deleteAppWidgetId(id); }
         super.onDestroy();
     }
 }

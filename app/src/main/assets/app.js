@@ -1,8 +1,8 @@
 'use strict';
 // Lexington Family Events: the screens. Today (the day's weather and what fits), Explore (every event, with filters),
-// Saved, and each event in full. The phone fetches the sites (FamilyAndroid.fetch), reads the calendar, and opens links.
+// Ideas (places to go any day), Saved, and each event and place in full. The phone fetches the sites (FamilyAndroid.fetch), reads the calendar, and opens links.
 (function () {
-const D = window.D, I = window.ICONS, ic = I.ic, A = window.FamilyAndroid ?? null;
+const D = window.D, I = window.ICONS, ic = I.ic, A = window.FamilyAndroid ?? null, IDS = window.IDEAS;
 const $ = s => document.querySelector(s), VIEW = $('#view'), PANEL = $('#panel'), SHEET = $('#sheet');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOUR = 3600000, DAYMS = 86400000, KEY = 'fe1.';
@@ -14,6 +14,7 @@ const store = {
 // STATE
 const S = {
   tab: 'today', sel: null, q: '', when: 'week', kind: -1, flags: new Set(), open: null, info: false, more: {}, failed: {},
+  idea: null, fromIdea: null, iday: null, icat: 'all', iflags: new Set(), ideas: store.get('ideas', {}),
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
   about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true },
@@ -40,7 +41,7 @@ window.FEnative = {
   room: r => setRoom(r),
   resume: () => resume(),
   // a tap on the Home screen widget: an event, or a day
-  go: (to = {}) => { if (BG) return; if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
+  go: (to = {}) => { if (BG) return; if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
 const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
@@ -100,10 +101,10 @@ const details = async () => {
   await D.pool(want, 2, detailsFor); store.set('about', S.about); paint();
 };
 const places = async () => {
-  if (now() - (S.places.at ?? 0) < 20 * DAYMS) return;
-  const map = {}; let ok = false;
-  for (const u of D.wikiUrls()) { try { Object.assign(map, D.wikiOf(JSON.parse(await get(u)))); ok = true; } catch (e) { console.log('wikipedia: ' + e.message); } }
-  if (ok) { S.places = { at: now(), map }; store.set('places', S.places); paint(); }
+  if (now() - (S.places.at ?? 0) < 20 * DAYMS && S.places.v === 2) return;
+  const titles = [...new Set([...D.PLACES.map(x => x[1]), ...IDS.LIST.map(p => p.wiki).filter(Boolean)])], map = {}; let ok = false;
+  for (const u of D.wikiUrls(titles)) { try { Object.assign(map, D.wikiOf(JSON.parse(await get(u)), titles)); ok = true; } catch (e) { console.log('wikipedia: ' + e.message); } }
+  if (ok) { S.places = { at: now(), map, v: 2 }; store.set('places', S.places); paint(); }
 };
 // what is old: events or weather over 3 hours old, or from another day
 const stale = () => !S.events.length || now() - S.at > 3 * HOUR || D.dayOf(S.at) !== today() || now() - S.wxAt > 3 * HOUR || D.dayOf(S.wxAt) !== today();
@@ -218,6 +219,7 @@ const todayView = () => {
   if (m.clash.length) h += fold('clash', 'Clashes with your plans', m.clash.length, 'calx', m.clash.map(o => card(o.r, { clash: o.fit.by })).join(''));
   if (m.trips.length) h += fold('trips', 'Day trips nearby', m.trips.length, 'car', m.trips.map(r => card(r)).join(''));
   if (m.coming.length) h += sec('Coming up', 0, 'calendar') + m.coming.map(r => card(r, { leaf: true })).join('') + '<button class="more" data-act="tab" data-tab="explore">See every event in Explore' + ic('right') + '</button>';
+  h += '<button class="more ideas-link" data-act="tab" data-tab="ideas">' + ic('ideas') + 'Places to go ' + (sel === t ? 'today' : 'any day') + ', not just events' + ic('right') + '</button>';
   return h;
 };
 
@@ -263,11 +265,123 @@ const exploreView = () => { if (!$('#q')) VIEW.innerHTML = exploreTop(); explore
 
 // SAVED
 const savedView = () => {
-  const t = today(), all = Object.values(S.saved).sort(byTime), next = all.filter(r => r.day >= t), past = all.filter(r => r.day < t);
-  let h = '<div class="page-top"><h1>Saved</h1><p>' + (next.length ? next.length + ' coming up' : 'Events you star show up here') + '</p></div>';
-  if (!all.length) return h + empty('star', 'Nothing saved yet', 'Tap the star on any event to keep it here, with its weather and your calendar.');
+  const t = today(), all = Object.values(S.saved).sort(byTime), next = all.filter(r => r.day >= t), past = all.filter(r => r.day < t), spots = IDS.LIST.filter(p => S.ideas[p.id]);
+  let h = '<div class="page-top"><h1>Saved</h1><p>' + (next.length ? next.length + ' coming up' : 'Events and places you star show up here') + '</p></div>';
+  if (!all.length && !spots.length) return h + empty('star', 'Nothing saved yet', 'Tap the star on any event or place to keep it here, with its weather and your calendar.');
   if (next.length) h += next.map(r => card(r, { leaf: true, risk: D.riskOf(r, S.wx, aboutOf(r)), clash: D.fitOf(r, S.cal).by })).join('');
+  if (spots.length) h += sec('Places', spots.length, 'pin') + spots.map(p => ideaCard(p, t)).join('');
   if (past.length) h += sec('Already happened', past.length, 'clock') + past.map(r => card(r, { leaf: true })).join('');
+  return h;
+};
+
+// IDEAS: places to go any day. Their hours, the weather, a crowd estimate, and today's best three
+const ideaById = id => IDS.LIST.find(p => p.id === id) ?? null;
+const ideaDays = () => { const t = today(), out = [t, t + 1]; for (let d = t + 2; d <= t + 7 && out.length < 4; d++) { const wd = D.partsOf(d).weekday; if (wd === 0 || wd === 6) out.push(d); } return out; };
+const ideaDay = () => { const t = today(); return S.iday != null && S.iday >= t && S.iday <= t + 7 ? S.iday : t; };
+const kStyle = k => '--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light;
+const statusWords = (p, day) => {
+  const t = today(), st = IDS.statusOf(p, day, day === t ? clock() : null, S.wx);
+  const nx = () => { const n = IDS.nextOpen(p, day, S.wx); return n ? ' · opens ' + (n.d === t + 1 ? 'tomorrow' : D.sayDay(n.d, { weekday: 'short' })) + (n.a != null ? ' ' + D.hm(n.a) : '') : ''; };
+  if (st.k === 'open') return { k: 'open', t: day === t ? (st.dusk ? 'Open till dusk, ' + D.hm(st.b) : 'Open now · till ' + D.hm(st.b)) : st.dusk ? 'Open dawn to dusk' : 'Open ' + D.span(st.a, st.b) };
+  if (st.k === 'later') return { k: 'later', t: 'Opens at ' + D.hm(st.a) + ' · till ' + D.hm(st.b) };
+  if (st.k === 'done') return { k: 'shut', t: 'Closed for today' + nx() };
+  if (st.k === 'shut') return { k: 'shut', t: (st.holiday ? 'Closed for the holiday' : day === t ? 'Closed today' : 'Closed ' + D.sayDay(day, { weekday: 'long' })) + nx() };
+  if (st.k === 'season') return { k: 'shut', t: st.note || 'Closed for the season' };
+  if (st.k === 'daily') return { k: 'open', t: 'Open every day · hours vary' };
+  return { k: 'unk', t: st.note || 'Check hours before you go' };
+};
+const icrowds = new Map();
+const ideaCrowd = (p, day) => {
+  const key = p.id + '|' + day + '|' + (day === today() ? Math.floor(clock() / 30) : 0); if (icrowds.has(key)) return icrowds.get(key);
+  const min = day === today() ? clock() : 660, st = IDS.statusOf(p, day, min, S.wx), c = ['shut', 'season', 'done'].includes(st.k) ? null : IDS.crowdOf(p, day, st.k === 'later' ? st.a + 30 : min, S.wx);
+  icrowds.set(key, c); return c;
+};
+const ioWord = p => (p.io === 'in' ? 'Indoors' : p.io === 'out' ? 'Outdoors' : 'In and out');
+const ideaCard = (p, day) => {
+  const sw = statusWords(p, day), c = ideaCrowd(p, day), on = !!S.ideas[p.id], tags = [];
+  tags.push(p.cost === 0 ? '<span class="tag free">Free</span>' : '<span class="tag">' + (p.cost === 1 ? '$' : '$$') + '</span>');
+  tags.push(p.drive ? '<span class="tag">' + ic('car') + esc(p.drive.replace(/^About /, '')) + '</span>' : '<span class="tag">' + ic(p.io === 'in' ? 'house' : 'tree') + ioWord(p) + '</span>');
+  if (c) tags.push('<span class="tag c' + c.level + '">' + meter() + esc(c.word) + (day === today() && sw.k === 'open' ? ' now' : '') + '</span>');
+  return '<article class="ev idea' + (sw.k === 'shut' ? ' dim' : '') + '" style="' + kStyle(p.cat) + '"><button class="ev-hit" data-act="idea" data-id="' + p.id + '" aria-label="' + esc(p.n + ', ' + p.area + ', ' + sw.t + (c ? ', ' + c.word.toLowerCase() + ' crowd likely' : '')) + '"></button>' +
+    '<div class="badge">' + ic(p.cat.icon) + '</div><div class="body"><div class="t">' + esc(p.n) + '</div><div class="m">' + esc(p.area) + '</div><div class="st ' + sw.k + '"><i class="dot"></i>' + esc(sw.t) + '</div><div class="tags">' + tags.join('') + '</div></div>' +
+    '<button class="star' + (on ? ' on' : '') + '" data-act="isave" data-id="' + p.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved: ' : 'Save ') + esc(p.n) + '">' + ic('star') + '</button></article>';
+};
+const whyOf = (o, w, day) => {
+  const t = today(), k = o.why[0], wet = w?.story?.wet ? D.WET[D.wetOf(D.wxDay(S.wx, day)?.hours?.[Math.max(0, w.story.from)]?.code ?? 61) ?? 'r'] ?? 'Rain' : 'Rain';
+  const when2 = day === t ? (w?.story?.from > Math.floor(clock() / 60) ? ' later' : ' today') : day === t + 1 ? ' tomorrow' : ' that day';
+  const main = k === 'wet' ? ['umbrella', wet + when2 + ': stays dry inside'] : k === 'cold' ? ['snow', 'High of ' + deg(w.x.hi) + ': warm and indoors'] : k === 'hot' ? ['house', 'High of ' + deg(w.x.hi) + ': cool indoors'] : k === 'nice' ? ['sun', deg(w.x.hi) + ' and ' + (w.story?.short ?? 'dry').toLowerCase() + ': a good day out'] : k === 'quiet' ? ['people', 'Likely quiet ' + (day === t ? 'now' : 'then')] : k === 'free' ? ['tag', 'Free to visit'] : ['sparkle', o.p.time + ' of fun'];
+  const extra = o.why.includes('free') && k !== 'free' ? 'Free' : o.why.includes('quiet') && k !== 'quiet' ? 'Likely quiet' : '';
+  return { main, extra };
+};
+const pickCard = (o, day, w) => {
+  const p = o.p, sw = statusWords(p, day), y = whyOf(o, w, day);
+  return '<button class="pick" data-act="idea" data-id="' + p.id + '" style="' + kStyle(p.cat) + '" aria-label="' + esc(p.n + '. ' + y.main[1] + '. ' + sw.t) + '"><span class="orb"></span><span class="art">' + ic(p.cat.icon) + '</span>' +
+    '<span class="k">' + ic(p.cat.icon) + esc(p.cat.name) + '</span><b>' + esc(p.n) + '</b><span class="why">' + ic(y.main[0]) + esc(y.main[1]) + '</span>' + (y.extra ? '<span class="extra">' + esc(y.extra) + '</span>' : '') + '<span class="st2"><i class="dot ' + sw.k + '"></i>' + esc(sw.t) + '</span></button>';
+};
+const IFLAGS = [['free', 'Free', 'tag'], ['inside', 'Indoors', 'house'], ['outside', 'Outdoors', 'tree'], ['open', 'Open', 'clock'], ['tots', 'Little ones', 'smile']];
+const ideaList = day => {
+  const F = S.iflags, min = day === today() ? clock() : 660, w = IDS.dayWeather(S.wx, day, today(), clock());
+  return IDS.LIST.filter(p => {
+    if (S.icat !== 'all' && p.c !== S.icat) return false;
+    if (F.has('free') && p.cost !== 0) return false;
+    if (F.has('inside') && p.io === 'out') return false;
+    if (F.has('outside') && p.io === 'in') return false;
+    if (F.has('tots') && !p.tots) return false;
+    if (F.has('open') && statusWords(p, day).k === 'shut') return false;
+    return true;
+  }).map(p => ({ p, sc: IDS.scoreOf(p, day, min, S.wx, w) })).sort((a, b) => (b.sc?.s ?? -999) - (a.sc?.s ?? -999) || a.p.n.localeCompare(b.p.n));
+};
+const ideasView = () => {
+  const t = today(), day = ideaDay(), c = clock();
+  let h = '<div class="page-top"><h1>Ideas</h1><p>Places to go any day, not just on an event’s date</p></div>';
+  h += '<div class="iseg"><div class="seg" role="tablist" aria-label="Day">' + ideaDays().map(d => '<button data-act="iday" data-d="' + d + '" role="tab" aria-selected="' + (d === day) + '"' + (d === day ? ' class="on"' : '') + '>' + (d === t ? 'Today' : d === t + 1 ? 'Tomorrow' : esc(D.sayDay(d, { weekday: 'short' }) + ' ' + D.partsOf(d).n)) + '</button>').join('') + '</div></div>';
+  const pd = day === t && c >= 1050 ? t + 1 : day, pk = IDS.picks(pd, pd === t ? c : 600, S.wx, t, c), w = pk.w;
+  if (pk.list.length) {
+    h += sec(pd === t ? 'Good for today' : pd === t + 1 ? 'Good for tomorrow' : 'Good for ' + D.sayDay(pd, { weekday: 'long' }), 0, 'sparkle');
+    if (w) h += '<p class="wxline">' + I.sky(w.story?.glyph ?? D.skyOf(w.x.code)) + '<span>' + esc((w.story?.long ?? D.SKYWORD[D.skyOf(w.x.code)]) + ' · high ' + deg(w.x.hi) + ', low ' + deg(w.x.lo)) + '</span></p>';
+    h += '<div class="picks">' + pk.list.map(o => pickCard(o, pd, w)).join('') + '</div>';
+  }
+  h += '<div class="ichips"><div class="chips" role="group" aria-label="Kind of place">' + [['all', 'All', 'ideas'], ...IDS.CATS.map(k => [k.k, k.name, k.icon])].map(([k, l, i]) => '<button class="chip' + (S.icat === k ? ' on' : '') + '" data-act="icat" data-k="' + k + '" aria-pressed="' + (S.icat === k) + '">' + ic(i) + l + '</button>').join('') + '</div>' +
+    '<div class="chips" role="group" aria-label="Filters">' + IFLAGS.map(([k, l, i]) => '<button class="chip' + (S.iflags.has(k) ? ' on' : '') + '" data-act="iflag" data-k="' + k + '" aria-pressed="' + S.iflags.has(k) + '">' + ic(i) + (k === 'open' ? 'Open ' + (day === t ? 'today' : 'that day') : l) + '</button>').join('') + '</div></div>';
+  const list = ideaList(day);
+  if (!list.length) return h + empty('search', 'Nothing matches', 'Try fewer filters.', '<button class="btn glass" data-act="ireset">Clear filters</button>');
+  // the kinds of place in order of their best idea for the day (on a rainy day the indoor ones come first)
+  const best = k => Math.max(...list.filter(o => o.p.c === k.k).map(o => o.sc?.s ?? -999)), cats = [...IDS.CATS].sort((a, b) => best(b) - best(a));
+  for (const k of cats) { const rows = list.filter(o => o.p.c === k.k); if (!rows.length) continue; h += '<div class="dayhead"><b>' + esc(k.name) + '</b><span class="n">' + rows.length + '</span></div>' + rows.map(o => ideaCard(o.p, day)).join(''); }
+  return h + '<div class="count fineprint">Hours and prices change: check a place’s own page before you go.</div>';
+};
+const busyBars = (p, day) => {
+  const t = today(), sl = IDS.slotsOf(p, day, S.wx), nowAt = day === t ? clock() : -1;
+  if (!sl.some(x => x.open)) return '';
+  return '<div class="bars" role="img" aria-label="' + esc('Estimated crowd by hour: ' + sl.filter(x => x.open).map(x => D.hm(x.m) + ' ' + x.c.word.toLowerCase()).join(', ')) + '">' + sl.map(x => '<div class="' + (x.open ? 'c' + x.c.level : 'off') + (nowAt >= x.m && nowAt < x.m + 120 ? ' now' : '') + '"><em><i' + (x.open ? ' style="height:' + Math.max(8, x.c.s) + '%"' : '') + '></i></em><span>' + (x.m < 720 ? x.m / 60 + 'a' : x.m === 720 ? '12p' : (x.m - 720) / 60 + 'p') + '</span></div>').join('') + '</div>';
+};
+const PART = { 540: 'morning', 660: 'late morning', 780: 'early afternoon', 900: 'mid-afternoon', 1020: 'late afternoon', 1140: 'evening' };
+const ideaSheet = id => {
+  const p = ideaById(id); if (!p) return '';
+  const t = today(), day = ideaDay(), k = p.cat, on = !!S.ideas[p.id], sw = statusWords(p, day), where = IDS.whereOf(p, day), pl = p.wiki ? S.places.map?.[p.wiki] ?? null : null;
+  const c = ideaCrowd(p, day) ?? IDS.crowdOf(p, day, 660, S.wx), wk = IDS.weekCrowd(p, t, S.wx), dayName = day === t ? 'today' : day === t + 1 ? 'tomorrow' : D.sayDay(day, { weekday: 'long' });
+  let h = '<div class="banner" style="' + kStyle(k) + '"><div class="orb" style="width:240px;height:240px;left:-60px;top:-40px"></div><div class="orb" style="width:140px;height:140px;left:44%;top:30%"></div><div class="art">' + ic(k.icon) + '</div>' + (pl?.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer">' : '') +
+    '<div class="bar2"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><button class="round' + (on ? ' on' : '') + '" data-act="isave" data-id="' + p.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved' : 'Save') + '">' + ic('star') + '</button></div></div>';
+  h += '<div class="sheet-body" style="' + kStyle(k) + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span><h1>' + esc(p.n) + '</h1><p class="lead">' + esc(p.what) + '</p>';
+  h += '<div class="facts"><div class="fact">' + ic('clock') + '<div><b class="st ' + sw.k + '">' + esc(day === t ? sw.t : dayName.replace(/^./, m => m.toUpperCase()) + ': ' + sw.t.replace(/^Open /, 'open ').replace(/^Closed /, 'closed ')) + '</b><span class="hours">' + esc(IDS.weekText(p, day)) + '</span></div></div>' +
+    '<div class="fact">' + ic('pin') + '<div><b>' + esc(where.where || p.area) + '</b><span>' + esc(where.a.replace(/, (Lexington, )?KY \d{5}$/, '') + (p.drive ? ' · ' + p.drive.toLowerCase() + ' from Lexington' : '')) + '</span></div><button class="btn glass" data-act="idir" data-id="' + p.id + '">' + ic('go') + 'Directions</button></div>' +
+    '<div class="fact">' + ic('tag') + '<div><b>' + (p.cost === 0 ? 'Free' : p.cost === 1 ? 'Low cost' : 'Paid entry') + '</b>' + (p.costNote ? '<span>' + esc(p.costNote) + '</span>' : '') + '</div></div></div>';
+  h += '<div class="chiprow"><span class="tag">' + ic('smile') + esc(p.ages) + '</span><span class="tag">' + ic(p.io === 'in' ? 'house' : 'tree') + ioWord(p) + '</span><span class="tag">' + ic('clock') + esc(p.time) + '</span>' + (p.tots ? '<span class="tag">' + ic('sparkle') + 'Good for little ones</span>' : '') + '</div>';
+  const x = D.wxDay(S.wx, day), shut = sw.k === 'shut';
+  if (x && p.io !== 'in' && !shut) {
+    const st = D.dayStory(S.wx, day, t, clock()), bad = st?.wet || x.hi <= 0, good = !bad && x.hi >= 13 && x.p < 40;
+    h += '<div class="box"><h3>Weather ' + esc(dayName) + '</h3><div class="big-line">' + I.sky(st?.glyph ?? D.skyOf(x.code)) + '<b>' + deg(x.hi) + '</b><span class="lo">' + deg(x.lo) + '</span></div><p>' + esc(st?.long ?? D.SKYWORD[D.skyOf(x.code)]) + (x.set > 0 ? ' · sunset ' + D.hm(x.set) : '') + '<br><span class="' + (bad ? 'no' : good ? 'ok' : '') + '">' + (bad ? (st?.wet ? 'Wet out: pick an indoor idea, or another day.' : 'Freezing out: dress warm, or pick an indoor idea.') : good ? 'A good day to be outside.' : 'Dress for the cold.') + '</span></p></div>';
+  }
+  const wkLine = wk.lo && wk.hi && wk.lo.c.s < wk.hi.c.s ? '<p class="quiet">' + ic('down2') + '<span>Quietest this week: <b>' + esc(D.sayDay(wk.lo.d, { weekday: 'long' }) + ' ' + PART[wk.lo.m]) + '</b>. Busiest: ' + esc(D.sayDay(wk.hi.d, { weekday: 'long' }) + ' ' + PART[wk.hi.m]) + '.</span></p>' : '';
+  if (!shut) h += '<div class="box"><h3>How busy</h3><div class="gauge">' + gauge(c) + '<div class="lv"><b class="c' + c.level + '">' + esc(c.word) + '</b><span>' + (day === t && sw.k === 'open' ? 'Now · estimate' : 'Estimate') + '</span></div></div>' + busyBars(p, day) + wkLine +
+    '<ul class="reasons">' + c.reasons.map(r => '<li>' + (r.n > 0 ? ic('up2', 'u') : r.n < 0 ? ic('down2', 'd') : ic('dot', 'z')) + '<span>' + esc(r.why) + '</span></li>').join('') + '</ul><div class="fine">No place publishes its visitor counts, so this adds up what usually moves crowds: the day and hour, school breaks, holidays, the weather and the season.</div></div>';
+  else if (wkLine) h += '<div class="box"><h3>When to go</h3>' + wkLine.replace('class="quiet"', 'class="quiet" style="margin:0"') + '</div>';
+  if (p.tips?.length) h += '<div class="box"><h3>Good to know</h3><ul class="tiplist">' + p.tips.map(s => '<li>' + ic('info') + '<span>' + esc(s) + '</span></li>').join('') + '</ul></div>';
+  const re = new RegExp(p.match, 'i'), evs = live().filter(r => !r.deal && re.test((r.place || '') + ' ' + (r.town || ''))).sort(byTime);
+  if (evs.length) h += '<div class="box"><h3>Events here soon · ' + evs.length + '</h3><div class="erows">' + evs.slice(0, 5).map(r => '<button class="erow" data-act="iev" data-id="' + esc(r.id) + '"><span class="leaf" style="' + kStyle(D.KINDS[r.kind]) + '"><span>' + esc(D.sayDay(r.day, { month: 'short' })) + '</span><b>' + D.partsOf(r.day).n + '</b></span><span class="et"><b>' + esc(r.title) + '</b><span>' + esc(D.sayDay(r.day, { weekday: 'short' }) + ' · ' + when(r)) + '</span></span>' + ic('right', 'sm') + '</button>').join('') + '</div>' + (evs.length > 5 ? '<p>And ' + (evs.length - 5) + ' more in Explore.</p>' : '') + '</div>';
+  if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
+  h += '<div class="src">Checked December 2026. Hours and prices can change.</div></div>';
+  h += '<div class="actions"><button class="act' + (on ? ' on' : '') + '" data-act="isave" data-id="' + p.id + '" aria-pressed="' + on + '">' + ic('star') + (on ? 'Saved' : 'Save') + '</button><button class="act main" data-act="idir" data-id="' + p.id + '">' + ic('go') + 'Directions</button><button class="act" data-act="ishare" data-id="' + p.id + '">' + ic('share') + 'Share</button>' + (p.url ? '<button class="act" data-act="url" data-url="' + esc(p.url) + '">' + ic('web') + 'Website</button>' : '') + '</div>';
   return h;
 };
 
@@ -338,7 +452,7 @@ const infoView = () => {
     '<div class="box"><h3>Your calendar</h3><p style="margin-top:0">' + (S.calState === 'granted' ? 'Connected: ' + (S.cal ? S.cal.n + ' entries read for the next six weeks. Events marked “free” in your calendar don’t block anything.' : 'reading…') : 'Not connected. With it, events that clash with your plans move to their own section.') + ' Your calendar never leaves the phone.</p>' +
     (S.calState === 'granted' ? '' : '<div class="row">' + (S.calState === 'blocked' ? '<button class="btn glass" data-act="settings">Open app settings</button>' : '<button class="btn gold" data-act="askcal">Allow calendar</button>') + '</div>') + '</div>' +
     '<div class="box"><h3>Units</h3><div class="row" style="margin-top:0"><button class="btn ' + (S.prefs.unit === 'F' ? 'gold' : 'glass') + '" data-act="unit" data-u="F">°F</button><button class="btn ' + (S.prefs.unit === 'C' ? 'gold' : 'glass') + '" data-act="unit" data-u="C">°C</button></div></div>' +
-    '<div class="box"><h3>Where it comes from</h3><div class="kv">Events<span>Lex Fun 4 Kids, Lexington Public Library</span></div><div class="kv">Forecast<span>Open-Meteo</span></div><div class="kv">Places<span>Wikipedia</span></div><div class="kv">School days<span>Fayette County Public Schools 2026–27</span></div><p>School breaks follow the district’s published calendar. Snow days can move the end of the year.</p></div>' +
+    '<div class="box"><h3>Where it comes from</h3><div class="kv">Events<span>Lex Fun 4 Kids, Lexington Public Library</span></div><div class="kv">Forecast<span>Open-Meteo</span></div><div class="kv">Places<span>Wikipedia</span></div><div class="kv">Ideas<span>Each place’s own site, checked December 2026</span></div><div class="kv">School days<span>Fayette County Public Schools 2026–27</span></div><p>School breaks follow the district’s published calendar. Snow days can move the end of the year.</p></div>' +
     '<div class="box"><h3>The crowd estimate</h3><p style="margin-top:0">These events don’t publish attendance, so the gauge adds up what usually moves crowds: weekends and the hour, school breaks and holidays, the weather, free entry, sign-up limits, and whether an event runs once or on many days. Each event shows its reasons.</p></div>' +
     '<div class="box"><h3>App</h3><div class="kv">Version<span>' + esc(v) + '</span></div><div class="kv">Made for<span>Lexington, Kentucky</span></div></div></div>';
 };
@@ -369,31 +483,38 @@ let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearT
 let wAt = 0;
 
 // PAINTING
-const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
+const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['ideas', 'Ideas'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
 const paint = () => {
   if (BG) return;
   toWidget();
   const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
   if (S.tab === 'explore') exploreView();
-  else { VIEW.innerHTML = S.tab === 'saved' ? savedView() : todayView(); const st = $('.strip'); if (st) st.scrollLeft = stripX; }
+  else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
+    VIEW.innerHTML = S.tab === 'saved' ? savedView() : S.tab === 'ideas' ? ideasView() : todayView(); const st = $('.strip'); if (st) st.scrollLeft = stripX;
+    const pk = $('.picks'); if (pk) pk.scrollLeft = px; document.querySelectorAll('.ichips .chips').forEach((e, i) => { e.scrollLeft = cx[i] ?? 0; }); }
   if (S.tab !== 'explore' || !document.activeElement || document.activeElement.id !== 'q') scrollTo(0, y);
   tabs();
-  if (S.open || S.info) paintSheet();
+  if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { const y = PANEL.scrollTop; PANEL.innerHTML = S.info ? infoView() : sheetView(S.open); PANEL.scrollTop = y; };
-const deep = () => { try { A?.deep(!!(S.open || S.info || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
+const paintSheet = () => { const y = PANEL.scrollTop; PANEL.innerHTML = S.info ? infoView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const deep = () => { try { A?.deep(!!(S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
+const openIdea = id => { if (!ideaById(id)) return; S.idea = id; S.open = null; S.info = false; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = ideaSheet(id); PANEL.scrollTop = 0; deep(); };
 const openSheet = id => {
   const r = S.events.find(x => x.id === id) ?? S.saved[id]; if (!r) return;
-  S.open = id; S.info = false; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = sheetView(id); PANEL.scrollTop = 0; deep();
+  S.open = id; S.info = false; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = sheetView(id); PANEL.scrollTop = 0; deep();
   if (r.src === 'K' && !r.deal && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)) detailsFor(r).then(() => { store.set('about', S.about); delete S.failed[id]; if (S.open === id) paintSheet(); }).catch(e => { console.log('details: ' + e.message); S.failed[id] = true; if (S.open === id) paintSheet(); });
 };
-const openInfo = () => { S.info = true; S.open = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = infoView(); PANEL.scrollTop = 0; deep(); };
-const closeSheet = () => { S.open = null; S.info = false; SHEET.hidden = true; PANEL.innerHTML = ''; document.documentElement.classList.remove('locked'); paint(); };
+const openInfo = () => { S.info = true; S.open = null; S.idea = null; S.fromIdea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = infoView(); PANEL.scrollTop = 0; deep(); };
+const closeSheet = () => {
+  const backTo = S.open && S.fromIdea; S.open = null; S.info = false; S.idea = null; S.fromIdea = null;
+  if (backTo) { openIdea(backTo); return; }   // an event opened from a place goes back to the place
+  SHEET.hidden = true; PANEL.innerHTML = ''; document.documentElement.classList.remove('locked'); paint();
+};
 const settle = () => { VIEW.classList.add('anim'); setTimeout(() => VIEW.classList.remove('anim'), 450); };   // cards rise in only when the view changes
 const go = tab => { if (S.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; } S.tab = tab; history.replaceState(null, '', '#' + tab); VIEW.innerHTML = ''; settle(); paint(); scrollTo(0, 0); };
 const back = () => {
-  if (S.open || S.info) { closeSheet(); return true; }
+  if (S.open || S.info || S.idea) { closeSheet(); return true; }
   if (S.tab !== 'today') { go('today'); return true; }
   if (S.sel != null && S.sel !== today()) { S.sel = null; paint(); scrollTo(0, 0); return true; }
   return false;
@@ -426,13 +547,22 @@ const ACTS = {
   kind: b => { const k = +b.dataset.k; S.kind = S.kind === k ? -1 : k; exploreParts(); },
   reset: () => { S.flags.clear(); S.kind = -1; S.q = ''; S.when = 'all'; VIEW.innerHTML = ''; exploreView(); },
   clearq: () => { S.q = ''; const q = $('#q'); q.value = ''; q.nextElementSibling.hidden = true; exploreParts(); },
+  idea: b => openIdea(b.dataset.id),
+  isave: b => { const id = b.dataset.id; if (S.ideas[id]) { delete S.ideas[id]; toast('Removed from Saved'); } else { S.ideas[id] = now(); toast('Saved'); } store.set('ideas', S.ideas); paint(); },
+  idir: b => { const p = ideaById(b.dataset.id); if (!p) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(IDS.whereOf(p, ideaDay()).a); A ? A.open(u) : window.open(u); },
+  ishare: b => { const p = ideaById(b.dataset.id); if (p && A) A.share(p.n, p.n + '\n' + p.what + '\n' + IDS.whereOf(p, ideaDay()).a + (p.url ? '\n' + p.url : '')); },
+  icat: b => { S.icat = b.dataset.k; paint(); },
+  iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); paint(); },
+  iday: b => { S.iday = +b.dataset.d === today() ? null : +b.dataset.d; settle(); paint(); },
+  ireset: () => { S.icat = 'all'; S.iflags.clear(); paint(); },
+  iev: b => { const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACTS[b.dataset.act]?.(b, e); });
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it
 document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; e.target.nextElementSibling.hidden = !S.q; exploreParts(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); });
 // left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
-setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info) paint(); }); }, 5 * 60000);
+setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info && !S.idea) paint(); }); }, 5 * 60000);
 
 // START: what was kept shows at once, then the newest
 if (BG) {
@@ -444,12 +574,12 @@ if (BG) {
   return;
 }
 setRoom(A?.room?.() ?? '24,16,0');
-S.tab = ['today', 'explore', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+S.tab = ['today', 'explore', 'ideas', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 paint();
 try { A?.ready(); } catch {}
 try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
 readCalendar().then(() => { fresh(); paint(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); }
-window.FE = { S, refresh, paint, openSheet, back, crowd, widgetModel };
+window.FE = { S, refresh, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };
 })();

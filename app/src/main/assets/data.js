@@ -93,9 +93,9 @@ const libraryRow = e => {
 // PLACES with a photo and a few words, from Wikipedia
 const PLACES = [[/horse park/i, 'Kentucky Horse Park'], [/keeneland/i, 'Keeneland'], [/rupp arena/i, 'Rupp Arena'], [/opera house/i, 'Lexington Opera House'], [/^(the )?kentucky theat/i, 'Kentucky Theatre (Lexington)'], [/central library/i, 'Lexington Public Library'], [/transylvania/i, 'Transylvania University'], [/singletary/i, 'Singletary Center for the Arts'], [/mary todd/i, 'Mary Todd Lincoln House'], [/mcconnell springs/i, 'McConnell Springs Park'], [/raven run/i, 'Raven Run Nature Sanctuary'], [/arboretum|children.s garden/i, 'The Arboretum, State Botanical Garden of Kentucky'], [/^ashland|henry clay/i, 'Ashland (Henry Clay estate)'], [/waveland/i, 'Waveland State Historic Site'], [/carnegie center/i, 'Carnegie Library (Lexington, Kentucky)'], [/legends field|wild health field/i, 'Legends Field (Kentucky)'], [/shaker village/i, 'Shaker Village of Pleasant Hill'], [/boone tavern/i, 'Boone Tavern'], [/\beku\b|eastern kentucky/i, 'Eastern Kentucky University'], [/railroad museum/i, 'Bluegrass Railroad and Museum'], [/living arts and science/i, 'Living Arts and Science Center'], [/children.s museum|explorium/i, 'Lexington Children\'s Museum']];
 const placeOf = ev => (PLACES.find(([re]) => re.test(ev.place + ' ' + (ev.town || ''))) ?? [])[1] ?? null;
-const wikiOf = j => {
+const wikiOf = (j, titles = PLACES.map(x => x[1])) => {
   const q = j?.query ?? {}, to = new Map([...(q.normalized ?? []), ...(q.redirects ?? [])].map(x => [x.from, x.to])), out = {};
-  for (const [, title] of PLACES) {
+  for (const title of titles) {
     let t = title; for (let i = 0; i < 3 && to.has(t); i++) t = to.get(t);
     const page = (q.pages ?? []).find(x => x?.title === t); if (!page || page.missing) continue;
     const pic = page.thumbnail, img = /^https:\/\/upload\.wikimedia\.org\/\S+\.(jpe?g|png)$/i.test(pic?.source ?? '') && pic.width >= pic.height * 1.05 ? pic.source : '';
@@ -104,7 +104,7 @@ const wikiOf = j => {
   }
   return out;
 };
-const wikiUrls = () => { const titles = PLACES.map(x => x[1]), out = []; for (let i = 0; i < titles.length; i += 11) out.push(WIKI + titles.slice(i, i + 11).map(encodeURIComponent).join('%7C')); return out; };
+const wikiUrls = (titles = PLACES.map(x => x[1])) => { const out = []; for (let i = 0; i < titles.length; i += 11) out.push(WIKI + titles.slice(i, i + 11).map(encodeURIComponent).join('%7C')); return out; };
 
 // THE WEATHER (°C inside): days with their hours, and now
 const skyOf = c => (c == null ? 'cloud' : c === 0 ? 'clear' : c <= 2 ? 'partly' : c === 3 ? 'cloud' : c <= 48 ? 'fog' : c <= 57 ? 'drizzle' : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 77 || c === 85 || c === 86 ? 'snow' : c >= 95 ? 'storm' : 'cloud');

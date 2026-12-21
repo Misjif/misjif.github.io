@@ -114,6 +114,24 @@ await step('explore', async () => {
   is('Back goes to Today', await js('location.hash'), '#today');
 });
 
+await step('ideas: places to go any day', async () => {
+  yes('Today links to Ideas', await js('!!document.querySelector(".ideas-link")'));
+  await tap('.tab[data-tab=ideas]', .5, .5, 1200); is('the Ideas tab', await js('location.hash'), '#ideas'); await shot('08b-ideas');
+  is('every place is listed', await js('document.querySelectorAll("#view .ev.idea").length'), 39);
+  const picks = await js('[...document.querySelectorAll(".pick b")].map(b => b.textContent)'); yes('a few picks for the day: ' + picks.join(' | '), picks.length >= 2);
+  await tap('[data-act=icat][data-k=library]', .5, .5, 900); is('Libraries: the six branches', await js('document.querySelectorAll("#view .ev.idea").length'), 6);
+  const id = await js('document.querySelector(".ev.idea .ev-hit").dataset.id'), name = await js('document.querySelector(".ev.idea .t").textContent');
+  await tap('.ev.idea .ev-hit', .4, .5, 1400); yes('a place in full: ' + await text('.sheet-body h1'), await js(`FE.S.idea === ${JSON.stringify(id)}`));
+  const hours = await text('.fact b.st'); yes('its hours today: ' + hours, /open|closed|opens/i.test(hours));
+  yes('directions to it', await js('!!document.querySelector(".actions [data-act=idir]")')); await shot('08c-idea');
+  await tap('.actions [data-act=isave]', .5, .5, 900); yes('saved', await js(`!!FE.S.ideas[${JSON.stringify(id)}]`));
+  await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
+  await tap('[data-act=icat][data-k=all]', .5, .5, 600);
+  await tap('.tab[data-tab=saved]', .5, .5, 1000); yes('the place is in Saved', await js(`[...document.querySelectorAll("#view .ev.idea .t")].some(e => e.textContent === ${JSON.stringify(name)})`));
+  await tap('.ev.idea .star', .5, .5, 900); yes('and leaves it with its star', await js(`!FE.S.ideas[${JSON.stringify(id)}]`));
+  await back(); is('Back goes to Today', await js('location.hash'), '#today');
+});
+
 await step('share, the calendar app, directions', async () => {
   await js('scrollTo(0, 0)'); await tap('.ev .ev-hit', .4, .5, 1500);
   await tap('.actions [data-act=share]', .5, .5, 2500); const t1 = top(); console.log('share opens: ' + t1); yes('Android’s share sheet opens', t1 && t1 !== MAIN); await shot('10-share');
@@ -154,7 +172,8 @@ await step('the Home screen widget', async () => {
   await key('HOME', 800); await lab('374x419,374x204');
   let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget.xml`, xml);
   const title = findAll(xml, /^(Today|Tomorrow) · /)[0]; yes('the day and its weather: ' + title?.t, title);
-  yes('the list has events: ' + findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you)/).map(x => x.t).join(' | '), findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you)/).length);
+  const heads = findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you|Coming up|Risky weather|Clashes|Day trips)/), rows = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)$/);
+  yes('the list has events: ' + heads.map(x => x.t).join(' | ') + ' · ' + rows.length + ' rows', heads.length && rows.length);
   await shot('14-widget-large-and-wide');
   const tiles = findAll(xml, /, high -?\d+°/); console.log('tiles', tiles.length, tiles.slice(0, 3).map(t => t.t));
   yes('the week of days', tiles.length >= 7);
