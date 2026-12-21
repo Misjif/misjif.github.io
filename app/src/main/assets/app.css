@@ -517,3 +517,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .hp-t { display: flex; flex-direction: column; gap: 2px; } .hp-t b { font-size: 13.5px; color: #8CE0C3; } .hp-t span { font-size: 16px; font-weight: 650; } .hp-t i { font-style: normal; font-size: 13px; color: var(--soft); }
 .out .own, .out .btn.gotit { margin: -4px 0 12px; }
 .planbox > .linkbtn { display: flex; }
+
+/* 1.15: the guided tour: the page dims, the feature stays lit, a bubble says what it does */
+#tour { position: fixed; inset: 0; z-index: 60; }
+.tspot { position: fixed; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(4, 9, 26, .74); outline: 2px solid rgba(255, 210, 122, .85); pointer-events: none; transition: left .22s, top .22s, width .22s, height .22s; }
+.tbub { position: fixed; left: 14px; right: 14px; max-width: 440px; margin: 0 auto; padding: 14px 16px 8px; border-radius: 18px; background: #22346A; border: 1px solid rgba(255, 210, 122, .55); box-shadow: 0 14px 36px rgba(0, 0, 0, .5); color: var(--ink); animation: fade .2s; }
+.tbub::before { content: ""; position: absolute; width: 14px; height: 14px; background: #22346A; transform: rotate(45deg); left: clamp(16px, calc(var(--ax) - 21px), calc(100% - 30px)); }
+.tbub.below::before { top: -8px; border-left: 1px solid rgba(255, 210, 122, .55); border-top: 1px solid rgba(255, 210, 122, .55); }
+.tbub.above::before { bottom: -8px; border-right: 1px solid rgba(255, 210, 122, .55); border-bottom: 1px solid rgba(255, 210, 122, .55); }
+.tbub b { display: block; margin: 0 0 4px; font-size: 17px; } .tbub p { margin: 0 0 10px; color: var(--soft); font-size: 15px; line-height: 1.45; }
+.tnav { display: flex; align-items: center; gap: 8px; } .tnav span { flex: 1; font-size: 13px; color: var(--soft2); } .tnav .btn.sm { margin: 0; }
+.tmore { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.tmore button { min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--sky); font: inherit; font-size: 13.5px; font-weight: 600; }
+#tipq { position: fixed; z-index: 35; left: 14px; bottom: calc(var(--safe-b) + 92px); width: 40px; height: 40px; border-radius: 20px; border: 1px solid rgba(255, 210, 122, .5); background: rgba(20, 31, 70, .9); color: #FFD27A; font: 700 18px/1 system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+#tipq[hidden] { display: none; }
+.switch { position: relative; flex: none; width: 52px; height: 32px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .2); } .switch i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 12px; background: #fff; transition: left .18s; }
+.switch.on { background: #8CE0C3; } .switch.on i { left: 24px; } #tipsbox .kv { align-items: center; }

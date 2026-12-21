@@ -1,6 +1,8 @@
-**Lexington Family Events 1.14: "I've got this".** It installs over 1.13 and keeps everything.
+**Lexington Family Events 1.15: a guided tour.** It installs over 1.14 and keeps everything.
 
-- **"I've got this" on every plan.** Tap it on an event's or place's page (or on the outing screen) to say you're handling it. "Hand it back" undoes it.
-- **With the phones paired, her app shows your plans** for the next two weeks: what, when and where, who's got each one, and how far along it is (Planned, Booked when it needs booking, Packed, Done). She can tap "I've got this" too, and your phone shows "She has this" (with her name) on that plan. Only the plans go over, nothing from either calendar.
-- **Small wins:** the weekly check-in's last screen (and its button on the Plan tab) counts your outings this month and the weeks planned in a row.
-- Pairing itself still turns on with its setup step (the FE_FIREBASE secret). Until then, "I've got this" works on your phone alone.
+- **Floating tips, on by default.** The first time each screen opens, the page dims and a bubble points at each feature in turn, saying what it does in a sentence. Next and Back step through them, and "Got it" ends them.
+- **Every screen has its own tips:** Today, Explore, Ideas, Plan, Saved, an event's page, a place's page, the weekly check-in, an outing and About. Her app has its own too (his plans, the week ahead, asking each other).
+- **"Skip these"** skips the tips for that screen. **"Turn off tips"** turns them all off. Android's Back closes a tip.
+- **The round "?"** at the bottom left plays the tips for the screen you're on again, while tips are on.
+- **About → Tips:** the "Show tips" switch, and "Play the tour again".
+- New features get their own tips, which show once after the update that brings them.

@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.14');
+  is('version', await js('FamilyAndroid.version()'), '1.15');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -44,6 +44,9 @@ await step('first start', async () => {
   yes('a day trip to another town is kept apart', await js('FE.S.events.some(r => r.town === "Georgetown")'));
   const hosts = [...new Set((await (await fetch(BASE + '/_seen')).json()).map(x => x.split('/')[0]).filter(h => h !== '_seen'))].sort();
   is('fetched only its own sites, through the stand-in', hosts, ['api.open-meteo.com', 'en.wikipedia.org', 'lexfun4kids.com', 'lexpublib.libnet.info']);
+  // 1.15: the guided tour starts by itself on Today; it's turned off here so the steps below can tap the page (its own step is at the end)
+  yes('the guided tour starts on Today: ' + await text('#tour .tbub b'), await until('!!document.querySelector("#tour .tbub")', 8000)); await shot('00-tour');
+  await tap('#tour [data-act=toff]', .5, .5, 900); yes('…and “Turn off tips” turns it off', await js('!document.querySelector("#tour") && FE.S.tips.on === false'));
 }, true);
 
 await step('only its own sites', async () => {
@@ -418,6 +421,21 @@ await step('I’ve got this', async () => {
   await tap('.planbox [data-act=claim]', .5, .5, 900); yes('I’ve got this: ' + await text('.planbox .own'), /You’ve got this/.test(await text('.planbox .own') ?? '')); await shot('20-got-this');
   await tap('.planbox .own [data-act=claim]', .5, .5, 900); yes('…and handed back', await js('!!document.querySelector(".planbox .gotit")'));
   await tap('.planbox [data-act=unplan]', .5, .5, 900); await back();
+});
+
+// 1.15: the guided tour, from About: play it again, Next, Back, Android's Back, the round "?", Skip these
+await step('the guided tour', async () => {
+  await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000);
+  yes('About has the tips switch, off now', await js('document.querySelector("#tipsbox .switch")?.getAttribute("aria-checked") === "false"'));
+  await tap('#tipsbox [data-act=treplay]', .5, .5, 2500);
+  yes('Play the tour again: ' + await text('#tour .tbub b'), await until('!!document.querySelector("#tour .tbub")', 6000)); await shot('21-tour');
+  const first = await text('#tour .tbub b'); await tap('#tour [data-act=tnext]', .5, .5, 900); const second = await text('#tour .tbub b');
+  yes('Next: ' + second, !!second && second !== first); await shot('21b-tour-next');
+  await tap('#tour [data-act=tback]', .5, .5, 900); is('Back', await text('#tour .tbub b'), first);
+  await key('BACK', 1200); yes('Android’s Back closes the tip and stays in the app', top() === MAIN && await js('!document.querySelector("#tour")'));
+  yes('the round “?” is there while tips are on', await js('!!document.getElementById("tipq") && !document.getElementById("tipq").hidden'));
+  await tap('#tipq', .5, .5, 1500); yes('…and plays this screen’s tips again', await until('!!document.querySelector("#tour .tbub")', 5000));
+  await tap('#tour [data-act=tskip]', .5, .5, 900); yes('Skip these', await js('!document.querySelector("#tour")'));
 });
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');

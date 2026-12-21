@@ -21,9 +21,10 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.11.1 | 11. The weather opens Pixel Weather; the temperature now refreshes itself | Released 21 Dec 2026 (136 of 136; the test phone has no Pixel Weather, so its tap opened the Google app's weather search, the fallback) | [family-events-v1.11.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11.1) |
 | 1.12 | 12. Weekly check-in, rest weekends (Keep it empty), Plan my Saturday, nudges | Released 21 Dec 2026 (152 of 152; her web app updated). On the test phone a Thursday-style nudge came, and its "Keep it empty" marked the rest weekend with the app closed | [family-events-v1.12](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.12) |
 | 1.13 | 13. Outing day: the outing card and screen (pack, get ready, go, there, after), leave by, the widget's day line, rain switch, ratings | Released 21 Dec 2026 (157 of 157; her web app updated). On the test phone the widget's day line read "Leave in 1 h 30 min" and its tap opened the outing. The first build stopped on a Java name clash (`out` was taken in `draw`); renamed `trip` | [family-events-v1.13](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.13) |
-| 1.14 | 14. I've got this: an owner on each plan, plans shared one node each, her app's Plans card with progress, small wins | Signed; on the test phone (local checks passed: his page; paired, her app sees the plan, takes it, and his phone shows it's hers) |  |
+| 1.14 | 14. I've got this: an owner on each plan, plans shared one node each, her app's Plans card with progress, small wins | Released 21 Dec 2026 (159 of 159; her web app updated). Paired, her app sees the plan, takes it, and his phone shows it's hers (local check: the test phone can't pair until the `FE_FIREBASE` secret is in) | [family-events-v1.14](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.14) |
+| 1.15 | 15. Guided tour: floating tips on each screen, on by default; Skip these, Turn off tips, the round "?", About's switch and Play the tour again | Building: local checks pass (his page, the tour on Today, Plan, an event, About; her app's own tips once paired) |  |
 
-**Next** (Brian, 21 Dec 16:49, "build it all"): 14 and 15 below, one checkpoint each (1.14, 1.15); 12 and 13 are out as 1.12 and 1.13. Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
+**Next** (Brian, 21 Dec 16:49, "build it all"): 15 below (1.15); 12 to 14 are out as 1.12 to 1.14. Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
 
 ## What Brian asked for, in short
 
@@ -244,6 +245,8 @@ Limits on all of it: at most 2 nudges a day, quiet hours (9 PM to 8 AM), every p
 - Tips for new features show once after an update.
 - Her app gets its own tips (pairing, asks, plans).
 - Written as a table (`TIPS`: screen, target selector, title, text) so each new feature adds its tip.
+- Built: `TIPS` rows `{id, s: screen, q: what it points at, w: 'his' | 'web' (one app only), t, x}`, in the order they show. `S.tips = {on, seen: {id: 1}}` (store `tips`). A MutationObserver on `#view` and `#panel` starts a screen's unseen tips 0.8 s after it settles, and moves a tip when a redraw moves its target. A tip whose target isn't on the screen waits for a time it is (the outing card's tip, on the first outing day). Android's Back closes a tip first. The round "?" is `#tipq` (bottom left). About has `#tipsbox` ("Show tips", "Play the tour again"). Her app shows tips once paired (its welcome screen explains pairing itself).
+- Tests: the phone test checks the tour starts on its first start, then turns tips off so its taps reach the page, and checks the tour in its own last step. The local tests turn tips off with `localStorage['fe1.tips']`, and `fe-local/tour-test.mjs` checks the tour. The release test presses Back twice when a tip is up.
 
 ### 11. A calmer widget (Brian, 21 Dec 15:26): 1.11, and 1.11.1
 
