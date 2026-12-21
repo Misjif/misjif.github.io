@@ -437,6 +437,9 @@ public class EventsWidget extends AppWidgetProvider {
                 if (o == null) { r.setTextViewText(R.id.plabel, label); r.setTextViewText(R.id.ptitle, cands == null || cands.length() == 0 ? ("book".equals(slot) ? "Nothing to book this week" : "Nothing fits this week") : "No more ideas this week"); r.setViewVisibility(R.id.pnext, View.GONE); }
                 else {
                     r.setTextViewText(R.id.plabel, label + " · " + o.optString("m"));
+                    if (o.has("u")) try {   // Book ahead: the urgency's color (red, yellow, green, blue; deeper is more urgent)
+                        int uc = android.graphics.Color.parseColor(o.optString("u")); r.setInt(R.id.picon, "setColorFilter", uc); r.setTextColor(R.id.plabel, uc);
+                    } catch (IllegalArgumentException ignored) { }
                     r.setTextViewText(R.id.ptitle, o.optString("t"));
                     r.setContentDescription(R.id.pick, label + ": " + o.optString("t") + ", " + o.optString("m"));
                     r.setOnClickPendingIntent(R.id.pick, o.has("o") ? openApp(c, "wk/" + slot + "/" + o.optString("o"), o.optString("o"), o.optLong("d", today), null) : openPlace(c, "wk/" + slot + "/" + o.optString("p"), o.optString("p"), o.optLong("d", today)));

@@ -8,8 +8,8 @@ android {
         applicationId = "app.blackmoor.familyevents"   // never change: Android updates an installed app only under the same id and key
         minSdk = 30
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.9"                              // also in res/values/strings.xml
+        versionCode = 20
+        versionName = "1.10"                              // also in res/values/strings.xml
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

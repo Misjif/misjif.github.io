@@ -16,6 +16,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.7 | 8. The widget's filters, stars, activity | Released 21 Dec 2026 (128 of 128; the first run showed the closed filter panel staying on top, because a redraw keeps what it doesn't hide; fixed) | [family-events-v1.7](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.7) |
 | 1.8 | 9, step 1. Pair phones (a QR code, the same in both apps), her iPhone web app | Released 21 Dec 2026 (129 of 129). Her web app is live at https://misjif.github.io/family-events/. Built before the `FE_FIREBASE` secret was in, so pairing says it turns on with the next setup step: once it's in, rebuild as 1.8.1 (same code) | [family-events-v1.8](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.8) |
 | 1.9 | 9, step 2. Ask each other about an event: Yes, No or a message, live both ways | Released 21 Dec 2026 (129 of 129; her web app updated). Pairing still waits for the `FE_FIREBASE` secret | [family-events-v1.9](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.9) |
+| 1.10 | 10. Book ahead by urgency: red, yellow, green, blue by when spots run out, learned sell-outs, sort | Building | – |
 
 **Next**: 10, Book ahead by urgency (1.10), since step 3's setup (Blaze, keys) isn't in yet. Then step 3 (2.0), notifications both ways and the event on both Google Calendars, once Brian has done its setup. Pairing turns on in the first build after he adds the `FE_FIREBASE` secret.
 
@@ -137,7 +138,18 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
   - A yes adds the event to his Google Calendar with her as a guest (WRITE_CALENDAR), so it's on both.
   - Brian puts this step's secrets into GitHub himself: the service account, the VAPID key, google-services.json.
 
-### 10. Book ahead by urgency (Brian, 21 Dec 13:34; queued after the iPhone steps)
+### 10. Book ahead by urgency (Brian, 21 Dec 13:34): 1.10
+
+Built as planned below. Where it lives:
+
+- **`data.js`:** `urgencyOf` (bands, leads, chances, reasons), `LEADS` (the seed table) and `SCARCE` (wording that means spots go fast). `learnBook` (history by series, and by title when the title has 3 words or more) and `histOf`.
+  - Each lead is scaled by how sure the sell-out is (`.5 + .5 × chance`), by how busy the day looks, and by 1.15 on weekends.
+  - The seed table's sources: local listings saying "Santa Trains do sell out" (Bluegrass Railroad Museum on Lex Fun 4 Kids), Keeneland Kids Club holiday events marked sold out in 2023 and 2024 (Macaroni KID Lexington), and breakfasts with Santa with "limited seats". The day counts are estimates.
+- **`app.js`:** `UBAND` (names, meanings, colors), `uColor` (deep to light by score), `urgWords`, `bookSort` / `bookGroups`, and `learnBook` (called from `fresh()`, his phone only). This week's book pick ranks by band and score and carries its color (`u`) to the widget, where `EventsWidget` tints the pick's icon and label.
+- **Her app** gets `hist` in the feed.
+- **Tested:** locally with the saved listings and made-up events (all four bands, sort, learning). On the test phone with the mock (Santa breakfast red, LEGO club yellow, sort, two rules).
+
+The plan as written:
 
 What he asked for:
 

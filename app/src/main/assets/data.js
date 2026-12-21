@@ -208,6 +208,63 @@ const bookOf = (r, a, reg, today, now) => {
   return { how, state: 'open', by: Math.max(today, r.day - 7), risk: 1, why: 'Spots may be limited: a week ahead is safe' };
 };
 
+// HOW URGENT TO BOOK (checkpoint 10). Not the event's date: when its spots usually run out. Each event that needs booking gets a lead
+// (how many days before it the spots run out) and a chance of running out at all; book-by = its day minus the lead. The days left
+// to book-by set the band: red 0–2, yellow 3–6, green 7–20, blue 21 and up. One that rarely runs out is blue, even on its own day.
+// Leads come from the event's own words, its kind, how busy it looks, the weekend, and what the app saw before (history).
+const BANDS = [['red', 2], ['yellow', 6], ['green', 20], ['blue', Infinity]];
+const SCARCE = /few (tickets|seats|spots|places) (are )?left|almost (full|sold out)|selling fast|limited (number of )?(seats|seating|spots|space|tickets|availability)|only \d+ (tickets|seats|spots|places)|wait ?list|sells? out (fast|quickly)|do sell out|sold out (last|every|each) year|sells? out (every|each) year/i;
+const LEADS = [   // what kinds of local events run out, how many days ahead, and how likely: estimates from local listings (see PLAN.md, 10)
+  [/polar express/i, 42, .95, 'Polar Express trains sell out weeks ahead'],
+  [/santa (train|express)|north pole express|holiday express|christmas train/i, 28, .9, 'Santa trains sell out weeks ahead'],
+  [/keeneland kids club|brunch with buckles/i, 28, .9, 'Keeneland Kids Club holiday events sold out the last two years'],
+  [/(breakfast|brunch|lunch|dinner|tea|cookies|story ?time) with (santa|mrs\.? claus|the grinch|the clauses|elsa|a princess)|tea party|princess/i, 21, .85, 'Meals with Santa and tea parties have few seats'],
+  [/nutcracker|ballet|theat(er|re)|musical|on ice|circus|concert|\bshow\b/i, 14, .7, 'Shows like this often sell out ahead'],
+  [/\bcamp\b|workshop|\bclass\b|cooking/i, 10, .6, 'Classes and camps have few spots'],
+  [/santa|claus|character|meet (and|&) greet/i, 10, .6, 'Visits with characters book up'],
+];
+const bandOf = left => BANDS.find(([, hi]) => left <= hi)[0];
+const titleKey = t => keyOf(String(t ?? '').replace(/\b(19|20)\d\d\b/g, ''));
+const wideKey = r => { const k = titleKey(r.title); return k.split(' ').length >= 3 ? 't|' + k : null; };   // by title only when it's specific (not just "Storytime")
+const histOf = (r, hist) => hist?.[seriesOf(r)] ?? (wideKey(r) ? hist?.[wideKey(r)] : null) ?? null;
+const urgencyOf = (r, a, reg, today, now, hist = null, busy = 1) => {
+  const b = bookOf(r, a, reg, today, now); if (!b) return null;
+  if (b.state === 'full' || b.state === 'closed') return { ...b, band: 'shut', left: 0, score: 1, p: 1, lead: 0, why: [b.why] };
+  const why = [], h = histOf(r, hist), wk = partsOf(r.day).weekday;
+  if (b.state === 'soon') {   // the library opens sign-up on a day: that day is the one to act
+    const left = Math.max(0, b.by - today);
+    return { ...b, band: bandOf(left), left, lead: r.day - b.by, p: .85, score: Math.min(1, .55 + .45 * (1 - left / 3)), why: [b.why] };
+  }
+  let lead = 7, p = .3;
+  if (r.src === 'L') { lead = 3; p = .6; why.push('Library sign-ups fill in a few days'); }
+  else if (b.how === 'Tickets') { lead = 14; p = .45; why.push('Paid events can sell out'); }
+  for (const [re, l, q, w] of LEADS) if (re.test(r.title)) { lead = Math.max(lead, l); p = Math.max(p, q); why.unshift(w); break; }
+  const text = r.title + '\n' + (a?.text ?? '');
+  if (SCARCE.test(text)) { p = Math.max(p, .95); lead = Math.max(lead, r.day - today); why.unshift('It says spots go fast or are limited'); }
+  if (h?.lead) { lead = Math.max(lead, h.lead + 2); p = Math.max(p, .9); why.unshift('Sold out ' + (h.lead >= 14 ? Math.round(h.lead / 7) + ' weeks' : h.lead + ' days') + ' ahead ' + (h.y && h.y < partsOf(r.day).year ? 'last year' : 'before')); }
+  else if ((h?.open ?? 0) >= 2) { p = Math.min(p, .25); why.unshift('It didn’t sell out before'); }
+  lead = Math.round(lead * (.5 + .5 * p) * (1 + .12 * (busy - 1)) * (wk === 0 || wk === 6 ? 1.15 : 1));   // less sure, less lead; busier days and weekends run out sooner
+  if (p < .35) return { ...b, band: 'blue', left: Infinity, lead, p, by: r.day, score: .2 * p, why: ['Rarely sells out', ...why.filter(x => !/can sell out|fill in/.test(x))] };
+  const by = Math.max(today, r.day - lead), left = by - today, band = bandOf(left), [lo, hi] = band === 'red' ? [0, 2] : band === 'yellow' ? [3, 6] : band === 'green' ? [7, 20] : [21, 60];
+  const score = Math.max(0, Math.min(1, .7 * (1 - (Math.min(left, hi) - lo) / (hi - lo + 1)) + .3 * p));   // within its band: 1 is the most urgent
+  return { ...b, by, band, left, lead, p, score, why };
+};
+// what the app learns at each refresh: when a series first showed full or sold out (how many days ahead), and library dates that
+// reached their day with spots open (only the library says when a date is full). Kept on the phone (and sent to her app), by series and by title, so next year's dates count too
+const learnBook = (hist, rows, aboutOf, regOf, today, now) => {
+  const out = { ...(hist ?? {}) }; let changed = false;
+  for (const r of rows) {
+    if (r.deal || r.day < today) continue;
+    const b = bookOf(r, aboutOf(r), regOf(r), today, now); if (!b) continue;
+    for (const k of [seriesOf(r), wideKey(r)].filter(Boolean)) {
+      const h = out[k] ?? {};
+      if (b.state === 'full') { const lead = r.day - today; if (!(h.lead >= lead) || h.y !== partsOf(r.day).year) { out[k] = { ...h, lead, y: partsOf(r.day).year, at: today }; changed = true; } }
+      else if (r.src === 'L' && regOf(r) && r.day === today && b.state === 'open' && h.od !== r.day) { out[k] = { ...h, open: (h.open ?? 0) + 1, od: r.day }; changed = true; }
+    }
+  }
+  return changed ? out : hist;
+};
+
 // OUTDOORS, and the weather there
 const DRIVE = /drive[- ]?(thru|through|in)\b|from (the comfort of )?your car|southern lights/i, OUT = /\bhik(e|es|ing)\b|\btrails?\b|parade|nativity|\b5k\b|fun run|sledd?ing|egg hunt|pumpkin patch|corn maze|hayride|fireworks|bonfire|campfire|picnic|outdoor|tree lighting|light (walk|stroll)|stroll|nature walk|bird walk|stargaz|splash pad/i;
 const OUTSIDE = /\bpark\b(?!ing)|garden|arboretum|\bfarm\b|orchard|\bzoo\b|sanctuary|springs|preserve|pinnacles|raven run|keeneland|\bfield\b|plaza|\bsquare\b|downtown|\blake\b|reservoir|\bcreek\b|nature/i, SOFTOUT = /festival|\bfair\b|market|\bwalk\b|skating|flurries|carnival/i, INSIDE = /indoor|library|museum|theat|opera|cent(er|re)\b|church|cathedral|chapel|\bmall\b|\bgym\b|ymca|ice center|planetarium|explorium|school|\bhall\b|arena|auditorium|studio|store|restaurant|cafe|home depot|lowe|barnes|bookstore|convention|hotel|lodge|bowling|trampoline|\blanes\b|\bhouse\b/i;
@@ -359,7 +416,7 @@ const babyHard = (r, about) => {
   return '';
 };
 
-root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS,
+root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
   dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
   skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

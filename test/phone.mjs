@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.9');
+  is('version', await js('FamilyAndroid.version()'), '1.10');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -178,7 +178,18 @@ await step('plan: book ahead', async () => {
   await tap('.tab[data-tab=plan]', .5, .5, 1000);
   const cards = () => js('[...document.querySelectorAll(".ev.bk:not(.done)")].map(e => e.querySelector(".t").textContent + " | " + e.querySelector(".bst").textContent)');
   let c = await cards(); console.log('book ahead:', c);
-  yes('the Santa breakfast: tickets, book now', c.some(x => /^Santa Breakfast \| Tickets: Book now$/.test(x)));
+  yes('the Santa breakfast: tickets, book today', c.some(x => /^Santa Breakfast \| Tickets: book (today|by tomorrow)$/.test(x)));
+  // 1.10: in sections by how urgent (when spots run out, not the date): red, yellow, green, blue
+  const heads = () => js('[...document.querySelectorAll(".uhead h3")].map(h => h.textContent)');
+  let hs = await heads(); console.log('sections:', hs);
+  yes('Book now comes first, with the Santa breakfast (red)', hs[0] === 'Book now' && await js('!![...document.querySelectorAll(".ev.bk.u-red .t")].find(e => /Santa/.test(e.textContent))'));
+  yes('the LEGO club, whose sign-up opens in 3 days, is in Book this week (yellow)', hs.includes('Book this week') && await js('!![...document.querySelectorAll(".ev.bk.u-yellow .t")].find(e => /LEGO/.test(e.textContent))'));
+  await tap('.bsort [data-v=calm]', .5, .5, 600); hs = await heads(); yes('Least urgent first turns the sections around', hs[0] === 'Book this week', hs.join(', '));
+  await tap('.bsort [data-v=date]', .5, .5, 600); yes('By date: one list, no sections', (await heads()).length === 0 && (await cards()).length === c.length);
+  await tap('.bsort [data-v=urgent]', .5, .5, 600); await shot('12e-urgency');
+  const u = await js('(() => { const t = D.dayOf(Date.now()), n = Date.now(), r = (x, text, hist) => D.urgencyOf({ src: "K", kind: 3, start: 600, end: 690, place: "Test Studio", free: false, cost: "$10", id: "K:x:" + x.day, ...x }, { text }, null, t, n, hist, 1)?.band;' +
+    ' return [r({ title: "Open Art Studio", day: t, free: true, cost: "" }, "Please register so we have enough supplies."), r({ title: "Gingerbread House Workshop For Families", day: t + 25 }, "Tickets online.", { "t|gingerbread house workshop for families": { lead: 30, y: 2000 } })].join(); })()');
+  is('a same-day drop-in is no rush; a series that sold out a month ahead last year is red', u, 'blue,red');
   yes('the LEGO club: its full date passed over for the one whose sign-up opens at 9 AM', c.some(x => /^LEGO Build Club \| Sign-up: Opens .+ 9 AM$/.test(x)) && !c.some(x => /LEGO.*Full/.test(x)));
   yes('…with Remind me', await js('!!document.querySelector(".ev.bk [data-act=remind]")')); await shot('12d-book-ahead');
   await tap('.ev.bk [data-act=bskip]', .5, .5, 800); yes('Skip takes it off the list', !(await cards()).some(x => /Santa/.test(x)));

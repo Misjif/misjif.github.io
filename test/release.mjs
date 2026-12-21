@@ -8,7 +8,7 @@ const shot = async (name, ms = 1500) => { await wait(ms); fs.writeFileSync(`${OU
 try { adb('uninstall', PKG); } catch {}
 sh('logcat -c');
 const inst = adb('install', 'dist/family-events.apk'); is('Android accepts its signature and installs it', inst.split('\n').pop(), 'Success');
-const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '1.9');
+const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '1.10');
 is('asks for the internet, the calendar, the phone’s alarms and the camera for pairing (the network state and the alarms Android grants with the app), nothing else', [...new Set((pkg.match(/requested permissions:[\s\S]*?(?=\n\s*\w+ permissions:|\n\s*User 0)/) ?? [''])[0].match(/[\w.]*permission\.[A-Z_]+/g) ?? [])].sort(), ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 yes('not a test build', !/DEBUGGABLE/.test((pkg.match(/flags=\[[^\]]*\]/) ?? [''])[0]));
 yes('Android lists its Home screen widget', /app\.blackmoor\.familyevents\/(app\.blackmoor\.familyevents)?\.EventsWidget/.test(sh('dumpsys appwidget') + sh(`cmd package query-receivers --brief -a android.appwidget.action.APPWIDGET_UPDATE -p ${PKG} 2>&1 || true`)));

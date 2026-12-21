@@ -38,6 +38,10 @@ His calendar holds her shifts. Once he confirms which entries they are (the app 
 
 The family has a little one, so hikes, races, climbing, skating, sports, workouts and programs only for older children aren't suggested. On Today they wait in a folded "Better when … older" section, each with its reason; Explore and Ideas still list them, marked. It follows the child's birth month kept on the phone (from age 4 the rules relax). `data.js` `babyHard` and `actOf` decide; each Ideas place has its own `act` and, where it applies, `hard`. Every card has a Low / Medium / High activity tag, and each event's and place's page a "How active" box. See [PLAN.md](PLAN.md), checkpoint 7.
 
+## Book ahead by urgency
+
+Plan → Book ahead is in four colored sections: red (book within 2 days), yellow (3–6 days), green (7–20) and blue (21 or more, or it rarely sells out), with full or closed ones last. The color comes from when spots usually run out, not the event's date: the event's own words, its kind, how busy the day looks, library sign-up dates, and what the app has seen sell out before (`data.js` `urgencyOf`, `learnBook`). Within a section, deeper is more urgent. A switch sorts by urgency, by date, or least urgent first. See [PLAN.md](PLAN.md), checkpoint 10.
+
 ## Two phones: pairing and her iPhone app
 
 His phone (this app) and her iPhone (the same screens as a Home Screen web app, https://misjif.github.io/family-events/) pair once, in person: About → Pair phones, then Show my code on one and Scan a code on the other. The code holds a long random key; both phones keep it, and only phones that know it can read or write their shared place in their own Firebase project (see the rules in [PLAN.md](PLAN.md), checkpoint 9). His phone hands over the events and what fits the family; her app shows them, with its own weather. Either phone can ask the other about an event (Yes, No or a message, live both ways); Today shows what needs an answer. Notifications come in 2.0.
