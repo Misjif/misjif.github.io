@@ -12,9 +12,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
 | 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
-| 1.6 | 7. Fit for a little one, how active, widget filter | Signed; phone test running (the first run's 2 failures showed "all ages welcome" letting the test's hike through; fixed in the app) | |
+| 1.6 | 7. Fit for a little one, how active, widget filter | Released 21 Dec 2026 (124 of 124; the first run's 2 failures showed "all ages welcome" letting the test's hike through, fixed in the app) | [family-events-v1.6](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.6) |
 
-**Next:** release 1.6 (checkpoint 7). After that: anything Brian finds while testing.
+**Next:** everything asked for so far is out (checkpoints 1–7). Next: anything Brian finds while testing.
 
 ## What Brian asked for, in short
 
@@ -77,7 +77,7 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
   3. **Family place:** an Ideas place (not an event) on one of her days off that week, weather-aware.
 - Each card has its own refresh button. It shows the next-best candidate, and remembers what he turned down that week (stored by week).
 
-### 7. Fit for a little one, how active, widget filter (1.6)
+### 7. Fit for a little one, how active, widget filter (1.6): released
 
 - `data.js`: `actOf(r, about)` gives `{ n: 1–3, why }`. The title decides first, then the place, then the event's own words; with no clue, its kind does. `babyHard(r, about)` gives a reason ("a trail hike", "for ages 6 to 11") or "".
   - It is never hard if the event is made for little ones: `r.tots`, its own words (baby, toddler, stroller, under 3…), or every listed age group being babies or toddlers. A list that includes toddlers among older groups doesn't count, and neither does "all ages welcome".
