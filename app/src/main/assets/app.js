@@ -17,7 +17,7 @@ const S = {
   idea: null, fromIdea: null, iday: null, icat: 'all', iflags: new Set(), ideas: store.get('ideas', {}),
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
   about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
-  prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true },
+  prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true, care: true, kbed: true, kclash: true },
   wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),
   book: store.get('book', {}), reg: store.get('reg', {}),   // what he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
 };
@@ -294,7 +294,7 @@ const kidFit = r => {
 };
 const kidLine = k => (!k ? '' : k.s === 'care' ? '<div class="st">' + ic('clock') + 'At daycare then</div>' : k.s === 'bed' ? '<div class="st out">' + ic('alert') + 'Too close to bedtime</div>' : k.near ? '<div class="st kid">' + ic('smile') + esc(k.near) + '</div>' : '');
 // on her work day, before the family window, Today opens on his and their son's side; a tap switches
-const modeOf = sel => S.mode ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family');
+const modeOf = sel => (S.mode?.d === sel ? S.mode.m : null) ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family');
 const modeSeg = md => '<div class="seg mode" role="tablist" aria-label="Who’s going">' + [['family', 'Family', 'people'], ['kid', kidLabel(), 'smile']].map(([k, l, i]) => '<button data-act="mode" data-m="' + k + '" role="tab" aria-selected="' + (md === k) + '"' + (md === k ? ' class="on"' : '') + '>' + ic(i) + esc(l) + '</button>').join('') + '</div>';
 const kidSetup = () => {
   const k = S.prefs.kid ?? {}, c = k.care ?? {}, y = D.partsOf(today()).year, born = /^\d{4}-\d{2}$/.test(k.born ?? '') ? k.born : y + '-01'; S.kd ??= new Set(c.days ?? []);
@@ -765,7 +765,7 @@ const find = id => S.events.find(x => x.id === id) ?? S.saved[id];
 const ACTS = {
   tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
-  day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
+  day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
   open: b => { remember(); openSheet(b.dataset.id); },
   close: () => back(),
   info: () => { remember(); openInfo(); },
@@ -786,7 +786,7 @@ const ACTS = {
   wnext: b => { const s = wkState(); s.skip[b.dataset.slot].push(b.dataset.key); store.set('wk', s); paint(); },
   wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
   wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
-  mode: b => { S.mode = b.dataset.m; paint(); },
+  mode: b => { S.mode = { d: S.sel ?? today(), m: b.dataset.m }; paint(); },
   kday: b => { const w = +b.dataset.w; S.kd.has(w) ? S.kd.delete(w) : S.kd.add(w); b.classList.toggle('on', S.kd.has(w)); b.setAttribute('aria-pressed', S.kd.has(w)); },
   kidsave: () => { const v = id => $('#' + id)?.value ?? ''; S.prefs.kid = { name: v('kname').trim().slice(0, 24), born: v('kyear') + '-' + v('kmon'), care: { days: [...(S.kd ?? [])].sort(), from: +v('kfrom') || 480, to: +v('kto') || 1020 } }; store.set('prefs', S.prefs); S.kidEdit = false; S.kd = null; paint(); toast('Saved on this phone'); },
   kidedit: () => { S.kidEdit = true; S.kd = null; paint(); },
@@ -843,6 +843,9 @@ if (BG) {
   return;
 }
 setRoom(A?.room?.() ?? '24,16,0');
+// once the page or an event's panel scrolls, the clock and icons get a backing
+addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
+PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
 takeWidgetSkips();
 S.tab = ['today', 'explore', 'ideas', 'plan', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());

@@ -99,6 +99,7 @@ await step('her work days', async () => {
   yes('the evening lights are out (bedtime)', await js(`FE.S.events.some(r => r.day === ${d4} && /Winter Lights/.test(r.title) && D.fitOf(r, FE.S.cal).why === 'bed')`));
   yes('in three days, nothing is a plain open', (await fits(d3)).every(x => /: (out|iffy|clash)$/.test(x)));
   await tap(`.tile[data-d="${d4}"]`, .5, .5, 1200);
+  await tap('.seg.mode [data-m=family]', .5, .5, 900);   // her work days open on his son's side; the family view is one tap away
   yes('her work day has its yellow line: ' + await text('.workbar'), /work day/.test(await text('.workbar') ?? '') && /3 – 5:30 PM/.test(await text('.workbar') ?? ''));
   yes('the iffy event is in yellow', await js('!!document.querySelector(".ev .st.iffy")')); await shot('04c-her-work-day');
   await tap('.sec.fold.out', .5, .5, 900); yes('the rest is in red, with why', await js('[...document.querySelectorAll(".ev .st.out")].length > 0')); await shot('04d-not-for-the-family');
@@ -198,6 +199,7 @@ await step('you and your son', async () => {
   is('kept on the phone', await js('FE.S.prefs.kid && [FE.S.prefs.kid.name, FE.S.prefs.kid.born]'), ['Test', born[1] + '-' + born[0]]);
   const good = await js('[...document.querySelectorAll("#view .ev:not(.idea) .t")].map(e => e.textContent)');
   yes('baby and toddler things that day: ' + good.join(' | '), good.some(x => /Library Baby Time/.test(x)) && good.some(x => /Test Storytime/.test(x)) && !good.some(x => /LEGO|Winter Lights/.test(x)));
+  yes('the evening lights wait, folded, under Too close to bedtime', await js('!!document.querySelector(".sec.fold.kbed[aria-expanded=false]")'));
   yes('the switch carries his name', /Test & me/.test(await text('.seg.mode') ?? '')); await shot('12e-you-two');
   await tap('.seg.mode [data-m=family]', .5, .5, 900); yes('Family shows her work day again', await js('!!document.querySelector(".workbar")'));
   await back(); is('Back goes to today', await js('FE.S.sel'), null);
@@ -243,7 +245,8 @@ const job = async () => { const before = got(); console.log(sh(`cmd jobscheduler
 const lab = async (sizes, ms = 2000) => { sh(`am start -W --activity-clear-task -n ${LAB} --es sizes "${sizes}"`); await wait(1500);
   for (let i = 0; i < 30 && /Open the app once/.test(ui()); i++) await wait(700);   // a new widget shows its first picture until its update comes
   await wait(ms); };
-const findAll = (xml, re) => { const out = []; for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) out.push({ t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }); } } return out; };
+const unx = s => s.replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" })[e]);   // the dump writes & as &amp;
+const findAll = (xml, re) => { const out = []; for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = unx((m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? ''), d = unx((m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''); if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) out.push({ t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }); } } return out; };
 await step('the Home screen widget', async () => {
   console.log('grantbind:', sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`) || 'done');
   yes('the app handed the widget its news', /name="model"/.test(prefs()));
@@ -262,7 +265,7 @@ await step('the Home screen widget', async () => {
   const before = findAll(xml, /^Family day out: /)[0]?.t, nxt = findAll(xml, /^Another idea: Family day out$/)[0];
   yes('this week’s picks, with their own refresh buttons', findAll(xml, /^Another idea: /).length >= 2);
   if (nxt) { sh(`input tap ${nxt.x} ${nxt.y}`); await wait(1800); xml = ui(); const after = findAll(xml, /^Family day out: /)[0]?.t; yes('a refresh on the widget shows another idea: ' + before + ' → ' + after, !!after && after !== before); await shot('14d-widget-this-week'); }
-  if (tiles[4]) { const t4 = findAll(xml, /, high -?\d+°/)[4]; sh(`input tap ${t4.x} ${t4.y}`); await wait(2000); xml = ui(); const w = findAll(xml, /work day · iffy/)[0]; yes('her work day in the widget: ' + w?.t, w); yes('…with his and his son’s things first', findAll(xml, /^Test & me · \d/).length); await shot('14c-widget-her-work-day'); }
+  if (tiles[4]) { const t4 = findAll(xml, /, high -?\d+°/)[4]; sh(`input tap ${t4.x} ${t4.y}`); await wait(2000); xml = ui(); const w = (model()?.days ?? []).find(x => x.work === 1 && /work day · iffy/.test(x.wl)); yes('her work day in the widget (its head follows his son’s rows): ' + w?.wl, w); yes('…with his and his son’s things first', findAll(xml, /^Test & me · \d/).length); await shot('14c-widget-her-work-day'); }
   if (tiles[2]) { sh(`input tap ${tiles[2].x} ${tiles[2].y}`); await wait(2000); xml = ui(); const t2 = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+/)[0]; yes('a day in the row shows that day: ' + t2?.t, t2); await shot('15-widget-another-day'); }
   await lab('179x204,179x419');
   await shot('16-widget-small-and-tall'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-small.xml`, xml);

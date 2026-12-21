@@ -11,6 +11,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; min-height: 100%; }
 html.locked { overflow: hidden; }
+body::after, #sheet::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); z-index: 25; pointer-events: none; background: rgba(20, 31, 70, .97); opacity: 0; transition: opacity .2s; }
+html.scrolled body::after, #sheet.scrolled::after { opacity: 1; }
 body { font: 15px/1.4 Roboto, "Noto Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg2); overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -2; background: radial-gradient(120% 55% at 100% 0%, rgba(255, 199, 90, .09), transparent 60%), radial-gradient(90% 50% at 0% 70%, rgba(142, 216, 255, .07), transparent 60%), linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 48%, var(--bg3) 100%); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
