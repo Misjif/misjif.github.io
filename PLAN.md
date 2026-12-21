@@ -80,7 +80,7 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
 ### 7. Fit for a little one, how active, widget filter (1.6)
 
 - `data.js`: `actOf(r, about)` gives `{ n: 1–3, why }`. The title decides first, then the place, then the event's own words; with no clue, its kind does. `babyHard(r, about)` gives a reason ("a trail hike", "for ages 6 to 11") or "".
-  - It is never hard if the event is made for little ones: `r.tots`, its own words, or every listed age group being babies or toddlers. A list that includes toddlers among older groups doesn't count.
+  - It is never hard if the event is made for little ones: `r.tots`, its own words (baby, toddler, stroller, under 3…), or every listed age group being babies or toddlers. A list that includes toddlers among older groups doesn't count, and neither does "all ages welcome".
   - It is hard if every library group is older (Children, Tween, Teen, Adult), or for hikes, races, climbing, skating, sledding, biking, paddling, sports, workouts, or ages 4 and up.
 - `ideas.js`: each place has `act: [n, why]` and, where hard, `hard: 'why'` (Raven Run, Hisle Farm, Natural Bridge, Sky Zone, Champs, the Ice Center). `scoreOf` / `picks` take `little`.
 - `app.js`:

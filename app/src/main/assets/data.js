@@ -343,12 +343,12 @@ const actOf = (r, about) => {
 };
 
 // HARD WITH A LITTLE ONE (a baby or a toddler): trail hikes, races, climbing, skating, sports, workouts, and programs for older
-// children. Anything made for babies or toddlers, or for all ages, never is.
+// children. Anything made for babies or toddlers (or strollers) never is; "all ages welcome" alone doesn't make a hike one.
 const HARD = [[/\bhik(e|es|ing)\b/i, 'a trail hike'], [/\b(5|10) ?k\b|fun run|\brace\b|marathon/i, 'a run or a race'], [/\bclimb|boulder|ninja|parkour/i, 'climbing'],
   [/skat(e|es|ing)\b/i, 'skating'], [/sledd?(ing)?\b|\bski(ing)?\b|snowboard/i, 'sledding or skiing'], [/\bbik(e|es|ing)\b|cycling|\bbmx\b/i, 'biking'], [/kayak|canoe|paddl/i, 'paddling'],
   [/soccer|basketball|baseball|softball|football|volleyball|tennis|pickleball|lacrosse|hockey|\bgolf|martial|karate|taekwondo|dodgeball/i, 'a sport for older kids'], [/boot ?camp|workout|zumba|fitness/i, 'a workout'],
   [/\b(teens?|tweens?)\b|adults? only|\b(18|21) ?\+|\bgrades? ?(\d|k\b)|kindergarten and up|\bages? ([4-9]|1\d) ?(\+|and up|or older|(to|-|–) ?\d+)/i, 'for older kids']];
-const TINY = /bab(y|ies)|toddler|infant|\btots?\b|little leapers|lapsit|stroller|\b0 ?(to|-|–) ?\d|under ?[2-5]\b|[2-5] and under|all ages/i, OLDER = /^\s*(children|tween|teen|adult)/i;
+const TINY = /bab(y|ies)|toddler|infant|\btots?\b|little leapers|lapsit|stroller|\b0 ?(to|-|–) ?\d|under ?[2-5]\b|[2-5] and under/i, OLDER = /^\s*(children|tween|teen|adult)/i;
 const babyHard = (r, about) => {
   const words = r.title + ' ' + (about?.text ?? ''), ages = String(about?.agesLong || about?.ages || '').split(/,\s*/).filter(Boolean);
   // made for little ones: its own words say so, or every age group it lists is babies or toddlers (a list that only includes toddlers among
