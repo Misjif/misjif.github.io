@@ -1235,8 +1235,8 @@ const shown = q => { const e = document.querySelector(q); if (!e) return null; c
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
 const maybeTour = () => { if (!S.tips.on || tour || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || !S.tips.on || !tipsAllowed()) return; const L = tipsHere(false); if (L.length) startTour(L); }, 800); };
-const startTour = L => { tour = { L, i: 0 }; showTip(); tipQ(); };
-const endTour = () => { tour = null; $('#tour')?.remove(); tipQ(); };
+const startTour = L => { tour = { L, i: 0 }; showTip(); tipQ(); deep(); };   // deep: Android's Back comes to the page while a tip is up
+const endTour = () => { tour = null; $('#tour')?.remove(); tipQ(); deep(); };
 const showTip = () => {
   if (!tour) return;
   const t = tour.L[tour.i], e = shown(t.q);
@@ -1388,7 +1388,7 @@ const paint = () => {
   deep();
 };
 const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info ? infoView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
-const deep = () => { try { A?.deep(!!(H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
+const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
 const H = [];
