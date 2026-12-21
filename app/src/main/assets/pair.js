@@ -58,6 +58,13 @@
       await open();
       return FB().onValue(at('feed'), s => { const v = s.val(); if (v && v.json) { try { cb(JSON.parse(v.json), v.at); } catch (e) { } } });
     },
+    // asking each other: one ask per event, either way, under the event's id made safe for a key. The newest ask or answer wins
+    safe: id => String(id).replace(/[.#$\[\]\/%]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()),
+    async ask(ev) { await open(); await FB().set(at('asks/' + Pair.safe(ev.id)), { by: me.id, name: me.name || '', at: FB().serverTimestamp(), ev: JSON.parse(JSON.stringify(ev)), state: 'asked' }); },
+    async answer(id, state, text) { await open(); await FB().update(at('asks/' + Pair.safe(id)), { state, reply: String(text || '').slice(0, 300), rby: me.id, rname: me.name || '', rat: FB().serverTimestamp() }); },
+    async seen(id) { await open(); await FB().set(at('asks/' + Pair.safe(id) + '/seen/' + me.id), FB().serverTimestamp()); },
+    async drop(id) { await open(); await FB().remove(at('asks/' + Pair.safe(id))); },
+    async asks(cb) { await open(); return FB().onValue(at('asks'), s => cb(s.val() || {})); },
     // the back camera, read a few times a second until a pairing code shows up
     async scan(video, done) {
       Pair.stop();

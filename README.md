@@ -40,7 +40,7 @@ The family has a little one, so hikes, races, climbing, skating, sports, workout
 
 ## Two phones: pairing and her iPhone app
 
-His phone (this app) and her iPhone (the same screens as a Home Screen web app, https://misjif.github.io/family-events/) pair once, in person: About → Pair phones, then Show my code on one and Scan a code on the other. The code holds a long random key; both phones keep it, and only phones that know it can read or write their shared place in their own Firebase project (see the rules in [PLAN.md](PLAN.md), checkpoint 9). His phone hands over the events and what fits the family; her app shows them, with its own weather. Asking each other about an event comes in 1.9, notifications in 2.0.
+His phone (this app) and her iPhone (the same screens as a Home Screen web app, https://misjif.github.io/family-events/) pair once, in person: About → Pair phones, then Show my code on one and Scan a code on the other. The code holds a long random key; both phones keep it, and only phones that know it can read or write their shared place in their own Firebase project (see the rules in [PLAN.md](PLAN.md), checkpoint 9). His phone hands over the events and what fits the family; her app shows them, with its own weather. Either phone can ask the other about an event (Yes, No or a message, live both ways); Today shows what needs an answer. Notifications come in 2.0.
 
 ## Rebuilding the bundles
 

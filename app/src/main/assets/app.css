@@ -414,3 +414,26 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .welcome h1 { margin: 0 0 8px; font-size: 28px; }
 .welcome > p { margin: 0 auto 18px; max-width: 340px; color: var(--soft); line-height: 1.45; }
 .welcome .callout, .welcome .box { text-align: left; }
+
+/* asking each other about an event (both apps) */
+.askbox { border-color: rgba(255, 199, 90, .38); background: linear-gradient(160deg, rgba(255, 199, 90, .11), rgba(255, 255, 255, .03) 70%), var(--card); }
+.askbox p { margin: 6px 0 12px; color: var(--soft); }
+.askbox .askquote { font-size: 16px; color: var(--ink); line-height: 1.45; }
+.askbox .row { flex-wrap: wrap; align-items: center; }
+.askbtns .btn { flex: 1; justify-content: center; }
+.askmsg { display: flex; gap: 8px; align-items: center; }
+.askmsg input { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: var(--ink); font: inherit; font-size: 16px; padding: 0 12px; }
+.askmsg input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.asks { margin: 14px 16px 0; padding: 10px 12px 4px; border-radius: var(--r); background: linear-gradient(135deg, rgba(255, 199, 90, .16), rgba(255, 199, 90, .04) 70%); border: 1px solid rgba(255, 199, 90, .32); }
+.asks.flat { margin: 0 16px 6px; background: var(--card); border-color: var(--line); }
+.asks-h { display: flex; align-items: center; gap: 8px; margin: 0 2px 2px; } .asks-h .ic { color: var(--gold); } .asks-h b { font-size: 17px; font-weight: 650; }
+.asks-h .n { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; background: var(--gold); color: var(--onGold); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.askrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 2px; background: none; border: 0; border-top: 1px solid rgba(255, 255, 255, .08); color: var(--ink); text-align: left; font: inherit; }
+.asks-h + .askrow, .asks.flat .askrow:first-child { border-top: 0; }
+.askrow > .ic:first-child { width: 22px; height: 22px; flex: none; color: var(--soft2); }
+.askrow.q > .ic:first-child, .askrow.said > .ic:first-child { color: var(--gold); } .askrow.yes > .ic:first-child { color: var(--sky); } .askrow.no > .ic:first-child { color: var(--rose); }
+.askrow span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.askrow b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.askrow i { font-style: normal; font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.askrow.new i { color: var(--ink); }
+.askrow > .ic:last-child { width: 18px; height: 18px; flex: none; color: var(--soft2); }
