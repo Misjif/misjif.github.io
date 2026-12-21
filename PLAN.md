@@ -12,7 +12,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
 | 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
-| 1.6 | 7. Fit for a little one, how active, widget filter | Code written, built next | |
+| 1.6 | 7. Fit for a little one, how active, widget filter | Signed; phone test running | |
 
 **Next:** release 1.6 (checkpoint 7). After that: anything Brian finds while testing.
 
