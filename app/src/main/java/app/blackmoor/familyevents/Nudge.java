@@ -1,0 +1,113 @@
+package app.blackmoor.familyevents;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * The app's nudges (1.12): the next week's, worked out by the app (quiet hours and two a day at most are its rules), set here with
+ * AlarmManager (inexact, so no exact-alarm permission) and posted on the "Plans" channel. "Keep it empty" on an open-weekend nudge
+ * marks a rest weekend without opening the app; the app takes it the next time it opens.
+ */
+public class Nudge extends BroadcastReceiver {
+    static final String FIRE = "app.blackmoor.familyevents.NUDGE", REST = "app.blackmoor.familyevents.REST", CHANNEL = "plans";
+    private static final int MAX = 8;
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("nudges", Context.MODE_PRIVATE); }
+
+    /** The next week's nudges, from the app: [{k, at, title, text, page, rest?}]. Each call replaces the ones set before. */
+    static void set(Context c, String json) {
+        JSONArray a;
+        try { a = new JSONArray(json); } catch (JSONException e) { return; }
+        prefs(c).edit().putString("list", a.toString()).apply();
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (am == null) return;
+        for (int i = 0; i < MAX; i++) {
+            JSONObject n = a.optJSONObject(i);
+            PendingIntent pi = PendingIntent.getBroadcast(c, 100 + i, new Intent(c, Nudge.class).setAction(FIRE).putExtra("k", n == null ? "" : n.optString("k")), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            if (n == null || n.optLong("at") <= System.currentTimeMillis()) am.cancel(pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.optLong("at"), pi);
+        }
+    }
+
+    /** "Keep it empty" from a notification: the Saturdays marked, for the app to take (then cleared). */
+    static String takeRest(Context c) {
+        String q = prefs(c).getString("rest", "[]");
+        prefs(c).edit().remove("rest").apply();
+        return q;
+    }
+
+    static boolean allowed(Context c) {
+        return Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onReceive(Context c, Intent i) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (REST.equals(i.getAction())) {
+            long sat = i.getLongExtra("sat", -1);
+            if (sat > 0) {
+                JSONArray q;
+                try { q = new JSONArray(prefs(c).getString("rest", "[]")); } catch (JSONException e) { q = new JSONArray(); }
+                q.put(sat);
+                prefs(c).edit().putString("rest", q.toString()).apply();
+            }
+            if (nm != null) nm.cancel(i.getIntExtra("n", 0));
+            return;
+        }
+        if (!FIRE.equals(i.getAction()) || nm == null || !allowed(c)) return;
+        String k = i.getStringExtra("k");
+        JSONObject n = null;
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString("list", "[]"));
+            for (int j = 0; j < a.length() && n == null; j++) { JSONObject x = a.optJSONObject(j); if (x != null && x.optString("k").equals(k)) n = x; }
+        } catch (JSONException e) { return; }
+        if (n == null || Math.abs(System.currentTimeMillis() - n.optLong("at")) > 3 * 3_600_000L) return;   // taken back by the app, or long past
+        if (k.equals(prefs(c).getString("last", ""))) return;   // once
+        prefs(c).edit().putString("last", k).apply();
+        post(c, nm, n);
+    }
+
+    private static void post(Context c, NotificationManager nm, JSONObject n) {
+        if (nm.getNotificationChannel(CHANNEL) == null) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, c.getString(R.string.nudge_channel), NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription(c.getString(R.string.nudge_channel_desc));
+            nm.createNotificationChannel(ch);
+        }
+        int id = n.optString("k").hashCode();
+        String page = n.optString("page");
+        Notification.Builder b = new Notification.Builder(c, CHANNEL)
+                .setSmallIcon(R.drawable.wi_calendar)
+                .setContentTitle(n.optString("title"))
+                .setContentText(n.optString("text"))
+                .setStyle(new Notification.BigTextStyle().bigText(n.optString("text")))
+                .setAutoCancel(true)
+                .setContentIntent(open(c, id, page));
+        if (n.has("rest")) {
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_calendar), "Plan it", open(c, id + 1, "weekend")).build());
+            PendingIntent rest = PendingIntent.getBroadcast(c, id + 2, new Intent(c, Nudge.class).setAction(REST).putExtra("sat", n.optLong("rest")).putExtra("n", id), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_check), "Keep it empty", rest).build());
+        }
+        nm.notify(id, b.build());
+    }
+
+    private static PendingIntent open(Context c, int code, String page) {
+        Intent i = new Intent(c, MainActivity.class).setAction(EventsWidget.OPEN).setData(Uri.parse("fe-open://nudge/" + Uri.encode(page) + "/" + code)).putExtra("page", page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+}

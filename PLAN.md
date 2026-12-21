@@ -19,6 +19,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.10 | 10. Book ahead by urgency: red, yellow, green, blue by when spots run out, learned sell-outs, sort | Released 21 Dec 2026 (134 of 134; her web app updated). After it: "Santa Breakfast" now matches the meals-with-Santa rule (its reason said "Visits with characters"); ships with the next build | [family-events-v1.10](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.10) |
 | 1.11 | 11. A calmer widget: the time, the weather now and the three picks; see-through background | Released 21 Dec 2026 (134 of 134; the test's screenshots `14c-widget-4x3`, `14-widget-large-and-wide`, `16-widget-small-and-tall` show each size) | [family-events-v1.11](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11) |
 | 1.11.1 | 11. The weather opens Pixel Weather; the temperature now refreshes itself | Released 21 Dec 2026 (136 of 136; the test phone has no Pixel Weather, so its tap opened the Google app's weather search, the fallback) | [family-events-v1.11.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.11.1) |
+| 1.12 | 12. Weekly check-in, rest weekends (Keep it empty), Plan my Saturday, nudges | Building: local checks pass (his page; her app gets the week when paired) |  |
 
 **Next** (Brian, 21 Dec 16:49, "build it all"): 12 to 15 below, one checkpoint each (1.12 to 1.15). Step 3 of 9 (notifications to her phone, both calendars) waits on his Firebase setup. Pairing turns on in the first build after the `FE_FIREBASE` secret is in.
 
@@ -194,8 +195,8 @@ Limits on all of it: at most 2 nudges a day, quiet hours (9 PM to 8 AM), every p
   1. *Your week:* the next 7 days, each marked with her work days, holidays and school breaks, plans and invitations. "+ Something we're invited to" (what, day, time, RSVP by) makes an invite plan with an RSVP reminder.
   2. *Book now:* the red and yellow Book ahead items (up to 3), with Tickets, Booked and Skip.
   3. *This weekend:* the card above, with the energy question.
-  4. *Something for her* (every other week): an event or place that matches "Things she loves" (a short list he types once, kept on his phone). With no list, it offers to start one.
-  5. *Send it:* a short summary goes to her app when paired, or else to the share sheet. Then "Week planned ✓", with a streak of weeks planned (rest weekends count).
+  4. *Something for her*: an event or place that matches "Things she loves" (a short list he types once, kept on his phone). With no list, it offers to start one.
+  5. *Send it:* a short summary goes to her app when paired (`feed.week`, shown on her Today as "The week ahead" until that week ends), or else to the share sheet. Then "Week planned ✓", with a streak of weeks planned (rest weekends count).
   Shown on Today as "Weekly check-in · 5 min" from Sunday until it's done that week. It's also reachable from the Plan tab.
 - **Nudges (his phone, Android):**
   - The app works out the next week's nudges (`nudgesOf`) and hands them over with `FamilyAndroid.nudges(json)`. The `Nudge` receiver sets them with AlarmManager (`setAndAllowWhileIdle`, no exact-alarm permission) and posts them on the "Plans" channel (POST_NOTIFICATIONS, asked once from the check-in or Today).

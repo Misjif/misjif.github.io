@@ -448,3 +448,40 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .uhead .n { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #10162E; background: var(--u); }
 .uhead .say { flex-basis: 100%; margin: -2px 0 0 28px; font-size: 13px; color: var(--soft); }
 .seg.bsort { margin: 6px 16px 2px; }
+
+/* 1.12: the weekly check-in, this weekend, plans */
+.cibar { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 14px 16px 0; padding: 12px 14px; border-radius: var(--r); background: linear-gradient(135deg, rgba(255, 199, 90, .2), rgba(255, 199, 90, .06)); border: 1px solid rgba(255, 199, 90, .4); color: var(--ink); text-align: left; font: inherit; }
+.cibar > .ic:first-child { width: 24px; height: 24px; color: var(--gold); flex: none; }
+.cibar span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .cibar b { font-size: 16px; } .cibar i { font-style: normal; font-size: 13px; color: var(--soft); }
+.cibar > .ic:last-child { width: 18px; height: 18px; color: var(--soft2); flex: none; }
+.wkend { margin: 14px 16px 0; padding: 12px 14px 10px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); }
+.wkend.open { border-color: rgba(142, 216, 255, .35); background: linear-gradient(135deg, rgba(142, 216, 255, .12), rgba(255, 255, 255, .03) 70%); }
+.wkend.rest { border-color: rgba(140, 224, 195, .35); }
+.wkend-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .wkend-h .ic { color: var(--sky); } .wkend.rest .wkend-h .ic, .wkend.planned .wkend-h .ic { color: #8CE0C3; }
+.wkend-h h2 { margin: 0; font-size: 17px; font-weight: 650; } .wkend-h span { margin-left: auto; font-size: 13px; color: var(--soft); }
+.wkend-p { display: flex; align-items: center; gap: 8px; margin: 10px 0 8px; color: var(--soft); } .wkend-p .ic { color: #8CE0C3; width: 20px; height: 20px; }
+.wkend .row { flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.wkp { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .08); background: none; color: var(--ink); text-align: left; font: inherit; }
+.wkend-h + .wkp { border-top: 0; margin-top: 4px; }
+.wkp b { flex: none; min-width: 64px; font-size: 13.5px; color: #8CE0C3; } .wkp span { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wkp .ic { width: 18px; height: 18px; color: var(--soft2); flex: none; }
+.prop { margin: 10px 0 4px; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
+.prop-h { display: flex; align-items: center; gap: 8px; } .prop-h .ic { color: var(--gold); width: 18px; height: 18px; } .prop-h b { font-size: 14px; color: var(--soft2); }
+.hz { margin-left: auto; padding: 2px 9px; border-radius: 11px; font-size: 12px; font-weight: 700; } .hz.h1 { background: rgba(140, 224, 195, .18); color: #8CE0C3; } .hz.h2 { background: rgba(255, 210, 63, .16); color: #FFE08A; } .hz.h3 { background: rgba(255, 163, 147, .18); color: var(--rose); }
+.prop-t { display: flex; flex-direction: column; gap: 2px; width: 100%; margin: 8px 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; } .prop-t b { font-size: 17px; } .prop-t span { font-size: 13px; color: var(--soft); }
+.prop-b { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13.5px; color: var(--sky); } .prop-b .ic { width: 16px; height: 16px; }
+.planbox h3 + p, .planbox .big-line + p { margin: 6px 0 10px; color: var(--soft); }
+.ci .dots { display: flex; gap: 6px; margin: 2px 0 10px; } .ci .dots i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); } .ci .dots i.done { background: rgba(255, 199, 90, .55); } .ci .dots i.on { background: var(--gold); }
+.ci-h { margin: 0 0 4px; font-size: 22px; } .ci-p { margin: 0 0 12px; color: var(--soft); }
+.ci-days { list-style: none; margin: 0 0 12px; padding: 0; } .ci-days li { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .08); } .ci-days li:first-child { border-top: 0; }
+.ci-days b { flex: none; width: 96px; font-size: 14px; } .ci-days span { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.ci-days em { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 12px; background: rgba(255, 255, 255, .07); font-style: normal; font-size: 13px; } .ci-days em .ic { width: 14px; height: 14px; }
+.ci-days em.iffy { color: var(--iffy); } .ci-days em.ok { color: #8CE0C3; } .ci-days em.quiet { background: none; color: var(--soft2); padding-left: 0; }
+.ci-ok { display: flex; align-items: center; gap: 8px; color: #8CE0C3; font-size: 16px; } .ci-ok .ic { width: 22px; height: 22px; }
+.ci-sum { white-space: pre-wrap; margin: 0 0 12px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .06); font: inherit; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.ci-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; padding-bottom: calc(var(--safe-b) + 8px); }
+.ci-done { text-align: center; padding: 40px 10px; } .ci-done > .ic { width: 56px; height: 56px; color: #8CE0C3; } .ci-done h2 { margin: 10px 0 6px; font-size: 24px; } .ci-done p { color: var(--soft); margin: 0 0 18px; }
+.seg.energy { margin: 0 0 12px; } .box.inv .row { gap: 10px; } .box.inv .row .field { flex: 1; } .box.inv .field input { width: 100%; box-sizing: border-box; height: 44px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: var(--ink); font: inherit; font-size: 16px; padding: 0 12px; color-scheme: dark; }
+.ci .field input#herfav { width: 100%; box-sizing: border-box; height: 44px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: var(--ink); font: inherit; font-size: 16px; padding: 0 12px; }
+.ci .btn.sm, .wkend .btn.sm, .planbox .btn.sm, .callout .btn.sm, .box.inv .btn.sm { margin-left: 0; }
+.cibar.done { background: var(--card); border-color: var(--line); } .cibar.done > .ic:first-child { color: #8CE0C3; }
+.weeknote .ci-sum { margin: 10px 0 2px; background: none; padding: 0; }

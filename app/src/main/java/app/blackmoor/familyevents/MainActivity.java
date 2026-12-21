@@ -47,7 +47,7 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final String HOST = Sites.HOST, PAGE = Sites.PAGE;
-    private static final int CALENDAR = 1, CAMERA = 2;
+    private static final int CALENDAR = 1, CAMERA = 2, NOTIFY = 3;
     private PermissionRequest camWant;   // the page's ask for the camera (pairing), while Android asks the person
     /** On the screen now: the widget's refresh in the background waits for another time. */
     static volatile boolean visible;
@@ -174,6 +174,8 @@ public class MainActivity extends Activity {
             if (day > 0 && day < 100000) o.put("day", day);
             if (fold != null && fold.matches("clash|trips|risk|out|big")) o.put("fold", fold);
             if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
+            String page = i.getStringExtra("page");
+            if (page != null && page.matches("checkin|weekend|outing|rate")) o.put("page", page);   // a nudge
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
     }
@@ -225,6 +227,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] names, int[] results) {
         super.onRequestPermissionsResult(req, names, results);
+        if (req == NOTIFY) { js("window.FEnative&&FEnative.notify&&FEnative.notify()"); return; }   // the nudges' question, answered
         if (req == CAMERA) {
             PermissionRequest w = camWant; camWant = null;
             if (w != null) { if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) w.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else w.deny(); }
@@ -269,6 +272,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String widgetStars() { return EventsWidget.takeStars(getApplicationContext()); }   // stars set on the widget, for Saved
         /** Where a tap on the widget asked to go, once, when the page starts. */
         @JavascriptInterface public String first() { String t = target; target = ""; return t; }
+        // 1.12: the nudges (the app works them out; Android sets and posts them), their permission, and "Keep it empty" from a notification
+        @JavascriptInterface public void nudges(String json) { Nudge.set(getApplicationContext(), json); }
+        @JavascriptInterface public String notifyState() {
+            if (Nudge.allowed(MainActivity.this)) return "granted";
+            boolean asked = getSharedPreferences("app", MODE_PRIVATE).getBoolean("askedNotify", false);
+            return !asked || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) ? "ask" : "blocked";
+        }
+        @JavascriptInterface public void askNotify() {
+            runOnUiThread(() -> {
+                if (Nudge.allowed(MainActivity.this) || Build.VERSION.SDK_INT < 33) return;
+                if ("blocked".equals(notifyState())) { try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (ActivityNotFoundException ignored) { } return; }
+                getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("askedNotify", true).apply();
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
+            });
+        }
+        @JavascriptInterface public String takeRest() { return Nudge.takeRest(getApplicationContext()); }
 
         /** granted, ask (never asked), denied (asked; may ask again) or blocked (only the app's settings can allow it now) */
         @JavascriptInterface

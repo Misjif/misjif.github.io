@@ -27,7 +27,7 @@ const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 1
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A7 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet, the calendar, the phone’s alarms and the camera for pairing (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
+is('asks for the internet, the calendar, the phone’s alarms, the camera for pairing and notifications for the nudges (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.11.1');
+  is('version', await js('FamilyAndroid.version()'), '1.12');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -235,6 +235,35 @@ await step('this week', async () => {
   is('three picks at the top of Today', await js('document.querySelectorAll(".week .wk-row").length'), 3); await shot('12f-this-week');
   const k0 = await text('.wk-row.kid b'); await tap('.wk-row.kid [data-act=wnext]', .5, .5, 900); const k1 = await text('.wk-row.kid b');
   yes('a pick’s refresh swaps that pick alone: ' + k0 + ' → ' + k1, !!k1 && k1 !== k0);
+});
+
+// 1.12: the weekly check-in, this weekend (planned, or empty on purpose), and a nudge's "Keep it empty" with the app closed
+await step('the weekly check-in and this weekend', async () => {
+  await js('scrollTo(0, 0)'); await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; FE.S.wkplan = null; FE.paint()');
+  yes('Today has the check-in and this weekend: ' + await text('#wkend'), await js('!!document.querySelector(".cibar") && !!document.querySelector("#wkend.open")'));
+  await tap('#wkend [data-act=wkplan]', .5, .5, 900); const prop = await text('#wkend .prop-t b');
+  yes('Plan my Saturday proposes one: ' + prop, !!prop); await shot('12g-weekend-proposal');
+  await tap('#wkend [data-act=wkok]', .5, .5, 900); yes('Plan it: the weekend is planned', await js('!!document.querySelector("#wkend.planned") && Object.keys(FE.S.plans).length === 1'));
+  await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; FE.paint()');
+  await tap('#wkend [data-act=wkrest]', .5, .5, 900); yes('Keep it empty: a rest weekend, on purpose', await js('!!document.querySelector("#wkend.rest")'));
+  await tap('#wkend [data-act=wkunrest]', .5, .5, 900); yes('…and open again', await js('!!document.querySelector("#wkend.open")'));
+  await tap('.cibar', .5, .5, 1000); is('the check-in opens on its first step', await text('.ci-h'), 'Your week');
+  for (const want of ['Book now', 'This weekend', 'Something for her', 'Send it']) { await tap('.ci-nav [data-act=cinext]', .5, .5, 700); is('next: ' + want, await text('.ci-h'), want); }
+  await shot('12h-checkin-send');
+  await tap('[data-act=notifyon]', .5, .5, 2000); await tapWords(/^allow$/i, 1500);
+  yes('Android asks once, and the nudges may come', await until('FamilyAndroid.notifyState() === "granted" && !document.querySelector("[data-act=notifyon]")', 8000));
+  await tap('[data-act=cidone]', .5, .5, 900); yes('Done: ' + await text('.ci-done h2'), /week planned/i.test(await text('.ci-done h2') ?? ''));
+  await back(); yes('the check-in bar is gone from Today', await js('document.getElementById("sheet").hidden && !document.querySelector(".cibar")'));
+  const set = +sh('dumpsys alarm | grep -c "familyevents.NUDGE" || true'); yes('the nudges are set with Android’s alarms: ' + set, set >= 1);
+  const sat = await js('(() => { const t = D.dayOf(Date.now()), w = D.partsOf(t).weekday; return w === 6 ? t : t + 6 - w; })()');
+  await js(`FamilyAndroid.nudges(JSON.stringify([{ k: 'test-wk', at: Date.now() + 5000, title: 'This weekend is open', text: 'Plan something, or keep it empty on purpose.', page: 'weekend', rest: ${sat} }]))`);
+  await key('HOME', 1000); await wait(9000); sh('cmd statusbar expand-notifications'); await wait(1500);
+  let xml = ui(); if (!find(xml, /^keep it empty$/i)) { const f = find(xml, /this weekend is open/i); if (f) { sh(`input swipe ${f.x} ${f.y} ${f.x} ${f.y + 400} 300`); await wait(1000); } }
+  await shot('12i-nudge'); await tapWords(/^keep it empty$/i, 1500); sh('cmd statusbar collapse'); await wait(800);
+  yes('the nudge is gone once it’s answered', !/this weekend is open/i.test(sh('dumpsys notification --noredact | grep -i "android.title=" || true')));
+  await start(); await attach();
+  yes('its “Keep it empty” marks a rest weekend, with the app closed', await until(`!!FE.S.rest[${sat}] && !!document.querySelector("#wkend.rest")`, 8000)); await shot('12j-rest-from-nudge');
+  await js(`delete FE.S.rest[${sat}]; FE.paint()`);
 });
 
 await step('share, the calendar app, directions', async () => {
