@@ -11,7 +11,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.2 | 1. Her work days, Back through pages, clock on the widget | Released 21 Dec 2026 (87 of 87 phone checks) | [family-events-v1.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.2) |
 | 1.3 | 2. Plan tab: each work day's family window on a two-handle slider | Released 21 Dec 2026 (93 of 93) | [family-events-v1.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.3) |
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
-| 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Built; signed next, then its phone test | |
+| 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Signed; phone test running (the first run's 6 failures were all in the checks; app fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar) | |
 
 **Next:** release 1.5 (checkpoints 4–6: `kidFit` / `kidSide` / `kidSetup` / `modeOf`, `weekPicks` / `weekView` in `app.js`, the week block and son's rows in `EventsWidget`, `w_pick.xml`). After that: anything Brian finds while testing.
 
@@ -47,7 +47,7 @@ Everything the user sees is in `app/src/main/assets/` (a WebView app; Java only 
 
 ## The remaining checkpoints
 
-### 3. Book ahead (1.4): written, to build
+### 3. Book ahead (1.4): released
 
 Library sign-up pages are fetched for events whose text or flag asks for sign-up (`bookDetails`, 10 a run, a day apart). Paid Lex Fun 4 Kids events get their details fetched (14 a run, a week apart). The list skips booked, skipped, out and clashing dates, and a full date gives way to the series' next one. A new month of shifts (`S.prefs.knownTo` moves on) shows a heads-up on Today and Plan. **Days to ask off** = must-book events past her last known shift. The widget's largest size shows the next thing to book.
 
@@ -90,4 +90,8 @@ Notes:
 - Pushes queue, they don't cancel (`cancel-in-progress: false`).
 - The widget's tip cards show from about 4 × 6 (560 dp); This week's picks from 4 × 4 (400 dp), or 2 × 4 when narrow. The phone test's widget is 374 × 419 dp: check the cards in what the app hands the widget (`model()`), not on its screen.
 - `git worktree add` needs a commit that exists locally (`git fetch` of one branch may not update `origin/…`): use the commit's hash.
+- On her work days, Today opens on his son's side; a check that needs the family view taps `.seg.mode [data-m=family]` first.
+- The phone's screen dump writes `&` as `&amp;`; `findAll` in `test/phone.mjs` decodes it.
+- On a 4 × 4 widget (374 × 419 dp), This week takes about a third: the day's list shows its head and a row or two, and scrolls. Rows below that (her work day's head) are checked in `model()`.
+- A commit that changes only PLAN.md or other notes carries `[skip ci]`, so it starts no build or phone test.
 - Never change the app id `app.blackmoor.familyevents`.
