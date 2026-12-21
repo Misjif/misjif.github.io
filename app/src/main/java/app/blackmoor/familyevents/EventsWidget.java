@@ -399,15 +399,15 @@ public class EventsWidget extends AppWidgetProvider {
         if (age > 24 * HOUR) line += " · events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday");
         v.setTextViewText(R.id.title, line);
         // 1.13: an outing today takes the day's line: "Leave in 25 min · Storytime", then "Time to leave", then "On now". A tap opens it
-        JSONObject out = isToday ? model.optJSONObject("out") : null;
+        JSONObject trip = isToday ? model.optJSONObject("out") : null;
         long ms = System.currentTimeMillis();
-        if (out != null && ms < out.optLong("end")) {
-            long leave = out.optLong("leave"), start = out.optLong("start");
+        if (trip != null && ms < trip.optLong("end")) {
+            long leave = trip.optLong("leave"), start = trip.optLong("start");
             String when = leave == 0 && start == 0 ? "Today" : leave > ms + 30_000 ? "Leave in " + inWords(leave - ms) : start > ms ? "Time to leave" : "On now";
-            v.setTextViewText(R.id.title, when + " · " + out.optString("t"));
+            v.setTextViewText(R.id.title, when + " · " + trip.optString("t"));
             v.setTextColor(R.id.title, 0xFFFFD27A);
             v.setOnClickPendingIntent(R.id.hrow2, openPage(c, "outing"));
-            v.setContentDescription(R.id.hrow2, when + ", " + out.optString("t") + ". Opens the outing.");
+            v.setContentDescription(R.id.hrow2, when + ", " + trip.optString("t") + ". Opens the outing.");
         }
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
         if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 32); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 26); }
