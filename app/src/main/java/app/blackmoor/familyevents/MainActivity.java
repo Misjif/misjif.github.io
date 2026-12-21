@@ -89,13 +89,13 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(Color.TRANSPARENT);
         w.setNavigationBarColor(Color.TRANSPARENT);
         w.setNavigationBarContrastEnforced(false);
-        WindowInsetsController bars = w.getInsetsController();
-        if (bars != null) bars.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);   // light signs: the app is always dark
 
         frame = new FrameLayout(this);
         web = new WebView(this);
         frame.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
+        WindowInsetsController bars = w.getInsetsController();   // only there once the window has its content
+        if (bars != null) bars.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);   // light signs: the app is always dark
 
         if (test) WebView.setWebContentsDebuggingEnabled(true);   // only in test builds
         WebSettings s = web.getSettings();
