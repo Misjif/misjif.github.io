@@ -13,9 +13,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.4 | 3. Book ahead | Released 21 Dec 2026 (all phone checks passed on the second run; the first run's one failure was the test's own widget check) | [family-events-v1.4](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.4) |
 | 1.5 | 4–6. You and his son, widget catch-up, This week (shipped together to save build cycles) | Released 21 Dec 2026 (115 of 115; the first run's 6 failures were all in the checks. Fixes found on the way: his son's folds start closed, a Family / son tap holds for that day only, a backing behind the status bar once a page scrolls) | [family-events-v1.5](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.5) |
 | 1.6 | 7. Fit for a little one, how active, widget filter | Released 21 Dec 2026 (124 of 124; the first run's 2 failures showed "all ages welcome" letting the test's hike through, fixed in the app) | [family-events-v1.6](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.6) |
-| 1.7 | 8. The widget's filters, stars, activity | Signed; phone test running (the first run: the first test run showed the filter panel staying on top after it closed (a redraw keeps what it doesn't hide), so the star tap hit it | |
+| 1.7 | 8. The widget's filters, stars, activity | Released 21 Dec 2026 (128 of 128; the first run showed the closed filter panel staying on top, because a redraw keeps what it doesn't hide; fixed) | [family-events-v1.7](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.7) |
 
-**Next:** release 1.7. Then (Brian, 21 Dec 12:32): the iPhone web app for his wife, full screen with no address bar, its own icon, feeling like a real app, with real push notifications both ways (see 9). It installs like Repair HQ does on her phone (Safari, Add to Home Screen); no Apple membership. Still open: card-free notifications, or Firebase's Blaze plan.
+**Next** (Brian, 21 Dec 12:32): the iPhone web app for his wife, full screen with no address bar, its own icon, feeling like a real app, with real push notifications both ways (see 9). It installs like Repair HQ does on her phone (Safari, Add to Home Screen); no Apple membership. Still open: card-free notifications, or Firebase's Blaze plan.
 
 ## What Brian asked for, in short
 
@@ -94,7 +94,7 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
   - The chip `filt` sits on the weather line when wide. It cycles `filt.<id>` in prefs (all, free, tots) through `W_FILTER`. `live()` filters rows by `f` / `y`.
   - A folded `big` head opens the app at fold `big` (MainActivity accepts it).
 
-### 8. The widget's filters, stars, activity (1.7)
+### 8. The widget's filters, stars, activity (1.7): released
 
 - The model gets `up`: the next 3 weeks by date (`live()`), with what fits the family plus anything saved. Each row has `d`, `tw` (day trip) and `wk` (Sat or Sun); every row has `ac` (activity 1–3) and `sv` (saved).
 - `EventsWidget`:
