@@ -5,12 +5,10 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
-import android.content.ContentUris;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -35,22 +33,10 @@ import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
-import java.util.Collections;
 import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Shows the app's screens, which lie inside the APK, and does what only the phone can: fetch the event sites, the library's
@@ -58,18 +44,16 @@ import java.util.concurrent.Executors;
  * Android's own question, put an event into the calendar, share, open links and maps, the Back gesture and the screen's edges.
  */
 public class MainActivity extends Activity {
-    private static final String HOST = "appassets.androidplatform.net", PAGE = "https://" + HOST + "/index.html";
-    /** The only sites the app talks to. */
-    private static final Set<String> SITES = Set.of("lexfun4kids.com", "lexpublib.libnet.info", "api.open-meteo.com", "en.wikipedia.org");
-    private static final int CALENDAR = 1, MOST = 3 << 20;   // 3 MB a reply at most
-    /** Test builds only: a stand-in for the sites on the test machine (http://127.0.0.1:port), from the test's start. */
-    private static volatile String testBase;
+    private static final String HOST = Sites.HOST, PAGE = Sites.PAGE;
+    private static final int CALENDAR = 1;
+    /** On the screen now: the widget's refresh in the background waits for another time. */
+    static volatile boolean visible;
 
-    private final ExecutorService net = Executors.newFixedThreadPool(4);
     private FrameLayout frame;
     private WebView web;
     private SharedPreferences prefs;
     private String agent = "", tab = "today";
+    private volatile String target = "";   // where a tap on the Home screen widget asked to go, for the page to take
     private boolean loaded;
     private volatile boolean ready;
     private volatile String room = "0,0,0";   // in dp: the bar at the top, the bar at the foot, 1 with the keyboard open
@@ -81,7 +65,8 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         boolean test = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-        if (test && getIntent() != null && getIntent().hasExtra("testBase")) testBase = getIntent().getStringExtra("testBase");
+        if (test && getIntent() != null && getIntent().hasExtra("testBase")) { Sites.testBase = getIntent().getStringExtra("testBase"); prefs.edit().putString("testBase", Sites.testBase).apply(); }
+        if (saved == null) target = targetOf(getIntent());
         if (saved != null) tab = saved.getString("tab", "today");
 
         Window w = getWindow();
@@ -108,7 +93,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setTextZoom(Math.round(100 * Math.min(1.2f, getResources().getConfiguration().fontScale)));
         if (Build.VERSION.SDK_INT >= 33) s.setAlgorithmicDarkeningAllowed(false);
-        agent = WebSettings.getDefaultUserAgent(this) + " LexFamilyEvents/" + getString(R.string.version);
+        agent = Sites.agent(this);
         web.setBackgroundColor(Color.TRANSPARENT);
         web.setVerticalScrollBarEnabled(false);
         web.addJavascriptInterface(new Phone(), "FamilyAndroid");
@@ -155,11 +140,35 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
         web.onResume();
         if (ready) js("window.FEnative&&FEnative.resume()");   // the day may have changed, or his calendar
     }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { net.shutdownNow(); frame.removeView(web); web.destroy(); super.onDestroy(); }
+    @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
+    @Override protected void onDestroy() { frame.removeView(web); web.destroy(); super.onDestroy(); }
+
+    /** A tap on the Home screen widget: one event, or a day (with a section to open). Nothing else comes in this way. */
+    private static String targetOf(Intent i) {
+        if (i == null || !EventsWidget.OPEN.equals(i.getAction())) return "";
+        try {
+            JSONObject o = new JSONObject();
+            String open = i.getStringExtra("open"), fold = i.getStringExtra("fold");
+            long day = i.getLongExtra("day", -1);
+            if (open != null && open.matches("[KL]:[\\w:.-]{1,200}")) o.put("open", open);
+            if (day > 0 && day < 100000) o.put("day", day);
+            if (fold != null && fold.matches("clash|trips|risk")) o.put("fold", fold);
+            return o.length() > 0 ? o.toString() : "";
+        } catch (JSONException e) { return ""; }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String to = targetOf(i);
+        if (to.isEmpty()) return;
+        if (ready) js("window.FEnative&&FEnative.go(" + to + ")"); else target = to;
+    }
 
     // BACK: the page's own Back closes an event, goes back to Today, or back to today's date. With nothing to close: out of the app.
     private void backState(boolean on) {
@@ -194,73 +203,7 @@ public class MainActivity extends Activity {
 
     private void js(String code) { web.post(() -> web.evaluateJavascript(code, null)); }
 
-    /** A reply for the page: its number, the HTTP status (0: none came) and the text. */
-    private void answer(int id, int status, String body) {
-        String code = "window.FEnative&&FEnative.net(" + id + "," + status + "," + JSONObject.quote(body == null ? "" : body) + ")";
-        web.post(() -> web.evaluateJavascript(code, null));
-    }
-
-    private static String read(InputStream in) throws IOException {
-        try (InputStream s = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] b = new byte[16384];
-            for (int n; (n = s.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > MOST) throw new IOException("too long"); }
-            return out.toString(StandardCharsets.UTF_8.name());
-        }
-    }
-
-    /** A site's reply: https, one of the app's sites only, also after a redirect. */
-    private void fetch(int id, String address) {
-        int status = 0;
-        String body;
-        HttpURLConnection c = null;
-        try {
-            URL u = new URL(address);
-            if (!"https".equals(u.getProtocol()) || !SITES.contains(u.getHost())) throw new IOException("not one of the app's sites");
-            String base = testBase;
-            URL to = base == null ? u : new URL(base + "/" + u.getHost() + u.getFile());
-            c = (HttpURLConnection) to.openConnection();
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(25000);
-            c.setRequestProperty("User-Agent", agent);
-            c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
-            int code = c.getResponseCode();
-            URL end = c.getURL();
-            if (base == null && (!"https".equals(end.getProtocol()) || !SITES.contains(end.getHost()))) throw new IOException("sent to another site");
-            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            body = in == null ? "" : read(in);
-            status = code;
-        } catch (Exception e) {
-            body = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
-        } finally {
-            if (c != null) c.disconnect();
-        }
-        answer(id, status, body);
-    }
-
-    private boolean calendarOk() { return checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
-
-    /** His calendar from one moment to another: busy times and their names, never sent anywhere. */
-    private String instances(long from, long to) throws JSONException {
-        Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
-        ContentUris.appendId(b, from);
-        ContentUris.appendId(b, to);
-        String[] cols = {CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.TITLE,
-                CalendarContract.Instances.AVAILABILITY, CalendarContract.Instances.SELF_ATTENDEE_STATUS, CalendarContract.Instances.STATUS};
-        JSONArray out = new JSONArray();
-        try (Cursor c = getContentResolver().query(b.build(), cols, CalendarContract.Instances.VISIBLE + "=1", null, CalendarContract.Instances.BEGIN + " ASC")) {
-            while (c != null && c.moveToNext() && out.length() < 3000) {
-                if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED || c.getInt(6) == CalendarContract.Events.STATUS_CANCELED) continue;
-                JSONObject o = new JSONObject();
-                o.put("begin", c.getLong(0));
-                o.put("end", c.isNull(1) ? 0 : c.getLong(1));
-                o.put("allDay", c.getInt(2) == 1);
-                o.put("title", c.isNull(3) ? "" : c.getString(3));
-                o.put("avail", c.getInt(4));
-                out.put(o);
-            }
-        }
-        return out.toString();
-    }
+    private boolean calendarOk() { return Sites.calendarOk(this); }
 
     @Override
     public void onRequestPermissionsResult(int req, String[] names, int[] results) {
@@ -273,16 +216,7 @@ public class MainActivity extends Activity {
     private final class Client extends WebViewClient {
         /** The app's own files come out of the APK. Pictures (Wikipedia, the event sites) come from the internet as usual. */
         @Override
-        public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-            if (!HOST.equals(r.getUrl().getHost())) return null;
-            String p = r.getUrl().getPath();
-            if (p != null && !p.contains("..")) {
-                String f = p.equals("/") ? "index.html" : p.substring(1);
-                try { return new WebResourceResponse(type(f), "UTF-8", getAssets().open(f)); }
-                catch (IOException ignored) { }
-            }
-            return new WebResourceResponse("text/plain", "UTF-8", 404, "Not here", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
-        }
+        public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Sites.asset(MainActivity.this, r); }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -297,14 +231,6 @@ public class MainActivity extends Activity {
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
     }
 
-    private static String type(String f) {
-        if (f.endsWith(".html")) return "text/html";
-        if (f.endsWith(".css")) return "text/css";
-        if (f.endsWith(".js")) return "text/javascript";
-        if (f.endsWith(".svg")) return "image/svg+xml";
-        return "text/plain";
-    }
-
     /** What the page can ask of the phone. Only the app's own page is ever shown, so nobody else can call this. */
     private final class Phone {
         @JavascriptInterface public String room() { return room; }
@@ -312,7 +238,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ready() { ready = true; frame.postInvalidate(); }
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
-        @JavascriptInterface public void fetch(int id, String url) { net.execute(() -> MainActivity.this.fetch(id, url)); }
+        @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
+
+        /** The Home screen widget's news, worked out by the page. */
+        @JavascriptInterface public void widget(String json) { EventsWidget.fromApp(getApplicationContext(), json); }
+        /** Where a tap on the widget asked to go, once, when the page starts. */
+        @JavascriptInterface public String first() { String t = target; target = ""; return t; }
 
         /** granted, ask (never asked), denied (asked; may ask again) or blocked (only the app's settings can allow it now) */
         @JavascriptInterface
@@ -333,10 +264,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void calendar(int id, double from, double to) {
-            net.execute(() -> {
-                if (!calendarOk()) { answer(id, 403, "no permission"); return; }
-                try { answer(id, 200, instances((long) from, (long) to)); }
-                catch (Exception e) { answer(id, 500, String.valueOf(e)); }
+            Sites.NET.execute(() -> {
+                if (!calendarOk()) { js(Sites.answer(id, 403, "no permission")); return; }
+                try { js(Sites.answer(id, 200, Sites.calendar(MainActivity.this, (long) from, (long) to))); }
+                catch (Exception e) { js(Sites.answer(id, 500, String.valueOf(e))); }
             });
         }
 

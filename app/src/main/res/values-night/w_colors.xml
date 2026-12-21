@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the Home screen widget in the phone's dark theme: the same dusk, deeper -->
+    <color name="w_top">#143049</color>
+    <color name="w_deep">#0E1633</color>
+    <color name="w_card">#244A74</color>
+    <color name="w_hi">#2B5584</color>
+    <color name="w_lo">#1F416C</color>
+    <color name="w_twin">#08122E</color>
+    <color name="w_ink">#F0F4FF</color>
+    <color name="w_soft">#B0C1DC</color>
+    <color name="w_soft2">#C9D5EA</color>
+</resources>

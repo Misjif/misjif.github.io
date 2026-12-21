@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.0');
+  is('version', await js('FamilyAndroid.version()'), '1.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -135,6 +135,41 @@ await step('refresh and the info page', async () => {
 await step('Back leaves the app from Today', async () => {
   await back(); yes('out of the app: ' + top(), top() !== MAIN);
   await start(); await attach(); is('back on Today', await js('location.hash'), '#today'); yes('events kept', await js('FE.S.events.length > 10'));
+});
+
+// THE HOME SCREEN WIDGET, through Android's own widget host on a test screen (WidgetLab, test build only)
+const LAB = PKG + '/.WidgetLab';
+const prefs = () => { try { return sh(`run-as ${PKG} cat shared_prefs/widget.xml`); } catch { return ''; } };
+const lab = async (sizes, ms = 3000) => { sh(`am start -W --activity-clear-task -n ${LAB} --es sizes "${sizes}"`); await wait(ms); };
+const findAll = (xml, re) => { const out = []; for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) out.push({ t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }); } } return out; };
+await step('the Home screen widget', async () => {
+  console.log('grantbind:', sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`) || 'done');
+  yes('the app handed the widget its news', /name="model"/.test(prefs()));
+  await key('HOME', 800); await lab('374x419,374x204');
+  let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget.xml`, xml);
+  const title = findAll(xml, /^(Today|Tomorrow) · /)[0]; yes('the day and its weather: ' + title?.t, title);
+  yes('the list has events: ' + findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you)/).map(x => x.t).join(' | '), findAll(xml, /^(Open for you|Today’s events|Events|Nothing open for you)/).length);
+  await shot('14-widget-large-and-wide');
+  const tiles = findAll(xml, /, high -?\d+°/); console.log('tiles', tiles.length, tiles.slice(0, 3).map(t => t.t));
+  yes('the week of days', tiles.length >= 7);
+  if (tiles[2]) { sh(`input tap ${tiles[2].x} ${tiles[2].y}`); await wait(2000); xml = ui(); const t2 = findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+/)[0]; yes('a day in the row shows that day: ' + t2?.t, t2); await shot('15-widget-another-day'); }
+  await lab('179x204,179x419');
+  await shot('16-widget-small-and-tall'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-small.xml`, xml);
+  yes('small sizes show the day too', findAll(xml, /^(Today|Tomorrow) · /).length >= 2);
+  await lab('374x419');
+  xml = ui(); const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)$/)[0];
+  console.log('an event in the widget: ' + ev?.t);
+  if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); await shot('17-widget-tap-opens-the-event'); await back(); }
+  // its refresh in the background: the app's page with no screen, against the stand-in sites
+  await key('HOME', 1000); await lab('374x419', 2500);
+  const before = (prefs().match(/name="got" value="(\d+)"/) ?? [])[1];
+  xml = ui(); const rf = findAll(xml, /^Get the newest events$/)[0]; yes('the widget has its refresh', rf);
+  if (rf) { sh(`input tap ${rf.x} ${rf.y}`); await wait(1500); }
+  console.log(sh(`cmd jobscheduler run -f ${PKG} 2 2>&1; true`));
+  let after = before; for (let i = 0; i < 40 && after === before; i++) { await wait(1000); after = (prefs().match(/name="got" value="(\d+)"/) ?? [])[1]; }
+  yes('the refresh in the background brought news: ' + before + ' → ' + after, after && after !== before);
+  console.log(sh(`dumpsys jobscheduler | grep -A3 "${PKG}" | head -20 || true`));
+  await key('HOME', 800);
 });
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');

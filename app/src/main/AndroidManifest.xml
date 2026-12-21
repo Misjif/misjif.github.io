@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Internet for the event sites, the library, the forecast and Wikipedia; the calendar to see what fits (read only, after Android asks).
-     Nothing else. -->
+     Nothing else. The Home screen widget shows what the app works out, and refreshes in the background every few hours. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -30,5 +30,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Family Events, the Home screen widget: the day, its weather, the week, what fits and what's coming -->
+        <receiver
+            android:name=".EventsWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/events_widget" />
+        </receiver>
+
+        <!-- the widget's refresh in the background, every few hours, with the app's own page and no screen -->
+        <service
+            android:name=".RefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

@@ -1,8 +1,7 @@
-**Lexington Family Events 1.0.** Lex Fun 4 Kids and Lexington Public Library events for families, six weeks ahead, in one app.
+**Lexington Family Events 1.1: the Home screen widget, built in.** It needs no Claude: the app works out what the widget shows, and the widget refreshes itself in the background every few hours.
 
-- **Today:** the day's weather over the Bluegrass hills, 14 days to pick from, what's open for you with your phone's calendar, weather risk at outdoor events, clashes, day trips, and tidbits: school breaks, holidays, sunset for light shows, free events, the likely busiest event and the best weekend day.
-- **Explore:** every event, with search, dates, and these filters: Free, Ages 0–3, Fits my calendar, Less crowded, Indoors, Outdoors, New, Day trips, and the six kinds.
-- **Each event:** the full description, ages, cost, sign-up, the weather at that hour, your calendar, a crowd estimate with its reasons, tips, other dates and the place. Buttons save it, add it to your calendar, share it, get directions and open its page.
-- **Saved:** the events you starred.
+- **The widget:** the day and its weather, the week's days with their highs (tap one to see that day), what's open for you with your calendar, weather risk at outdoor events, what clashes with your plans, day trips, and what's coming up. At its largest it adds four things to know: the best day out, today's sunset, the next holiday, and the free events this week. A tap on an event opens it in the app.
+- **Sizes:** any size from 2 × 1. The week of days shows from about 4 × 3, and the four things to know from about 4 × 5.
+- **The app** is as in 1.0: Today, Explore, Saved, each event in full, and a crowd estimate with its reasons.
 
 The crowd gauge is an estimate: no attendance numbers are published for these events.

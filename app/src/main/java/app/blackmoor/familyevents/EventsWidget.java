@@ -1,0 +1,340 @@
+package app.blackmoor.familyevents;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.format.DateFormat;
+import android.util.ArrayMap;
+import android.util.Log;
+import android.util.SizeF;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Family Events, the app's own Home screen widget: the day and its weather, the week's days, what is open for him, the weather's
+ * risk at outdoor events, what clashes with his calendar, and what is coming up, as the app works it out. A tap on an event
+ * opens it in the app; a day in the row shows that day; the app (or its refresh in the background) brings the news.
+ */
+public class EventsWidget extends AppWidgetProvider {
+    static final String OPEN = "app.blackmoor.familyevents.OPEN";
+    private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", PREFS = "widget";
+    private static final ZoneId ZONE = ZoneId.of("America/New_York");
+    private static final long HOUR = 3_600_000L;
+    private static final int COMPACT = 0, TALL = 1, STRIP = 2, CARDS = 3;
+    private static final int[] BADGE = {R.drawable.w_badge0, R.drawable.w_badge1, R.drawable.w_badge2, R.drawable.w_badge3, R.drawable.w_badge4, R.drawable.w_badge5};
+    private static final int[] KICON = {R.drawable.wi_book, R.drawable.wi_ticket, R.drawable.wi_gift, R.drawable.wi_palette, R.drawable.wi_bolt, R.drawable.wi_users};
+    private static final int[] LIGHT = {0xFF9CD1FF, 0xFFDDBFFF, 0xFFFFA599, 0xFF8CE0C3, 0xFFC6E584, 0xFFE6ECF8};
+    private static final String[] KIND = {"Storytime", "Show", "Holiday event", "Make and learn", "Get moving", "Family fun"};
+    private static final int GOLD = 0xFFFFC75A, SKY = 0xFF8ED8FF, ROSE = 0xFFFFA393, SOFT = 0xFFC6D5EE, ON_GOLD = 0xFF1A2142;
+    private static final DateTimeFormatter TITLE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US), WD = DateTimeFormatter.ofPattern("EEE", Locale.US), LONG = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US);
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    /** The app's news: what the widget shows, as the app worked it out (temperatures in °C, the unit to show them in). */
+    static void fromApp(Context c, String json) {
+        prefs(c).edit().putString("model", json).putLong("got", System.currentTimeMillis()).apply();
+        updateAll(c);
+    }
+
+    static void updateAll(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, EventsWidget.class))) update(c, m, id);
+    }
+
+    /** Events older than 3 hours, or none yet: time for the refresh in the background. */
+    static boolean stale(Context c) {
+        JSONObject m = model(c);
+        return m == null || System.currentTimeMillis() - m.optLong("data", 0) > 3 * HOUR;
+    }
+
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) update(c, m, id); RefreshJob.keep(c); if (stale(c)) RefreshJob.now(c); }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }
+    @Override public void onEnabled(Context c) { RefreshJob.keep(c); }
+    @Override public void onDisabled(Context c) { RefreshJob.stop(c); }
+    @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = prefs(c).edit(); for (int id : ids) e.remove("sel." + id); e.apply(); }
+
+    @Override
+    public void onReceive(Context c, Intent i) {
+        super.onReceive(c, i);
+        String a = i.getAction();
+        int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+        if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).apply(); update(c, AppWidgetManager.getInstance(c), id); }
+        else if (REFRESH.equals(a)) RefreshJob.now(c);
+    }
+
+    static JSONObject model(Context c) {
+        String s = prefs(c).getString("model", null);
+        if (s == null) return null;
+        try { return new JSONObject(s); } catch (JSONException e) { return null; }
+    }
+
+    static void update(Context c, AppWidgetManager m, int id) {
+        try {
+            JSONObject model = model(c);
+            long today = LocalDate.now(ZONE).toEpochDay(), sel = prefs(c).getLong("sel." + id, today);
+            if (sel < today || sel > today + 13) sel = today;
+            if (model == null) { m.updateAppWidget(id, first(c)); return; }
+            if (Build.VERSION.SDK_INT >= 31) {
+                Map<SizeF, RemoteViews> map = new ArrayMap<>();
+                map.put(new SizeF(100, 80), draw(c, model, id, sel, today, COMPACT));
+                map.put(new SizeF(100, 280), draw(c, model, id, sel, today, TALL));
+                map.put(new SizeF(250, 220), draw(c, model, id, sel, today, STRIP));
+                map.put(new SizeF(250, 430), draw(c, model, id, sel, today, CARDS));
+                m.updateAppWidget(id, new RemoteViews(map));
+            } else {
+                Bundle o = m.getAppWidgetOptions(id);
+                int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
+                m.updateAppWidget(id, draw(c, model, id, sel, today, w >= 250 && h >= 430 ? CARDS : w >= 250 && h >= 220 ? STRIP : h >= 280 ? TALL : COMPACT));
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "drawing: " + e);
+        }
+    }
+
+    private static RemoteViews first(Context c) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_loading);
+        v.setOnClickPendingIntent(android.R.id.background, openApp(c, "first", null, -1, null));
+        return v;
+    }
+
+    private static String deg(double t, boolean f) { return Math.round(f ? t * 1.8 + 32 : t) + "°"; }
+
+    private static String hm(Context c, int n) {
+        n = ((n % 1440) + 1440) % 1440;
+        if (DateFormat.is24HourFormat(c)) return String.format(Locale.US, "%02d:%02d", n / 60, n % 60);
+        return (n / 60 % 12 == 0 ? 12 : n / 60 % 12) + (n % 60 == 0 ? "" : String.format(Locale.US, ":%02d", n % 60)) + (n < 720 ? " AM" : " PM");
+    }
+
+    private static int sky(String g, boolean night) {
+        switch (g) {
+            case "clear": return night ? R.drawable.ws_clear_n : R.drawable.ws_clear;
+            case "partly": return night ? R.drawable.ws_partly_n : R.drawable.ws_partly;
+            case "fog": return R.drawable.ws_fog;
+            case "drizzle": return R.drawable.ws_drizzle;
+            case "rain": return R.drawable.ws_rain;
+            case "snow": return R.drawable.ws_snow;
+            case "storm": return R.drawable.ws_storm;
+            default: return R.drawable.ws_cloud;
+        }
+    }
+
+    private static int tipIcon(String i) {
+        switch (i) {
+            case "sun": return R.drawable.wi_sun;
+            case "sunset": return R.drawable.wi_sunset;
+            case "gift": return R.drawable.wi_gift;
+            default: return R.drawable.wi_tag;
+        }
+    }
+
+    private static JSONObject dayAt(JSONArray days, long d) {
+        for (int k = 0; days != null && k < days.length(); k++) { JSONObject o = days.optJSONObject(k); if (o != null && o.optLong("d") == d) return o; }
+        return null;
+    }
+
+    /** The day's events that are not over yet (all-day ones stay). */
+    private static List<JSONObject> live(JSONObject day, String key, boolean today, int clock) {
+        List<JSONObject> out = new ArrayList<>();
+        JSONArray a = day == null ? null : day.optJSONArray(key);
+        for (int k = 0; a != null && k < a.length(); k++) {
+            JSONObject e = a.optJSONObject(k);
+            if (e == null) continue;
+            int s = e.optInt("a", -1), end = e.optInt("e", -1);
+            if (today && s >= 0 && (end > s ? end : s + 60) <= clock) continue;
+            out.add(e);
+        }
+        return out;
+    }
+
+    /** A broadcast to this widget: show a day, or refresh. Each its own PendingIntent. */
+    private static PendingIntent mine(Context c, String action, int id, long d) {
+        Intent i = new Intent(c, EventsWidget.class).setAction(action).setData(Uri.parse("fe-widget://" + id + "/" + action + "/" + d)).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("d", d);
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** The app, at a day (and a section opened there), or at one event. */
+    static PendingIntent openApp(Context c, String key, String open, long day, String fold) {
+        Intent i = new Intent(c, MainActivity.class).setAction(OPEN).setData(Uri.parse("fe-open://" + Uri.encode(key))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (open != null) i.putExtra("open", open);
+        if (day >= 0) i.putExtra("day", day);
+        if (fold != null) i.putExtra("fold", fold);
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** What a tap in the list does: the event, or the day with a section opened. */
+    private static final class Tap {
+        final String open, fold; final long day;
+        Tap(String open, long day, String fold) { this.open = open; this.day = day; this.fold = fold; }
+        Intent fill() { Intent i = new Intent().setData(Uri.parse("fe-open://" + Uri.encode(open != null ? "e/" + open : "d/" + day + "/" + fold))); if (open != null) i.putExtra("open", open); else { i.putExtra("day", day); i.putExtra("fold", fold); } return i; }
+    }
+
+    private static RemoteViews head(Context c, String text, int icon, int tint, boolean go) {
+        RemoteViews h = new RemoteViews(c.getPackageName(), R.layout.w_head_row);
+        h.setImageViewResource(R.id.hicon, icon);
+        h.setInt(R.id.hicon, "setColorFilter", tint);
+        h.setTextViewText(R.id.htext, text);
+        if (go) { h.setViewVisibility(R.id.hgo, View.VISIBLE); h.setInt(R.id.hgo, "setColorFilter", SOFT); }
+        return h;
+    }
+
+    private static RemoteViews row(Context c, JSONObject e, boolean leaf, boolean risk) {
+        RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.w_row);
+        int k = Math.max(0, Math.min(5, e.optInt("k", 5)));
+        String m = e.optString("m"), s = e.optString("s"), t = e.optString("t"), meta;
+        r.setInt(R.id.badge, "setBackgroundResource", BADGE[k]);
+        if (leaf) {
+            String[] p = m.split(" · ", 2), when = p[0].split(" ");
+            r.setViewVisibility(R.id.icon, View.GONE);
+            r.setViewVisibility(R.id.leaf, View.VISIBLE);
+            r.setTextViewText(R.id.lwd, when[0]);
+            r.setTextViewText(R.id.ldn, when.length > 1 ? when[1] : "");
+            meta = p.length > 1 ? p[1] : m;
+        } else {
+            r.setImageViewResource(R.id.icon, KICON[k]);
+            r.setInt(R.id.icon, "setColorFilter", LIGHT[k]);
+            meta = s.isEmpty() ? m : risk ? m.split(" · ", 2)[0] + " · " + s : s;
+        }
+        r.setTextViewText(R.id.t, t);
+        r.setTextViewText(R.id.m, meta);
+        if (risk) r.setTextColor(R.id.m, ROSE);
+        String tail = e.optInt("n") == 1 ? "New" : e.optInt("f") == 1 && !risk && s.isEmpty() ? "Free" : "";
+        if (!tail.isEmpty()) { r.setViewVisibility(R.id.tail, View.VISIBLE); r.setTextViewText(R.id.tail, tail); }
+        r.setContentDescription(R.id.row, t + ", " + meta + (tail.isEmpty() ? "" : ", " + tail.toLowerCase(Locale.US)) + ", " + KIND[k]);
+        return r;
+    }
+
+    private static RemoteViews draw(Context c, JSONObject model, int id, long sel, long today, int size) {
+        String pkg = c.getPackageName();
+        RemoteViews v = new RemoteViews(pkg, R.layout.w_root);
+        JSONArray days = model.optJSONArray("days");
+        JSONObject day = dayAt(days, sel), x = day == null ? null : day.optJSONObject("x"), now = model.optJSONObject("now");
+        boolean f = !"C".equals(model.optString("unit", "F")), isToday = sel == today;
+        int clock = LocalTime.now(ZONE).toSecondOfDay() / 60;
+        long age = System.currentTimeMillis() - model.optLong("data", 0);
+
+        // THE HEAD: the day, its weather
+        String hol = day == null ? "" : day.optString("hol"), school = day == null ? "" : day.optString("school");
+        v.setTextViewText(R.id.title, (isToday ? "Today · " : sel == today + 1 ? "Tomorrow · " : "") + LocalDate.ofEpochDay(sel).format(TITLE) + (!hol.isEmpty() ? " · " + hol : size != COMPACT && !school.isEmpty() ? " · " + school : ""));
+        String sub;
+        if (x != null) {
+            v.setImageViewResource(R.id.sky, sky(x.optString("g", "cloud"), isToday && now != null && !now.optBoolean("light", true)));
+            int set = x.optInt("set", -1);
+            sub = deg(x.optDouble("hi"), f) + (f ? "F" : "C") + " / " + deg(x.optDouble("lo"), f) + " · " + x.optString(size == COMPACT ? "short" : "long") + (set > 0 && size != COMPACT ? " · sunset " + hm(c, set) : "");
+        } else { v.setViewVisibility(R.id.sky, View.GONE); sub = "No forecast this far ahead"; }
+        if (age > 24 * HOUR) sub = "Events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday") + " · " + sub;
+        v.setTextViewText(R.id.sub, sub);
+        if (size == TALL || size == CARDS) v.setInt(R.id.sub, "setMaxLines", 2);
+        v.setOnClickPendingIntent(R.id.head, openApp(c, "head/" + sel, null, sel, null));
+        v.setOnClickPendingIntent(R.id.refresh, mine(c, REFRESH, id, 0));
+
+        // THE WEEK'S DAYS
+        if (size >= STRIP) {
+            v.removeAllViews(R.id.strip);
+            long start = today + ((sel - today) / 7) * 7;
+            for (long d = start; d < start + 7; d++) {
+                RemoteViews t = new RemoteViews(pkg, R.layout.w_tile);
+                JSONObject dd = dayAt(days, d), dx = dd == null ? null : dd.optJSONObject("x");
+                boolean on = d == sel;
+                LocalDate ld = LocalDate.ofEpochDay(d);
+                t.setTextViewText(R.id.wd, d == today ? "Today" : ld.format(WD));
+                t.setTextViewText(R.id.dn, String.valueOf(ld.getDayOfMonth()));
+                if (dx != null) { t.setImageViewResource(R.id.g, sky(dx.optString("g", "cloud"), false)); t.setTextViewText(R.id.hi, deg(dx.optDouble("hi"), f)); }
+                else { t.setViewVisibility(R.id.g, View.GONE); t.setTextViewText(R.id.hi, "–"); }
+                t.setInt(R.id.tile, "setBackgroundResource", on ? R.drawable.w_tile_on : d == today ? R.drawable.w_tile_today : R.drawable.w_tile);
+                if (on) { t.setTextColor(R.id.wd, ON_GOLD); t.setTextColor(R.id.dn, ON_GOLD); t.setTextColor(R.id.hi, ON_GOLD); }
+                t.setContentDescription(R.id.tile, ld.format(LONG) + (dx != null ? ", high " + deg(dx.optDouble("hi"), f) : "") + (on ? ", shown" : ""));
+                t.setOnClickPendingIntent(R.id.tile, mine(c, DAY, id, d));
+                v.addView(R.id.strip, t);
+            }
+            v.setOnClickPendingIntent(R.id.prev, mine(c, DAY, id, Math.max(today, start - 7)));
+            v.setOnClickPendingIntent(R.id.next, mine(c, DAY, id, Math.min(today + 13, start + 7)));
+            v.setInt(R.id.prev, "setImageAlpha", start > today ? 255 : 80);
+            v.setInt(R.id.next, "setImageAlpha", start + 7 <= today + 13 ? 255 : 80);
+        } else v.setViewVisibility(R.id.stripRow, View.GONE);
+
+        // THE DAY'S EVENTS
+        List<RemoteViews> rows = new ArrayList<>();
+        List<Tap> taps = new ArrayList<>();
+        List<Long> keys = new ArrayList<>();
+        List<JSONObject> open = live(day, "open", isToday, clock), risky = live(day, "risky", isToday, clock), clash = live(day, "clash", isToday, clock), trips = live(day, "trips", isToday, clock), coming = live(day, "coming", false, clock);
+        boolean cal = model.optBoolean("cal");
+        if (!open.isEmpty() || !risky.isEmpty() || !clash.isEmpty()) {
+            rows.add(head(c, !cal ? (isToday ? "Today’s events · " : "Events · ") + open.size() : open.isEmpty() ? "Nothing open for you" : "Open for you · " + open.size(), cal ? R.drawable.wi_check : R.drawable.wi_calendar, SKY, false)); taps.add(null); keys.add(1L);
+        }
+        for (JSONObject e : open) { rows.add(row(c, e, false, false)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add((long) e.optString("id").hashCode() << 8); }
+        if (!risky.isEmpty()) {
+            rows.add(head(c, "Risky weather · " + risky.size(), R.drawable.wi_alert, ROSE, false)); taps.add(null); keys.add(2L);
+            for (JSONObject e : risky) { rows.add(row(c, e, false, true)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 1); }
+        }
+        if (!clash.isEmpty()) { rows.add(head(c, "Clashes with your plans · " + clash.size(), R.drawable.wi_calx, SOFT, true)); taps.add(new Tap(null, sel, "clash")); keys.add(3L); }
+        if (!trips.isEmpty()) { rows.add(head(c, "Day trips nearby · " + trips.size(), R.drawable.wi_car, SOFT, true)); taps.add(new Tap(null, sel, "trips")); keys.add(4L); }
+        if (!coming.isEmpty()) {
+            rows.add(head(c, "Coming up", R.drawable.wi_calendar, SKY, false)); taps.add(null); keys.add(5L);
+            for (JSONObject e : coming) { rows.add(row(c, e, true, false)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 2); }
+        }
+        v.setTextViewText(R.id.empty, model.optLong("data", 0) == 0 ? c.getString(R.string.widget_first) : "Nothing listed for this day");
+        if (Build.VERSION.SDK_INT >= 31) {
+            RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
+            for (int k = 0; k < rows.size(); k++) {
+                Tap t = taps.get(k);
+                if (t != null) rows.get(k).setOnClickFillInIntent(t.open != null ? R.id.row : R.id.hrow, t.fill());
+                b.addItem(keys.get(k), rows.get(k));
+            }
+            v.setRemoteAdapter(R.id.list, b.build());
+            v.setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).setAction(OPEN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            v.setEmptyView(R.id.list, R.id.empty);
+        } else {
+            v.setViewVisibility(R.id.list, View.GONE);
+            v.setViewVisibility(R.id.rows, View.VISIBLE);
+            v.setViewVisibility(R.id.empty, rows.isEmpty() ? View.VISIBLE : View.GONE);
+            for (int k = 0; k < rows.size() && k < 7; k++) {
+                Tap t = taps.get(k);
+                if (t != null) rows.get(k).setOnClickPendingIntent(t.open != null ? R.id.row : R.id.hrow, openApp(c, "r" + k + "/" + t.fill().getDataString(), t.open, t.day, t.fold));
+                v.addView(R.id.rows, rows.get(k));
+            }
+        }
+
+        // FOUR THINGS TO KNOW
+        if (size == CARDS) {
+            JSONArray tips = model.optJSONArray("tips");
+            v.removeAllViews(R.id.cardRow1);
+            v.removeAllViews(R.id.cardRow2);
+            for (int k = 0; k < 4; k++) {
+                RemoteViews card = new RemoteViews(pkg, R.layout.w_card);
+                JSONObject t = tips == null ? null : tips.optJSONObject(k);
+                if (t == null) card.setViewVisibility(R.id.card, View.INVISIBLE);
+                else {
+                    String i = t.optString("i");
+                    card.setImageViewResource(R.id.cicon, tipIcon(i));
+                    card.setInt(R.id.cicon, "setColorFilter", "tag".equals(i) ? SKY : "gift".equals(i) ? ROSE : GOLD);
+                    card.setTextViewText(R.id.clabel, t.optString("l"));
+                    card.setTextViewText(R.id.cvalue, t.optString("v"));
+                    card.setContentDescription(R.id.card, t.optString("l") + ": " + t.optString("v"));
+                    card.setOnClickPendingIntent(R.id.card, openApp(c, "tip/" + k + "/" + t.optLong("d", today), null, t.has("d") ? t.optLong("d") : today, null));
+                }
+                v.addView(k < 2 ? R.id.cardRow1 : R.id.cardRow2, card);
+            }
+        } else v.setViewVisibility(R.id.cards, View.GONE);
+        return v;
+    }
+}

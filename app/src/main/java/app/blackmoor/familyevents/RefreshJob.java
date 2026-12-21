@@ -1,0 +1,121 @@
+package app.blackmoor.familyevents;
+
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+/**
+ * The widget's refresh in the background, every few hours while it is on the Home screen: the app's own page, with no screen,
+ * fetches the sites and reads the calendar by the same rules as the app, keeps what it found for the app, and hands the
+ * widget its news. It doesn't run while the app is on the screen (the app does it there).
+ */
+public class RefreshJob extends JobService {
+    private static final String TAG = "RefreshJob";
+    private static final int EVERY = 1, NOW = 2;
+    private static final long HOUR = 3_600_000L, MOST = 100_000L;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private WebView web;
+    private JobParameters params;
+    private String agent = "";
+
+    /** Every 4 hours or so, with any network. Kept as it is when it is already there. */
+    static void keep(Context c) {
+        JobScheduler s = c.getSystemService(JobScheduler.class);
+        if (s == null || s.getPendingJob(EVERY) != null) return;
+        s.schedule(new JobInfo.Builder(EVERY, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(4 * HOUR, HOUR).build());
+    }
+
+    /** As soon as there is a network: the widget's refresh button, or old news. */
+    static void now(Context c) {
+        JobScheduler s = c.getSystemService(JobScheduler.class);
+        if (s != null) s.schedule(new JobInfo.Builder(NOW, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+    }
+
+    static void stop(Context c) {
+        JobScheduler s = c.getSystemService(JobScheduler.class);
+        if (s != null) { s.cancel(EVERY); s.cancel(NOW); }
+    }
+
+    @Override
+    public boolean onStartJob(JobParameters p) {
+        if (MainActivity.visible) return false;   // the app is on the screen, and keeps the widget up to date itself
+        params = p;
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the test's stand-in sites
+        main.post(() -> {
+            try {
+                agent = Sites.agent(this);
+                web = new WebView(getApplicationContext());
+                WebSettings s = web.getSettings();
+                s.setJavaScriptEnabled(true);
+                s.setDomStorageEnabled(true);
+                s.setAllowFileAccess(false);
+                s.setAllowContentAccess(false);
+                s.setBlockNetworkImage(true);   // no pictures: nobody is looking
+                web.addJavascriptInterface(new Phone(), "FamilyAndroid");
+                web.setWebViewClient(new WebViewClient() {
+                    @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Sites.asset(RefreshJob.this, r); }
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+                });
+                web.loadUrl(Sites.PAGE + "#bg");
+            } catch (Exception e) {
+                Log.w(TAG, "no page: " + e);
+                done();
+            }
+        });
+        main.postDelayed(this::done, MOST);
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters p) { main.post(this::tearDown); return true; }
+
+    private void tearDown() {
+        main.removeCallbacksAndMessages(null);
+        if (web != null) { web.stopLoading(); web.destroy(); web = null; }
+    }
+
+    private void done() {
+        main.post(() -> {
+            if (params == null) return;
+            JobParameters p = params;
+            params = null;
+            tearDown();
+            jobFinished(p, false);
+        });
+    }
+
+    private void js(String code) { main.post(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
+
+    /** What the page can ask of the phone here: the sites, the calendar, and handing over the widget's news. */
+    private final class Phone {
+        @JavascriptInterface public String room() { return "0,0,0"; }
+        @JavascriptInterface public String version() { return getString(R.string.version); }
+        @JavascriptInterface public void ready() { }
+        @JavascriptInterface public void deep(boolean on) { }
+        @JavascriptInterface public String first() { return ""; }
+        @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
+        @JavascriptInterface public String calendarState() { return Sites.calendarOk(RefreshJob.this) ? "granted" : "denied"; }
+        @JavascriptInterface public void calendar(int id, double from, double to) {
+            Sites.NET.execute(() -> {
+                if (!Sites.calendarOk(RefreshJob.this)) { js(Sites.answer(id, 403, "no permission")); return; }
+                try { js(Sites.answer(id, 200, Sites.calendar(RefreshJob.this, (long) from, (long) to))); }
+                catch (Exception e) { js(Sites.answer(id, 500, String.valueOf(e))); }
+            });
+        }
+        @JavascriptInterface public void widget(String json) { EventsWidget.fromApp(getApplicationContext(), json); }
+        @JavascriptInterface public void done() { RefreshJob.this.done(); }
+    }
+}

@@ -9,9 +9,9 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 | Path | What it is |
 |---|---|
 | `app/src/main/assets/` | The app's screens. `data.js`: the sources and what the app works out from them (calendar fit, weather risk, crowd estimate, school days, holidays). `app.js`: the screens. `icons.js`: icons, the sky's glyphs, the hills. `app.css`: the look |
-| `app/src/main/java/` | What only the phone can do: fetch the four sites, read the calendar, fill in a new calendar event, share, open links and maps, Back, the screen's edges |
-| `app/src/main/res/` | Icon, start picture, theme |
-| `app/src/debug/` | Test build only: may fetch from a stand-in for the sites on the test machine |
+| `app/src/main/java/` | What only the phone can do: fetch the four sites, read the calendar, fill in a new calendar event, share, open links and maps, Back, the screen's edges. `EventsWidget`: the Home screen widget. `RefreshJob`: the widget's refresh in the background, with the app's own page and no screen |
+| `app/src/main/res/` | Icon, start picture, theme, and the widget's layouts and pictures (`wi_*` and `ws_*` are made from `icons.js` by `test/vectors.mjs`) |
+| `app/src/debug/` | Test build only: may fetch from a stand-in for the sites on the test machine; `WidgetLab` holds the widget at chosen sizes for the test |
 | `test/mock.mjs` | The stand-in sites, with made-up events dated from the day of the test |
 | `test/phone.mjs` | Uses the app on an emulated phone with no internet, with real touches |
 | `.github/workflows/family-events.yml` | Builds and tests on every push to `family-events-android`. Results go to the branch `family-events-android-out` |

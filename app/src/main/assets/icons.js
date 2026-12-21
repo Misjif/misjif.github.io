@@ -57,7 +57,7 @@ const ic = (name, cls = '', label = '') => '<svg class="ic' + (cls ? ' ' + cls :
 
 // THE SKY'S GLYPHS, in color
 const SUN = '#FFC75A', MOON = '#FFE3A3', CLOUD = '#EAF1FC', CLOUD2 = '#B8C7E0', WET = '#8ED8FF';
-const cloud = (dy = 0, c = CLOUD) => '<path fill="' + c + '" d="M6.8 ' + (18.6 + dy) + 'h10.6a3.9 3.9 0 0 0 .5-7.8 5.6 5.6 0 0 0-10.7-.9 4.4 4.4 0 0 0-.4 8.7z"/>';
+const cloud = (dy = 0, c = CLOUD) => '<path fill="' + c + '" d="M6.8 ' + (18.6 + dy).toFixed(1) + 'h10.6a3.9 3.9 0 0 0 .5-7.8 5.6 5.6 0 0 0-10.7-.9 4.4 4.4 0 0 0-.4 8.7z"/>';
 const rays = (x, y, r, c) => { let s = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c1 = Math.cos(a), s1 = Math.sin(a); s += 'M' + (x + c1 * (r + 1.6)).toFixed(1) + ' ' + (y + s1 * (r + 1.6)).toFixed(1) + 'L' + (x + c1 * (r + 3.3)).toFixed(1) + ' ' + (y + s1 * (r + 3.3)).toFixed(1); } return '<path stroke="' + c + '" stroke-width="1.7" stroke-linecap="round" fill="none" d="' + s + '"/>'; };
 const SKYG = {
   clear: n => n ? '<path fill="' + MOON + '" d="M17.6 15.2A7 7 0 0 1 9 6.6a7 7 0 1 0 8.6 8.6z"/>' : '<circle cx="12" cy="12" r="4.6" fill="' + SUN + '"/>' + rays(12, 12, 4.6, SUN),

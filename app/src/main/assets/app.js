@@ -39,7 +39,10 @@ window.FEnative = {
   back: () => back(),
   room: r => setRoom(r),
   resume: () => resume(),
+  // a tap on the Home screen widget: an event, or a day
+  go: (to = {}) => { if (BG) return; if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
+const BG = location.hash === '#bg';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
 
 // HIS CALENDAR, read on the phone; nothing leaves it
@@ -78,7 +81,7 @@ const refresh = async () => {
   markSeen(); fresh(); save(); store.set('saved', S.saved); tidyAbout();
   S.loading = false;
   await readCalendar(); paint();
-  details(); places();
+  if (!BG) { details(); places(); }
 };
 // an event's own page, for its words, ages, address and whether it is indoors
 const detailsFor = async r => {
@@ -330,9 +333,36 @@ const infoView = () => {
     '<div class="box"><h3>App</h3><div class="kv">Version<span>' + esc(v) + '</span></div><div class="kv">Made for<span>Lexington, Kentucky</span></div></div></div>';
 };
 
+// THE HOME SCREEN WIDGET: what it shows, worked out here by the app's own rules, and handed to the phone. Temperatures stay in °C.
+const widgetTips = () => {
+  const t = today(), out = [], week = [];
+  for (let d = t; d < t + 7; d++) { const x = D.wxDay(S.wx, d); if (x) week.push({ d, x }); }
+  const score = o => o.x.hi - (o.x.p >= 40 ? 15 : o.x.p / 8) - (['rain', 'snow', 'storm', 'drizzle'].includes(D.skyOf(o.x.code)) && o.x.p >= 40 ? 10 : 0);
+  if (week.length >= 3) { const b = week.reduce((a, o) => (score(o) > score(a) ? o : a)); out.push({ i: 'sun', l: 'Best day out', v: (b.d === t ? 'Today' : b.d === t + 1 ? 'Tomorrow' : D.sayDay(b.d, { weekday: 'short' })) + ' · ' + deg(b.x.hi) + ', ' + D.SKYWORD[D.skyOf(b.x.code)].toLowerCase(), d: b.d }); }
+  const x = D.wxDay(S.wx, t); if (x?.set > 0) out.push({ i: 'sunset', l: 'Sunset today', v: D.hm(x.set) });
+  for (let d = t; d < t + 60; d++) { const h = D.holidayOn(d); if (h) { out.push({ i: 'gift', l: 'Next holiday', v: h + ' · ' + (d === t ? 'today' : d === t + 1 ? 'tomorrow' : D.sayDay(d, { month: 'short', day: 'numeric' })), d }); break; } }
+  const free = new Set(live().filter(r => r.day < t + 7 && r.free && !r.deal && !r.town && D.fitOf(r, S.cal).s !== 'clash').map(D.seriesOf)).size;
+  out.push({ i: 'tag', l: 'Free, next 7 days', v: free + ' event' + (free === 1 ? '' : 's') });
+  return out.slice(0, 4);
+};
+const widgetModel = () => {
+  const t = today(), c = clock(), days = [];
+  const row = (r, s, lead) => ({ id: r.id, t: r.title, k: r.kind, a: r.start, e: r.end, m: (lead ? D.sayDay(r.day, { weekday: 'short' }) + ' ' + D.partsOf(r.day).n + ' · ' : '') + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : ''), f: r.free ? 1 : 0, n: isNew(r) ? 1 : 0, s: s ?? '' });
+  for (let d = t; d < t + 14; d++) {
+    const m = dayModel(d), x = D.wxDay(S.wx, d), st = D.dayStory(S.wx, d, t, c), sch = D.schoolOn(d);
+    days.push({ d, hol: D.holidayOn(d) ?? '', school: sch.known && sch.out && !sch.weekend ? sch.name : '', x: x ? { hi: x.hi, lo: x.lo, g: st?.glyph ?? D.skyOf(x.code), long: st?.long ?? '', short: st?.short ?? '', set: x.set } : null,
+      open: m.open.map(o => row(o.r)), risky: m.risky.map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: m.trips.map(r => row(r)), coming: m.coming.slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });
+  }
+  return { v: 1, at: now(), data: S.at, unit: S.prefs.unit, cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light } : null, days, tips: widgetTips() };
+};
+let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
+let wAt = 0;
+
 // PAINTING
 const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
 const paint = () => {
+  if (BG) return;
+  toWidget();
   const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
   if (S.tab === 'explore') exploreView();
   else { VIEW.innerHTML = S.tab === 'saved' ? savedView() : todayView(); const st = $('.strip'); if (st) st.scrollLeft = stripX; }
@@ -394,12 +424,21 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (
 setInterval(() => { if (!S.open && !S.info && S.tab === 'today' && document.visibilityState === 'visible') { fresh(); paint(); } }, 5 * 60000);
 
 // START: what was kept shows at once, then the newest
+if (BG) {
+  (async () => {
+    try { await readCalendar(); if (now() - S.at > 2 * HOUR || D.dayOf(S.at) !== today() || !S.events.length) await refresh(); await details(); }
+    catch (e) { console.log('widget refresh: ' + e.message); }
+    try { A?.widget?.(JSON.stringify(widgetModel())); } finally { A?.done?.(); }
+  })();
+  return;
+}
 setRoom(A?.room?.() ?? '24,16,0');
 S.tab = ['today', 'explore', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 paint();
 try { A?.ready(); } catch {}
+try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
 readCalendar().then(() => { fresh(); paint(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); }
-window.FE = { S, refresh, paint, openSheet, back, crowd };
+window.FE = { S, refresh, paint, openSheet, back, crowd, widgetModel };
 })();

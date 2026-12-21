@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the Home screen widget: Bluegrass dusk, as on the Claude widget (light phone theme) -->
+    <color name="w_top">#24507A</color>
+    <color name="w_deep">#1B2B5E</color>
+    <color name="w_card">#35649A</color>
+    <color name="w_hi">#4677AD</color>
+    <color name="w_lo">#2F5D93</color>
+    <color name="w_twin">#152A55</color>
+    <color name="w_ink">#FFFFFF</color>
+    <color name="w_soft">#C6D5EE</color>
+    <color name="w_soft2">#DCE6F6</color>
+    <color name="w_sheet">#12FFFFFF</color>
+    <color name="w_gold">#FFC75A</color>
+    <color name="w_on_gold">#1A2142</color>
+    <color name="w_lit_hi">#FFDD8C</color>
+    <color name="w_lit_lo">#FFBB40</color>
+    <color name="w_lit_twin">#A86F10</color>
+    <color name="w_rim">#FFF2CF</color>
+    <color name="w_sky">#8ED8FF</color>
+    <color name="w_rose">#FFA393</color>
+</resources>

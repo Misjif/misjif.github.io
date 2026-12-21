@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the badge of a kind of event: its two blues, greens or reds -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#1B6A58" android:endColor="#217D68" />
+    <corners android:radius="12dp" />
+</shape>
