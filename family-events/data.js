@@ -218,7 +218,7 @@ const LEADS = [   // what kinds of local events run out, how many days ahead, an
   [/polar express/i, 42, .95, 'Polar Express trains sell out weeks ahead'],
   [/santa (train|express)|north pole express|holiday express|christmas train/i, 28, .9, 'Santa trains sell out weeks ahead'],
   [/keeneland kids club|brunch with buckles/i, 28, .9, 'Keeneland Kids Club holiday events sold out the last two years'],
-  [/(breakfast|brunch|lunch|dinner|tea|cookies|story ?time) with (santa|mrs\.? claus|the grinch|the clauses|elsa|a princess)|tea party|princess/i, 21, .85, 'Meals with Santa and tea parties have few seats'],
+  [/(breakfast|brunch|lunch|dinner|tea|cookies|story ?time) with (santa|mrs\.? claus|the grinch|the clauses|elsa|a princess)|(santa|grinch|claus|elf|princess)(’s|'s)? (breakfast|brunch|lunch|dinner|tea)|tea party|princess/i, 21, .85, 'Meals with Santa and tea parties have few seats'],
   [/nutcracker|ballet|theat(er|re)|musical|on ice|circus|concert|\bshow\b/i, 14, .7, 'Shows like this often sell out ahead'],
   [/\bcamp\b|workshop|\bclass\b|cooking/i, 10, .6, 'Classes and camps have few spots'],
   [/santa|claus|character|meet (and|&) greet/i, 10, .6, 'Visits with characters book up'],
