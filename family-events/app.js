@@ -45,7 +45,7 @@ window.FEnative = {
   room: r => setRoom(r),
   resume: () => resume(),
   notify: () => paint(),
-  calWrite: () => { calSync(); paint(); },
+  calWrite: () => { calTried.clear(); calSync(); paint(); },
   loc: () => { toLeave(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered   // 1.16: writing to his calendar, allowed (or not)   // the answer to the notifications question
   // a tap on the Home screen widget: an event, or a day
   go: (to = {}) => { if (BG) return; H.length = 0; if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; } if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (to.page === 'rate') { takeLeft(); const q = toRate(); if (q) openRate(q.id); return; } const pl = outingNow() ?? plansOn(today())[0]; if (pl) openOuting(pl.id); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
@@ -234,7 +234,7 @@ const hero = day => {
   if (isToday && x && x.rise > 0 && x.set > 0) { phase = c < x.rise - 40 || c > x.set + 40 ? 'night' : c < x.rise + 50 ? 'dawn' : c > x.set - 70 ? 'dusk' : 'day'; at = (c - x.rise) / (x.set - x.rise); }
   const kind = nowWx ? D.skyOf(nowWx.code) : story?.glyph ?? (x ? D.skyOf(x.code) : 'partly'), hol = D.holidayOn(day), sch = D.schoolOn(day);
   const note = hol || (sch.known && sch.out && !sch.weekend ? sch.name : '');
-  const top = isToday || day === t + 1 ? dayWord(day) : D.sayDay(day, { weekday: 'long' }), big = isToday || day === t + 1 ? D.sayDay(day, { weekday: 'long', month: 'long', day: 'numeric' }) : D.sayDay(day, { month: 'long', day: 'numeric' });
+  const top = (isToday || day === t + 1 ? dayWord(day) + ' · ' : '') + D.sayDay(day, { weekday: 'long' }), big = D.sayDay(day, { month: 'long', day: 'numeric' });   // 1.18: the weekday up top, so the date fits on one line
   let wx = '';
   if (x) {
     const stats = [nowWx ? ic('temp') + 'Feels ' + deg(nowWx.a) : '', ic('up', 'sm') + deg(x.hi) + ' ' + ic('down', 'sm') + deg(x.lo), x.p >= 10 ? ic('drop') + x.p + '%' : '', x.set > 0 ? ic('sunset') + D.hm(x.set) : ''].filter(Boolean);
@@ -727,7 +727,8 @@ const sheetView = id => {
     return '<button data-act="open" data-id="' + esc(o.id) + '"' + (f.s === 'clash' || f.s === 'out' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', ' + (f.s === 'out' ? outWords(f).toLowerCase() : 'clashes with your plans')) + '"' : f.s === 'iffy' ? ' class="iffy" aria-label="' + esc(shortDay(o.day) + ', iffy: ' + hers() + ' work day') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + say + '</span></button>'; }).join('') + '</div></div>';
   if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
   h += '<div class="src">From ' + (r.src === 'L' ? 'the Lexington Public Library' : 'Lex Fun 4 Kids') + '</div></div>';
-  h += '<div class="actions"><button class="act' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' + ic('star') + (on ? 'Saved' : 'Save') + '</button><button class="act main" data-act="addcal" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Add to calendar</button><button class="act" data-act="share" data-id="' + esc(r.id) + '">' + ic('share') + 'Share</button><button class="act" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button></div>';
+  const pcal = WEB ? null : S.plans[planIdOf('ev', r.id, r.day)]?.cal ?? null;   // 1.18
+  h += '<div class="actions"><button class="act' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' + ic('star') + (on ? 'Saved' : 'Save') + '</button>' + (pcal ? '<button class="act main" data-act="calopen" data-c="' + esc(pcal) + '">' + ic('check') + 'On your calendar</button>' : '<button class="act main" data-act="addcal" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Add to calendar</button>') + '<button class="act" data-act="share" data-id="' + esc(r.id) + '">' + ic('share') + 'Share</button><button class="act" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button></div>';
   return h;
 };
 // SHARING AND CALENDARS on the phone, or in her app's browser (the system share sheet; Google Calendar, filled in)
@@ -876,22 +877,21 @@ const hassleOf = o => {
   } else if (o.p?.c === 'trip') { h += 2; why.push('a long drive'); }
   return { n: h < 1 ? 1 : h < 2 ? 2 : 3, why };
 };
-const liked = key => S.history?.[key]?.liked === true;
 // PLAN MY DAY: the best event or place for the day that fits the family, leaves the nap free, suits the energy, with the least hassle;
 // with a rain backup (indoors, near the same time) when it's outdoors and rain is likely
 const planMyDay = (day, energy = 'ok', skip = []) => {
-  const cap = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
+  const limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
   for (const r of S.events) {
     if (r.day !== day || r.deal || skip.includes(r.id) || hardFor(r)) continue;
     const f = D.fitOf(r, S.cal); if (f.s === 'out' || f.s === 'clash') continue;
     if (day === t && r.start >= 0 && r.start < clock() + 60) continue;
-    if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > cap) continue;
+    if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
     const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS()[0][0] : r.start, e = r.start < 0 ? SLOTS()[0][1] : r.end > r.start ? r.end : r.start + 60;
     out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
   }
   for (const p of IDS.LIST) {
     if (skip.includes(p.id) || (little() && p.hard) || taste('i|' + p.id) <= -100) continue;
-    const hz = hassleOf({ p }); if (hz.n > cap) continue;
+    const hz = hassleOf({ p }); if (hz.n > limit) continue;
     for (const [a, e] of SLOTS()) {
       if (day === t && a < clock() + 30) continue;
       const sc = IDS.scoreOf(p, day, a, S.wx, w, null, true, little()); if (!sc) continue;
@@ -933,13 +933,13 @@ const weekendCard = () => {
 const planBox = r => {
   if (r.deal || r.day < today()) return '';
   const p = S.plans[planIdOf('ev', r.id, r.day)];
-  return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Today and in the weekly check-in.</p>' + ownBox(p) + locAsk() + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
-    : '<h3>Going?</h3><p>Plan it, and it shows on Today and in the weekly check-in.</p><button class="btn gold" data-act="plan" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
+  return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Today' + (p.cal && !WEB ? ', in the weekly check-in and in your calendar.' : ' and in the weekly check-in.') + '</p>' + ownBox(p) + locAsk() + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
+    : '<h3>Going?</h3><p>Plan it, and it shows on Today, in the weekly check-in' + (calWill() ? ' and in your calendar' : '') + '.</p><button class="btn gold" data-act="plan" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
 };
 const placePlanBox = (p, d) => {
   const pl = S.plans[planIdOf('idea', p.id, d)], slot = SLOTS().find(([a]) => d > today() || a > clock() + 30);
   if (!pl && !slot) return '';
-  return '<div class="box planbox">' + (pl ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(d) + ' at ' + D.hm(pl.start)) + '.</p>' + ownBox(pl) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Not going after all</button>'
+  return '<div class="box planbox">' + (pl ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(d) + ' at ' + D.hm(pl.start)) + '.' + (pl.cal && !WEB ? ' It’s in your calendar.' : '') + '</p>' + ownBox(pl) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Not going after all</button>'
     : '<h3>Going?</h3><p>Plan it for ' + esc(pickDay(d).toLowerCase() === 'today' ? 'today' : pickDay(d)) + ', ' + esc(D.span(slot[0], slot[1])) + (napClash(slot[0], slot[1]) ? '' : ', around the nap') + '.</p><button class="btn gold" data-act="planidea" data-id="' + esc(p.id) + '" data-d="' + d + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
 };
 const weekNote = () => '<section class="wkend planned weeknote" aria-label="The week ahead"><div class="wkend-h">' + ic('calendar') + '<h2>The week ahead</h2><span>' + esc(partner() ? 'From ' + partner() : '') + '</span></div><pre class="ci-sum">' + esc(String(S.week.text).replace(/^The week ahead\n/, '')) + '</pre></section>';
@@ -958,12 +958,13 @@ const checkinView = () => {
   return h + '<div class="ci-nav">' + (st > 0 ? '<button class="btn glass" data-act="ciback">' + ic('left') + 'Back</button>' : '<span></span>') + (st < n - 1 ? '<button class="btn gold" data-act="cinext">Next' + ic('right') + '</button>' : '<span></span>') + '</div></div>';
 };
 const ciWeekStep = () => {
-  const t = today(); let h = '<p class="ci-p">What’s coming, at a glance.</p><ul class="ci-days">';
+  const t = today(); let lastBrk = '', h = '<p class="ci-p">What’s coming, at a glance.</p><ul class="ci-days">';
   for (let d = t; d < t + 7; d++) {
-    const tags = [], hol = D.holidayOn(d), sch = D.schoolOn(d);
+    const tags = [], hol = D.holidayOn(d), sch = D.schoolOn(d), brk = sch.known && sch.out && !sch.weekend ? sch.name : '';
     if (isWork(d)) tags.push(['alert', cap(hers()) + ' work day', 'iffy']);
     if (hol) tags.push(['sparkle', hol, '']);
-    else if (sch.known && sch.out && !sch.weekend) tags.push(['school', sch.name, '']);
+    else if (brk && brk !== lastBrk) { const back = D.backToSchool(d); tags.push(['school', /break/i.test(brk) && back ? brk + ': no school until ' + shortDay(back) : brk, '']); }   // 1.18: once, with when school is back
+    if (!brk) lastBrk = ''; else if (!hol) lastBrk = brk;
     for (const p of plansOn(d)) tags.push([p.src === 'invite' ? 'gift' : 'check', p.title + (p.start >= 0 ? ' · ' + D.hm(p.start) : ''), 'ok']);
     if (S.rest[d] || (D.partsOf(d).weekday === 0 && S.rest[d - 1])) tags.push(['smile', 'Rest, on purpose', 'ok']);
     h += '<li><b>' + esc(D.sayDay(d, { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span>' + (tags.length ? tags.map(([i, x, c]) => '<em class="' + c + '">' + ic(i) + esc(x) + '</em>').join('') : '<em class="quiet">Nothing yet</em>') + '</span></li>';
@@ -1273,6 +1274,7 @@ const tipsBox = () => '<div class="box" id="tipsbox"><h3>Tips</h3><div class="kv
 // Plans made before 1.16, or while the calendar couldn't be written to, go in once it can
 let askedWrite = false;
 const calWrite = () => !WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'granted';
+const calWill = () => calWrite() || (!WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'ask');   // 1.18: planning would put it there (after Android asks)
 const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.calWrite?.() === 'blocked') return; askedWrite = true; A.askCalWrite(); };
 const toCal = p => {
   if (!p || p.cal || WEB || BG || !A?.calAdd || p.day < today()) return;
@@ -1284,7 +1286,8 @@ const toCal = p => {
   } catch (e) { console.log('cal: ' + e.message); }
 };
 const fromCal = p => { if (!p?.cal || WEB || !A?.calDrop) return; try { A.calDrop(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } p.cal = null; };
-const calSync = () => { if (WEB || BG || !A?.calAdd || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) toCal(p); };   // asks on its own only where reading is allowed (Android then grants writing without a question)
+const calTried = new Set();   // 1.18: a plan the calendar didn't take is tried once a session, and again when writing is allowed; not at every paint
+const calSync = () => { if (WEB || BG || !A?.calAdd || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // asks on its own only where reading is allowed (Android then grants writing without a question)
 const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });
 
 // 1.16: HER DAYS OFF, the next 10 days. When none of them has a plan or is kept free on purpose, a nudge (a bar on Today, and beside
@@ -1331,7 +1334,7 @@ let leaveSent = '';
 const toLeave = () => { if (WEB || BG || !A?.leave) return; try { const j = JSON.stringify(outingsOut()); if (j !== leaveSent) { leaveSent = j; A.leave(j); } } catch (e) { console.log('leave: ' + e.message); } };
 const takeLeft = () => { try { const q = JSON.parse(A?.takeLeft?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p]; if (pl && !pl.left) pl.left = x.at || now(); } store.set('plans', S.plans); } catch (e) { console.log('left: ' + e.message); } };
 const locState = () => { try { return A?.locState?.() ?? 'none'; } catch { return 'none'; } };   // granted (all the time), fg (only while open), ask, blocked
-const locAsk = () => { const s = locState(); if (s === 'granted' || s === 'none') return ''; return '<div class="callout locask">' + ic('pin') + '<div><b>Ask how it went only after you leave</b><span>' + (s === 'fg' ? 'One more step: in the screen that opens, choose “Allow all the time”. ' : '') + 'The app looks where you are only during a planned outing, and only to ask how it was once you’ve left. Your location never leaves the phone.</span><button class="btn glass sm" data-act="locon" style="margin-top:8px">' + (s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location') + '</button></div></div>'; };
+const locAsk = () => { const s = locState(); if (s === 'granted' || s === 'none' || S.prefs.locNo) return ''; return '<div class="callout locask">' + ic('pin') + '<div><b>Ask how it went only after you leave</b><span>' + (s === 'fg' ? 'One more step: in the screen that opens, choose “Allow all the time”. ' : '') + 'The app looks where you are only during a planned outing, and only to ask how it was once you’ve left. Your location never leaves the phone.</span><button class="btn glass sm" data-act="locon" style="margin-top:8px">' + (s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location') + '</button><button class="linkbtn" data-act="locno" style="margin-left:14px">Not now</button></div></div>'; };
 const locBox = () => WEB ? '' : '<div class="box"><h3>Location</h3><p style="margin-top:0">' + (locState() === 'granted' ? 'On. Used only during a planned outing, to ask how it went once you’ve left. It never leaves the phone.' : 'Off. With location “all the time”, the app asks how an outing went once you’ve left it, and only then.') + '</p>' + (locState() === 'granted' || locState() === 'none' ? '' : '<button class="btn glass sm" data-act="locon">' + ic('pin') + (locState() === 'blocked' ? 'Open settings' : locState() === 'fg' ? 'Allow all the time' : 'Allow location') + '</button>') + '</div>';
 
 // THE ANSWER: 1 to 10, then three quick questions
@@ -1568,7 +1571,7 @@ const ACTS = {
   rsave: () => { rateSave(); toast('Saved. The picks learn from it'); closeSheet(); },
   rateit: b => openRate(b.dataset.p),
   rateno: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; pl.skipRate = true; savePlans(); paint(); },
-  locon: () => A?.askLoc?.(),
+  locon: () => A?.askLoc?.(), locno: () => { S.prefs.locNo = true; store.set('prefs', S.prefs); toast('About → Location turns it on later'); paint(); },
   ciinv: () => { S.ci.inv = true; paintSheet(); },
   ciinvadd: () => { const w = ($('#invw')?.value ?? '').trim(), d = dayOfInput($('#invd')?.value), tm = /^(\d{2}):(\d{2})$/.exec($('#invt')?.value ?? ''), r = dayOfInput($('#invr')?.value); if (!w || d == null) { toast('Add what it is and the day'); return; } const st = tm ? +tm[1] * 60 + +tm[2] : -1; addPlan({ id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), d), src: 'invite', ref: null, day: d, start: st, end: st < 0 ? -1 : st + 120, title: w, place: '', ...(r != null ? { rsvp: r } : {}) }); S.ci.inv = false; toast('Added'); paint(); },
   cifav: () => { S.prefs.herfav = ($('#herfav')?.value ?? '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); store.set('prefs', S.prefs); S.ci.favEdit = false; paintSheet(); },
@@ -1618,6 +1621,7 @@ const ACTS = {
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
   dir: b => { const r = find(b.dataset.id); if (r) A?.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(whereTo(r))); },
+  calopen: b => { try { A?.calOpen?.(String(b.dataset.c)); } catch (e) { console.log('cal: ' + e.message); } },
   addcal: b => { const r = find(b.dataset.id); if (!r) return; const a = aboutOf(r); calAdd(({ title: r.title, begin: D.msOf(r.day, Math.max(0, r.start)), end: r.start < 0 ? D.msOf(r.day + 1, 0) : D.msOf(r.day, r.end > r.start ? r.end : r.start + 60), allDay: r.start < 0, where: whereTo(r), about: ((a?.text ?? '').slice(0, 1500) + '\n\n' + r.url).trim() })); },
   share: b => { const r = find(b.dataset.id); if (r) shareOut(r.title, r.title + '\n' + shortDay(r.day) + (r.start < 0 ? '' : ', ' + D.hm(r.start)) + (r.place ? ' · ' + placeLine(r) : '') + '\n' + r.url); },
   moretext: b => { S.more[b.dataset.id] = true; paintSheet(); },
@@ -1671,7 +1675,7 @@ S.tab = ['today', 'explore', 'ideas', 'plan', 'saved'].includes(location.hash.sl
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 paint();
 try { A?.ready(); } catch {}
-try { const to = A?.first?.(); if (to) FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
+try { const to = A?.first?.(); if (to) window.FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
 readCalendar().then(() => { fresh(); paint(); share(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
 S.members = {}; S.asks = {};
