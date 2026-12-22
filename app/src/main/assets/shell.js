@@ -52,7 +52,7 @@ const closeSheet = () => {
 const settle = () => { VIEW.classList.add('anim'); setTimeout(() => VIEW.classList.remove('anim'), 450); };   // cards rise in only when the view changes
 const go = tab => { if (S.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; } S.tab = tab; history.replaceState(null, '', '#' + tab); VIEW.innerHTML = ''; settle(); paint(); scrollTo(0, 0); };
 const back = () => {
-  if (tour) { endTour(); return true; }   // 1.15: Back closes a tip first
+  if (tour) { tourNap = screenNow(); endTour(); return true; }   // 1.15: Back closes a tip first (2.1: and the rest of that screen's tips wait)
   if (S.send || S.evMore) { S.send = null; S.evMore = null; paintSheet(); return true; }   // 2.0: then the send sheet or Plan it's menu
   P?.stop();   // the pairing camera, if it is on
   if (H.length) { restore(H.pop()); return true; }

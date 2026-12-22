@@ -64,7 +64,7 @@ const learnView = () => {
 };
 // a part's screen: go there and let the tour show what's on it (Resume keeps what's been seen; a part's own row shows its tips again)
 const goPart = k => {
-  S.tips.on = true; saveTips(); H.length = 0; closeSheet();
+  S.tips.on = true; saveTips(); H.length = 0; tourNap = null; closeSheet();
   if (k === 'now') { go('today'); scrollTo(0, 0); }
   else if (k === 'find') go('explore');
   else if (k === 'week') go('plan');
