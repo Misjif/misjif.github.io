@@ -11,6 +11,8 @@ for (const f of OWN) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive
 // and the folders the style sheet and the sky use: the display font, and the painted sky's pictures
 const SKY = ['fonts', 'sky'].filter(d => fs.existsSync(path.join(A, d))).flatMap(d => fs.readdirSync(path.join(A, d)).filter(f => !/\.txt$/.test(f)).map(f => d + '/' + f));
 for (const f of SKY) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.copyFileSync(path.join(A, f), path.join(OUT, f)); }
+// 2.1: the page a shared event opens (e/): its own three files; it uses the display font and the sky's pictures from above
+fs.mkdirSync(path.join(OUT, 'e'), { recursive: true }); for (const f of ['index.html', 'e.js', 'e.css']) fs.copyFileSync(path.join(W, 'e', f), path.join(OUT, 'e', f));
 for (const f of ['web.js', 'web.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) fs.copyFileSync(path.join(W, f), path.join(OUT, f));
 fs.writeFileSync(path.join(OUT, 'sw.js'), fs.readFileSync(path.join(W, 'sw.js'), 'utf8').replace('fe-web-VERSION', 'fe-web-' + version).replace("'FILES'", OWN.concat(SKY, ['web.css', 'web.js', 'fe-config.js']).map(f => JSON.stringify(f)).join(', ')));
 fs.writeFileSync(path.join(OUT, 'fe-config.js'), execFileSync(process.execPath, [path.join(W, 'config.mjs')], { encoding: 'utf8' }));

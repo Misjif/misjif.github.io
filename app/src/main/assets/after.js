@@ -8,7 +8,7 @@ const calWrite = () => !WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'granted
 const calWill = () => calWrite() || (!WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'ask');   // 1.18: planning would put it there (after Android asks)
 const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.calWrite?.() === 'blocked') return; askedWrite = true; A.askCalWrite(); };
 const toCal = p => {
-  if (!p || p.cal || WEB || BG || !A?.calAdd || p.day < today()) return;
+  if (!p || p.cal || p.maybe || WEB || BG || !A?.calAdd || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes
   if (!calWrite()) { askCalWrite(); return; }
   try {
     const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || '');
@@ -18,7 +18,7 @@ const toCal = p => {
 };
 const fromCal = p => { if (!p?.cal || WEB || !A?.calDrop) return; try { A.calDrop(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } p.cal = null; };
 const calTried = new Set();   // 1.18: a plan the calendar didn't take is tried once a session, and again when writing is allowed; not at every paint
-const calSync = () => { if (WEB || BG || !A?.calAdd || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // asks on its own only where reading is allowed (Android then grants writing without a question)
+const calSync = () => { if (WEB || BG || !A?.calAdd || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
 const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });
 
 // 1.16: HER DAYS OFF, the next 10 days. When none of them has a plan or is kept free on purpose, a nudge (a bar on Today, and beside
@@ -71,20 +71,33 @@ const locBox = () => WEB ? '' : '<div class="box"><h3>Location</h3><p style="mar
 
 // THE ANSWER: 1 to 10, then three quick questions
 const RKID = [['loved', 'Loved it'], ['fine', 'Fine'], ['not', 'Not yet for them']], RBUSY = [['less', 'Quieter'], ['same', 'As expected'], ['more', 'Busier']], RAGAIN = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
-const openRate = id => { const pl = S.plans[id]; if (!pl) return; remember(); S.rate = { id, score: null, kid: null, busy: null, again: null }; S.info = 'rate'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = rateView(); PANEL.scrollTop = 0; deep(); };
+S.taps = store.get('taps', {});   // 2.0: quick taps from How was it, by event series or place: { st, ch, pk } each 1 (yes) or -1 (no)
+const TAPQ = [['st', 'stroller', 'Stroller', 'Easy with a stroller', 'Hard with a stroller'], ['ch', 'baby', 'Changing table', 'Changing table', 'No changing table'], ['pk', 'parking', 'Parking', 'Easy parking', 'Hard to park']];
+const tapChips = (t, act) => TAPQ.map(([k, i, q, y, n]) => { const v = t?.[k] ?? 0; return act ? '<button class="chip2 ' + (v > 0 ? 'g' : v < 0 ? 'r' : '') + '" data-act="' + act + '" data-k="' + k + '" aria-label="' + esc(q + ': ' + (v > 0 ? 'yes' : v < 0 ? 'no' : 'not said')) + '">' + ic(v > 0 ? 'check' : v < 0 ? 'x' : i) + esc(v > 0 ? y : v < 0 ? n : q + '?') + '</button>' : v ? '<span class="chip2 ' + (v > 0 ? 'g' : 'r') + '">' + ic(v > 0 ? 'check' : 'x') + esc(v > 0 ? y : n) + '</span>' : ''; }).join('');
+// your notes from last time, first on its page next time: the 1 to 10, how busy, go again, the quick taps and the note
+const notesBox = k => {
+  if (!k) return ''; const h = S.history?.[k], t = S.taps[k], n = S.notes[k];
+  if (h?.score == null && !t && !n) return '';
+  const line = [h?.at != null ? D.sayDay(h.at, { month: 'short', year: 'numeric' }) : '', h?.busy === 'more' ? 'busier than expected' : h?.busy === 'less' ? 'quieter than expected' : '', h?.again === true ? 'would go again' : h?.again === false ? 'not again' : '', h?.kid === 'loved' ? 'loved it' : h?.kid === 'not' ? 'not yet for them' : ''].filter(Boolean).join(' · ');
+  return '<div class="box mynotes"><h3>Your notes from last time</h3>' + (h?.score != null ? '<div class="mn-top"><b class="mn-score num">' + h.score + '<i>/10</i></b><span>' + esc(line) + '</span></div>' : '') + (t ? '<div class="mn-taps">' + tapChips(t) + '</div>' : '') + (n ? '<p class="mn-note">“' + esc(n) + '”</p>' : '') + '</div>';
+};
+const openRate = id => { const pl = S.plans[id]; if (!pl) return; remember(); const k = rateKey(pl); S.rate = { id, score: null, kid: null, busy: null, again: null, taps: { ...(k ? S.taps[k] ?? {} : {}) }, note: k ? S.notes[k] ?? '' : '' }; S.info = 'rate'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = rateView(); PANEL.scrollTop = 0; deep(); };
 const segQ = (q, L, k) => '<h3 class="rq">' + esc(q) + '</h3><div class="seg rseg" role="group" aria-label="' + esc(q) + '">' + L.map(([v, w]) => '<button data-act="rpick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (S.rate[k] === v) + '"' + (S.rate[k] === v ? ' class="on"' : '') + '>' + w + '</button>').join('') + '</div>';
 const rateView = () => {
   const pl = S.rate && S.plans[S.rate.id];
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button><h1>How was it?</h1></div><div class="info-body ci rate">';
   if (!pl) return h + '<p class="ci-p">This outing isn’t planned anymore.</p></div>';
   h += '<p class="out-when">' + esc(pl.title + ' · ' + pickDay(pl.day)) + '</p><h3 class="rq">From 1 to 10</h3><div class="ten" role="group" aria-label="From 1 to 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button data-act="rscore" data-v="' + n + '" aria-pressed="' + (S.rate.score === n) + '"' + (S.rate.score === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div><div class="ten-ends"><span>Not good</span><span>Loved it</span></div>';
-  if (S.rate.score != null) h += (little() ? segQ('How was it for your little one?', RKID, 'kid') : '') + segQ('How busy was it?', RBUSY, 'busy') + segQ('Go again?', RAGAIN, 'again') + '<button class="btn gold rsave" data-act="rsave">' + ic('check') + 'Save</button>';
+  if (S.rate.score != null) h += (little() ? segQ('How was it for your little one?', RKID, 'kid') : '') + segQ('How busy was it?', RBUSY, 'busy') + segQ('Go again?', RAGAIN, 'again') +
+    '<h3 class="rq">For next time</h3><div class="mn-taps rtaps">' + tapChips(S.rate.taps, 'rtap') + '</div><label class="field rnote"><span>A note: the best spot, what to bring</span><textarea id="rnote" rows="3" maxlength="500">' + esc(S.rate.note ?? '') + '</textarea></label>' +
+    '<button class="btn gold rsave" data-act="rsave">' + ic('check') + 'Save</button>';
   return h + '</div>';
 };
 const rateSave = () => {
   const r = S.rate, pl = r && S.plans[r.id]; if (!pl || r.score == null) return;
   const k = rateKey(pl);
   if (k) { const h = S.history[k] ?? {}; S.history[k] = { ...h, score: r.score, liked: r.score >= 7, kid: r.kid ?? h.kid ?? null, busy: r.busy ?? h.busy ?? null, again: r.again === 'yes' ? true : r.again === 'no' ? false : h.again ?? null, at: pl.day, title: pl.title, n: (h.n ?? 0) + 1 }; store.set('history', S.history); crowds.clear(); }
+  if (k) { const tp = Object.fromEntries(Object.entries(r.taps ?? {}).filter(([, v]) => v)); if (Object.keys(tp).length) S.taps[k] = tp; else delete S.taps[k]; store.set('taps', S.taps); const n = String($('#rnote')?.value ?? r.note ?? '').trim().slice(0, 500); if (n) S.notes[k] = n; else delete S.notes[k]; store.set('notes', S.notes); }
   pl.score = r.score; pl.rated = r.score >= 7 ? 1 : 0; pl.again = r.again === 'yes' ? true : r.again === 'no' ? false : pl.again; pl.st = { ...pl.st, done: true }; savePlans();
 };
 // what he's told the app ranks the picks: his 1 to 10 (7 and up is liked), "no" to going again, and "not yet for them" (half a year)

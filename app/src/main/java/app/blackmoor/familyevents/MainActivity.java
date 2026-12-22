@@ -5,6 +5,8 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -378,6 +380,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void share(String subject, String text) {
             runOnUiThread(() -> go(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text), null)));
+        }
+
+        /** 2.1: a Share or an Invite with its calendar file. Any app can be picked (the type is "any"): mail and chat apps take the file
+         *  beside the words; the file is the app's own, read only, granted only to the app picked (Files.java) */
+        @JavascriptInterface
+        public void shareFile(String subject, String text, String name, String body) {
+            runOnUiThread(() -> {
+                try {
+                    Uri u = Files.write(getApplicationContext(), name, body);
+                    Intent s = new Intent(Intent.ACTION_SEND).setType("*/*").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    s.setClipData(ClipData.newUri(getContentResolver(), name, u));
+                    go(Intent.createChooser(s, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                } catch (java.io.IOException e) { share(subject, text); }
+            });
+        }
+
+        /** 2.1: Copy, in the send sheet: the words and the link to the clipboard */
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> { ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Family Events", text)); });
         }
 
         /** Web pages to the browser; Google Maps links to the Maps app when it is there. */

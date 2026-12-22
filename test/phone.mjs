@@ -11,7 +11,7 @@ const js = async expression => { const id = ++n, m = await new Promise((y, z) =>
 const until = async (expr, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await js(expr)) return true; } catch {} await wait(400); } return false; };
 const text = q => js(`document.querySelector(${JSON.stringify(q)})?.innerText.replace(/\\s+/g,' ').trim() ?? null`);
 // a real touch: things under the bars are first scrolled into view (in the page, or in the open event)
-const at = async (q, fx = .5, fy = .5) => { const r = await js(`(()=>{const e=document.querySelector(${JSON.stringify(q)});if(!e)return null;const a=e.getBoundingClientRect();const fixed=!!e.closest('#tabs,.top,.actions,.bar2,.hero');if(!fixed&&(a.top<140||a.bottom>innerHeight-130))e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height,devicePixelRatio]})()`); if (!r) throw new Error('not there: ' + q); await wait(300); return [Math.round((r[0] + r[2] * fx) * r[4]), Math.round((r[1] + r[3] * fy) * r[4])]; };
+const at = async (q, fx = .5, fy = .5) => { const r = await js(`(()=>{const e=document.querySelector(${JSON.stringify(q)});if(!e)return null;const a=e.getBoundingClientRect();const fixed=!!e.closest('#tabs,.top,.actions,.bar2,.hero,.sendsheet,.evmenu,.obar');if(!fixed&&(a.top<140||a.bottom>innerHeight-130))e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height,devicePixelRatio]})()`); if (!r) throw new Error('not there: ' + q); await wait(300); return [Math.round((r[0] + r[2] * fx) * r[4]), Math.round((r[1] + r[3] * fy) * r[4])]; };
 const tap = async (q, fx, fy, ms = 800) => { const [x, y] = await at(q, fx, fy); await wait(120); sh(`input tap ${x} ${y}`); await wait(ms); }, key = async (k, ms = 1000) => { sh('input keyevent ' + k); await wait(ms); };
 const top = () => (sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"').match(/ ([\w.]+\/[\w.$]+)/) ?? [])[1] ?? '';
 const start = async () => { const o = sh(`am start -W -n ${MAIN} --es testBase ${BASE}`); await wait(1500); return o; };
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.0');
+  is('version', await js('FamilyAndroid.version()'), '2.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -114,7 +114,8 @@ await step('an event in full', async () => {
   await js('scrollTo(0, 0)'); await tap('.ev .ev-hit', .4, .5, 1500);
   yes('it opens', await js('!document.getElementById("sheet").hidden')); await shot('05-event', 800);
   yes('the crowd gauge and its reasons', await js('!!document.querySelector(".gauge svg") && document.querySelectorAll(".reasons li").length >= 2'));
-  yes('his calendar and the weather', await js('document.querySelectorAll(".pair .box").length === 2'));
+  yes('the weather and where', await js('document.querySelectorAll(".pair .box").length === 2'));
+  yes('2.1: the answer first (' + await text('.ans .ans-h') + '), and Plan it with its arrow at the bottom', !!(await text('.ans .ans-h')) && await js('!!document.querySelector(".actions.ev .planit [data-act=evmore]") || !!document.querySelector(".actions.ev [data-act=sendopen]")'));
   await until('!document.querySelector(".skel.thin")', 8000);
   await js('document.getElementById("panel").scrollTop = 900'); await shot('06-event-lower', 600);
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
@@ -279,12 +280,14 @@ await step('the weekly check-in and this weekend', async () => {
 await step('share, the calendar app, directions', async () => {
   await js('scrollTo(0, 0)'); await wait(1000); await tap('.ev .ev-hit', .4, .5, 1500);
   if (await js('document.getElementById("sheet").hidden')) { await wait(1000); await tap('.ev .ev-hit', .4, .5, 1500); }   // a redraw (the app just came back) can move the card between the look and the touch
-  await tap('.actions [data-act=share]', .5, .5, 2500); const t1 = top(); console.log('share opens: ' + t1); yes('Android’s share sheet opens', t1 && t1 !== MAIN); await shot('10-share');
+  await tap('.bar2 [data-act=sendopen]', .5, .5, 1000); yes('2.1: Share opens the send sheet: ' + await text('.ss-box p'), await js('!!document.querySelector(".sendsheet [data-act=sendgo]")')); await shot('10a-send-sheet');
+  await tap('.sendsheet [data-act=sendgo]', .5, .5, 2500); const t1 = top(); console.log('share opens: ' + t1); yes('Android’s share sheet opens, with the words, the link and the calendar file', t1 && t1 !== MAIN); await shot('10-share');
   await home();
   if (await js('document.getElementById("sheet").hidden')) await tap('.ev .ev-hit', .4, .5, 1500);
-  await tap('.actions [data-act=addcal]', .5, .5, 3000); console.log('add to calendar opens: ' + top()); await shot('11-add-to-calendar'); await home();
+  if (await js('!!document.querySelector(".planit [data-act=evmore]")')) { await tap('.planit [data-act=evmore]', .5, .5, 800); await tap('.evmenu [data-act=addcal]', .5, .5, 3000); console.log('add to calendar opens: ' + top()); await shot('11-add-to-calendar'); await home(); }
+  else console.log('add to calendar: this event is planned already, so its bar has the calendar');
   if (await js('document.getElementById("sheet").hidden')) await tap('.ev .ev-hit', .4, .5, 1500);
-  await tap('[data-act=dir]', .5, .5, 3000); console.log('directions open: ' + top()); await shot('12-directions'); await home();
+  await tap('.ev-row [data-act=dir]', .5, .5, 3000); console.log('directions open: ' + top()); await shot('12-directions'); await home();
   if (!(await js('document.getElementById("sheet").hidden'))) await back();
 });
 
@@ -417,14 +420,15 @@ await step('an outing today', async () => {
   await js('scrollTo(0, 0)');
   const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 60) / 15) * 15; if (s > 1435) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive); const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 60, title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
   if (!plan) { skipped++; console.log('SKIPPED an outing today: no time left today for one (after 10:55 PM)'); return; }
-  yes('Today opens with the outing: ' + await text('.outbar'), /Leave by .*\(in (\d+ h|\d+ min)/.test(await text('.outbar') ?? '')); await shot('19-outing-today');
-  await tap('.outbar', .5, .5, 1000); is('the outing opens on its packing list', await text('.ci-h'), 'Pack');
+  yes('2.1: Now’s Next up is the outing: ' + await text('.nx .nx-leave'), /Leave in/.test(await text('.nx .nx-leave') ?? '')); await shot('19-outing-today');
+  await tap('.nx [data-act=outing]', .5, .5, 1000); is('the outing opens on its ring', await text('.out .oring-c .k'), 'Leave in');
+  yes('…with its steps, their times and if-thens: ' + await js('document.querySelectorAll(".osteps li").length'), await js('document.querySelectorAll(".osteps li").length >= 4 && !!document.querySelector(".obar [data-act=ogo]") && !!document.querySelector(".obar [data-act=olate]")')); await shot('19a-outing-ring');
   const n = await js('document.querySelectorAll(".pack button").length'); for (let i = 1; i <= n; i++) await tap(`.pack li:nth-child(${i}) button`, .5, .5, 300);
   yes('every item ticked: packed (' + n + ' items)', n >= 3 && /Packed/.test(await text('.out') ?? '')); await shot('19b-outing-pack');
   await back(); await key('HOME', 1500); await lab('374x419', 1500);
   let xml = ui(); const line = findAll(xml, /^Leave in \d/)[0];
   yes('the widget’s day line says when to leave: ' + line?.t, !!line); await shot('19c-widget-outing');
-  if (line) { sh(`input tap ${line.x} ${line.y}`); await wait(2500); await attach(); yes('…and a tap on it opens the outing', await until('!!document.querySelector(".out .ci-h")', 8000)); await shot('19d-outing-from-widget'); }
+  if (line) { sh(`input tap ${line.x} ${line.y}`); await wait(2500); await attach(); yes('…and a tap on it opens the outing', await until('!!document.querySelector(".out .oring-w")', 8000)); await shot('19d-outing-from-widget'); }
   await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`); await back();
 });
 
@@ -433,7 +437,7 @@ await step('I’ve got this', async () => {
   await js('scrollTo(0, 0)');
   const id = await js('(() => { const t = D.dayOf(Date.now()); return FE.S.events.find(r => !r.deal && r.day > t)?.id; })()');
   await js(`FE.openSheet(${JSON.stringify(id)})`); await wait(900);
-  if (await js('!!document.querySelector(".planbox [data-act=plan]")')) await tap('.planbox [data-act=plan]', .5, .5, 900);
+  if (await js('!!document.querySelector(".actions.ev [data-act=plan]")')) await tap('.actions.ev [data-act=plan]', .5, .5, 900);
   await tap('.planbox [data-act=claim]', .5, .5, 900); yes('I’ve got this: ' + await text('.planbox .own'), /You’ve got this/.test(await text('.planbox .own') ?? '')); await shot('20-got-this');
   await tap('.planbox .own [data-act=claim]', .5, .5, 900); yes('…and handed back', await js('!!document.querySelector(".planbox .gotit")'));
   await tap('.planbox [data-act=unplan]', .5, .5, 900); await back();
