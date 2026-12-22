@@ -10,22 +10,29 @@ const getSrc = url => (A?.readSource ? call(id => A.readSource(id, url), 40000) 
 const saveSrcs = () => store.set('srcs', S.srcs);
 const srcById = id => S.srcs.find(x => x.id === id) ?? null;
 // READING THEM: three at a time, each its own way. One whose calendar moved (its page changed) is looked for again from its page,
-// once a day, with the app on the screen
+// once a day, with the app on the screen. 2.7: on a time budget, so a slow site can't hold up the refresh: each source gets 25 seconds
+// in the background job (which Android gives 100 in all) and 60 with the app open, and none starts after 45 or 120. One that ran out
+// of time keeps its events and isn't marked as a problem; it's read again next time
+const SRCTIME = () => S.srcTime ?? (BG ? [25000, 45000] : [60000, 120000]);
 const readMine = async t => {
   if (WEB || !S.srcs.length) return { rows: [], res: {} };
-  const L = S.srcs.filter(x => x.feed && D.READ[x.kind]);
+  const L = S.srcs.filter(x => x.feed && D.READ[x.kind]), [each, all] = SRCTIME(), t0 = now(), late = () => Object.assign(new Error('later'), { later: true });
   const got = await D.pool(L, 3, async x => {
-    try { return D.sourceRows(x, (await D.readSource(getSrc, x, t)).items, t); }
-    catch (e) {
-      if (BG || whyBad(e) !== 'form' || !x.page || now() - (x.again ?? 0) < DAYMS) throw e;
-      x.again = now(); let f; try { f = await D.findSource(getSrc, x.page, t); } catch { throw e; }   // not found again: it's still the first problem
-      x.feed = f.feed; x.kind = f.kind; return D.sourceRows(x, f.items, t);
-    }
+    if (now() - t0 > all) throw late();
+    let timer; const out = Promise.race([readOneOf(x, t), new Promise((_, no) => { timer = setTimeout(() => no(late()), each); })]); out.finally(() => clearTimeout(timer)).catch(() => {}); return out;
   });
   const rows = [], res = {};
-  L.forEach((x, i) => { const g = got[i]; if (g instanceof Error) { res[x.id] = { status: 'rejected', reason: g }; console.log('source ' + x.name + ': ' + g.message); } else { res[x.id] = { status: 'fulfilled' }; rows.push(...g); x.n = g.length; x.at = now(); } });
+  L.forEach((x, i) => { const g = got[i]; if (g?.later) { res[x.id] = { status: 'later' }; console.log('source ' + x.name + ': out of time, read next time'); } else if (g instanceof Error) { res[x.id] = { status: 'rejected', reason: g }; console.log('source ' + x.name + ': ' + g.message); } else { res[x.id] = { status: 'fulfilled' }; rows.push(...g); x.n = g.length; x.at = now(); } });
   saveSrcs();
   return { rows, res };
+};
+const readOneOf = async (x, t) => {
+  try { return D.sourceRows(x, (await D.readSource(getSrc, x, t)).items, t); }
+  catch (e) {
+    if (BG || whyBad(e) !== 'form' || !x.page || now() - (x.again ?? 0) < DAYMS) throw e;
+    x.again = now(); let f; try { f = await D.findSource(getSrc, x.page, t); } catch { throw e; }   // not found again: it's still the first problem
+    x.feed = f.feed; x.kind = f.kind; return D.sourceRows(x, f.items, t);
+  }
 };
 // a source's rows into the events (its old ones go), its details kept, and the screens told
 const takeRows = (x, rows, t) => {
@@ -83,7 +90,7 @@ const srcAddView = () => {
     h += '<label class="field"><span>Name</span><input id="sa-name" type="text" maxlength="60" value="' + esc(a.name ?? f.name) + '"></label>';
     h += '<div class="box sa-found"><div class="sa-n"><b class="num">' + n + '</b><span>' + (n === 1 ? 'event' : 'events') + ' in the next six weeks' + (n && dup ? (dup >= n ? ', all of them already in the app' : ': ' + (n - dup) + ' new, ' + dup + ' already in the app') : '') + '</span></div>' +
       (n ? next.slice(0, 6).map(r => '<div class="sa-ev"><b>' + esc(r.title) + '</b><i>' + esc(shortDay(r.day) + ' · ' + when(r) + (r.place ? ' · ' + r.place : '')) + '</i>' + (a.twins.has(r.id) ? '<span class="tag">' + ic('check') + 'Already in the app</span>' : '') + '</div>').join('') + (next.length > 6 ? '<p class="snote">and more</p>' : '')
-        : '<p>Nothing coming up yet. Add it, and its events show up as they’re posted.</p>') + '</div>';
+        : a.kids && a.ra.length ? '<p>None of its ' + a.ra.length + ' events say they’re for kids or families. Turn off “Only kids and family events” to see them.</p>' : '<p>Nothing coming up yet. Add it, and its events show up as they’re posted.</p>') + '</div>';
     if (a.rk.length < a.ra.length) h += '<div class="sgroup">' + srcSwitch('sakids', '', 'Only kids and family events', a.rk.length + ' of its ' + a.ra.length + ' say they’re for kids or families', !!a.kids) + '</div>';
     return h + '<div class="obar sa-bar"><button class="btn gold grow" data-act="sasave">' + ic('calplus') + 'Add this source</button><button class="btn glass grow" data-act="saback">Try another link</button></div></div>';
   }
@@ -107,7 +114,7 @@ const srcRead = async raw => {
   if (S.sa?.url !== url || S.sa.state !== 'reading') return;   // he went on to something else
   if (S.srcs.some(x => x.feed === f.feed)) return fail('dup');
   const as = kids => ({ id: 'new', name: f.name, page: f.page, kids }), ra = D.sourceRows(as(false), f.items, t), rk = D.sourceRows(as(true), f.items, t), twins = twinsOf(ra);
-  S.sa = { state: 'found', url, found: f, name: f.name, ra, rk, twins, da: twins.size, dk: rk.filter(r => twins.has(r.id)).length, kids: ra.length > 0 && rk.length / ra.length < .8 };   // mostly not for kids: only theirs, to start
+  S.sa = { state: 'found', url, found: f, name: f.name, ra, rk, twins, da: twins.size, dk: rk.filter(r => twins.has(r.id)).length, kids: rk.length > 0 && rk.length / ra.length < .8 };   // mostly not for kids: only theirs, to start (2.7: never when that's none of them: a children's museum seldom says "kids")
   if (S.info === 'srcadd') paintSheet();
 };
 const saName = () => { const e = $('#sa-name'); if (e && S.sa) S.sa.name = e.value; };

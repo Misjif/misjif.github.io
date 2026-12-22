@@ -342,9 +342,9 @@ const crowdOf = (ev, { wx, dates = 1, about } = {}) => {
   const w = weatherAt(ev, wx), risk = out ? riskOf(ev, wx, about) : null;
   if (risk) add(-15, 'Bad weather keeps people away from outdoor events');
   else if (w && out && w.a >= 15 && w.a <= 27 && w.p < 30) add(weekend ? 10 : 5, 'Nice weather brings people outside');
-  else if (w && !out && !driveThru(ev) && (weekend || sch.out) && (wetAt(w) || w.a <= 0)) add(8, (wetAt(w) ? 'Rain' : 'Cold') + ' pushes families indoors');
+  else if (w && !out && !(ev.drive === true || driveThru(ev)) && (weekend || sch.out) && (wetAt(w) || w.a <= 0)) add(8, (wetAt(w) ? 'Rain' : 'Cold') + ' pushes families indoors');
   if (weekend && st >= 600 && st < 720) add(4, 'Late morning is peak time for young kids');
-  if (driveThru(ev)) reasons.push({ n: 0, why: 'Drive-thru: busy means a line of cars at the gate, longest after dark on weekends' });
+  if (ev.drive === true || driveThru(ev)) reasons.push({ n: 0, why: 'Drive-thru: busy means a line of cars at the gate, longest after dark on weekends' });
   s = Math.max(5, Math.min(95, Math.round(s)));
   const level = s < 35 ? 0 : s < 55 ? 1 : s < 72 ? 2 : 3;
   return { s, level, word: LEVELS[level], reasons: [reasons[0], ...reasons.slice(1).sort((a, b) => Math.abs(b.n) - Math.abs(a.n))].slice(0, 5) };
@@ -401,6 +401,7 @@ const ACT = [
   [/play ?(date|group|time)|open play|playground|splash|discover|explor/i, 2, 'Playtime, on the move']];
 const ACTKIND = [[1, 'Mostly sitting'], [1, 'A seated show'], [2, 'Some walking'], [1, 'A table activity, mostly sitting'], [3, 'Running around'], [2, 'Some moving around']];
 const actOf = (r, about) => {
+  if (r.drive === true) return { n: 1, why: 'You stay in your car' };   // 2.7: the lights guide's, whatever their names say
   for (const s of [r.title, r.place ?? '', about?.text ?? '']) for (const [re, n, why] of ACT) if (re.test(s)) return { n, why };
   const [n, why] = ACTKIND[r.kind] ?? ACTKIND[5]; return { n, why };
 };

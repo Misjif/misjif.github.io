@@ -36,16 +36,6 @@ const packOf = pl => {
   if (pl.src === 'invite') add('gift', 'The gift', 'gift');
   return L;
 };
-// Today: the day's outing, with when to leave; once it's over, two taps on how it was
-const outingCard = () => {
-  const pl = outingNow();
-  if (pl) {
-    const lv = leaveAt(pl), c = clock(), when = pl.start >= 0 ? D.hm(pl.start) : 'Today';
-    const sub = lv == null ? 'Packing list and directions' : c < lv ? 'Leave by ' + D.hm(lv) + ' (' + inWords(lv - c) + ')' : c < pl.start ? 'Time to leave' : 'On now, till ' + D.hm(endOf(pl));
-    return '<button class="outbar" data-act="outing" data-p="' + esc(pl.id) + '">' + ic('car') + '<span><b>' + esc('Today: ' + pl.title + ' · ' + when) + '</b><i>' + esc(sub) + '</i></span>' + ic('right') + '</button>' + rainBanner(pl);
-  }
-  const q = toRate(); return q ? rateCard(q) : '';
-};
 const rateCard = pl => '<section class="wkend rate" id="rate" aria-label="How was it?"><div class="wkend-h">' + ic('smile') + '<h2>' + esc('How was ' + pl.title + '?') + '</h2></div><div class="row"><button class="btn gold" data-act="rateit" data-p="' + esc(pl.id) + '">' + ic('star') + 'Rate it, 1 to 10</button><button class="linkbtn" data-act="rateno" data-p="' + esc(pl.id) + '">Not now</button></div></section>';   // 1.17: only once he has left it
 const rate = (pl, liked) => { const k = rateKey(pl); if (k) { S.history[k] = { ...(S.history[k] ?? {}), liked, at: pl.day, title: pl.title }; store.set('history', S.history); } pl.rated = liked ? 1 : 0; if (!liked) pl.st = { ...pl.st, done: true }; savePlans(); };
 const again = (pl, yes) => { const k = rateKey(pl); if (k && S.history[k]) { S.history[k].again = yes; store.set('history', S.history); } pl.again = yes; pl.st = { ...pl.st, done: true }; savePlans(); };
@@ -77,7 +67,7 @@ const outSteps = pl => {
     L.push({ k: 'dress', at: lv - 10, w: coldFor(pl) ? 'coats, hats and shoes' : little() ? 'shoes on, a fresh diaper' : 'shoes on', done: !!pl.steps?.dress });
     L.push({ k: 'door', at: lv, w: 'out the door' + (driveOf(pl) >= 30 ? ', about ' + driveOf(pl) + ' min in the car' : ''), done: !!pl.gone });
   }
-  const dr = driveOf(pl), [n0, n1] = NAP();
+  const dr = driveOf(pl), [n0] = NAP();
   if (little() && dr >= 40 && pl.start >= 0 && Math.abs(leaveAt(pl) - n0) <= 20) L.push({ k: 'if-trip', w: 'The nap is the drive: ' + (S.prefs.kid?.name || 'the little one') + ' sleeps on the way there. Keep the car quiet, and the snacks for after.' });
   else if (little() && dr >= 40 && pl.start >= 0 && Math.abs(endOf(pl) + 10 - n0) <= 30) L.push({ k: 'if-trip', w: 'Head home at ' + D.hm(endOf(pl)) + ': the nap is the drive home.' });
   if (little() && drive) L.push({ k: 'if-sleep', w: 'If ' + kid + ' falls asleep: keep driving the loop. Seeing it once is enough.' });
