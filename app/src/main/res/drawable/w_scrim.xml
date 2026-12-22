@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.5: over the painted sky, a shade that deepens toward the bottom, so the words read on any sky -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#33101830" android:centerColor="#66101830" android:endColor="#B3101830" />
+</shape>

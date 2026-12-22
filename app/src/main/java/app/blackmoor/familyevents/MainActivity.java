@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
             if (fold != null && fold.matches("clash|trips|risk|out|big")) o.put("fold", fold);
             if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
             String page = i.getStringExtra("page");
-            if (page != null && page.matches("checkin|weekend|outing|rate|offdays")) o.put("page", page);   // a nudge
+            if (page != null && page.matches("checkin|weekend|outing|rate|offdays|pick|search|map")) o.put("page", page);   // a nudge; 2.4: the small widgets
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
     }
@@ -307,6 +307,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String apps(String spot) { return Taps.apps(getApplicationContext(), spot); }
         @JavascriptInterface public String widgetTaps() { return Taps.all(getApplicationContext()); }
         @JavascriptInterface public boolean widgetTap(String spot, String pick) { return Taps.set(getApplicationContext(), spot, pick); }
+        @JavascriptInterface public void showKeys() {   // 2.4: the search bar widget opens Find with the keyboard up
+            runOnUiThread(() -> { web.requestFocus(); android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(web, 0); });
+        }
         @JavascriptInterface public String paste() {   // 2.4: Add from a link reads a copied link (Android lets only the app in front read it)
             android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             android.content.ClipData d = cb == null ? null : cb.getPrimaryClip();

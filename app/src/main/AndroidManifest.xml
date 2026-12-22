@@ -130,6 +130,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/events_widget" />
         </receiver>
+        <!-- 2.4: the small widgets (SmallWidgets.java) -->
+        <receiver android:name=".SmallWidgets$Next" android:exported="false" android:label="@string/w_next_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_widget" />
+        </receiver>
+        <receiver android:name=".SmallWidgets$Search" android:exported="false" android:label="@string/w_search_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/search_widget" />
+        </receiver>
+        <receiver android:name=".SmallWidgets$Pick" android:exported="false" android:label="@string/w_pick_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pick_widget" />
+        </receiver>
 
         <!-- the widget's refresh in the background, every few hours, with the app's own page and no screen -->
         <service

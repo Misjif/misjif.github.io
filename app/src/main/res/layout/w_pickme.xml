@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.4: Pick for me (2 x 1): one tap, and the app picks something for the next open stretch -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pbtn" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="16dp"
+    android:contentDescription="@string/w_pick_desc">
+    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_i_spark" android:importantForAccessibility="no" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:fontFamily="sans-serif-medium"
+        android:maxLines="1" android:text="@string/sc_pick" android:textColor="@color/w_ink" android:textSize="16sp" android:importantForAccessibility="no" android:shadowColor="#73000000" android:shadowDy="1" android:shadowRadius="5" />
+</LinearLayout>

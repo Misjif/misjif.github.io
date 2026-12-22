@@ -7,6 +7,9 @@
     android:layout_height="match_parent"
     android:background="@drawable/w_bg"
     android:clipToOutline="true">
+    <!-- 2.5: the painted sky behind it (Settings, Switches), see-through, with a shade below where the words are -->
+    <ImageView android:id="@+id/wsky" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" android:visibility="gone" />
+    <FrameLayout android:id="@+id/wscrim" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_scrim" android:visibility="gone" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -44,6 +47,7 @@
             android:visibility="gone" />
         <include layout="@layout/w_offn" />
         </LinearLayout>
+        <include layout="@layout/w_offbar" />   <!-- 2.5 -->
         <!-- the day's events: what they are, and the chip that filters them -->
         <LinearLayout
             android:layout_width="match_parent"

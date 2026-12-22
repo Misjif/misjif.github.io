@@ -10,6 +10,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -117,6 +119,7 @@ public class EventsWidget extends AppWidgetProvider {
     static void updateAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, EventsWidget.class))) update(c, m, id);
+        SmallWidgets.updateAll(c);   // 2.4: Next up redraws with it (and at the outing's ticks)
         tick(c);
     }
 
@@ -240,6 +243,33 @@ public class EventsWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_loading);
         v.setOnClickPendingIntent(android.R.id.background, openApp(c, "first", null, -1, null));
         return v;
+    }
+
+    // 2.5: THE PAINTED SKY behind the widget: the app's own paintings (assets/sky), picked like the moving wallpaper's: the hour against
+    // today's sunrise and sunset, and the weather now. Decoded small (half size, 16-bit) and kept while the picture is the same.
+    private static String skyKey = null;
+    private static Bitmap skyBmp = null;
+    static String skyFile(JSONObject m) {
+        int min = java.time.LocalTime.now(ZONE).getHour() * 60 + java.time.LocalTime.now(ZONE).getMinute(), rise = 455, set = 1035;
+        String g = "partly";
+        JSONArray days = m.optJSONArray("days"); long d0 = LocalDate.now(ZONE).toEpochDay();
+        for (int i = 0; days != null && i < days.length(); i++) {
+            JSONObject d = days.optJSONObject(i), x = d == null ? null : d.optJSONObject("x");
+            if (d != null && d.optLong("d") == d0 && x != null) { if (x.optInt("rise") > 0) rise = x.optInt("rise"); if (x.optInt("set") > 0) set = x.optInt("set"); g = x.optString("g", g); }
+        }
+        JSONObject n = m.optJSONObject("now");
+        if (n != null && Math.abs(System.currentTimeMillis() - n.optLong("at")) < 3 * HOUR && !n.optString("g").isEmpty()) g = n.optString("g");
+        String phase = min < rise - 40 || min > set + 40 ? "night" : min < rise + 50 ? "dawn" : min > set - 70 ? "dusk" : "day";
+        boolean night = "night".equals(phase), wet = "rain".equals(g) || "drizzle".equals(g) || "storm".equals(g);
+        return "snow".equals(g) ? (night ? "snow-night" : "snow-day") : wet || "cloud".equals(g) || "fog".equals(g) ? (night ? "rain-night" : "rain-day") : phase + ("clear".equals(g) ? "-clear" : "-cloudy");
+    }
+    private static synchronized Bitmap sky(Context c, JSONObject m) {
+        String f = skyFile(m);
+        if (f.equals(skyKey) && skyBmp != null) return skyBmp;
+        BitmapFactory.Options o = new BitmapFactory.Options(); o.inSampleSize = 2; o.inPreferredConfig = Bitmap.Config.RGB_565;
+        try (java.io.InputStream in = c.getAssets().open("sky/" + f + ".webp")) { skyBmp = BitmapFactory.decodeStream(in, null, o); skyKey = f; }
+        catch (java.io.IOException | RuntimeException e) { skyBmp = null; skyKey = null; }
+        return skyBmp;
     }
 
     private static String deg(double t, boolean f) { return Math.round(f ? t * 1.8 + 32 : t) + "°"; }
@@ -402,6 +432,12 @@ public class EventsWidget extends AppWidgetProvider {
         String pkg = c.getPackageName();
         boolean full = size == FULL;   // from about 4 × 5: the day's events too, with their filter and stars
         RemoteViews v = new RemoteViews(pkg, full ? R.layout.w_root : R.layout.w_calm);
+        Bitmap sky = model.optBoolean("sky", true) ? sky(c, model) : null;   // 2.5: the painted sky behind it, for the hour and the weather
+        if (sky != null) {
+            v.setImageViewBitmap(R.id.wsky, sky); v.setInt(R.id.wsky, "setImageAlpha", 225);   // see-through: a little of the wallpaper shows
+            v.setViewVisibility(R.id.wsky, View.VISIBLE); v.setViewVisibility(R.id.wscrim, View.VISIBLE);
+            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.w_bg_sky);
+        }
         JSONArray days = model.optJSONArray("days");
         JSONObject day = dayAt(days, sel), x = day == null ? null : day.optJSONObject("x"), now = model.optJSONObject("now");
         boolean f = !"C".equals(model.optString("unit", "F")), isToday = sel == today;
@@ -503,8 +539,16 @@ public class EventsWidget extends AppWidgetProvider {
         }
         // 1.16: her days off in the next 10 days with nothing planned: a nudge beside the picks, until he plans one or keeps time free
         JSONObject off = model.optJSONObject("off");
-        boolean nudge = off != null && picks && wk != null && wide;
+        boolean nudge = off != null && picks && wk != null && wide, bar = off != null && !nudge;   // 2.5: on every other size, a striped bar along the bottom
         v.setViewVisibility(R.id.offn, nudge ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.offbar, bar ? View.VISIBLE : View.GONE);
+        if (bar) {
+            int n = off.optInt("n"); String w = off.optString("w", "her");
+            v.setTextViewText(R.id.offbart, "Nothing planned · " + w + " " + (n == 1 ? "day off" : n + " days off"));
+            v.setOnClickPendingIntent(R.id.offbar, openPage(c, "offdays"));
+            v.setContentDescription(R.id.offbar, "Nothing planned on " + w + " " + (n == 1 ? "day off" : n + " days off") + " in the next 10 days. Opens them, to plan one or keep time free.");
+            if (size == COMPACT) v.setViewVisibility(R.id.hrow2, View.GONE);   // a 4 × 1: the bar takes the second line's place
+        }
         if (nudge) {
             int n = off.optInt("n"); String w = off.optString("w", "her");
             v.setTextViewText(R.id.offs, "on " + w + " " + (n == 1 ? "day off" : n + " days off"));

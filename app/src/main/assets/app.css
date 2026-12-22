@@ -978,3 +978,7 @@ body:has(#q:focus) .fm-tog.float { display: none; }   /* 2.4: not over the resul
 .krow > .ic { flex: none; width: 22px; height: 22px; margin-top: 2px; color: var(--soft); }
 .krow b { display: block; } .krow span { display: block; margin-top: 2px; } .krow small { display: block; margin-top: 3px; color: var(--soft); line-height: 1.35; }
 .srow[data-danger] b, .srow[data-danger] > .ic:first-child { color: var(--rose); }
+/* 2.5: the two-minute setup */
+.su-dots { display: flex; gap: 6px; margin: 4px 0 14px; } .su-dots i { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--w), .14); } .su-dots i.on { background: var(--gold, #F3C969); }
+.su-q { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 6px 0 8px; } .su-q .ic { width: 24px; height: 24px; color: var(--gold, #F3C969); }
+.su .callout { margin: 10px 0; } .su-bar { margin-top: 16px; }

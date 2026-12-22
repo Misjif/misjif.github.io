@@ -38,8 +38,9 @@ const widgetModel = () => {
   }
   const wp = weekPicks(), pk = o => ({ ...(o.u ? { u: o.u } : {}), w: pickDay(o.d), k: o.key, t: o.r ? o.r.title : o.p.n, m: o.when ?? pickDay(o.d) + ' · ' + (o.p.area || ''), ...(o.r ? { o: o.r.id } : { p: o.p.id }), d: o.d });
   const week = { k: wkState().k, slots: WSLOTS.map(([slot, label]) => ({ s: slot, l: label ?? kidLabel(), c: wp[slot].map(pk) })) };
-  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, clk: clockMode(), cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel(), off: (L => L ? { n: L.length, w: hers() } : null)(offNudge()) };
+  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, clk: clockMode(), cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel(), next: nextModel(), sky: S.prefs.wsky !== false, off: (L => L ? { n: L.length, w: hers() } : null)(offNudge()) };
 };
 let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
 let wAt = 0;
-
+// 2.4: NEXT UP, for its small widget: the next plan this week that isn't over (with when to leave), else nothing
+const nextModel = () => { const t = today(), c = clock(); for (let d = t; d <= t + 7; d++) for (const pl of plansOn(d)) { if (d === t && endOf(pl) <= c) continue; const lv = pl.start >= 0 ? leaveAt(pl) : null, r = find(pl.ref); return { t: pl.title, day: d, at: pl.start >= 0 ? D.msOf(d, pl.start) : 0, leave: lv == null ? 0 : D.msOf(d, lv), where: r?.place ? String(r.place).split(' · ')[0].slice(0, 40) : '' }; } return null; };
