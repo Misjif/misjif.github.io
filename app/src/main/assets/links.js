@@ -60,12 +60,15 @@ const readPage = (html, url) => {
   return { title: (ogT || title0).replace(/\s*[|–-]\s*[^|–-]{2,40}$/, '').slice(0, 140), times: textTimes(body, t), place: '', addr: '', cost: /\bfree\b/i.test(body) && !/\$\d/.test(body) ? 'Free' : (/\$\s?(\d+(?:\.\d\d)?)/.exec(body) ? '$' + /\$\s?(\d+(?:\.\d\d)?)/.exec(body)[1] : ''), ages: '', text: ogD.slice(0, 1200), img: metaOf(html, 'og:image'), from: 'its words' };
 };
 // THE SHEET
-const openLink = url => {
+// 2.4: a title from the sharing app, for pages that show no title to a visitor who isn't logged in (Facebook's login page, say)
+const hintOf = s => String(s ?? '').replace(/^(check (this|it) out|look( at this)?|see this|join (me|us)|event)\s*[:!–-]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+const blandTitle = t => !t || /^(facebook|instagram|log ?in|sign ?up|log in or sign up|log into facebook|eventbrite|page not found|access denied|just a moment)\b/i.test(t.trim());
+const openLink = (url, hint = '') => {
   if (!/^https:\/\/\S+$/.test(url ?? '') || url.length > 2000) { toast('That isn’t a web link'); return; }
-  remember(); S.lk = { url, state: WEB ? 'web' : 'reading', got: null, pick: 0, v: {} }; S.info = 'link'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = linkView(); PANEL.scrollTop = 0; deep();
+  remember(); S.lk = { url, hint: hintOf(hint), state: WEB ? 'web' : 'reading', got: null, pick: 0, v: {} }; S.info = 'link'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = linkView(); PANEL.scrollTop = 0; deep();
   if (WEB) return;
-  call(id => A.readLink(id, url), 35000).then(html => { if (S.lk?.url !== url) return; S.lk.got = readPage(html, url); S.lk.state = 'read'; if (S.info === 'link') paintSheet(); })
-    .catch(() => { if (S.lk?.url !== url) return; S.lk.state = 'failed'; S.lk.got = { title: '', times: [], place: '', addr: '', cost: '', ages: '', text: '' }; if (S.info === 'link') paintSheet(); });
+  call(id => A.readLink(id, url), 35000).then(html => { if (S.lk?.url !== url) return; const got = readPage(html, url); if (blandTitle(got.title) && S.lk.hint) got.title = S.lk.hint; S.lk.got = got; S.lk.state = 'read'; if (S.info === 'link') paintSheet(); })
+    .catch(() => { if (S.lk?.url !== url) return; S.lk.state = 'failed'; S.lk.got = { title: S.lk.hint || '', times: [], place: '', addr: '', cost: '', ages: '', text: '' }; if (S.info === 'link') paintSheet(); });
 };
 const lkKeep = () => { if (!S.lk) return; for (const k of ['title', 'date', 'start', 'end', 'place', 'addr', 'ages', 'cost']) { const e = $('#lk-' + k); if (e) S.lk.v[k] = e.value; } };
 const isoDay = d => D.isoOf(d), dayIso = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s ?? ''); return m ? D.dayOf(Date.UTC(+m[1], +m[2] - 1, +m[3], 17)) : null; };
@@ -105,7 +108,7 @@ const lkSave = someday => {
 const somedayPart = () => { const L = Object.values(S.someday).sort((a, b) => b.at - a.at); if (!L.length) return ''; return sec('Someday', L.length, 'star', 'someday') + L.map(s => '<div class="srow2"><button class="st2" data-act="url" data-url="' + esc(s.url) + '"><b>' + esc(s.title) + '</b><i>' + esc([s.place, s.cost].filter(Boolean).join(' · ') || 'No date yet') + '</i></button><button class="btn glass sm" data-act="lkopen" data-url="' + esc(s.url) + '">' + ic('calendar') + 'Pick a day</button><button class="round sm" data-act="lkdrop" data-id="' + esc(s.id) + '" aria-label="Take it off Someday">' + ic('x') + '</button></div>').join(''); };
 const LINK_ACTS = {
   lkopen: b => openLink(b.dataset.url),
-  lkpaste: async () => { let u = ''; try { u = (await navigator.clipboard.readText()).trim(); } catch { } const m = /https:\/\/\S+/.exec(u ?? ''); if (m) openLink(m[0].replace(/[).,]+$/, '')); else { const q = prompt('Paste the event’s link'); const m2 = /https:\/\/\S+/.exec(q ?? ''); if (m2) openLink(m2[0]); } },
+  lkpaste: async () => { let u = ''; try { u = String(A?.paste?.() ?? '').trim(); } catch { } if (!u) try { u = (await navigator.clipboard.readText()).trim(); } catch { } const m = /https:\/\/\S+/.exec(u ?? ''); if (m) openLink(m[0].replace(/[).,]+$/, '')); else { const q = prompt('Paste the event’s link'); const m2 = /https:\/\/\S+/.exec(q ?? ''); if (m2) openLink(m2[0]); } },
   lkpick: b => { lkKeep(); if (!S.lk) return; S.lk.pick = +b.dataset.i; delete S.lk.v.date; delete S.lk.v.start; delete S.lk.v.end; paintSheet(); },
   lkadd: () => { const r = lkSave(false); if (!r) return; if (r.someday) { closeSheet(); toast('No date yet: it waits in Someday, in Our week'); return; } H.length = 0; closeSheet(); openSheet(r.id); toast('Added. Plan it, or keep it saved'); },
   lksome: () => { const r = lkSave(true); if (!r) return; closeSheet(); toast('In Someday, in Our week'); },

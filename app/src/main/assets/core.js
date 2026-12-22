@@ -9,9 +9,29 @@ const WEB = !!window.FE_WEB, P = window.Pair ?? null;
 const $ = s => document.querySelector(s), VIEW = $('#view'), PANEL = $('#panel'), SHEET = $('#sheet');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HOUR = 3600000, DAYMS = 86400000, KEY = 'fe1.';
+// 2.4: THE CHILD'S DETAILS (prefs.kid) never sit in the page's storage on his phone. The phone keeps them sealed in a file that is
+// never backed up (Vault.java); the page holds them only while it runs, and pairing never carries them.
+const VAULT = !WEB && typeof A?.vaultGet === 'function';
+let vaultSeen = null;   // what the vault last held (JSON, '' when empty); null while it can't be opened, so nothing overwrites it
 const store = {
-  get: (k, f) => { try { const v = localStorage.getItem(KEY + k); return v == null ? f : JSON.parse(v); } catch { return f; } },
-  set: (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { console.log('store ' + k + ': ' + e.message); } },
+  get: (k, f) => {
+    let v; try { const s = localStorage.getItem(KEY + k); v = s == null ? f : JSON.parse(s); } catch { v = f; }
+    if (k !== 'prefs' || !VAULT || !v || typeof v !== 'object') return v;
+    const raw = String(A.vaultGet() ?? '!'), { kid, ...rest } = v;
+    if (raw === '!') { vaultSeen = null; return rest; }   // sealed but not readable now: no details, and none written over them
+    vaultSeen = raw;
+    if (kid && !raw) { const j = JSON.stringify(kid); if (A.vaultSet(j) !== true) return v; vaultSeen = j; }   // from 2.3 and before: into the vault
+    if (kid !== undefined) try { localStorage.setItem(KEY + k, JSON.stringify(rest)); } catch { }
+    return vaultSeen ? { ...rest, kid: JSON.parse(vaultSeen) } : rest;
+  },
+  set: (k, v) => {
+    if (k === 'prefs' && VAULT && v && typeof v === 'object') {
+      const { kid, ...rest } = v, j = kid ? JSON.stringify(kid) : '';
+      if (j !== vaultSeen && (vaultSeen !== null || j)) { if (A.vaultSet(j) === true) vaultSeen = j; else { toast?.('Couldn’t lock away his details'); return; } }
+      v = rest;
+    }
+    try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { console.log('store ' + k + ': ' + e.message); }
+  },
 };
 
 // STATE
@@ -52,8 +72,11 @@ window.FEnative = {
   calWrite: () => { calTried.clear(); calSync(); paint(); },
   loc: () => { toLeave(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered   // 1.16: writing to his calendar, allowed (or not)   // the answer to the notifications question
   // a tap on the Home screen widget: an event, or a day
-  go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.link === 'string') { if (S.open || S.info || S.idea) closeSheet(); openLink(to.link); return; }   // 2.3: a link shared to the app
-    if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; } if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (to.page === 'rate') { takeLeft(); const q = toRate(); if (q) openRate(q.id); return; } const pl = outingNow() ?? plansOn(today())[0]; if (pl) openOuting(pl.id); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
+  go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.link === 'string') { if (S.open || S.info || S.idea) closeSheet(); openLink(to.link, typeof to.hint === 'string' ? to.hint : ''); return; }   // 2.3: a link shared to the app
+    if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; }
+    if (to.page === 'pick') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); for (let d = today(); d <= today() + 6; d++) { const L = openOf(d).filter(([, b]) => d !== today() || b - 45 > clock()); if (L.length) { const [a, b] = L[0]; openDecide(d, d === today() ? Math.max(a, Math.ceil(clock() / 15) * 15) : a, b); return; } } toast('No open stretch this week: it’s all planned'); return; }   // 2.4: the app icon's Pick for me
+    if (to.page === 'link') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'explore') go('explore'); setTimeout(() => LINK_ACTS.lkpaste(), 500); return; }   // 2.4: the app icon's Add from a link (once the app is in front)
+ if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (to.page === 'rate') { takeLeft(); const q = toRate(); if (q) openRate(q.id); return; } const pl = outingNow() ?? plansOn(today()).find(p => p.start < 0 || p.start + 30 > clock()) ?? plansOn(today())[0]; if (pl) openOuting(pl.id); else toast('Nothing planned today'); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
 const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
@@ -83,6 +106,19 @@ const markSeen = () => {
   store.set('seen', s);
 };
 const tidyAbout = () => { const keep = new Set([...S.events, ...Object.values(S.saved)].map(D.seriesOf)); for (const k in S.about) if (!keep.has(k) && now() - (S.about[k].at ?? 0) > 3 * DAYMS) delete S.about[k]; store.set('about', S.about); };
+// 2.4: WHICH SOURCE STOPPED WORKING, and how: it didn't answer (the site or the connection), or its pages changed so they can't be read
+// (a redesign: the app needs an update for it). Kept across starts, to say "since Sunday"; the next good read clears it.
+const SRCNAME = { K: 'Lex Fun 4 Kids', L: 'The library’s calendar' };
+S.health = store.get('health', {});   // { K | L: { bad: since (ms), why: 'net' | 'form' } }
+const whyBad = e => /form|JSON|Unexpected|not valid|HTTP 40[4-9]|HTTP 410/i.test(String(e?.message ?? e)) ? 'form' : 'net';
+const noteHealth = (src, res) => { if (res.status === 'fulfilled') { delete S.health[src]; return; } const why = whyBad(res.reason), h = S.health[src]; S.health[src] = { bad: h?.why === why ? h.bad : now(), why }; };
+const healthWords = () => {
+  const bad = Object.entries(S.health).filter(([k]) => SRCNAME[k]); if (!bad.length) return '';
+  if (bad.length === 2 && bad.every(([, h]) => h.why === 'net')) return S.events.length ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.';
+  return bad.map(([k, h]) => { const old = now() - h.bad, since = old > 36 * HOUR ? ' since ' + D.sayDay(D.dayOf(h.bad), old > 6 * DAYMS ? { month: 'short', day: 'numeric' } : { weekday: 'long' }) : '';
+    return h.why === 'form' ? SRCNAME[k] + ' changed its pages' + since + ', so its new events can’t be read. Its earlier ones still show; reading it again needs an app update.'
+      : SRCNAME[k] + ' didn’t answer' + since + ', so its events are from before.'; }).join(' ');
+};
 const refresh = async () => {
   if (WEB) return webRefresh();
   if (S.loading) return;
@@ -94,7 +130,8 @@ const refresh = async () => {
   if (k.status === 'fulfilled') got.push(...k.value.rows); else console.log('lexfun4kids: ' + k.reason?.message);
   if (l.status === 'fulfilled') for (const r of l.value.rows) { if (r.about) { S.about[D.seriesOf(r)] = { ...r.about, at: now() }; delete r.about; } got.push(r); }
   else console.log('library: ' + l.reason?.message);
-  S.err = k.status === 'rejected' && l.status === 'rejected' ? (S.events.length ? 'The event sites didn’t answer. These are the events from before.' : 'The event sites didn’t answer.') : k.status === 'rejected' ? 'Lex Fun 4 Kids didn’t answer, so its events are from before.' : '';
+  noteHealth('K', k); noteHealth('L', l.status === 'fulfilled' && l.value.failed && !l.value.blocks.length ? { status: 'rejected', reason: l.value.err } : l);   // every week of the library's calendar failed: it's down or changed
+  store.set('health', S.health); S.err = healthWords();
   S.events = D.merge(S.events, got, t, r => (r.src === 'G' ? false : r.src === 'K' ? kUp >= 0 && r.day <= kUp : blocks.has(Math.floor(r.day / D.BLOCK))));
   if (got.length) S.at = now();
   addLights();

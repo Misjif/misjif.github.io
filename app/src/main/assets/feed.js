@@ -6,7 +6,7 @@ let shareT = 0, sharedJ = '';
 const feedOf = () => {
   const t = today(), fit = {};
   for (const r of S.events) if (r.day >= t && !r.deal) { const f = D.fitOf(r, S.cal); if (f.s === 'iffy' || f.s === 'out' || f.s === 'clash') fit[r.id] = { s: f.s, ...(f.w ? { w: f.w } : {}), ...(f.why ? { why: f.why } : {}) }; }
-  return { v: 1, at: S.at, name: P.name(), events: S.events.filter(r => r.day >= t), week: S.week ?? null, about: S.about, reg: S.reg, places: S.places, wins: S.wins, kid: S.prefs.kid ?? null, hist: S.hist, fit, cal: S.cal ? { from: S.cal.from, to: S.cal.to, at: S.cal.at, work: S.cal.work } : null };
+  return { v: 1, at: S.at, name: P.name(), events: S.events.filter(r => r.day >= t), week: S.week ?? null, about: S.about, reg: S.reg, places: S.places, wins: S.wins ?? null, hist: S.hist, fit, cal: S.cal ? { from: S.cal.from, to: S.cal.to, at: S.cal.at, work: S.cal.work } : null };
 };
 const shareNow = async () => { if (WEB || !P?.ready || !P.paired()) return; const f = feedOf(), j = JSON.stringify({ ...f, at: 0 }); if (j === sharedJ) return; await P.publish(f); sharedJ = j; };
 const share = () => { if (WEB || BG) return; clearTimeout(shareT); shareT = setTimeout(() => shareNow().catch(e => console.log('share: ' + e.message)), 1500); };
@@ -20,12 +20,12 @@ const startFeed = async () => {
 const applyFeed = (f, at) => {
   const t = today();
   S.events = (f.events ?? []).filter(r => r.day >= t); S.about = f.about ?? {}; S.reg = f.reg ?? {}; if (f.places) S.places = f.places;
-  if (f.wins) S.wins = f.wins; S.feedFit = f.fit ?? {}; S.week = f.week ?? null; if (f.kid) S.prefs.kid = f.kid; if (f.hist) S.hist = f.hist;
+  if (f.wins) S.wins = f.wins; S.feedFit = f.fit ?? {}; S.week = f.week ?? null; if (f.hist) S.hist = f.hist;
   S.cal = f.cal ? { from: f.cal.from, to: f.cal.to, at: f.cal.at, work: f.cal.work ?? {}, busy: [], win: S.wins, n: 0, guess: null } : null;
   S.calState = S.cal ? 'shared' : 'none'; S.at = f.at || now(); S.feedAt = at || now(); S.partner = f.name || S.partner || '';
   S.loading = false; S.err = '';
   for (const id in S.saved) { const r = S.events.find(x => x.id === id); if (r) S.saved[id] = r; }
-  fresh(); save(); store.set('saved', S.saved); store.set('feedMeta', { partner: S.partner, week: S.week, at: S.feedAt, fit: S.feedFit, cal: S.cal, wins: S.wins, kid: S.prefs.kid ?? null, hist: S.hist });
+  fresh(); save(); store.set('saved', S.saved); store.set('feedMeta', { partner: S.partner, week: S.week, at: S.feedAt, fit: S.feedFit, cal: S.cal, wins: S.wins, hist: S.hist });
   if (!S.open && !S.info && !S.idea) paint();
 };
 const webRefresh = async () => {
@@ -35,7 +35,7 @@ const webRefresh = async () => {
 };
 if (WEB) {
   const fm = store.get('feedMeta', null);
-  if (fm) { S.partner = fm.partner || ''; S.week = fm.week ?? null; S.feedAt = fm.at; S.feedFit = fm.fit ?? {}; S.cal = fm.cal; S.calState = fm.cal ? 'shared' : 'none'; if (fm.wins) S.wins = fm.wins; if (fm.kid) S.prefs.kid = fm.kid; if (fm.hist) S.hist = fm.hist; }
+  if (fm) { S.partner = fm.partner || ''; S.week = fm.week ?? null; S.feedAt = fm.at; S.feedFit = fm.fit ?? {}; S.cal = fm.cal; S.calState = fm.cal ? 'shared' : 'none'; if (fm.wins) S.wins = fm.wins; if (fm.hist) S.hist = fm.hist; }
   const fit0 = D.fitOf;
   D.fitOf = (r, cal) => S.feedFit?.[r.id] ?? (S.cal && r.day >= S.cal.from && r.day <= S.cal.to ? { s: 'open' } : fit0(r, null));
 }

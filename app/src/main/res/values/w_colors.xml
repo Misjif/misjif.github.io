@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- the Home screen widget: Bluegrass dusk, as on the Claude widget (light phone theme) -->
+    <!-- the Home screen widget: Bluegrass dusk (light phone theme) -->
     <!-- 1.11: the background lets the wallpaper through (about 62% at the top to 74% at the bottom, where the words are) -->
     <color name="w_bg_top">#9E24507A</color>
     <color name="w_bg_deep">#BD1B2B5E</color>

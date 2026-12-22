@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.3');
+  is('version', await js('FamilyAndroid.version()'), '2.4');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -271,6 +271,41 @@ await step('you and your son', async () => {
   yes('the switch carries his name', /Test & me/.test(await text('.seg.mode') ?? '')); await shot('12e-you-two');
   await tap('.seg.mode [data-m=family]', .5, .5, 900); yes('Family shows her work day again', await js('!!document.querySelector(".workbar")'));
   await back(); is('Back goes to today', await js('FE.S.sel'), null);
+});
+
+// 2.4: the child's details are sealed on the phone, in the folder Android never backs up; none sit in the page's storage, and they're back after a restart
+await step('his details, sealed', async () => {
+  const sealed = sh(`run-as ${PKG} ls no_backup || true`), plain = sh(`run-as ${PKG} sh -c 'grep -c Test no_backup/child.sealed; true'`).trim();
+  yes('2.4: his details are sealed in the folder Android never backs up (' + sealed.trim() + '; the name readable in it: ' + plain + ')', /child\.sealed/.test(sealed) && plain === '0');
+  yes('…none of them in the page’s own storage', await js('(() => { const p = localStorage.getItem("fe1.prefs") ?? ""; return !p.includes("Test") && !("kid" in JSON.parse(p || "{}")); })()'));
+  sh(`am force-stop ${PKG}`); await start(); await attach(); await until('!!window.FE && !!FE.S && !FE.S.loading', 30000);
+  is('…and the app has them again after a restart', await js('FE.S.prefs.kid && FE.S.prefs.kid.name'), 'Test');
+});
+
+// 2.4: Settings, The widget: the phone's own apps to pick from, a pick that sticks, and back to the usual; What the app knows;
+// the app icon's shortcuts open their spots
+await step('the widget page, shortcuts, what the app knows', async () => {
+  const apps = JSON.parse(await js('FamilyAndroid.apps("clock")'));
+  yes('2.4: the clock’s choices list the phone’s apps, a clock first if there is one (' + apps.slice(0, 3).map(a => a.n + (a.fit ? '*' : '')).join(', ') + ')', apps.length > 3 && apps.some(a => a.p === 'com.android.settings') && (!apps.some(a => a.fit) || apps[0].fit));
+  is('a pick sticks: the time opens Settings', await js('FamilyAndroid.widgetTap("clock", "com.android.settings") && JSON.parse(FamilyAndroid.widgetTaps()).clock.p'), 'com.android.settings');
+  yes('…a made-up app is turned down', await js('FamilyAndroid.widgetTap("clock", "no.such.app") === false'));
+  is('…and The usual puts it back', await js('FamilyAndroid.widgetTap("clock", "") && JSON.parse(FamilyAndroid.widgetTaps()).clock.p'), '');
+  await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000); await js('document.querySelector("[data-act=wtaps]").scrollIntoView({ block: "center" })'); await wait(300);
+  await tap('[data-act=wtaps]', .5, .5, 1200);
+  yes('2.4: the widget page: its drawing and the three spots', await js('!!document.querySelector(".wdia") && document.querySelectorAll("[data-act=wtapfor]").length === 3')); await shot('26a-widget-page');
+  await tap('[data-act=wtapfor][data-k=wx]', .5, .5, 1200);
+  if (await js('!!document.querySelector("[data-act=wtapall]")')) await tap('[data-act=wtapall]', .5, .5, 1200);
+  yes('…the weather’s picker shows the phone’s apps, with their icons', await until('[...document.querySelectorAll(".wapp img")].some(i => i.complete && i.naturalWidth > 0)', 10000)); await shot('26b-widget-picker');
+  await back(); await back();
+  await js('document.querySelector("[data-act=knows]").scrollIntoView({ block: "center" })'); await wait(300); await tap('[data-act=knows]', .5, .5, 1000);
+  yes('2.4: What the app knows lists what it keeps, and how to clear it', await js('document.querySelectorAll(".krow").length >= 5 && !!document.querySelector("[data-act=forgetall]")')); await shot('26c-knows');
+  await back(); await back();
+  sh(`am start -n ${MAIN} -a app.blackmoor.familyevents.SHORTCUT --es page checkin`); await wait(1500);
+  is('2.4: the Plan the week shortcut opens the check-in', await js('FE.S.info'), 'checkin'); await back();
+  sh(`am start -n ${MAIN} -a app.blackmoor.familyevents.SHORTCUT --es page pick`); await wait(1500);
+  yes('…Pick for me opens Decide for the next open stretch (or says it’s all planned)', await js('FE.S.info === "decide" || /all planned/.test(document.getElementById("toast")?.textContent ?? "")')); await shot('26d-shortcut-pick'); await back();
+  const sc = sh(`dumpsys shortcut | grep -ioE 'id=(pick|leave|week|link)' | sort -u || true`);
+  yes('…and the app icon offers the four (' + sc.trim().split(/\s+/).join(' ') + ')', ['pick', 'leave', 'week', 'link'].every(k => new RegExp('id=' + k + '\\b', 'i').test(sc)));
 });
 
 await step('this week', async () => {

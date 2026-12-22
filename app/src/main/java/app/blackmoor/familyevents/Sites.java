@@ -178,6 +178,10 @@ final class Sites {
         if (!HOST.equals(r.getUrl().getHost())) return null;
         String p = r.getUrl().getPath();
         if (p != null && p.startsWith("/tiles/")) return tile(c, p);   // 2.3: the map's pictures
+        if (p != null && p.startsWith("/appicon/") && p.endsWith(".png")) {   // 2.4: an app's icon, for Settings' list of what the widget opens
+            byte[] b = Taps.icon(c, p.substring(9, p.length() - 4));
+            return b == null ? gone() : new WebResourceResponse("image/png", null, 200, "OK", Collections.singletonMap("Cache-Control", "max-age=86400"), new ByteArrayInputStream(b));
+        }
         if (p != null && !p.contains("..")) {
             String f = p.equals("/") ? "index.html" : p.substring(1);
             try { return new WebResourceResponse(type(f), "UTF-8", c.getAssets().open(f)); }

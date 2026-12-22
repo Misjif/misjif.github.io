@@ -2,7 +2,7 @@
 <resources>
     <string name="name">Lexington Family Events</string>
     <string name="short_name">Family Events</string>
-    <string name="version">2.3</string>
+    <string name="version">2.4</string>
     <string name="none">No app on this phone can open that</string>
     <string name="widget_name">Family Events</string>
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>
@@ -18,4 +18,13 @@
     <string name="wall_desc">The farm from Family Events under the sky of the hour and the weather: clouds drift, stars twinkle, the moon crosses the night, rain and snow fall.</string>
     <string name="widget_weather">Open the weather forecast</string>
     <string name="widget_nopicks">This week\'s ideas come with the app\'s next update</string>
+    <!-- 2.4: app icon shortcuts -->
+    <string name="sc_pick">Pick for me</string>
+    <string name="sc_pick_long">Pick something for the next open stretch</string>
+    <string name="sc_leave">Leave now</string>
+    <string name="sc_leave_long">Today’s outing: when to leave</string>
+    <string name="sc_week">Plan the week</string>
+    <string name="sc_week_long">Plan the week ahead</string>
+    <string name="sc_link">Add from a link</string>
+    <string name="sc_link_long">Add an event from a copied link</string>
 </resources>

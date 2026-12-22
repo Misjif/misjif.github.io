@@ -45,7 +45,7 @@ public class EventsWidget extends AppWidgetProvider {
     static final String TICK = "app.blackmoor.familyevents.TICK";   // 1.13: a redraw on an outing's day
     private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", FILTER = "app.blackmoor.familyevents.W_FILTER", PICK = "app.blackmoor.familyevents.W_PICK", PREFS = "widget";
     private static String filt = "all";   // the filter of the widget being drawn (FKEY); "all" is the day view
-    // FILTERS, as in the Claude widget it was copied from: each lists what matches in the next 3 weeks, by date
+    // FILTERS: each lists what matches in the next 3 weeks, by date
     private static final String[] FKEY = {"all", "free", "tots", "saved", "away", "weekend", "k0", "k1", "k2", "k3", "k4", "k5"};
     private static final String[] FLAB = {"All", "Free", "Ages 0–3", "Saved", "Day trips", "Weekend", "Storytime", "Shows", "Holiday", "Make & learn", "Get moving", "Family fun"};
     private static final int[] PICKS = {R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5, R.id.p6, R.id.p7, R.id.p8, R.id.p9, R.id.p10, R.id.p11};
@@ -142,6 +142,8 @@ public class EventsWidget extends AppWidgetProvider {
 
     /** 1.16: the date opens Nori (his family calendar app); without it, the Google Calendar app; without that, this app. */
     static PendingIntent nori(Context c) {
+        PendingIntent mine = Taps.picked(c, "date", 9); if (mine != null) return mine;   // 2.4: his pick in Settings
+        if ("app".equals(Taps.get(c, "date"))) return openApp(c, "date", null, -1, null);
         PackageManager pm = c.getPackageManager();
         Intent i = pm.getLaunchIntentForPackage("ai.domusnext.nori");
         if (i == null) i = pm.getLaunchIntentForPackage("com.google.android.calendar");
@@ -318,6 +320,8 @@ public class EventsWidget extends AppWidgetProvider {
     /** The phone's own alarms (its Clock app), from a tap on the time. */
     /** The phone's own forecast: Pixel Weather where it's there, else a search for the weather (the Google app shows the forecast), else the app. */
     private static PendingIntent weather(Context c) {
+        PendingIntent mine = Taps.picked(c, "wx", 7); if (mine != null) return mine;   // 2.4: his pick in Settings
+        if ("app".equals(Taps.get(c, "wx"))) return openApp(c, "wx", null, LocalDate.now(ZONE).toEpochDay(), null);
         PackageManager pm = c.getPackageManager();
         Intent i = pm.getLaunchIntentForPackage("com.google.android.apps.weather");
         if (i == null) { Intent s = new Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, "weather"); if (s.resolveActivity(pm) != null) i = s; }
@@ -327,6 +331,8 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     private static PendingIntent alarms(Context c) {
+        PendingIntent mine = Taps.picked(c, "clock", 2); if (mine != null) return mine;   // 2.4: his pick in Settings
+        if ("app".equals(Taps.get(c, "clock"))) return openApp(c, "clock", null, -1, null);
         return PendingIntent.getActivity(c, 2, new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
@@ -418,7 +424,7 @@ public class EventsWidget extends AppWidgetProvider {
             v.setTextColor(R.id.title, 0xFFFFD27A);
             v.setOnClickPendingIntent(R.id.hrow2, openPage(c, "outing"));
             v.setContentDescription(R.id.hrow2, when + ", " + trip.optString("t") + ". Opens the outing.");
-        } else { v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, line + ". Opens your family calendar."); }   // 1.16: the date opens Nori
+        } else { v.setOnClickPendingIntent(R.id.title, nori(c)); String to = Taps.label(c, "date"); v.setContentDescription(R.id.title, line + ". Opens " + (to != null ? to : "your family calendar") + "."); }   // 1.16: the date opens Nori; 2.4: or his pick
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
         // 2.0: the Time setting (the model's "clk"): like the phone, or always 12-hour or always 24-hour
         String clk = model.optString("clk", "auto");
@@ -539,7 +545,7 @@ public class EventsWidget extends AppWidgetProvider {
             List<Long> keys = new ArrayList<>();
             List<JSONObject> open = live(day, "open", isToday, clock), risky = live(day, "risky", isToday, clock), clash = live(day, "clash", isToday, clock), trips = live(day, "trips", isToday, clock), coming = live(day, "coming", false, clock);
             boolean cal = model.optBoolean("cal"), work = day != null && day.optInt("work") == 1;
-            if (!"all".equals(filt)) {   // a filter: what matches in the next 3 weeks, by date, as in the Claude widget
+            if (!"all".equals(filt)) {   // a filter: what matches in the next 3 weeks, by date
                 JSONArray up = model.optJSONArray("up");
                 List<JSONObject> hit = new ArrayList<>();
                 for (int j = 0; up != null && j < up.length(); j++) { JSONObject e = up.optJSONObject(j); if (e != null && fits(e, filt)) hit.add(e); }

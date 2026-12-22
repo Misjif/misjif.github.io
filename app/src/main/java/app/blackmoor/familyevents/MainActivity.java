@@ -168,6 +168,10 @@ public class MainActivity extends Activity {
     /** A tap on the Home screen widget: one event, a place, or a day (with a section to open). Nothing else comes in this way. */
     private static String targetOf(Intent i) {
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) return linkOf(i);   // 2.3: a link shared to the app
+        if (i != null && "app.blackmoor.familyevents.SHORTCUT".equals(i.getAction())) {   // 2.4: long-press the app icon
+            String page = i.getStringExtra("page");
+            try { return page != null && page.matches("pick|outing|checkin|link") ? new JSONObject().put("page", page).toString() : ""; } catch (JSONException e) { return ""; }
+        }
         if (i == null || !EventsWidget.OPEN.equals(i.getAction())) return "";
         try {
             JSONObject o = new JSONObject();
@@ -186,9 +190,19 @@ public class MainActivity extends Activity {
     /** 2.3: the first web address in what was shared (a page's link, often with its title before it), for "Add from a link" */
     private static String linkOf(Intent i) {
         CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("https://[^\\s<>\"]{4,2000}").matcher(t == null ? "" : t);
+        String text = t == null ? "" : t.toString();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("https://[^\\s<>\"]{4,2000}").matcher(text);
         if (!m.find()) return "";
-        try { return new JSONObject().put("link", m.group().replaceAll("[).,;!?]+$", "")).toString(); } catch (JSONException e) { return ""; }
+        // 2.4: the title the sharing app sends along (Chrome's subject, or the words beside the link), for pages that hide theirs
+        CharSequence sub = i.getCharSequenceExtra(Intent.EXTRA_SUBJECT);
+        if (sub == null) sub = i.getCharSequenceExtra(Intent.EXTRA_TITLE);
+        String hint = (sub != null ? sub.toString() : text.replace(m.group(), " ")).replaceAll("\\s+", " ").trim();
+        if (hint.length() > 160) hint = hint.substring(0, 160);
+        try {
+            JSONObject o = new JSONObject().put("link", m.group().replaceAll("[).,;!?]+$", ""));
+            if (hint.length() >= 3) o.put("hint", hint);
+            return o.toString();
+        } catch (JSONException e) { return ""; }
     }
 
     @Override
@@ -283,6 +297,21 @@ public class MainActivity extends Activity {
     private final class Phone {
         @JavascriptInterface public String room() { return room; }
         @JavascriptInterface public String version() { return getString(R.string.version); }
+        // 2.4: the child's details, sealed on this phone and never backed up (Vault.java). Only the page asks; nothing sends them anywhere
+        @JavascriptInterface public String vaultGet() { return Vault.read(getApplicationContext()); }
+        @JavascriptInterface public boolean vaultSet(String json) { return Vault.write(getApplicationContext(), json); }
+        @JavascriptInterface public void vaultForget() { Vault.forget(getApplicationContext()); }
+        // 2.4: Settings, What the app knows, Clear everything: the sealed details and their key, then all the app's data (it closes, like Android's Clear storage)
+        @JavascriptInterface public void forgetAll() { Vault.forget(getApplicationContext()); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).clearApplicationUserData(); }
+        // 2.4: what each spot on the widget opens (Taps.java): the apps to pick from, the picks, and a new pick
+        @JavascriptInterface public String apps(String spot) { return Taps.apps(getApplicationContext(), spot); }
+        @JavascriptInterface public String widgetTaps() { return Taps.all(getApplicationContext()); }
+        @JavascriptInterface public boolean widgetTap(String spot, String pick) { return Taps.set(getApplicationContext(), spot, pick); }
+        @JavascriptInterface public String paste() {   // 2.4: Add from a link reads a copied link (Android lets only the app in front read it)
+            android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            android.content.ClipData d = cb == null ? null : cb.getPrimaryClip();
+            return d == null || d.getItemCount() == 0 ? "" : String.valueOf(d.getItemAt(0).coerceToText(MainActivity.this));
+        }
         @JavascriptInterface public void ready() { ready = true; frame.postInvalidate(); }
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
