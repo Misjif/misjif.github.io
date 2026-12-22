@@ -145,6 +145,10 @@ final class Sites {
         if (f.endsWith(".css")) return "text/css";
         if (f.endsWith(".js")) return "text/javascript";
         if (f.endsWith(".svg")) return "image/svg+xml";
+        if (f.endsWith(".woff2")) return "font/woff2";   // 2.0: the display font
+        if (f.endsWith(".webp")) return "image/webp";   // 2.0: the painted sky
+        if (f.endsWith(".png")) return "image/png";
+        if (f.endsWith(".jpg")) return "image/jpeg";
         return "text/plain";
     }
 }

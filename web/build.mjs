@@ -5,9 +5,14 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 const OUT = process.argv[2] ?? 'dist-web', A = 'app/src/main/assets', W = 'web';
 const version = (fs.readFileSync('app/build.gradle.kts', 'utf8').match(/versionName = "([^"]+)"/) ?? [])[1] ?? 'dev';
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-for (const f of ['app.css', 'app.js', 'data.js', 'ideas.js', 'icons.js', 'fb.js', 'qr.js', 'pair.js']) fs.copyFileSync(path.join(A, f), path.join(OUT, f));
+// 2.0: the app is in parts, so the files come from index.html itself (every script and style sheet, and the sky's pictures)
+const page = fs.readFileSync(path.join(A, 'index.html'), 'utf8'), OWN = [...page.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))"/g)].map(m => m[1]).filter(f => f !== 'fe-config.js');
+for (const f of OWN) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.copyFileSync(path.join(A, f), path.join(OUT, f)); }
+// and the folders the style sheet and the sky use: the display font, and the painted sky's pictures
+const SKY = ['fonts', 'sky'].filter(d => fs.existsSync(path.join(A, d))).flatMap(d => fs.readdirSync(path.join(A, d)).filter(f => !/\.txt$/.test(f)).map(f => d + '/' + f));
+for (const f of SKY) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.copyFileSync(path.join(A, f), path.join(OUT, f)); }
 for (const f of ['web.js', 'web.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) fs.copyFileSync(path.join(W, f), path.join(OUT, f));
-fs.writeFileSync(path.join(OUT, 'sw.js'), fs.readFileSync(path.join(W, 'sw.js'), 'utf8').replace('fe-web-VERSION', 'fe-web-' + version));
+fs.writeFileSync(path.join(OUT, 'sw.js'), fs.readFileSync(path.join(W, 'sw.js'), 'utf8').replace('fe-web-VERSION', 'fe-web-' + version).replace("'FILES'", OWN.concat(SKY, ['web.css', 'web.js', 'fe-config.js']).map(f => JSON.stringify(f)).join(', ')));
 fs.writeFileSync(path.join(OUT, 'fe-config.js'), execFileSync(process.execPath, [path.join(W, 'config.mjs')], { encoding: 'utf8' }));
 let h = fs.readFileSync(path.join(A, 'index.html'), 'utf8');
 const swap = (a, b) => { if (!h.includes(a)) throw new Error('index.html changed: ' + a); h = h.replace(a, b); };

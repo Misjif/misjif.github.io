@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.20');
+  is('version', await js('FamilyAndroid.version()'), '2.0');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -124,13 +124,15 @@ await step('save one', async () => {
   await js('scrollTo(0, 0)'); const id = await js('document.querySelector(".ev .star").dataset.id');
   await tap(`.ev .star[data-id="${id}"]`, .5, .5, 900);
   yes('saved: ' + id, await js(`!!FE.S.saved[${JSON.stringify(id)}]`));
-  await tap('.tab[data-tab=saved]', .5, .5, 1000); is('the Saved tab', await js('location.hash'), '#saved'); await shot('07-saved');
-  is('it is there', await js('document.querySelectorAll("#view .ev").length'), 1);
+  // 2.0: four tabs that never move; Saved is a part of Our week
+  is('four tabs', await js('[...document.querySelectorAll("#tabs .tab")].map(t => t.getAttribute("aria-label"))'), ['Now', 'Find', 'Our week', 'Ideas']);
+  await tap('.tab[data-tab=plan]', .5, .5, 1000); is('Our week', await js('location.hash'), '#plan'); await shot('07-saved');
+  yes('it is there, under Saved', await js(`!!document.querySelector(".sec.saved") && !!document.querySelector('#view .ev .star[data-id="' + ${JSON.stringify(id)} + '"]')`));
   await back(); is('Back goes to Today', await js('location.hash'), '#today');
 });
 
 await step('explore', async () => {
-  await tap('.tab[data-tab=explore]', .5, .5, 1000); is('the Explore tab', await js('location.hash'), '#explore');
+  await tap('.tab[data-tab=explore]', .5, .5, 1000); is('the Find tab', await js('location.hash'), '#explore');
   const all = await js('document.querySelectorAll("#results .ev").length'); await shot('08-explore');
   await tap('[data-act=when][data-w=all]', .5, .5, 700); const every = await js('document.querySelectorAll("#results .ev").length');
   await tap('[data-act=flag][data-k=free]', .5, .5, 700); const free = await js('document.querySelectorAll("#results .ev").length');
@@ -162,14 +164,14 @@ await step('ideas: places to go any day', async () => {
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
   await js('document.querySelector("[data-act=icat][data-k=all]").scrollIntoView({ inline: "center", block: "center" })'); await wait(400);
   await tap('[data-act=icat][data-k=all]', .5, .5, 600);
-  await tap('.tab[data-tab=saved]', .5, .5, 1000); yes('the place is in Saved', await js(`[...document.querySelectorAll("#view .ev.idea .t")].some(e => e.textContent === ${JSON.stringify(name)})`));
+  await tap('.tab[data-tab=plan]', .5, .5, 1000); yes('the place is in Our week’s Saved', await js(`[...document.querySelectorAll("#view .ev.idea .t")].some(e => e.textContent === ${JSON.stringify(name)})`));
   await tap('.ev.idea .star', .5, .5, 900); yes('and leaves it with its star', await js(`!FE.S.ideas[${JSON.stringify(id)}]`));
   await back(); is('Back goes to the page before: Ideas', await js('location.hash'), '#ideas');
   await back(); is('…then to Today', await js('location.hash'), '#today');
 });
 
 await step('plan: her work days’ family time', async () => {
-  await tap('.tab[data-tab=plan]', .5, .5, 1000); is('the Plan tab', await js('location.hash'), '#plan');
+  await tap('.tab[data-tab=plan]', .5, .5, 1000); is('Our week', await js('location.hash'), '#plan');
   is('a row for each of her work days', await js('document.querySelectorAll(".wrow").length'), 2); await shot('12b-plan');
   const d4 = await js('D.dayOf(Date.now()) + 4'), lego = `D.fitOf(FE.S.events.find(r => r.day === ${d4} && /LEGO Build Club/.test(r.title)), FE.S.cal).s`;
   // a real drag of the end handle, 5:30 PM toward 4:15 PM: the LEGO club (4 to 5 PM) no longer fits an hour, and turns red
@@ -290,14 +292,22 @@ await step('refresh and the info page', async () => {
   await js('scrollTo(0, 0)'); const before = await js('[FE.S.at, FE.S.wxAt, FE.S.cal ? FE.S.cal.at : 0]');
   await tap('.hero [data-act=refresh]', .5, .5, 800); yes('refreshes', await until(`!FE.S.loading && FE.S.at > ${before[0]}`, 30000));
   yes('the refresh button gets the forecast and reads the calendar again', await until(`FE.S.wxAt > ${before[1]} && !!FE.S.cal && FE.S.cal.at > ${before[2]}`, 10000));
-  await tap('.hero [data-act=info]', .5, .5, 1000); await shot('13-info'); yes('the info page: ' + (await text('.info-top h1')), (await text('.info-top h1')) === 'About');
+  await tap('.hero [data-act=info]', .5, .5, 1000); await shot('13-info'); yes('Settings: ' + (await text('.info-top h1')), (await text('.info-top h1')) === 'Settings');
+  // 2.0: the three looks and the Time setting
+  await tap('[data-act=look][data-k=light]', .5, .5, 900); is('the Light look', await js('document.documentElement.dataset.look'), 'light'); await shot('13c-light');
+  await tap('[data-act=look][data-k=phone]', .5, .5, 900); is('Phone colors', await js('document.documentElement.dataset.look'), 'phone');
+  yes('…from the wallpaper (Android 12 and later): ' + await js('getComputedStyle(document.documentElement).getPropertyValue("--accent")'), await js('!!JSON.parse(FamilyAndroid.palette() || "null")?.a1?.["600"]'));
+  await shot('13d-phone-colors'); await tap('[data-act=look][data-k=dark]', .5, .5, 900); is('back to Dark', await js('document.documentElement.dataset.look'), 'dark');
+  await tap('[data-act=clock][data-k="24"]', .5, .5, 700); is('24-hour times', await js('D.hm(1050)'), '17:30');
+  await tap('[data-act=clock][data-k="12"]', .5, .5, 700); is('12-hour times', await js('D.hm(1050)'), '5:30 PM');
+  await tap('[data-act=clock][data-k=auto]', .5, .5, 700); is('like the phone', await js('D.hm(1050)'), await js('FamilyAndroid.is24() ? "17:30" : "5:30 PM"'));
   // 1.8: pairing with her phone. This phone has no internet, so the shared place can't answer here (the build checks it: build/pairing.txt)
-  yes('About starts with Pair phones', /^pair phones/i.test(await text('#panel .info-body .box h3')));
+  yes('Settings has Pair phones', /^pair phones/i.test(await text('#panel .info-body .box h3')));
   if (await js('!!(window.Pair && Pair.ready)')) {
     await js('document.getElementById("pairname").value = "Test"'); await tap('[data-act=pairshow]', .5, .5, 1500);
     yes('the pairing code shows', await until('!!document.querySelector(".qrbox svg")', 5000)); await shot('13b-pair');
     await wait(3000); console.log('pairing, offline: ' + (await text('#pairwait')));
-    await back(); yes('Back from the code returns to About', (await text('.info-top h1')) === 'About');
+    await back(); yes('Back from the code returns to Settings', (await text('.info-top h1')) === 'Settings');
     await js('Pair.leave()'); yes('the test key is gone again', await until('!Pair.paired()', 15000));
   } else console.log('pairing: off (no FE_FIREBASE secret in this build)');
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
@@ -495,12 +505,14 @@ await step('how was it, once he has left', async () => {
   await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`);
 });
 
-// 1.15: the guided tour, from About: play it again, Next, Back, Android's Back, the round "?", Skip these
+// 1.15: the guided tour, from Settings (2.0: Learn the app, Start over): play it again, Next, Back, Android's Back, the round "?", Skip these
 await step('the guided tour', async () => {
   await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000);
-  yes('About has the tips switch, off now', await js('document.querySelector("#tipsbox .switch")?.getAttribute("aria-checked") === "false"'));
-  await tap('#tipsbox [data-act=treplay]', .5, .5, 2500);
-  yes('Play the tour again: ' + await text('#tour .tbub b'), await until('!!document.querySelector("#tour .tbub")', 6000)); await shot('21-tour');
+  yes('Settings has the tips switch, off now', await js('document.querySelector("#tipsbox .switch")?.getAttribute("aria-checked") === "false"'));
+  // 2.0: Learn the app, with a part for each screen; Start over plays the tour from the start
+  await tap('[data-act=learn]', .5, .5, 1200); yes('Learn the app: ' + await text('.learnhead b'), /of \d+ tips seen/.test(await text('.learnhead b') ?? '') && await js('document.querySelectorAll(".lpart").length') >= 7); await shot('20b-learn');
+  await tap('[data-act=lstart]', .5, .5, 2500);
+  yes('Start over plays the tour: ' + await text('#tour .tbub b'), await until('!!document.querySelector("#tour .tbub")', 6000)); await shot('21-tour');
   const first = await text('#tour .tbub b'); await tap('#tour [data-act=tnext]', .5, .5, 900); const second = await text('#tour .tbub b');
   yes('Next: ' + second, !!second && second !== first); await shot('21b-tour-next');
   await tap('#tour [data-act=tback]', .5, .5, 900); is('Back', await text('#tour .tbub b'), first);

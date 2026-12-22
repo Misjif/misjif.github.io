@@ -1,0 +1,228 @@
+'use strict';
+// Lexington Family Events 2.0: Painting, Back, taps, and the start.
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// PAINTING
+// 2.0: four tabs that never move. Their keys stay 1.x's (today is Now, explore is Find, plan is Our week), so links from the widget,
+// the nudges and Back keep working; Saved lives in Our week now, and About is Settings (the round button at the top of Now)
+const TABS = [['today', 'Now', 'sun'], ['explore', 'Find', 'search'], ['plan', 'Our week', 'calendar'], ['ideas', 'Ideas', 'ideas']];
+const tabs = () => { $('#tabs').innerHTML = TABS.map(([k, l, i]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '" aria-label="' + l + '">' + ic(i) + '<span class="lbl">' + l + '</span></button>').join(''); };
+const paint = () => {
+  if (BG) return;
+  toWidget(); toNudges(); syncPlans(); calSync(); toLeave();
+  const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
+  if (S.tab === 'explore') exploreView();
+  else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
+    VIEW.innerHTML = S.tab === 'ideas' ? ideasView() : S.tab === 'plan' ? ourWeekView() : todayView(); const st = $('.strip'); if (st) st.scrollLeft = stripX;
+    const pk = $('.picks'); if (pk) pk.scrollLeft = px; document.querySelectorAll('.ichips .chips').forEach((e, i) => { e.scrollLeft = cx[i] ?? 0; }); }
+  if (S.tab !== 'explore' || !document.activeElement || document.activeElement.id !== 'q') scrollTo(0, y);
+  tabs();
+  if (S.open || S.info || S.idea) paintSheet();
+  deep();
+};
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
+// BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
+// the last page before the app closes, and its tab starts the trail over
+const H = [];
+const here = () => ({ tab: S.tab, sel: S.sel, open: S.open, idea: S.idea, info: S.info, fromIdea: S.fromIdea, y: scrollY, py: SHEET.hidden ? 0 : PANEL.scrollTop });
+const remember = () => { H.push(here()); if (H.length > 40) H.shift(); };
+const restore = p => {
+  const moved = S.tab !== p.tab;
+  S.tab = p.tab; S.sel = p.sel; history.replaceState(null, '', '#' + S.tab);
+  S.open = null; S.info = false; S.idea = null; S.fromIdea = null;
+  if (p.open && find(p.open)) { S.open = p.open; S.fromIdea = p.fromIdea; } else if (p.idea && ideaById(p.idea)) S.idea = p.idea; else if (p.info) S.info = p.info === 'pair' ? true : p.info;
+  const sheet = !!(S.open || S.idea || S.info);
+  SHEET.hidden = !sheet; document.documentElement.classList.toggle('locked', sheet); if (!sheet) PANEL.innerHTML = '';
+  if (moved) VIEW.innerHTML = '';
+  paint(); scrollTo(0, p.y); if (sheet) PANEL.scrollTop = p.py;
+};
+const openIdea = id => { if (!ideaById(id)) return; S.idea = id; S.open = null; S.info = false; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = ideaSheet(id); PANEL.scrollTop = 0; deep(); };
+const openSheet = id => {
+  const r = find(id); if (!r) return;
+  S.open = id; S.info = false; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = sheetView(id); PANEL.scrollTop = 0; deep(); if (P?.ready && P.paired()) askSeen(id);
+  if (!WEB && r.src === 'K' && !r.deal && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)) detailsFor(r).then(() => { store.set('about', S.about); delete S.failed[id]; if (S.open === id) paintSheet(); }).catch(e => { console.log('details: ' + e.message); S.failed[id] = true; if (S.open === id) paintSheet(); });
+};
+const openInfo = () => { S.info = true; S.open = null; S.idea = null; S.fromIdea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = settingsView(); PANEL.scrollTop = 0; deep(); };
+const closeSheet = () => {
+  const backTo = S.open && S.fromIdea; S.open = null; S.info = false; S.idea = null; S.fromIdea = null;
+  if (backTo) { openIdea(backTo); return; }   // an event opened from a place goes back to the place
+  SHEET.hidden = true; PANEL.innerHTML = ''; document.documentElement.classList.remove('locked'); paint();
+};
+const settle = () => { VIEW.classList.add('anim'); setTimeout(() => VIEW.classList.remove('anim'), 450); };   // cards rise in only when the view changes
+const go = tab => { if (S.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; } S.tab = tab; history.replaceState(null, '', '#' + tab); VIEW.innerHTML = ''; settle(); paint(); scrollTo(0, 0); };
+const back = () => {
+  if (tour) { endTour(); return true; }   // 1.15: Back closes a tip first
+  P?.stop();   // the pairing camera, if it is on
+  if (H.length) { restore(H.pop()); return true; }
+  // nothing remembered (the app opened from the widget, say): close what is open, then Today, then out
+  if (S.open || S.info || S.idea) { closeSheet(); return true; }
+  if (S.tab !== 'today') { go('today'); return true; }
+  if (S.sel != null && S.sel !== today()) { S.sel = null; paint(); scrollTo(0, 0); return true; }
+  return false;
+};
+let tt; const toast = msg => { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); };
+
+// TAPS
+const find = id => S.events.find(x => x.id === id) ?? S.saved[id] ?? askOf(id)?.ev ?? null;
+const ACTS = {
+  ...SET_ACTS,   // 2.0: Settings and Learn the app (settings.js)
+  tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
+  // hopping from day to day is one step: back returns to where the hopping started
+  day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
+  open: b => { remember(); openSheet(b.dataset.id); },
+  close: () => back(),
+  bsort: b => { S.prefs.bsort = b.dataset.v; store.set('prefs', S.prefs); paint(); },
+  checkin: () => openCheckin(0),
+  cinext: () => { S.ci.step = Math.min(CISTEPS.length - 1, S.ci.step + 1); S.ci.inv = false; paintSheet(); PANEL.scrollTop = 0; },
+  ciback: () => { S.ci.step = Math.max(0, S.ci.step - 1); S.ci.inv = false; paintSheet(); PANEL.scrollTop = 0; },
+  cienergy: b => { S.ci.energy = b.dataset.v; S.wkplan = null; if (weekendOf(satOf(today())).s === 'open') planWeekend(); paint(); },
+  wkplan: () => { planWeekend(); paint(); },
+  wkmore: () => { if (S.wkplan && !S.wkplan.none) S.wkplan.skip = [...(S.wkplan.skip ?? []), S.wkplan.key]; planWeekend(); paint(); },
+  wkok: () => { const o = S.wkplan; if (!o || o.none) return; addPlan({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null }); S.wkplan = null; toast('Planned for ' + pickDay(o.day)); paint(); },
+  wkrest: () => { S.rest[satOf(today())] = { at: now() }; S.wkplan = null; savePlans(); toast('Rest weekend, on purpose'); paint(); },
+  wkunrest: () => { delete S.rest[satOf(today())]; savePlans(); paint(); },
+  plan: b => { const r = find(b.dataset.id); if (!r) return; addPlan(planOfEvent(r)); toast('Planned for ' + pickDay(r.day)); paint(); },
+  planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, slot = SLOTS().find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; addPlan(planOfPlace(p, d, slot[0], slot[1])); toast('Planned for ' + pickDay(d)); paint(); },
+  unplan: b => { fromCal(S.plans[b.dataset.p]); delete S.plans[b.dataset.p]; savePlans(); toast('Taken off the plan'); paint(); },
+  outing: b => openOuting(b.dataset.p),
+  onext: () => { if (!S.out) return; S.out.step = Math.min(OSTEPS.length - 1, S.out.step + 1); paintSheet(); PANEL.scrollTop = 0; },
+  oback: () => { if (!S.out) return; S.out.step = Math.max(0, S.out.step - 1); paintSheet(); PANEL.scrollTop = 0; },
+  opack: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k, got = pl.pack ?? []; pl.pack = got.includes(k) ? got.filter(x => x !== k) : [...got, k]; pl.st = { ...pl.st, packed: packOf(pl).every(i => pl.pack.includes(i.k)) }; savePlans(); paintSheet(); },
+  oconf: () => { const pl = S.plans[S.out?.id]; if (!pl) return; pl.conf = ($('#oconf')?.value ?? '').trim().slice(0, 120); savePlans(); toast('Saved'); },
+  onote: () => { const pl = S.plans[S.out?.id], k = pl && rateKey(pl); if (!k) return; const v = ($('#onote')?.value ?? '').trim().slice(0, 500); if (v) S.notes[k] = v; else delete S.notes[k]; store.set('notes', S.notes); toast('Kept for next time'); },
+  orate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; rate(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Glad it was good' : 'Noted'); paint(); },
+  oagain: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; again(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'It’ll come back around' : 'Noted'); paint(); },
+  odone: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; savePlans(); closeSheet(); },
+  oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } fromCal(pl); delete S.plans[pl.id]; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); addPlan(np); if (S.out?.id === pl.id) S.out.id = np.id; toast('Switched to ' + np.title); paint(); },
+  claim: b => { const id = b.dataset.p, pl = WEB ? S.rplans?.find(x => x.id === id) : S.plans[id]; if (!pl) return; const own = pl.own && mine(pl) ? null : meOwn(); pl.own = own; if (!WEB) store.set('plans', S.plans); if (P?.ready && P.paired()) P.claim(id, own).catch(e => toast('Couldn’t share it just now')); toast(own ? 'You’ve got this' : 'Handed back'); if (S.open || S.idea || S.info) paintSheet(); paint(); },
+  tnext: () => { if (!tour) return; if (tour.i < tour.L.length - 1) { tour.i++; showTip(); } else endTour(); },
+  tback: () => { if (!tour || !tour.i) return; tour.i--; showTip(); },
+  tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; saveTips(); endTour(); },
+  toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Tips are off. About turns them back on'); if (!SHEET.hidden) paintSheet(); },
+  tipq: () => { const L = tipsHere(true); if (L.length) startTour(L); else toast('No tips for this screen'); },
+  tips: () => { S.tips.on = !S.tips.on; saveTips(); paintSheet(); tipQ(); },
+  treplay: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); if (S.tab !== 'today') go('today'); scrollTo(0, 0); maybeTour(); },
+  offdays: () => openOffdays(),
+  oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; paintSheet(); },
+  oomore: () => { const o = S.oplan; if (!o) return; const skip = [...(o.skip ?? []), o.key].filter(Boolean), pick = planMyDay(o.day, 'ok', skip); S.oplan = pick ? { ...pick, day: o.day, skip } : { none: true, day: o.day, skip }; paintSheet(); },
+  oook: () => { const o = S.oplan; if (!o || o.none) return; addPlan(pickPlan(o)); S.oplan = null; toast('Planned for ' + pickDay(o.day)); paintSheet(); paint(); },
+  ofree: b => { S.off[+b.dataset.d] = { at: now() }; saveOff(); S.oplan = null; toast('Kept free, on purpose'); paintSheet(); paint(); },
+  ounfree: b => { delete S.off[+b.dataset.d]; saveOff(); paintSheet(); paint(); },
+  oallfree: () => { for (const d of offDays()) if (!plansOn(d).length && !keptFree(d)) S.off[d] = { at: now() }; saveOff(); S.oplan = null; toast('Kept free, on purpose'); paintSheet(); paint(); },
+  rscore: b => { if (!S.rate) return; S.rate.score = +b.dataset.v; paintSheet(); },
+  rpick: b => { if (!S.rate) return; const k = b.dataset.k; S.rate[k] = S.rate[k] === b.dataset.v ? null : b.dataset.v; paintSheet(); },
+  rsave: () => { rateSave(); toast('Saved. The picks learn from it'); closeSheet(); },
+  rateit: b => openRate(b.dataset.p),
+  rateno: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; pl.skipRate = true; savePlans(); paint(); },
+  locon: () => A?.askLoc?.(), locno: () => { S.prefs.locNo = true; store.set('prefs', S.prefs); toast('About → Location turns it on later'); paint(); },
+  ciinv: () => { S.ci.inv = true; paintSheet(); },
+  ciinvadd: () => { const w = ($('#invw')?.value ?? '').trim(), d = dayOfInput($('#invd')?.value), tm = /^(\d{2}):(\d{2})$/.exec($('#invt')?.value ?? ''), r = dayOfInput($('#invr')?.value); if (!w || d == null) { toast('Add what it is and the day'); return; } const st = tm ? +tm[1] * 60 + +tm[2] : -1; addPlan({ id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), d), src: 'invite', ref: null, day: d, start: st, end: st < 0 ? -1 : st + 120, title: w, place: '', ...(r != null ? { rsvp: r } : {}) }); S.ci.inv = false; toast('Added'); paint(); },
+  cifav: () => { S.prefs.herfav = ($('#herfav')?.value ?? '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); store.set('prefs', S.prefs); S.ci.favEdit = false; paintSheet(); },
+  cifavedit: () => { S.ci.favEdit = true; paintSheet(); },
+  ciherplan: () => { const s = forHer(); if (!s) return; if (s.r) addPlan(planOfEvent(s.r)); else { const slot = SLOTS()[0]; addPlan(planOfPlace(s.p, s.d, slot[0], slot[1])); } toast('Planned'); paint(); },
+  cisend: () => { if (!WEB && P?.ready && P.paired()) { S.week = { at: now(), wk: ciWeek(), text: weekSummary() }; store.set('week', S.week); share(); toast('Sent to ' + hers() + ' app'); paint(); } else shareOut('The week ahead', weekSummary()); },
+  cidone: () => finishCheckin(),
+  notifyon: () => { A?.askNotify?.(); },
+  pairshow: () => openPair('show'),
+  ask: async b => { const r = find(b.dataset.id); if (!r) return; S.askEdit = null; try { await P.ask(r); toast('Asked ' + (askName() || 'them')); } catch (e) { toast('Couldn’t ask (' + e.message + ')'); } },
+  ayes: b => answer(b.dataset.id, 'yes'), ano: b => answer(b.dataset.id, 'no'),
+  amsg: b => { S.askMsg = b.dataset.id; const r = find(b.dataset.id), x = $('#askbox'); if (r && x) { x.outerHTML = askBox(r); $('#askmsg')?.focus(); } },
+  asend: b => { const t = ($('#askmsg')?.value ?? '').trim(); if (!t) { $('#askmsg')?.focus(); return; } $('#askmsg')?.blur(); answer(b.dataset.id, 'said', t); },
+  achange: b => { S.askEdit = b.dataset.id; S.askMsg = null; const r = find(b.dataset.id), x = $('#askbox'); if (r && x) x.outerHTML = askBox(r); },
+  adrop: async b => { try { await P.drop(b.dataset.id); toast('Taken back'); } catch (e) { toast('Couldn’t take it back (' + e.message + ')'); } },
+  pairscan: () => openPair('scan'),
+  unpair: async () => { await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('Unpaired'); if (S.info) PANEL.innerHTML = infoView(); else paint(); },
+  info: () => { remember(); openInfo(); },
+  save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { delete S.saved[r.id]; toast('Removed from Saved'); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
+  fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
+  refresh: () => refresh(),
+  unit: b => { S.prefs.unit = b.dataset.u || (S.prefs.unit === 'C' ? 'F' : 'C'); store.set('prefs', S.prefs); paint(); },
+  askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
+  nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later under About'); },
+  // her shifts: which entries they are lives in the phone's settings only
+  booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); const pid = planIdOf('ev', r.id, r.day); if (S.plans[pid]) { S.plans[pid].st = { ...S.plans[pid].st, booked: true }; savePlans(); toCal(S.plans[pid]); } else addPlan({ ...planOfEvent(r), st: { booked: true, packed: false, done: false } }); paint(); toast('Marked booked, and planned'); },   // 1.16: booked is a plan, and goes on his calendar
+  remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o) return; calAdd({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url }); },
+  bskip: b => { S.book[b.dataset.k] = { s: 'skip', at: now() }; store.set('book', S.book); paint(); toast('Skipped'); },
+  bunskip: () => { for (const k in S.book) if (S.book[k].s === 'skip') delete S.book[k]; store.set('book', S.book); paint(); },
+  bunmark: b => { delete S.book[b.dataset.k]; store.set('book', S.book); paint(); },
+  schedok: () => { delete S.prefs.newSched; store.set('prefs', S.prefs); paint(); },
+  askoff: () => { const L = askOff(); if (L.length) shareOut('Days to ask off', 'Days to ask off, for things to book:\n' + L.map(o => shortDay(o.r.day) + ': ' + o.r.title).join('\n')); },
+  wnext: b => { const s = wkState(); s.skip[b.dataset.slot].push(b.dataset.key); store.set('wk', s); paint(); },
+  wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
+  wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
+  mode: b => { S.mode = { d: S.sel ?? today(), m: b.dataset.m }; paint(); },
+  kday: b => { const w = +b.dataset.w; S.kd.has(w) ? S.kd.delete(w) : S.kd.add(w); b.classList.toggle('on', S.kd.has(w)); b.setAttribute('aria-pressed', S.kd.has(w)); },
+  kidsave: () => { const v = id => $('#' + id)?.value ?? ''; S.prefs.kid = { name: v('kname').trim().slice(0, 24), born: v('kyear') + '-' + v('kmon'), care: { days: [...(S.kd ?? [])].sort(), from: +v('kfrom') || 480, to: +v('kto') || 1020 } }; store.set('prefs', S.prefs); S.kidEdit = false; S.kd = null; paint(); toast('Saved on this phone'); },
+  kidedit: () => { S.kidEdit = true; S.kd = null; paint(); },
+  kidcancel: () => { S.kidEdit = false; S.kd = null; paint(); },
+  adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
+  wreset: b => { const d = +b.dataset.d; setWin(d, D.WIN[0], D.WIN[1]); paint(); },
+  shiftyes: () => { const g = S.cal?.guess; if (!g) return; S.prefs.shift = g.key; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast(cap(hers()) + ' work days are marked'); }); },
+  shiftno: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); if (S.cal) S.cal.guess = null; paint(); toast('You can turn it on later under About'); },
+  shiftoff: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast('Work days are no longer marked'); }); },
+  shiftfind: async () => { delete S.prefs.shift; store.set('prefs', S.prefs); await readCalendar(); fresh(); if (S.cal?.guess) { H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); } else { S.prefs.shift = ''; store.set('prefs', S.prefs); toast('No repeating work entries in the next six weeks'); paint(); } },
+  settings: () => A?.settings(),
+  url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
+  dir: b => { const r = find(b.dataset.id); if (r) A?.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(whereTo(r))); },
+  calopen: b => { try { A?.calOpen?.(String(b.dataset.c)); } catch (e) { console.log('cal: ' + e.message); } },
+  addcal: b => { const r = find(b.dataset.id); if (!r) return; const a = aboutOf(r); calAdd(({ title: r.title, begin: D.msOf(r.day, Math.max(0, r.start)), end: r.start < 0 ? D.msOf(r.day + 1, 0) : D.msOf(r.day, r.end > r.start ? r.end : r.start + 60), allDay: r.start < 0, where: whereTo(r), about: ((a?.text ?? '').slice(0, 1500) + '\n\n' + r.url).trim() })); },
+  share: b => { const r = find(b.dataset.id); if (r) shareOut(r.title, r.title + '\n' + shortDay(r.day) + (r.start < 0 ? '' : ', ' + D.hm(r.start)) + (r.place ? ' · ' + placeLine(r) : '') + '\n' + r.url); },
+  moretext: b => { S.more[b.dataset.id] = true; paintSheet(); },
+  retry: b => { delete S.failed[b.dataset.id]; openSheet(b.dataset.id); },
+  when: b => { S.when = b.dataset.w; exploreParts(); scrollTo(0, 0); },
+  flag: b => { const k = b.dataset.k; S.flags.has(k) ? S.flags.delete(k) : S.flags.add(k); exploreParts(); },
+  kind: b => { const k = +b.dataset.k; S.kind = S.kind === k ? -1 : k; exploreParts(); },
+  reset: () => { S.flags.clear(); S.kind = -1; S.q = ''; S.when = 'all'; VIEW.innerHTML = ''; exploreView(); },
+  qwide: () => { S.flags.clear(); S.kind = -1; S.when = 'all'; exploreParts(); },
+  clearq: () => { S.q = ''; const q = $('#q'); q.value = ''; q.nextElementSibling.hidden = true; exploreParts(); },
+  idea: b => { remember(); openIdea(b.dataset.id); },
+  isave: b => { const id = b.dataset.id; if (S.ideas[id]) { delete S.ideas[id]; toast('Removed from Saved'); } else { S.ideas[id] = now(); toast('Saved'); } store.set('ideas', S.ideas); paint(); },
+  idir: b => { const p = ideaById(b.dataset.id); if (!p) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(IDS.whereOf(p, ideaDay()).a); A ? A.open(u) : window.open(u); },
+  ishare: b => { const p = ideaById(b.dataset.id); if (p) shareOut(p.n, p.n + '\n' + p.what + '\n' + IDS.whereOf(p, ideaDay()).a + (p.url ? '\n' + p.url : '')); },
+  icat: b => { S.icat = b.dataset.k; paint(); },
+  iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); paint(); },
+  iday: b => { S.iday = +b.dataset.d; settle(); paint(); },
+  ireset: () => { S.icat = 'all'; S.iflags.clear(); paint(); },
+  iev: b => { remember(); const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACTS[b.dataset.act]?.(b, e); });
+// 1.15: the tour follows whatever the screen shows: a new screen's tips, or a tip moved by a redraw
+if (!BG) { S.tips.seen ??= {}; let mo = 0; const look = () => { clearTimeout(mo); mo = setTimeout(() => { tipQ(); if (tour) showTip(); else maybeTour(); }, 120); }; new MutationObserver(look).observe(VIEW, { childList: true }); new MutationObserver(look).observe(PANEL, { childList: true }); addEventListener('resize', look); look(); }
+document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.matches?.('.range input')) return;
+  const row = el.closest('.wrow'), a = row.querySelector('.ra'), b = row.querySelector('.rb'); let lo = +a.value, hi = +b.value;
+  if (hi - lo < 30) { if (el === a) lo = hi - 30; else hi = lo + 30; a.value = lo; b.value = hi; }   // at least half an hour
+  setWin(+row.dataset.d, lo, hi); winLive(row);
+});
+document.addEventListener('change', e => { if (!e.target.matches?.('.range input')) return; if (S.tab === 'today') paint(); else toWidget(); });
+document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; e.target.nextElementSibling.hidden = !S.q; exploreParts(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } });
+// left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
+setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info && !S.idea) paint(); }); }, 5 * 60000);
+
+// START: what was kept shows at once, then the newest
+if (BG) {
+  (async () => {
+    try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); await Promise.race([shareNow(), new Promise(r => setTimeout(r, 10000))]); }
+    catch (e) { console.log('widget refresh: ' + e.message); }
+    try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); A?.leave?.(JSON.stringify(outingsOut())); } finally { A?.done?.(); }
+  })();
+} else {   // 2.0: an else, not a return: the parts are classic scripts, where a return at the top isn't allowed
+if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top and bottom comes from web.css
+// once the page or an event's panel scrolls, the clock and icons get a backing
+addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
+PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
+takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); tidyPlans();
+S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
+if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
+addLights();
+paint();
+try { A?.ready(); } catch {}
+try { const to = A?.first?.(); if (to) window.FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
+readCalendar().then(() => { fresh(); paint(); share(); });
+if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
+S.members = {}; S.asks = {};
+if (P?.ready && P.paired()) { watchMembers(); watchAsks(); watchPlans(); startFeed(); }
+}
+window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS };

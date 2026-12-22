@@ -420,6 +420,10 @@ public class EventsWidget extends AppWidgetProvider {
             v.setContentDescription(R.id.hrow2, when + ", " + trip.optString("t") + ". Opens the outing.");
         } else { v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, line + ". Opens your family calendar."); }   // 1.16: the date opens Nori
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
+        // 2.0: the Time setting (the model's "clk"): like the phone, or always 12-hour or always 24-hour
+        String clk = model.optString("clk", "auto");
+        v.setCharSequence(R.id.clock, "setFormat12Hour", "24".equals(clk) ? "HH:mm" : "h:mm");
+        v.setCharSequence(R.id.clock, "setFormat24Hour", "12".equals(clk) ? "h:mm" : "24".equals(clk) ? "HH:mm" : "H:mm");
         String temp, said;
         if (x != null) {
             boolean hasNow = isToday && now != null && now.has("t") && System.currentTimeMillis() - now.optLong("at", 0) < 3 * HOUR;   // an old reading isn't "now"

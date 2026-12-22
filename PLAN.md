@@ -28,7 +28,164 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.18 | 18. Polishing and error-checking pass (no new features): fixes found by linting, a sweep of every screen at tricky times and dates, and an audit of the tests themselves | Released 21 Dec 2026 (188 of 188; her web app updated). On the test phone the outing step ran (no skip), the made-up calendar entry was there for the clash checks, and the 2-wide widget showed the time, the weather icon and "40°" whole. Android lint went from 46 warnings to 13 (the rest are expected: API 31 attributes, the WebView's JavaScript, two layout suggestions RemoteViews can't take) | [family-events-v1.18](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.18) |
 | 1.19 | 19. Drive-through lights on her work days' evenings (both sides of Today), the public holiday lights no calendar lists, and a search that finds what's typed | Released 21 Dec 2026 (190 of 190; her web app updated). On the test phone "show puppet" (any order) and "pupet" (a slip) found the puppet show, the outing step ran (no skip), and the widget's list showed the lights rows (Light Up Lex beside the stand-in sites' drive). Locally, find-test.mjs 23 of 23 | [family-events-v1.19](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.19) |
 
-**Next:** 12 to 17 are out as 1.12 to 1.17 (Brian, 21 Dec 16:49 "build it all", and 18:30); 1.18 is the polishing and error-checking pass he asked for at 20:08; 1.19 the lights and search he asked for at 20:45. After 1.19 he asked (21:00) for a 2.0 think tank: ideas and mockups to deliberate over, nothing built until he decides. What's left waits on Brian's setup: pairing turns on in the first build after the `FE_FIREBASE` secret is in (then her app gets the asks, his plans and the week ahead), and step 3 of 9 (notifications to her phone, both calendars) needs the Firebase steps in section 9.
+**Next:** 2.0, in batches (see "2.0: the build" just below). 1.20 is the Southern Lights fix Brian asked for on 22 Dec at 07:13.
+
+## 2.0: the build
+
+Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas and do the moving lock screen wallpaper"; 07:15 "move forward with the entire 2.0 push, don't do a release for every single feature … releases after like 5-10 changes (basically in batches)".
+
+**How it ships.** In batches of 5 to 10 changes. Each batch is a release: build, sign, one phone test, her web app updated. Internal builds in between are fine when they catch bugs early, but no release per feature. Nothing from 1.x stops working along the way, and every batch adds its tour tips in both apps.
+
+**Where the list comes from.** The canvas "Family Events 2.0 think tank" (Brian's claude.ai artifact, board "Yes for 2.0: the build list"), with his answers of 22 Dec:
+- All twelve drawn ideas are in.
+- Ideas stays its own tab, so there are four tabs: Now · Find · Our week · Ideas. The canvas drew three.
+- The painted look (from his Gemini picture) goes app-wide.
+- The moving lock screen wallpaper is in.
+
+**Defaults for what was still open** (each one has a Settings switch):
+- **Pencil it in** is off until he turns it on, because it could feel pushy. When it's on, Thursday's open weekend gets the top pick penciled in, says why, and undoes with one tap. Pencil it in is also one of Plan it's choices.
+- **The morning brief** comes at 8 AM, when quiet hours end. Quiet hours stay 9 PM to 8 AM, as in 1.x.
+- **An ask he opens but doesn't answer:** its pop-up comes back the next time the app opens, until it's answered.
+- **The steps** go in order.
+
+**The eight rules for every screen** (from the proposal):
+1. One screen, one job, one big button. It's the only yellow on the screen.
+2. Show time, don't state it: "Leave in 25 min" and a shrinking ring.
+3. Two good options beat twenty. The full list is a tap away.
+4. The app remembers, so you don't have to: every plan has its if-then steps.
+5. Quiet by default: one morning brief, and only time-critical things (leave now) interrupt.
+6. Same thing, same place: tabs never move, and a status always has the same color and the same word.
+7. Kind words, no guilt: no streaks to lose, and a weekend kept free is a win.
+8. Always say why.
+
+| Version | Batch | State |
+|---|---|---|
+| 2.0 | 1. Foundation: the new look, four tabs, Settings | Next |
+| 2.1 | 2. Now and plans | |
+| 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | |
+| 2.3 | 4. Find and Ideas, events from links | |
+| 2.4 | 5. Together (Firebase) | |
+| 2.5 | 6. Widgets, setup, polish | |
+
+### Batch 1 (2.0): foundation
+1. The code split into parts, so each screen can change on its own (see "Files in 2.0").
+2. Four tabs that never move: Now, Find, Our week, Ideas.
+   - Today becomes Now; Explore becomes Find.
+   - Plan, Saved and Book ahead go into Our week; the weekly check-in becomes Plan the week, inside Our week.
+   - About becomes Settings.
+3. Three looks in Settings: Dark (the default), Light, and Phone colors. Phone colors uses his wallpaper's colors on Android 12 and later; on her iPhone it's a warm default.
+4. Depth in every look: layered tones, soft gradients and shading, glass cards. Yellow only for the one main button on a screen.
+5. Settings, with these parts:
+   - Look and Time;
+   - Lock screen clock (a pointer to the phone's own setting);
+   - the switches;
+   - Learn the app;
+   - Help and family (her shifts, his son, daycare);
+   - Your data.
+6. The Time setting: like the phone (the default), 12-hour or 24-hour. It's used everywhere the app shows a time: both apps, the widget and notifications.
+7. The new tour's base:
+   - tips tied to features, each shown when its feature first matters;
+   - Learn the app in Settings, with progress for each part, Resume and Start over;
+   - tips-when-new, on or off.
+8. Her app from the same code: same screens and tour. Only the words flip ("Ask Brian", "your shift").
+
+### Batch 2 (2.1): Now and plans
+1. **The painted sky at the top of Now.**
+   - Paintings for sunrise, day, sunset and night, in clear, cloudy, rain and snow, picked by the clock and the weather and faded into each other.
+   - On top: slow drifting clouds, rain, snow, twinkling stars, and the moon crossing at night. All motion stops when the phone asks for less.
+   - The temperature, feels like, high and low, rain chance and sunset stay.
+2. **Next up:** the live leave-by countdown, and Plan it (its arrow offers calendar only, pencil in, or ask her). Also Ask her and Another idea.
+3. **Today at a glance:** her shift, nap, plans and bedtime, with now marked.
+   - Low-energy day (idea 4): one switch, only short, close, from-the-car or at-home ideas. It turns off by itself that night.
+4. **The event page as drawn:** the answer first, then the facts, then the details. Plan it and Add to calendar merge.
+5. **Share and invite on every event and place:** Share it or Invite them.
+   - Each sends a plain text, a calendar file, and a details page that needs no app.
+   - The details page lives on the GitHub Pages site. The event rides inside the link after the #, so nothing is stored and GitHub never sees it.
+6. **Outing:** the ring timer, if-then steps, "Running late" (moves it all) and We're leaving.
+7. **Day-of check (idea 1):** the morning of a plan, the app reads the event's page again and flags what changed: closed, sold out, a different entrance.
+8. **Plan B for weather (idea 2):** when rain or cold threatens an outdoor plan, indoor swaps at the same time.
+9. **How was it, your own notes (idea 6):** a rating, quick taps (stroller, changing table, parking) and a note, shown first next time.
+
+### Batch 3 (2.2): Our week, the lock screen, the wallpaper, the brief
+1. **Our week on one screen:** her shifts, daycare, plans, and open times with two ideas each. Saved and Book ahead are inside it.
+2. **Plan the week:** the 5-minute check-in, one step at a time, with no streaks.
+3. **Decide:** two good options with the why, Pick for me, Ask her, Pencil it in.
+4. **Rest on purpose** counts as a plan (as in 1.12) and shows as a win.
+5. **Move it, not cancel (idea 3):** one tap moves a plan to another good night of its run, and tells her.
+6. **Traditions (idea 7):** a favorite comes back the next year with its rating, before it opens.
+7. **The lock screen countdown:** a live countdown with steps (Android 16 Live Updates; older phones get a normal notification).
+8. **The moving lock screen wallpaper:** the painted farm sky as a live wallpaper, with the same time, weather and moving parts as Now. It runs slow and light on the battery, and Settings has "Set as wallpaper".
+9. **One morning brief a day** (8 AM by default): the day's plan, the weather and what needs him. The 1.x nudges fold into it, and only leave-by interrupts.
+
+### Batch 4 (2.3): Find and Ideas
+1. **One search for events and places**, with days ("christmas eve") and plain words: 1.19's search, now over places too.
+2. **Map and list.**
+3. **Seasonal packs:** lights, pumpkins, egg hunts, splash pads.
+4. **The Ideas tab**, restyled, with its picks and places.
+5. **Events from links:**
+   - Family Events is in the phone's Share menu. The phone reads the page (name, dates and times, place, ages, price), and he fixes anything it missed.
+   - When a page lists two show times, he picks one, and the one that fits nap is marked.
+   - Pages that hide their dates ask for them.
+6. **On her iPhone:** Add from a link in Find (copy, then Paste).
+7. **Someday list (idea 9):** links with no date yet wait there, and come back when they fit.
+8. **Nap-smart day trips (idea 5):** the drive is timed so the nap happens in the car.
+
+### Batch 5 (2.4): together
+1. **Asks both ways:** "find us something", and a one-tap yes.
+2. **She asks:** a pop-up that stays until he opens it, on any screen. It opens the event, with a quiet Yes, No or "Message her about it" box at the bottom.
+3. **Shared links:** events either of them adds from a link show on both phones.
+4. **Event cards in messages:** a link in their in-app messages turns into an event card.
+5. **Notifications on her iPhone.**
+6. **Both calendars,** sharing only what fits.
+7. **Backup and restore (idea 11):** ratings, notes, Our year and settings, to her phone or to a file, every night.
+
+What needs Brian first: the `FE_FIREBASE` secret (for pairing), then the steps in section 9 below (Blaze, `FE_VAPID`, `FE_ANDROID`, the Cloud Shell deploy). Each part is built and tested locally either way, and turns on when its setup is in.
+
+### Batch 6 (2.5): widgets, setup, polish
+1. **The extra widgets:** Next up, This week, Pick for me, and the search bar.
+2. **The Nothing planned nudge on every widget size:** striped, a little annoying on purpose, and gone once her days off are planned or kept free. A Settings switch, on.
+3. **Widgets with the app's depth:** the painted sky behind them, see-through, changing with the time and the weather. It stays still, because Android widgets can't animate. A Settings switch, on.
+4. **Two-minute setup:** four questions, like "Are these her shifts?".
+5. **App icon shortcuts (idea 10):** Pick for me, Leave now, Plan the week, Add from a link.
+6. **Our year scrapbook (idea 8):** each outing's date, rating, a photo and a note, kept on the phone.
+7. **What the app knows (idea 12):** everything it keeps, where it lives, and a button to clear it.
+8. **The smarter tour** covering every feature, and a final polish pass.
+
+### Honest limits (from the canvas)
+- **Her iPhone and the Share menu:** Apple doesn't let Home Screen web apps into the Share menu, so she copies a link, then taps Paste.
+- **Hidden dates:** some pages hide their dates from apps, so the app asks for them.
+- **Firebase:** anything that crosses phones waits on its setup.
+- **Event pages:** the phone reads them itself, like 1.x. Nothing goes through GitHub.
+- **The lock screen clock:** the big clock is the phone's own. One line or two, and 24-hour, are set in Wallpaper & style → Lock screen → Clock, and Date & time. The app's own times follow its Time setting.
+- **Motion:** widgets can't animate. The wallpaper and Now can.
+
+### Files in 2.0
+The page's script is in parts (batch 1). They're classic scripts that share one scope, loaded in order by `index.html`: a top-level `const` in one is seen by the others, so two parts can't use the same name (Our week's view is `ourWeekView`, because `weekView` is Now's This week). Nothing may `return` at the top of a part (the start's background branch is an `else`). Her web app's build copies whatever `index.html` loads, plus `fonts/` and `sky/` (`web/build.mjs`), and its offline list is filled in from the same (`web/sw.js`).
+
+| Part | What it holds |
+|---|---|
+| `core.js` | the state `S`, the store, the phone's bridge, his calendar, loading the sites, words and cards |
+| `look.js` | the three looks (`applyLook`, Phone colors from `FamilyAndroid.palette()`) and the Time setting (`applyClock` → `D.setClock`) |
+| `now.js` | Now (1.x Today): the day, This week, him and their son, how active |
+| `find.js` | Find (1.x Explore) and the search |
+| `week.js` | Our week (`ourWeekView`): Saved, Book ahead, her work days |
+| `places.js` | the Ideas tab |
+| `event.js` | an event in full; sharing and calendars |
+| `together.js` | pairing and asks |
+| `plans.js` | plans, Plan my day, Plan the week (1.x check-in), nudges |
+| `outing.js` | outing day |
+| `tour.js` | the tour (`TIPS`) |
+| `after.js` | plans into his calendar, her days off, How was it |
+| `feed.js` | what his phone hands her app, and her app's side |
+| `widgetmodel.js` | what the widget shows |
+| `settings.js` | Settings and Learn the app (`PARTS`, `SET_ACTS`) |
+| `shell.js` | painting, the tabs (`TABS`), Back, taps (`ACTS`), the start |
+
+- The tabs keep their 1.x keys, so links from the widget, nudges and Back keep working: `today` is Now, `explore` is Find, `plan` is Our week, `ideas` is Ideas. `#saved` opens Our week.
+- Settings is `S.info === true` (1.x About), Learn the app `S.info === 'learn'`.
+- Colors are variables in `app.css`: `--accent` (what's selected), `--main1`/`--main2`/`--onMain` (the one main button), `--w` and `--deep` (the overlay and backing colors, as RGB, so they flip in the light looks). `html[data-look=light|phone]` sets each look; a part that sits on its own colors (the sky at the top of Now, an event's banner, the picks, the tiles) keeps light words.
+- The display face is Space Grotesk (`fonts/`, SIL Open Font License); body text stays Roboto.
+- Native: `MainActivity`'s bridge adds `palette()`, `is24()`, `look(k)` (the status bar's signs and the window's color) and `system('wallpaper')`; `RefreshJob`'s adds `is24()`. The widget's clock follows the model's `clk`.
 
 ## What Brian asked for, in short
 
@@ -44,6 +201,7 @@ This repository is public. Never write a family member's name, an address, a bir
 - **The widget catches up with the Claude widget** (21 Dec): all its filters, stars, and the activity level on rows. Its daily refresh task was turned off at his request.
 - **His wife's iPhone, and shared picks** (21 Dec): she picks an event and his phone gets a notification within seconds; he answers yes, no, or with a message; the answer goes back to her; once approved, it is on both Google calendars. And the same the other way. See checkpoint 9.
 - **Keep testing lean:** catch errors, but one emulator run per release, and checks only for new parts.
+- **2.0** (22 Dec): build the whole Yes list from the canvas, released in batches of 5 to 10 changes (see "2.0: the build").
 
 ## How it works now
 

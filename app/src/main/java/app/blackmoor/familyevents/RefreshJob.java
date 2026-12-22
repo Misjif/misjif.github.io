@@ -146,6 +146,7 @@ public class RefreshJob extends JobService {
         @JavascriptInterface public void ready() { }
         @JavascriptInterface public void deep(boolean on) { }
         @JavascriptInterface public String first() { return ""; }
+        @JavascriptInterface public boolean is24() { return android.text.format.DateFormat.is24HourFormat(RefreshJob.this); }   // 2.0: the Time setting's "Like your phone", for the widget's lines
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
         @JavascriptInterface public String calendarState() { return Sites.calendarOk(RefreshJob.this) ? "granted" : "denied"; }
         @JavascriptInterface public void calendar(int id, double from, double to) {

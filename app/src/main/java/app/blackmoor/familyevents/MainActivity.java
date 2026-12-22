@@ -82,8 +82,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         frame.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
-        WindowInsetsController bars = w.getInsetsController();   // only there once the window has its content
-        if (bars != null) bars.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);   // light signs: the app is always dark
+        lookBars(prefs.getString("look", "dark"));   // 2.0: the look's own color and status bar signs, before the page paints
 
         if (test) WebView.setWebContentsDebuggingEnabled(true);   // only in test builds
         WebSettings s = web.getSettings();
@@ -240,6 +239,16 @@ public class MainActivity extends Activity {
         js("window.FEnative&&FEnative.access(" + yes + ")");
     }
 
+    /** 2.0: Dark has light signs on the status and navigation bars; Light and Phone colors have dark ones. The window's color is the look's
+     *  paper, so a start never flashes the wrong color before the page paints. */
+    private void lookBars(String look) {
+        boolean dark = "dark".equals(look);
+        frame.setBackgroundColor(dark ? 0xFF0D122A : "phone".equals(look) ? 0xFFEEF3EC : 0xFFFBF6EE);
+        WindowInsetsController bars = getWindow().getInsetsController();   // only there once the window has its content
+        int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : light, light);
+    }
+
     private final class Client extends WebViewClient {
         /** The app's own files come out of the APK. Pictures (Wikipedia, the event sites) come from the internet as usual. */
         @Override
@@ -377,6 +386,51 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 Uri u = Uri.parse(url);
                 if ("https".equals(u.getScheme())) go(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
+            });
+        }
+
+        // 2.0: THE LOOKS AND THE TIME SETTING
+        /** His wallpaper's colors (Android 12 and later, for the look "Phone colors"): Material You's tonal palettes, as
+         *  {"a1": {"0": "#RRGGBB", "10": …, "1000": …}, "a2", "a3", "n1", "n2"}. Before Android 12 there are none, and the page uses its own. */
+        @JavascriptInterface
+        public String palette() {
+            if (Build.VERSION.SDK_INT < 31) return "null";
+            final String[] keys = {"a1", "a2", "a3", "n1", "n2"};
+            final int[] tones = {0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000};
+            final int[][] ids = {
+            {android.R.color.system_accent1_0, android.R.color.system_accent1_10, android.R.color.system_accent1_50, android.R.color.system_accent1_100, android.R.color.system_accent1_200, android.R.color.system_accent1_300, android.R.color.system_accent1_400, android.R.color.system_accent1_500, android.R.color.system_accent1_600, android.R.color.system_accent1_700, android.R.color.system_accent1_800, android.R.color.system_accent1_900, android.R.color.system_accent1_1000},
+            {android.R.color.system_accent2_0, android.R.color.system_accent2_10, android.R.color.system_accent2_50, android.R.color.system_accent2_100, android.R.color.system_accent2_200, android.R.color.system_accent2_300, android.R.color.system_accent2_400, android.R.color.system_accent2_500, android.R.color.system_accent2_600, android.R.color.system_accent2_700, android.R.color.system_accent2_800, android.R.color.system_accent2_900, android.R.color.system_accent2_1000},
+            {android.R.color.system_accent3_0, android.R.color.system_accent3_10, android.R.color.system_accent3_50, android.R.color.system_accent3_100, android.R.color.system_accent3_200, android.R.color.system_accent3_300, android.R.color.system_accent3_400, android.R.color.system_accent3_500, android.R.color.system_accent3_600, android.R.color.system_accent3_700, android.R.color.system_accent3_800, android.R.color.system_accent3_900, android.R.color.system_accent3_1000},
+            {android.R.color.system_neutral1_0, android.R.color.system_neutral1_10, android.R.color.system_neutral1_50, android.R.color.system_neutral1_100, android.R.color.system_neutral1_200, android.R.color.system_neutral1_300, android.R.color.system_neutral1_400, android.R.color.system_neutral1_500, android.R.color.system_neutral1_600, android.R.color.system_neutral1_700, android.R.color.system_neutral1_800, android.R.color.system_neutral1_900, android.R.color.system_neutral1_1000},
+            {android.R.color.system_neutral2_0, android.R.color.system_neutral2_10, android.R.color.system_neutral2_50, android.R.color.system_neutral2_100, android.R.color.system_neutral2_200, android.R.color.system_neutral2_300, android.R.color.system_neutral2_400, android.R.color.system_neutral2_500, android.R.color.system_neutral2_600, android.R.color.system_neutral2_700, android.R.color.system_neutral2_800, android.R.color.system_neutral2_900, android.R.color.system_neutral2_1000}
+            };
+            StringBuilder b = new StringBuilder("{");
+            for (int i = 0; i < keys.length; i++) {
+                b.append(i > 0 ? "," : "").append('"').append(keys[i]).append("\":{");
+                for (int j = 0; j < tones.length; j++) b.append(j > 0 ? "," : "").append('"').append(tones[j]).append("\":\"").append(String.format("#%06X", 0xFFFFFF & getColor(ids[i][j]))).append('"');
+                b.append('}');
+            }
+            return b.append('}').toString();
+        }
+
+        /** Whether the phone shows 24-hour times: the Time setting's "Like your phone". */
+        @JavascriptInterface public boolean is24() { return android.text.format.DateFormat.is24HourFormat(MainActivity.this); }
+
+        /** The look he picked: the status bar's signs follow it (light on Dark, dark on Light and Phone colors), and the window's color
+         *  before the page paints, next time the app starts. */
+        @JavascriptInterface
+        public void look(String k) {
+            String v = "light".equals(k) || "phone".equals(k) ? k : "dark";
+            prefs.edit().putString("look", v).apply();
+            runOnUiThread(() -> lookBars(v));
+        }
+
+        /** Settings' "Lock screen clock": Wallpaper & style, where a Pixel keeps the lock screen's clock; else the date and time settings. */
+        @JavascriptInterface
+        public void system(String which) {
+            runOnUiThread(() -> {
+                try { startActivity("wallpaper".equals(which) ? new Intent(Intent.ACTION_SET_WALLPAPER) : new Intent(Settings.ACTION_DATE_SETTINGS)); }
+                catch (RuntimeException e) { try { startActivity(new Intent(Settings.ACTION_DATE_SETTINGS)); } catch (RuntimeException ignored) { } }
             });
         }
 
