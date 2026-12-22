@@ -104,7 +104,7 @@ const weekRange = () => { const t = today(), mon = t - ((D.partsOf(t).weekday + 
 const ourWeekView = () => {
   const sv = savedParts();
   return '<div class="page-top"><h1>Our week</h1><p>' + esc(weekRange() + (P?.paired?.() ? ' · shared with ' + (WEB ? partner() || 'him' : 'her') : '')) + '</p></div>' + (WEB ? '' : ciLink()) + weekDays() + schedCard() +   // 2.2: the week's days, as drawn
-    sv.asks + sv.next + somedayPart() + bookPart() + workPart() + sv.rest;   // 2.3: Someday, after Saved
+    sv.asks + sv.next + somedayPart() + bookPart() + workPart() + yearPart() + sv.rest;   // 2.3: Someday, after Saved; 2.5: Our year
 };
 const bookPart = () => {
   const list = bookList(), booked = bookedList(), off = askOff(), skipped = Object.values(S.book).filter(m => m.s === 'skip').length;

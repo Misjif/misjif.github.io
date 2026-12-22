@@ -2,7 +2,7 @@
 <resources>
     <string name="name">Lexington Family Events</string>
     <string name="short_name">Family Events</string>
-    <string name="version">2.4</string>
+    <string name="version">2.5</string>
     <string name="none">No app on this phone can open that</string>
     <string name="widget_name">Family Events</string>
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>

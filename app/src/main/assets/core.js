@@ -66,6 +66,7 @@ window.FEnative = {
   net(id, status, body) { const w = waits.get(id); if (!w) return; waits.delete(id); clearTimeout(w.t); if (status >= 200 && status < 300) w.ok(body); else w.no(new Error(status ? 'HTTP ' + status : String(body || 'offline'))); },
   access(yes) { S.calState = A ? A.calendarState() : 'none'; const sheet = () => { if (S.info === 'setup') paintSheet(); }; if (yes) { readCalendar().then(() => { paint(); sheet(); }); toast('Calendar connected'); } else { paint(); sheet(); } },   // 2.5: the setup's first step shows it
   back: () => back(),
+  photo: (k, id) => { if (id) { (S.photos[k] ??= []).push(id); store.set('photos', S.photos); toast('Added to Our year'); } if (S.info === 'year') paintSheet(); },   // 2.5: a photo picked for an outing (or none)
   room: r => setRoom(r),
   resume: () => resume(),
   notify: () => paint(),

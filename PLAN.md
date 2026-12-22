@@ -71,7 +71,7 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 | 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | Released 22 Dec |
 | 2.3 | 4. Find and Ideas, events from links | Released 22 Dec |
 | 2.4 | His son's details sealed (Brian, 22 Dec 10:15), and batch 6's first part: the widget page and its taps (items 10, 11), which source stopped working (9), the app icon shortcuts (5), What the app knows (7) | Released 22 Dec |
-| 2.5 | Batch 6's second part: the extra widgets (1), the nudge on every size (2), the painted sky behind them (3), the two-minute setup (4), Our year (6), the smarter tour (8) | Being built: Next up, the search bar and Pick for me widgets (`SmallWidgets.java`), the striped Nothing planned bar on every size (`w_offbar`), the painted sky behind the big widget (`EventsWidget.sky`, Settings switch `wsky`) and the two-minute setup (`setupView`) are written; Our year and the tour are next |
+| 2.5 | Batch 6's second part: the extra widgets (1), the nudge on every size (2), the painted sky behind them (3), the two-minute setup (4), Our year (6), the smarter tour (8) | Built; phone test next. Next up, the search bar and Pick for me widgets (`SmallWidgets.java`; the test's `WidgetLab` takes `next:`, `search:` and `pick:` sizes), the striped Nothing planned bar on every size (`w_offbar`), the painted sky behind the big widget (`EventsWidget.sky`, Settings switch `wsky`), the two-minute setup (`setupView`), Our year (`year.js`; photos in `Photos.java`, never backed up), tips for each |
 | 2.6 | 7. His own event sources | |
 | 2.7 | 5. Together: it needs the Firebase setup first (section 9), so it moved after the parts that work without it (22 Dec) | |
 

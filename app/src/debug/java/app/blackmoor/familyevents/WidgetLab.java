@@ -62,11 +62,17 @@ public class WidgetLab extends Activity {
         ComponentName cn = new ComponentName(this, EventsWidget.class);
         LinearLayout row = null;
         int rowWidth = 0, screen = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density) - 32;
+        java.util.Map<Class<?>, List<Integer>> byKind = new java.util.HashMap<>();
         for (String s : sizes.split(",")) {
+            // 2.5: "next:179x204", "search:374x70" or "pick:179x70" hold the small widgets; a bare size, the big one
+            String kind = s.contains(":") ? s.substring(0, s.indexOf(':')).trim() : "";
+            Class<?> k = "next".equals(kind) ? SmallWidgets.Next.class : "search".equals(kind) ? SmallWidgets.Search.class : "pick".equals(kind) ? SmallWidgets.Pick.class : EventsWidget.class;
+            ComponentName cn1 = new ComponentName(this, k);
+            if (!kind.isEmpty()) s = s.substring(s.indexOf(':') + 1);
             String[] wh = s.trim().split("x");
             float w = Float.parseFloat(wh[0]), h = Float.parseFloat(wh[1]);
             int id = host.allocateAppWidgetId();
-            if (!m.bindAppWidgetIdIfAllowed(id, cn)) {
+            if (!m.bindAppWidgetIdIfAllowed(id, cn1)) {
                 host.deleteAppWidgetId(id);
                 TextView t = new TextView(this);
                 t.setText("Not allowed to hold widgets: adb shell appwidget grantbind --package " + getPackageName());
@@ -74,10 +80,10 @@ public class WidgetLab extends Activity {
                 Log.w(TAG, "NOT ALLOWED TO BIND");
                 break;
             }
-            ids.add(id);
+            ids.add(id); byKind.computeIfAbsent(k, x -> new ArrayList<>()).add(id);
             AppWidgetProviderInfo info = m.getAppWidgetInfo(id);
             AppWidgetHostView hv = host.createView(this, id, info);
-            Rect pad = AppWidgetHostView.getDefaultPaddingForWidget(this, cn, null);
+            Rect pad = AppWidgetHostView.getDefaultPaddingForWidget(this, cn1, null);
             hv.setPadding(pad.left, pad.top, pad.right, pad.bottom);
             float d = getResources().getDisplayMetrics().density;
             hv.updateAppWidgetSize(new Bundle(), Collections.singletonList(new SizeF(w + (pad.left + pad.right) / d, h + (pad.top + pad.bottom) / d)));
@@ -96,7 +102,10 @@ public class WidgetLab extends Activity {
         }
         int[] all = new int[ids.size()];
         for (int k = 0; k < all.length; k++) all[k] = ids.get(k);
-        if (all.length > 0) sendBroadcast(new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setClass(this, EventsWidget.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, all));
+        for (java.util.Map.Entry<Class<?>, List<Integer>> e : byKind.entrySet()) {
+            int[] some = new int[e.getValue().size()]; for (int q = 0; q < some.length; q++) some[q] = e.getValue().get(q);
+            sendBroadcast(new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setClass(this, e.getKey()).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, some));
+        }
         Log.i(TAG, "WIDGETS in Android's widget host: " + ids.size());
     }
 

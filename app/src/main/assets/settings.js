@@ -24,7 +24,7 @@ const settingsView = () => {
     (WEB ? '' : swrow('offnudge', 'Nothing planned nudge', 'On Now and on the widget, while ' + hers() + ' days off have nothing planned.', S.prefs.offNudge !== false) + swrow('wsky', 'Painted sky on the widget', 'The farm sky behind it, for the hour and the weather. It holds still: widgets can’t move.', S.prefs.wsky !== false)) + '</div>';
   const seen = tipCount();
   h += slabel('Help and family') + '<div class="sgroup">' + srow('learn', 'book', 'Learn the app', '', seen.seen + ' of ' + seen.all) +
-    (WEB ? '' : srow('kidset', 'smile', S.prefs.kid?.name ? S.prefs.kid.name : 'Your little one', 'Name, birthday and daycare', '') + srow('wtaps', 'widget', 'The widget', 'What each spot on it does, and what it opens', '')) + srow('knows', 'info', 'What the app knows', 'Everything it keeps, where, and how to clear it', '') + (WEB ? '' : srow('setup', 'sparkle', 'Two-minute setup', 'Calendar, her shifts, your little one, the nap', S.prefs.setup === 'done' ? 'Done' : '')) + '</div>' + pairBox() +
+    (WEB ? '' : srow('kidset', 'smile', S.prefs.kid?.name ? S.prefs.kid.name : 'Your little one', 'Name, birthday and daycare', '') + srow('wtaps', 'widget', 'The widget', 'What each spot on it does, and what it opens', '')) + srow('knows', 'info', 'What the app knows', 'Everything it keeps, where, and how to clear it', '') + (WEB ? '' : srow('year', 'star', 'Our year', 'Your outings, notes and photos', '') + srow('setup', 'sparkle', 'Two-minute setup', 'Calendar, her shifts, your little one, the nap', S.prefs.setup === 'done' ? 'Done' : '')) + '</div>' + pairBox() +
     (WEB ? webShareBox() : calBoxes() + locBox());
   h += slabel('Updated') + '<div class="box"><div class="kv">Events<span>' + ago(S.at) + '</span></div>' + (WEB ? '' : Object.entries(SRCNAME).map(([k, n]) => { const b = S.health[k]; return '<div class="kv' + (b ? ' bad' : '') + '">' + n + '<span>' + (!b ? 'Working' : b.why === 'form' ? 'Pages changed · ' + ago(b.bad) : 'No answer · ' + ago(b.bad)) + '</span></div>'; }).join('')) + '<div class="kv">Forecast<span>' + ago(S.wxAt) + '</span></div><div class="kv">Events kept<span>' + S.events.length + ', six weeks ahead</span></div><div class="row"><button class="btn glass" data-act="refresh">' + ic('refresh', S.loading ? 'spin' : '') + 'Refresh now</button></div></div>';
   h += slabel('About') + '<div class="box"><h3>Where it comes from</h3><div class="kv">Events<span>Lex Fun 4 Kids, Lexington Public Library</span></div><div class="kv">Forecast<span>Open-Meteo</span></div><div class="kv">Places<span>Wikipedia</span></div><div class="kv">Map<span>© OpenStreetMap contributors, drawn with Leaflet</span></div><div class="kv">Ideas<span>Each place’s own site, checked December 2026</span></div><div class="kv">School days<span>Fayette County Public Schools 2026–27</span></div><p>School breaks follow the district’s published calendar. Snow days can move the end of the year.</p></div>' +
@@ -48,7 +48,7 @@ const PARTS = [
   ['ideas', 'Ideas', 'ideas', ['ideas', 'idea']],
   ['event', 'An event page', 'star', ['event']],
   ['outing', 'Outing day and How was it', 'car', ['outing', 'rate']],
-  ['settings', 'Settings and these tips', 'adjust', ['settings', 'learn', 'wtaps']],
+  ['settings', 'Settings and these tips', 'adjust', ['settings', 'learn', 'wtaps', 'year']],
 ];
 const partTips = p => TIPS.filter(t => tipOK(t) && p[3].includes(t.s));
 const tipCount = () => { const all = PARTS.flatMap(partTips); return { all: all.length, seen: all.filter(t => S.tips.seen[t.id]).length }; };

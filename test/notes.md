@@ -1,10 +1,11 @@
-**Lexington Family Events 2.4, part 5 of 2.0: your son's details sealed, the widget your way, and a few shortcuts.** It installs over 2.3 and keeps everything.
+**Lexington Family Events 2.5, part 6 of 2.0: new widgets, the painted sky on the widget, a two-minute setup, and Our year.** It installs over 2.4 and keeps everything.
 
-- **His details, sealed on this phone:** his name, birthday month and daycare hours now live in a file Android never backs up, locked with a key made inside the phone's security chip. The key can't leave the phone, so a copy of the file is useless anywhere else. Pairing never carries them. Your details move there by themselves the first time 2.4 opens.
-- **The widget, explained:** Settings, The widget. A drawing of it with each spot numbered and what it does.
-- **Pick what the widget opens:** the date, the time and the weather can each open any app on your phone (your calendars, clocks and weather apps come first), this app, or the usual.
-- **Which source stopped working:** if Lex Fun 4 Kids or the library's calendar doesn't answer, or changes its pages so they can't be read, Now says which one and how, and Settings shows each source's state.
-- **Shortcuts on the app icon:** touch and hold it for Pick for me, Leave now, Plan the week and Add from a link.
-- **What the app knows:** Settings, What the app knows. Everything it keeps, where it lives, and buttons to forget his details, the map's places, or everything.
-- **Sharing a link:** when a page hides its title from visitors who aren't logged in (Facebook often does), the title the sharing app sent along fills in.
-- The Map button steps aside while you type in Find's search.
+- **Three new widgets** (touch and hold the Home screen, Widgets, Family Events):
+  - **Next up:** your next plan this week and when to leave, with a live "Leave in" countdown on the day. Nothing planned? It offers Pick for me.
+  - **A search bar:** opens Find, ready to type. Its map button opens Find's map.
+  - **Pick for me:** one tap, and the app picks something for your next open stretch.
+- **The painted sky on the big widget:** the farm sky for the hour and the weather, with a little of your wallpaper showing through. It holds still (widgets can't move). Settings, Switches, to turn it off.
+- **Nothing planned, on every size:** her days off with nothing planned now show on every widget size, as a striped bar where the box beside the picks doesn't fit.
+- **A two-minute setup:** four questions (your calendar, her shifts, your little one, the nap) on Now until it's done or put off. It's in Settings any time.
+- **Our year:** every outing you rated, by month, with its score, how it went and your note. Add a photo or two: they're copied into a folder Android never backs up, and the originals stay in your Photos app. In Our week and in Settings.
+- New tips for each of these.

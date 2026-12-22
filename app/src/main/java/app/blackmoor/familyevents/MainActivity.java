@@ -247,6 +247,19 @@ public class MainActivity extends Activity {
 
     private void js(String code) { web.post(() -> web.evaluateJavascript(code, null)); }
 
+    // 2.5: Our year: a photo picked for an outing (Photos.java). The page hears back with FEnative.photo(key, id or null)
+    private static final int PHOTO = 41;
+    private String photoFor = null;
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PHOTO || photoFor == null) return;
+        String key = photoFor; photoFor = null;
+        Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+        if (u == null) { js("FEnative.photo(" + JSONObject.quote(key) + ", null)"); return; }
+        Sites.NET.execute(() -> { String id = Photos.keep(getApplicationContext(), u); js("FEnative.photo(" + JSONObject.quote(key) + ", " + (id == null ? "null" : JSONObject.quote(id)) + ")"); });
+    }
+
     private boolean calendarOk() { return Sites.calendarOk(this); }
 
     @Override
@@ -307,6 +320,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String apps(String spot) { return Taps.apps(getApplicationContext(), spot); }
         @JavascriptInterface public String widgetTaps() { return Taps.all(getApplicationContext()); }
         @JavascriptInterface public boolean widgetTap(String spot, String pick) { return Taps.set(getApplicationContext(), spot, pick); }
+        @JavascriptInterface public void pickPhoto(String key) {   // 2.5: Our year: one photo from his phone's own picker (no permission needed)
+            if (key == null || key.length() > 300) return;
+            runOnUiThread(() -> {
+                photoFor = key;
+                Intent i = android.os.Build.VERSION.SDK_INT >= 33 ? new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES) : new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+                try { startActivityForResult(i, PHOTO); } catch (android.content.ActivityNotFoundException e) { photoFor = null; js("FEnative.photo(" + JSONObject.quote(key) + ", null)"); }
+            });
+        }
+        @JavascriptInterface public boolean dropPhoto(String id) { return Photos.drop(getApplicationContext(), id); }
         @JavascriptInterface public void showKeys() {   // 2.4: the search bar widget opens Find with the keyboard up
             runOnUiThread(() -> { web.requestFocus(); android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(web, 0); });
         }

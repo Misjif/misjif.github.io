@@ -174,7 +174,7 @@ const todayView = () => {
   if (m.deals.length) h += '<div class="links">' + m.deals.map(r => '<button class="pill" data-act="url" data-url="' + esc(r.url) + '">' + ic(/santa/i.test(r.title) ? 'gift' : /eat/i.test(r.title) ? 'tag' : 'web') + esc(r.title) + ic('right', 'sm') + '</button>').join('') + '</div>';
   if (A && S.calState !== 'granted' && S.prefs.calCard) h += calCard();
   if (setupDue() && S.tab === 'today' && S.sel == null) h += setupCard();   // 2.5: the two-minute setup, until done or put off
-  else if (S.cal?.guess && S.prefs.shift == null) h += shiftCard(S.cal.guess);
+  if (S.cal?.guess && S.prefs.shift == null) h += shiftCard(S.cal.guess);   // its shift question shows here too: quick to answer either place
   h += schedCard();
   const md = modeOf(sel); if (!WEB) h += modeSeg(md);
   if (md === 'kid') return h + kidSide(sel) + '<button class="more ideas-link" data-act="tab" data-tab="ideas">' + ic('ideas') + 'More places in Ideas' + ic('right') + '</button>';

@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.4');
+  is('version', await js('FamilyAndroid.version()'), '2.5');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -555,6 +555,21 @@ await step('plans go into his calendar', async () => {
   await back();
 });
 
+// 2.5: the small widgets beside the big one: Next up, the search bar (Find, ready to type) and Pick for me (Decide)
+await step('the small widgets', async () => {
+  await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 2000);
+  const xml = ui(); fs.writeFileSync(`${OUT}/ui-small-widgets.xml`, xml); await shot('27-small-widgets');
+  const bar = findAll(xml, /^Search events, places, days$/)[0], pick = findAll(xml, /^One tap: the app picks/)[0];
+  yes('2.5: Next up shows: ' + (findAll(xml, /^Next up: /)[0]?.t ?? ''), findAll(xml, /^Next up/).length >= 1);
+  yes('…the search bar', !!bar); yes('…and Pick for me', !!pick);
+  if (bar) { sh(`input tap ${bar.x} ${bar.y}`); await wait(2500); await attach(); yes('the search bar opens Find, ready to type', await until('FE.S.tab === "explore" && document.activeElement?.id === "q"', 8000)); await key('BACK', 600); }
+  await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 1500);
+  const p2 = findAll(ui(), /^One tap: the app picks/)[0];
+  if (p2) { sh(`input tap ${p2.x} ${p2.y}`); await wait(2500); await attach(); yes('Pick for me opens Decide (or says it’s all planned)', await until('FE.S.info === "decide" || /all planned/.test(document.getElementById("toast")?.textContent ?? "")', 8000)); await back(); }
+  await key('HOME', 800); await lab('374x419', 2000); await shot('27b-widget-sky');   // the painted sky behind the big one
+  await key('HOME', 800);
+});
+
 // 1.16: her days off: nothing planned, so a nudge beside the widget's picks (and on Today), until he plans one or keeps time free.
 // The widget's date opens Nori (here: no Nori or Google Calendar on the test phone, so the app)
 await step('her days off, on the widget', async () => {
@@ -566,6 +581,9 @@ await step('her days off, on the widget', async () => {
   let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-days-off.xml`, xml);
   const n = findAll(xml, /^Nothing planned on /)[0];
   yes('the widget shows it beside the picks: ' + n?.t, !!n); await shot('22-widget-days-off');
+  await key('HOME', 800); await lab('374x70,179x204', 1500); const bars = findAll(ui(), /^Nothing planned · /);
+  yes('2.5: …and on the other sizes, a striped bar (' + bars.map(x => x.t).join(' | ') + ')', bars.length >= 2); await shot('22a-widget-bars');
+  await key('HOME', 800); await lab('374x204', 1500); xml = ui();
   const date = findAll(xml, /Opens your family calendar\.$/)[0];
   if (date) { sh(`input tap ${date.x} ${date.y}`); await wait(2500); const app = top(); yes('a tap on the date opens Nori (without it Google Calendar, else the app): ' + app, !!app && !/launcher|WidgetLab/i.test(app)); await key('HOME', 1000); await lab('374x204', 1500); xml = ui(); }
   else yes('the date opens the family calendar', false);

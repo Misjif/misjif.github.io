@@ -64,6 +64,7 @@ const knowsView = () => {
     row('star', 'Your plans, ratings and notes', n(Object.keys(S.plans ?? {}).length, 'plan', 'plans') + ', ' + n(Object.keys(S.history ?? {}).length, 'rating', 'ratings'), 'On this phone. Plans you add to your calendar are in Google Calendar too' + (paired ? '; she sees your plans in her app' : '')) +
     (WEB ? '' : row('smile', 'Your little one', kid ? 'Name, birthday month' + (kid.care?.days?.length ? ', daycare days' : '') : 'Nothing yet', 'Locked on this phone with a key in its security chip. Never backed up, never sent, not even to her phone')) +
     (WEB ? '' : row('clock', 'Your calendar', S.cal ? 'Read to see what fits' : 'Not connected', 'Read on this phone. Only “fits” or “doesn’t fit” marks are kept; no titles or times leave it')) +
+    (WEB ? '' : row('camera', 'Our year’s photos', Object.values(S.photos ?? {}).flat().length + ' photos', 'Copied from your Photos app into a folder Android never backs up; never sent')) +
     (WEB ? '' : row('map', 'The map', n(Object.keys(GEO).filter(k => GEO[k][0]).length, 'place', 'places') + ' found on the map', 'Addresses are turned into points by the phone’s map service; the map’s pictures are kept a week. Your location isn’t used')) +
     row('users', 'Her phone', paired ? 'Paired' : 'Not paired', paired ? 'The events, your plans and the fit marks go between your two phones, through a database only your two phones can open' : 'Nothing is shared until you pair') +
     '</div>';
