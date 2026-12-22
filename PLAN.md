@@ -27,8 +27,10 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.17 | 17. How was it? only once he has left (location during a planned outing), 1 to 10 and three questions, what they teach the picks | Released 22 Dec 2026 (187 of 187; her web app updated). On the test phone: seen at the place after the start, nothing asked; then away, a notification and Today's card; the answer kept (given places through the test build's hook, since the test phone has no internet for the geocoder). The first build's lint flagged the last-known-place call (fixed before the test); the first phone run (184 of 187) found leaving before the end kept the outing card up, so Today never asked (fixed: once he has left, the outing is over for him); the second (186 of 187) only an old step's tap landing during a redraw (the step now waits and retries) | [family-events-v1.17](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.17) |
 | 1.18 | 18. Polishing and error-checking pass (no new features): fixes found by linting, a sweep of every screen at tricky times and dates, and an audit of the tests themselves | Released 21 Dec 2026 (188 of 188; her web app updated). On the test phone the outing step ran (no skip), the made-up calendar entry was there for the clash checks, and the 2-wide widget showed the time, the weather icon and "40°" whole. Android lint went from 46 warnings to 13 (the rest are expected: API 31 attributes, the WebView's JavaScript, two layout suggestions RemoteViews can't take) | [family-events-v1.18](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.18) |
 | 1.19 | 19. Drive-through lights on her work days' evenings (both sides of Today), the public holiday lights no calendar lists, and a search that finds what's typed | Released 21 Dec 2026 (190 of 190; her web app updated). On the test phone "show puppet" (any order) and "pupet" (a slip) found the puppet show, the outing step ran (no skip), and the widget's list showed the lights rows (Light Up Lex beside the stand-in sites' drive). Locally, find-test.mjs 23 of 23 | [family-events-v1.19](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.19) |
+| 1.20 | 20. Southern Lights goes to the Campground Entrance (3785 Campground Road) and is left out on Christmas Day | Released 22 Dec 2026 (190 of 190; her web app updated). The first phone run (189 of 190) found the test's own stand-in library answering only blocks that start on today; fixed in `test/mock.mjs` | [family-events-v1.20](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.20) |
+| 2.0 | 2.0, batch 1: the code in parts, four tabs (Now, Find, Our week, Ideas), three looks, depth, Settings, the Time setting, Learn the app, Plan the week | Released 22 Dec 2026 (199 of 199; her web app updated). The first phone run (198 of 199) found only the test's own Learn the app check reading the ring's number; fixed in the test and rerun on the same APK | [family-events-v2.0](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.0) |
 
-**Next:** 2.0, in batches (see "2.0: the build" just below). 1.20 is the Southern Lights fix Brian asked for on 22 Dec at 07:13.
+**Next:** 2.1 (batch 2: Now and plans) is built and being checked; then batch 3. See "2.0: the build" just below.
 
 ## 2.0: the build
 
@@ -60,8 +62,8 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 
 | Version | Batch | State |
 |---|---|---|
-| 2.0 | 1. Foundation: the new look, four tabs, Settings | Next |
-| 2.1 | 2. Now and plans | |
+| 2.0 | 1. Foundation: the new look, four tabs, Settings | Released 22 Dec |
+| 2.1 | 2. Now and plans | Built (all nine items); phone test next |
 | 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | |
 | 2.3 | 4. Find and Ideas, events from links | |
 | 2.4 | 5. Together (Firebase) | |
@@ -166,14 +168,18 @@ The page's script is in parts (batch 1). They're classic scripts that share one 
 |---|---|
 | `core.js` | the state `S`, the store, the phone's bridge, his calendar, loading the sites, words and cards |
 | `look.js` | the three looks (`applyLook`, Phone colors from `FamilyAndroid.palette()`) and the Time setting (`applyClock` → `D.setClock`) |
+| `sky.js` | the painted sky at the top of Now (`paintedSky`, `keepSky`): the pictures in `sky/`, made by `tools/paint/` |
 | `now.js` | Now (1.x Today): the day, This week, him and their son, how active |
+| `next.js` | Next up (`nextCard`), Today at a glance (`glance`), the low-energy day (`lowCard`), Pencil it in (`NEXT_ACTS`) |
+| `dayof.js` | the day-of check (`dayOfRun`, `dayOfBox`): the morning of a plan, its page read again |
 | `find.js` | Find (1.x Explore) and the search |
 | `week.js` | Our week (`ourWeekView`): Saved, Book ahead, her work days |
 | `places.js` | the Ideas tab |
-| `event.js` | an event in full; sharing and calendars |
+| `event.js` | an event in full, as drawn (`sheetView`, `fitAnswer`, the bar `evBar` with Plan it's arrow) |
+| `send.js` | Share it or Invite them (`sendSheet`): the words, the calendar file (`icsOf`), the link to the details page (`sendLink`) |
 | `together.js` | pairing and asks |
 | `plans.js` | plans, Plan my day, Plan the week (1.x check-in), nudges |
-| `outing.js` | outing day |
+| `outing.js` | the outing on one screen (`outingView`: the ring, the steps and their if-thens, Running late, We're leaving), Plan B (`planB`), I've got this |
 | `tour.js` | the tour (`TIPS`) |
 | `after.js` | plans into his calendar, her days off, How was it |
 | `feed.js` | what his phone hands her app, and her app's side |
@@ -186,6 +192,9 @@ The page's script is in parts (batch 1). They're classic scripts that share one 
 - Colors are variables in `app.css`: `--accent` (what's selected), `--main1`/`--main2`/`--onMain` (the one main button), `--w` and `--deep` (the overlay and backing colors, as RGB, so they flip in the light looks). `html[data-look=light|phone]` sets each look; a part that sits on its own colors (the sky at the top of Now, an event's banner, the picks, the tiles) keeps light words.
 - The display face is Space Grotesk (`fonts/`, SIL Open Font License); body text stays Roboto.
 - Native: `MainActivity`'s bridge adds `palette()`, `is24()`, `look(k)` (the status bar's signs and the window's color) and `system('wallpaper')`; `RefreshJob`'s adds `is24()`. The widget's clock follows the model's `clk`.
+- 2.1 native: `shareFile(subject, text, name, body)` shares the words with the calendar file, through `Files.java`, a provider that isn't exported and hands the file read-only to the app picked; `copy(text)` is the send sheet's Copy.
+- The details page a shared event opens is `web/e/` (built into her web app's folder, so it lives at `https://misjif.github.io/family-events/e/`). The event rides in the link after the `#` as base64url JSON: `t` title, `b`/`f` start and end (ms), `a` all day, `w` where, `n` the place it's at, `d` address, `c` cost, `g` ages, `x` a tip, `u` its page, `r` a drive-through, `l`/`y` when they leave and get there (an invite), `h` 24-hour. The page makes its own calendar file and fetches nothing. Her service worker leaves `e/` to the browser.
+- Plans can carry `maybe` (penciled in: kept out of the calendar until Make it a yes), `late` (Running late's minutes, for an event; a place's plan moves its own times), `gone` (We're leaving) and `swapped` (Plan B's swap, the old title).
 
 ## What Brian asked for, in short
 
