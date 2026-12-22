@@ -103,7 +103,7 @@ const schedCard = () => { const n = S.prefs.newSched; if (!n) return ''; const L
 const weekRange = () => { const t = today(), mon = t - ((D.partsOf(t).weekday + 6) % 7), sun = mon + 6, a = D.partsOf(mon), b = D.partsOf(sun); return D.sayDay(mon, { month: 'short', day: 'numeric' }) + ' – ' + (a.month === b.month ? b.n : D.sayDay(sun, { month: 'short', day: 'numeric' })); };
 const ourWeekView = () => {
   const sv = savedParts();
-  return '<div class="page-top"><h1>Our week</h1><p>' + esc(weekRange() + (P?.paired?.() ? ' · shared with ' + (WEB ? partner() || 'him' : 'her') : '')) + '</p></div>' + (WEB ? '' : ciLink()) + schedCard() +
+  return '<div class="page-top"><h1>Our week</h1><p>' + esc(weekRange() + (P?.paired?.() ? ' · shared with ' + (WEB ? partner() || 'him' : 'her') : '')) + '</p></div>' + (WEB ? '' : ciLink()) + weekDays() + schedCard() +   // 2.2: the week's days, as drawn
     sv.asks + sv.next + bookPart() + workPart() + sv.rest;
 };
 const bookPart = () => {

@@ -8,7 +8,7 @@ const TABS = [['today', 'Now', 'sun'], ['explore', 'Find', 'search'], ['plan', '
 const tabs = () => { $('#tabs').innerHTML = TABS.map(([k, l, i]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '" aria-label="' + l + '">' + ic(i) + '<span class="lbl">' + l + '</span></button>').join(''); };
 const paint = () => {
   if (BG) return;
-  toWidget(); toNudges(); syncPlans(); calSync(); toLeave();
+  toWidget(); toNudges(); syncPlans(); calSync(); toLeave(); toCountdown();
   const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
   if (S.tab === 'explore') exploreView();
   else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
@@ -20,7 +20,7 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
 const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
@@ -70,6 +70,7 @@ const ACTS = {
   ...SET_ACTS,   // 2.0: Settings and Learn the app (settings.js)
   ...NEXT_ACTS,   // 2.0: Next up, the low-energy day (next.js)
   ...SEND_ACTS,   // 2.0: Share it or Invite them, and Plan it's arrow (send.js)
+  ...DECIDE_ACTS,   // 2.2: Decide, and Our week's days (decide.js)
   tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
   day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
@@ -214,14 +215,14 @@ if (BG) {
   (async () => {
     try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); await Promise.race([shareNow(), new Promise(r => setTimeout(r, 10000))]); }
     catch (e) { console.log('widget refresh: ' + e.message); }
-    try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); A?.leave?.(JSON.stringify(outingsOut())); } finally { A?.done?.(); }
+    try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); A?.leave?.(JSON.stringify(outingsOut())); A?.countdown?.(JSON.stringify(countdownOf())); } finally { A?.done?.(); }
   })();
 } else {   // 2.0: an else, not a return: the parts are classic scripts, where a return at the top isn't allowed
 if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top and bottom comes from web.css
 // once the page or an event's panel scrolls, the clock and icons get a backing
 addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
 PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
-takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); tidyPlans();
+takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); takeLate(); tidyPlans();
 S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 addLights();

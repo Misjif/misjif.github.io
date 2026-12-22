@@ -172,6 +172,17 @@ const planBBox = pl => {
   return '<div class="box planb"><div class="pb-h">' + ic(b.k === 'rain' ? 'umbrella' : 'snow') + '<div><b>Plan B, indoors</b><span>' + esc(b.why) + '. Same time, nothing lost:</span></div></div>' +
     b.swaps.map(x => '<div class="pb-r"><span><b>' + esc(x.title) + '</b><i>' + esc(x.k === 'ev' ? D.hm(x.at) : D.span(b.a, b.e)) + ' · indoors</i></span><button class="btn glass sm" data-act="bswap" data-p="' + esc(pl.id) + '" data-k="' + x.k + '" data-id="' + esc(x.id) + '">Swap</button></div>').join('') + '</div>';
 };
+// 2.2: the countdown to leaving on the lock screen (Countdown.java): today's outing, or nothing once he's left
+const countdownOf = () => {
+  const pl = outingNow(); if (!pl || pl.gone) return null;
+  const t = today(), lv = leaveAt(pl); if (lv == null) return null;
+  const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || '';
+  return { id: pl.id, title: pl.title, leave: D.msOf(t, lv), start: D.msOf(t, thereBy(pl)), moves: pl.src === 'idea', where, steps: outSteps(pl).filter(x => x.at != null && x.k !== 'door').map(x => ({ at: D.msOf(t, x.at), w: x.w })) };
+};
+let cdSent = '';
+const toCountdown = () => { if (WEB || !A?.countdown) return; try { const j = JSON.stringify(countdownOf()); if (j !== cdSent) { cdSent = j; A.countdown(j); } } catch (e) { console.log('countdown: ' + e.message); } };
+// "+10 min" tapped on the countdown with the app closed: the plan moves here too
+const takeLate = () => { try { const q = JSON.parse(A?.takeLate?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p], m = Math.max(0, Math.min(120, +x?.m || 0)); if (!pl || !m) continue; if (pl.src === 'idea') { fromCal(pl); pl.start += m; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + m; toCal(pl); } else pl.late = (pl.late ?? 0) + m; } savePlans(); } catch (e) { console.log('late: ' + e.message); } };
 const outingModel = () => { const pl = outingNow(); if (!pl) return null; const t = today(), lv = leaveAt(pl); return { t: pl.title, leave: lv == null ? 0 : D.msOf(t, lv), start: pl.start >= 0 ? D.msOf(t, pl.start) : 0, end: D.msOf(t, endOf(pl)) }; };
 
 // "I'VE GOT THIS" (1.14): a plan has an owner, him or her. Her app sees his plans and how far along each is, and can take one
@@ -187,7 +198,8 @@ const ownBox = pl => pl.own ? '<p class="own">' + ic(mine(pl) ? 'check' : 'users
 const ownTag = pl => pl.own ? '<em class="ownt">' + esc(mine(pl) ? 'You' : pl.own.name || askName() || (WEB ? 'Him' : 'Her')) + '</em>' : '';
 // small wins: outings this month (done, or their day has passed)
 const outingsThisMonth = () => { const t = today(), P0 = D.partsOf(t); return Object.values(S.plans).filter(p => p.src !== 'invite' && (p.st?.done || p.day < t) && D.partsOf(p.day).month === P0.month && D.partsOf(p.day).year === P0.year).length; };
-const winsLine = () => { const n = outingsThisMonth(), k = weeksPlanned(), L = []; if (n) L.push(n + (n === 1 ? ' outing' : ' outings') + ' this month'); if (k > 1) L.push(k + ' weeks planned'); return L.join(' · '); };
+const restThisMonth = () => { const t = today(), P0 = D.partsOf(t), m = d => { const p = D.partsOf(d); return p.month === P0.month && p.year === P0.year; }; return Object.keys(S.rest).map(Number).filter(m).length + Object.keys(S.off).map(Number).filter(d => m(d) && D.partsOf(d).weekday !== 0 && D.partsOf(d).weekday !== 6).length; };   // 2.2: rest kept on purpose is a win (rule 7)
+const winsLine = () => { const n = outingsThisMonth(), r = restThisMonth(), k = weeksPlanned(), L = []; if (n) L.push(n + (n === 1 ? ' outing' : ' outings') + ' this month'); if (r) L.push(r + (r === 1 ? ' rest day' : ' rest days') + ', on purpose'); if (k > 1) L.push(k + ' weeks planned'); return L.join(' · '); };
 
 // his phone: the plans to her app, one node each (title, day, time, place, who has it, how far along). No calendar entries go
 let planT = 0, sentPlans = {}, plansOff = null;
