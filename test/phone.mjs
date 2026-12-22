@@ -418,10 +418,12 @@ await step('his own event sources', async () => {
   yes('one event from two sources: each Science Saturday once, Lex Fun 4 Kids’, also on the studio’s: ' + sci, await js('(() => { const L = FE.S.events.filter(r => /Science Saturday/.test(r.title)); return L.length === 2 && L.every(r => r.src === "K" && r.also?.some(x => x.n === "Bluegrass Dance Studio")); })()'));
   yes('its dance party, five Saturdays, never the trivia night', await js('FE.S.events.filter(r => r.src === "H" && r.title === "Toddler Dance Party").length === 5 && !FE.S.events.some(r => /Trivia/.test(r.title))'));
   yes('the phone asked the studio’s site for the page and its calendar, and nothing else there', (await (await fetch(BASE + '/_seen')).json()).filter(x => x.startsWith('bluegrass-studio.test')).every(x => /^bluegrass-studio\.test\/(events\/|calendar\.ics)$/.test(x)) && (await seenSrc()) >= 1);
-  await js('FE.openSheet(FE.S.events.find(r => /Science Saturday/.test(r.title)).id)'); await wait(1200);
+  await js('FE.ACTS.open({ dataset: { id: FE.S.events.find(r => /Science Saturday/.test(r.title)).id } })'); await wait(1200);
   await js('document.querySelector(".srcrow").scrollIntoView({ block: "center" })'); await wait(500);
   yes('its page: From Lex Fun 4 Kids, Also on Bluegrass Dance Studio', /From Lex Fun 4 Kids Also on Bluegrass Dance Studio/.test(await text('.srcrow') ?? '')); await shot('28e-also-on');
-  await back(); await back(); await back(); yes('Back, Back, Back: the page, Event sources, Settings, closed', await js('document.getElementById("sheet").hidden'));
+  await back(); is('Back: Event sources', await js('FE.S.info'), 'srcs');
+  await back(); is('Back: Settings', await js('FE.S.info'), true);
+  await back(); yes('Back: closed', await js('document.getElementById("sheet").hidden'));
 });
 
 await step('Back leaves the app from Today', async () => {
@@ -498,6 +500,7 @@ await step('the Home screen widget', async () => {
   // the temperature now keeps itself fresh: an old reading isn't called now, and a small job (no page) gets the weather now
   await start(); await attach();
   await js('FamilyAndroid.widget(JSON.stringify((() => { const m = FE.widgetModel(); m.data = 1; m.now = { ...m.now, at: 1 }; return m; })()))');
+  await js('localStorage.setItem("fe1.at", "1")');   // 2.6: the kept events are old, so the refresh in the background reads every source again (his own too)
   await key('HOME', 1000); await lab('374x419', 2500);
   yes('an old reading isn’t called now', findAll(ui(), /^High -?\d+°, .+Open the weather forecast$/).length > 0);
   console.log('weather job:', sh(`cmd jobscheduler run -f ${PKG} 3 2>&1; true`));
