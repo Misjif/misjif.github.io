@@ -197,7 +197,7 @@ What needs Brian first: the `FE_FIREBASE` secret (for pairing), then the steps i
 What was checked:
 - **Static:** ESLint over all the page's parts joined in `index.html`'s order (the scripts share one scope, so names are checked across parts): no undefined names; the only two "redeclared" names are `length` and `find`, which also exist on `window` (harmless); unused code found and removed. Android lint: 0 errors; its 24 warnings are version-gated widget attributes, the WebView's JavaScript (needed) and RemoteViews layout notes. Escaping: every place outside text is drawn goes through `esc()`; the page's script policy blocks injected scripts; links open only if they're https (`MainActivity.open`).
 - **Every screen:** `fe-local/sweep2.mjs` opens every tab, sheet and state (each kind of event, every place, Settings and its pages, Event sources and Add a source, links, the check-in's steps, Decide, her days off, the outing, How was it, the child's details) at 13 moments: Tuesday 9:00 with everything set up, Monday 9:30, Saturday 7:00 and 20:00, Sunday 23:50, Monday 0:05, Christmas Day, a 360 × 640 phone, the Light look, a first start offline, New Year's 0:30, the 2027 spring-forward day, and her web app. It looks for page errors, the page running wider than the screen, words cut off or shortened with "…" in buttons and chips, and "undefined", "NaN", "null", "Invalid Date" or "Infinity" anywhere, including spoken labels. It notes a screen that doesn't open (its first version didn't pass what to open, so the pictures showed the screen under it: found by looking at them).
-- **Pictures** of every screen (local) and the phone test's, widgets included. **Big text** on the phone (130%, new phone step): no screen runs off the side, and the widgets keep their words.
+- **Pictures** of every screen (local) and the phone test's, widgets included. **Big text** on the phone (130%, new phone step): no screen runs wider than the phone, and the widgets keep the time and the weather (but see "Found after 2.7").
 - **The tests themselves:** two checks that could never fail (`|| true`, in `find-test` and `src-test`) now check for real; three taps on the widget that were skipped quietly when their target was missing now fail; the background refresh's "new events" compares with the app's own last refresh, not a placeholder.
 
 Fixed:
@@ -213,6 +213,11 @@ Fixed:
 - Removed: the 1.x Today outing bar, the old "Going?" box and tips box (replaced in 2.0, never drawn), their styles, the 1.x tab indicator and badge styles, and a few unused values. The widget spacer is marked as meant (a plain View isn't allowed in a widget).
 
 Known limits of the checks: the sweep runs in Chromium, not Android's WebView (the phone test covers the main screens on Android); her iPhone web app is checked in Chromium, not Safari; the saved test data has no forecast, so the weather boxes show "No forecast yet" locally (the phone test's stand-in has a forecast).
+
+Found after 2.7, in its big-text pictures (to fix in the next batch):
+- Now's main card: "Leave 9 AM · there by 9:30 AM" runs past the card's edge to the screen's edge with 130% text. The big-text check missed it: it measures the page's width, and text spilling out of its card doesn't widen the page. It should measure each line against its card.
+- The round "?" (`#tipq`, this screen's tips) is fixed 14 px from the left, over where the cards' text starts, so while tips are on it covers the start of whatever is under it (the T of "Today", the weather icon on an event page), at any text size. No check looks for one thing covering another.
+- The large widget's date line shortens "Winter break" to "Wi…" with 130% text (the check looks only for the time and the weather).
 
 ### After 2.0 (Brian's questions, 22 Dec)
 - **Art from Gemini (09:36):** once everything else is done, Claude writes one detailed prompt (with a guide picture) per piece; Brian brings back the picture; Claude cuts it up, cleans it and wires it in. No words in the art; plain backgrounds to key out; layers animated in code.
