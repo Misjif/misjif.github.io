@@ -128,7 +128,7 @@ public class Leave extends BroadcastReceiver {
         Location best = null;
         if (lm == null) return null;
         for (String p : new String[]{"fused", LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
-            try { Location l = lm.getLastKnownLocation(p); if (l != null && (best == null || l.getTime() > best.getTime())) best = l; } catch (RuntimeException ignored) { }
+            try { Location l = lm.getLastKnownLocation(p); if (l != null && (best == null || l.getTime() > best.getTime())) best = l; } catch (SecurityException | IllegalArgumentException ignored) { }   // its callers check allowed() first
         }
         return best != null && System.currentTimeMillis() - best.getTime() < 15 * MIN ? best : null;
     }
