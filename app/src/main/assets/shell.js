@@ -193,7 +193,7 @@ const ACTS = {
   ireset: () => { S.icat = 'all'; S.iflags.clear(); paint(); },
   iev: b => { remember(); const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACTS[b.dataset.act]?.(b, e); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; if (b.closest('.evmenu, .nx-menu')) { S.evMore = null; S.nxMore = false; } ACTS[b.dataset.act]?.(b, e); });   // 2.1: a menu's choice closes the menu
 // 1.15: the tour follows whatever the screen shows: a new screen's tips, or a tip moved by a redraw
 if (!BG) { S.tips.seen ??= {}; let mo = 0; const look = () => { clearTimeout(mo); mo = setTimeout(() => { tipQ(); if (tour) showTip(); else maybeTour(); }, 120); }; new MutationObserver(look).observe(VIEW, { childList: true }); new MutationObserver(look).observe(PANEL, { childList: true }); addEventListener('resize', look); look(); }
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it

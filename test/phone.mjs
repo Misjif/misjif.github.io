@@ -39,7 +39,7 @@ await step('first start', async () => {
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
-  yes('the hills are drawn', await js('!!document.querySelector(".hero svg.scene path")'));
+  yes('2.1: the painted sky is on Now', await until('(() => { const i = document.querySelector(".hero .psky .sky-img"); return !!i && i.complete && i.naturalWidth > 0; })()', 6000));
   yes('14 days in the strip', await js('document.querySelectorAll(".tile").length === 14'));
   yes('a day trip to another town is kept apart', await js('FE.S.events.some(r => r.town === "Georgetown")'));
   const hosts = [...new Set((await (await fetch(BASE + '/_seen')).json()).map(x => x.split('/')[0]).filter(h => h !== '_seen'))].sort();
@@ -420,8 +420,8 @@ await step('an outing today', async () => {
   await js('scrollTo(0, 0)');
   const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 60) / 15) * 15; if (s > 1435) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive); const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 60, title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
   if (!plan) { skipped++; console.log('SKIPPED an outing today: no time left today for one (after 10:55 PM)'); return; }
-  yes('2.1: Now’s Next up is the outing: ' + await text('.nx .nx-leave'), /Leave in/.test(await text('.nx .nx-leave') ?? '')); await shot('19-outing-today');
-  await tap('.nx [data-act=outing]', .5, .5, 1000); is('the outing opens on its ring', await text('.out .oring-c .k'), 'Leave in');
+  yes('2.1: Now’s Next up is the outing: ' + await text('.nx .nx-leave'), /leave in/i.test(await text('.nx .nx-leave') ?? '')); await shot('19-outing-today');
+  await tap('.nx [data-act=outing]', .5, .5, 1000); is('the outing opens on its ring', (await text('.out .oring-c .k') ?? '').toLowerCase(), 'leave in');
   yes('…with its steps, their times and if-thens: ' + await js('document.querySelectorAll(".osteps li").length'), await js('document.querySelectorAll(".osteps li").length >= 4 && !!document.querySelector(".obar [data-act=ogo]") && !!document.querySelector(".obar [data-act=olate]")')); await shot('19a-outing-ring');
   const n = await js('document.querySelectorAll(".pack button").length'); for (let i = 1; i <= n; i++) await tap(`.pack li:nth-child(${i}) button`, .5, .5, 300);
   yes('every item ticked: packed (' + n + ' items)', n >= 3 && /Packed/.test(await text('.out') ?? '')); await shot('19b-outing-pack');
@@ -448,7 +448,7 @@ await step('plans go into his calendar', async () => {
   await js('scrollTo(0, 0)');
   const id = await js('(() => { const t = D.dayOf(Date.now()); return FE.S.events.find(r => !r.deal && r.day > t + 1 && r.start >= 0)?.id; })()');
   await js(`FE.openSheet(${JSON.stringify(id)})`); await wait(900);
-  if (await js('!!document.querySelector(".planbox [data-act=plan]")')) await tap('.planbox [data-act=plan]', .5, .5, 1500);
+  if (await js('!!document.querySelector(".actions.ev [data-act=plan]")')) await tap('.actions.ev [data-act=plan]', .5, .5, 1500);
   const cal = await js(`(() => { const p = Object.values(FE.S.plans).find(p => p.ref === ${JSON.stringify(id)}); return p ? String(p.cal || '') : ''; })()`);
   const title = await js(`FE.S.events.find(r => r.id === ${JSON.stringify(id)}).title`);
   const row = cal ? sh(`content query --uri content://com.android.calendar/events --projection _id:title:deleted --where "_id=${cal}"`) : '';
