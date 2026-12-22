@@ -25,8 +25,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.15 | 15. Guided tour: floating tips on each screen, on by default; Skip these, Turn off tips, the round "?", About's switch and Play the tour again | Released 21 Dec 2026 (169 of 169; her web app updated). On the test phone the tour started by itself on the first start, and Play the tour again, Next, Back, Android's Back, the round "?" and Skip these all worked. The first run (165 of 167) found Android's Back leaving the app with a tip up on Today, since the page hadn't told Android to send Back to it; fixed in `deep()` | [family-events-v1.15](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.15) |
 | 1.16 | 16. Her days off nudge (widget and Today), the widget's date opens Nori, committed plans go into his calendar | Released 21 Dec 2026 (180 of 180; her web app updated). On the test phone a plan went into the phone's calendar and came out again with Not going; the widget showed the nudge beside the picks and was blank again after Keep them all free; the date opened Google Calendar (no Nori on the test phone) | [family-events-v1.16](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.16) |
 | 1.17 | 17. How was it? only once he has left (location during a planned outing), 1 to 10 and three questions, what they teach the picks | Released 22 Dec 2026 (187 of 187; her web app updated). On the test phone: seen at the place after the start, nothing asked; then away, a notification and Today's card; the answer kept (given places through the test build's hook, since the test phone has no internet for the geocoder). The first build's lint flagged the last-known-place call (fixed before the test); the first phone run (184 of 187) found leaving before the end kept the outing card up, so Today never asked (fixed: once he has left, the outing is over for him); the second (186 of 187) only an old step's tap landing during a redraw (the step now waits and retries) | [family-events-v1.17](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.17) |
+| 1.18 | 18. Polishing and error-checking pass (no new features): fixes found by linting, a sweep of every screen at tricky times and dates, and an audit of the tests themselves | Building | [family-events-v1.18](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.18) |
 
-**Next:** 12 to 17 are out as 1.12 to 1.17 (Brian, 21 Dec 16:49 "build it all", and 18:30). What's left waits on Brian's setup: pairing turns on in the first build after the `FE_FIREBASE` secret is in (then her app gets the asks, his plans and the week ahead), and step 3 of 9 (notifications to her phone, both calendars) needs the Firebase steps in section 9. What's left waits on Brian's setup: pairing turns on in the first build after the `FE_FIREBASE` secret is in (then her app gets the asks, his plans and the week ahead), and step 3 of 9 (notifications to her phone, both calendars) needs the Firebase steps in section 9.
+**Next:** 12 to 17 are out as 1.12 to 1.17 (Brian, 21 Dec 16:49 "build it all", and 18:30); 1.18 is the polishing and error-checking pass he asked for at 20:08. What's left waits on Brian's setup: pairing turns on in the first build after the `FE_FIREBASE` secret is in (then her app gets the asks, his plans and the week ahead), and step 3 of 9 (notifications to her phone, both calendars) needs the Firebase steps in section 9.
 
 ## What Brian asked for, in short
 
@@ -226,6 +227,23 @@ Limits on all of it: at most 2 nudges a day, quiet hours (9 PM to 8 AM), every p
 - Location "all the time" is needed for this with the app closed: asked once, with a line on why, when he first plans an outing. Without it, the app never asks.
 - Built: `Leave.java` (the app hands over today's and tomorrow's outings with `FamilyAndroid.leave`, Android geocodes each address once and checks with `setAndAllowWhileIdle` alarms; `takeLeft` hands the app what he left). The test build has `leaveCheckAt(lat, lng)` and `leaveState()` for the phone test. A plan carries `left` (when he left) and `score`; `toRate` only lists plans with `left`.
 - The answer: 1 to 10, then a few quick questions: how it was for the little one (loved it, fine, not yet for them), how busy (quieter, as expected, busier), go again (yes, maybe, no). Kept in `S.history`. They count: the score ranks picks (7 and up is liked), "not yet for them" keeps it out of the picks for now, "busier" or "quieter" moves that event's crowd estimate, "go again" brings it back as a tradition.
+
+### 18. Polishing and error-checking pass (1.18; Brian, 21 Dec 20:08)
+
+What was checked: ESLint over the page's scripts and Android lint (both in CI); a sweep of every screen at eight tricky moments (Monday 9:30, Saturday 7:00 and 20:00, Sunday 23:50, Monday 0:05, Friday 17:30 with a calendar, no events at all, the 2027 spring-forward day) for page errors, cut-off text and sideways overflow; the time math across DST, midnight and minutes past 1440; pictures of every screen and the widget; and the tests themselves.
+
+Fixed:
+- A planned event already in his calendar showed "Add to calendar", which would add it twice. It now shows "On your calendar" and opens that entry (`calOpen`, which opens only entries the app made: `CalWrite.view`).
+- "Going?" and "Planned" now say the plan goes into his calendar.
+- Today's date wrapped onto two lines on every phone width: the weekday moved up ("Today · Wednesday"), the date stays on one line.
+- The check-in's week showed the same "Winter break" chip on all seven days: now once, on its first day there, with when school is back.
+- The location card repeated on every planned event: "Not now" puts it away (`prefs.locNo`); About's Location box stays.
+- A plan the calendar wouldn't take was retried at every repaint: now once a session (`calTried`), and again when writing is allowed.
+- The 2-wide widget cut off the temperature: the time (26sp), the temperature (22sp) and the weather icon (22dp, Android 12 and newer; hidden on Android 11) are smaller there.
+- Lint: an unused helper, a name that hid `cap()`, a bare `FEnative`, an always-true version check, 13 unused drawables, 14 unused colors and 2 unused strings removed; the widget's spacer and two images whose words are set in code are marked as meant.
+- Tests: the days-off test had a check that could never fail (`|| true`); it checks for real now. The phone test's outing step quietly did nothing after 9:55 PM; it now runs until 10:55 PM and says SKIPPED (counted in the last line) after that. The made-up calendar entry is a check of its own, so the clash checks can't be skipped without a failure.
+
+Known limits of the tests: the "How was it?" location path is checked through the test build's `leaveCheckAt` hook, not real GPS; her iPhone web app is tested in Chromium, not Safari's WebKit.
 
 ### 13. Outing day (1.13)
 

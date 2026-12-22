@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
 const OUT = process.env.OUT ?? 'out', PKG = 'app.blackmoor.familyevents', MAIN = PKG + '/.MainActivity', BASE = 'http://127.0.0.1:9334';
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }).trim(), sh = c => adb('shell', c), wait = ms => new Promise(r => setTimeout(r, ms));
-let ok = 0, bad = 0; const is = (what, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g === w) { ok++; console.log('ok  ', what); } else { bad++; console.log('FAIL', what, '\n   got ', g?.slice(0, 400), '\n   want', w?.slice(0, 400)); } }, yes = (w, v) => is(w, !!v, true);
+let ok = 0, bad = 0, skipped = 0; const is = (what, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g === w) { ok++; console.log('ok  ', what); } else { bad++; console.log('FAIL', what, '\n   got ', g?.slice(0, 400), '\n   want', w?.slice(0, 400)); } }, yes = (w, v) => is(w, !!v, true);
 const shot = async (name, ms = 900) => { await wait(ms); fs.writeFileSync(`${OUT}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
 let ws, n = 0; const open = new Map();
 const attach = async () => { ws?.close(); for (let i = 0; i < 60; i++) { try { const pid = sh('pidof ' + PKG).split(' ')[0]; adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); const list = await (await fetch('http://127.0.0.1:9222/json')).json(), page = list.find(x => x.type === 'page' && x.url.includes('index.html')); if (page) { ws = new WebSocket(page.webSocketDebuggerUrl.replace('localhost', '127.0.0.1')); await new Promise((y, z) => { ws.onopen = y; ws.onerror = z; }); ws.onmessage = e => { const m = JSON.parse(e.data); open.get(m.id)?.(m); open.delete(m.id); }; if (await js('typeof FamilyAndroid') === 'object' && await js('!!window.FE')) return; } } catch {} await wait(500); } throw new Error('the page did not come up'); };
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.17');
+  is('version', await js('FamilyAndroid.version()'), '1.18');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -68,7 +68,7 @@ await step('the calendar', async () => {
     sh(`content insert --uri content://com.android.calendar/events --bind calendar_id:i:${cal} --bind title:s:Test\\ appointment --bind dtstart:l:${a} --bind dtend:l:${b} --bind eventTimezone:s:America/New_York`);
     made = /Test appointment/.test(sh('content query --uri content://com.android.calendar/events --projection title'));
   } catch (e) { console.log('(could not add a calendar entry from the shell: ' + String(e.message).split('\n')[0] + ')'); }
-  console.log('made-up calendar entry: ' + made);
+  yes('a made-up calendar entry on the phone (the clash checks need it)', made);
   await tap('[data-act=askcal]', .5, .5, 1500); await shot('02-calendar-question');
   await tapWords(/^(Allow|ALLOW)$/, 2500);
   is('Android said yes', await js('FamilyAndroid.calendarState()'), 'granted');
@@ -401,8 +401,8 @@ await step('the Home screen widget', async () => {
 // 1.13: an outing today: the card on Today, its packing list, and the widget's day line saying when to leave (a tap opens the outing)
 await step('an outing today', async () => {
   await js('scrollTo(0, 0)');
-  const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 120) / 15) * 15; if (s > 1435) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive); const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 60, title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
-  if (!plan) { console.log('an outing today: too late in the day here to try'); return; }
+  const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 60) / 15) * 15; if (s > 1435) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive); const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 60, title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
+  if (!plan) { skipped++; console.log('SKIPPED an outing today: no time left today for one (after 10:55 PM)'); return; }
   yes('Today opens with the outing: ' + await text('.outbar'), /Leave by .*\(in (\d+ h|\d+ min)/.test(await text('.outbar') ?? '')); await shot('19-outing-today');
   await tap('.outbar', .5, .5, 1000); is('the outing opens on its packing list', await text('.ci-h'), 'Pack');
   const n = await js('document.querySelectorAll(".pack button").length'); for (let i = 1; i <= n; i++) await tap(`.pack li:nth-child(${i}) button`, .5, .5, 300);
@@ -508,4 +508,4 @@ await step('the guided tour', async () => {
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
 yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
-console.log(`\n${ok} passed, ${bad} failed`); ws?.close(); process.exit(0);   // the open link to the page would keep the test running
+console.log(`\n${ok} passed, ${bad} failed` + (skipped ? `, ${skipped} skipped` : '')); ws?.close(); process.exit(0);   // the open link to the page would keep the test running

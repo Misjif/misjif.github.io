@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -87,6 +88,12 @@ final class CalWrite {
         Set<String> s = new HashSet<>(ours(c)); s.add(String.valueOf(id));
         prefs(c).edit().putStringSet("ids", s).apply();
         return id;
+    }
+
+    /** 1.18: shows one of its own entries in the calendar app. Never anything it didn't add. */
+    static Intent view(Context c, long id) {
+        if (id <= 0 || !ours(c).contains(String.valueOf(id))) return null;
+        return new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(Events.CONTENT_URI, id));
     }
 
     /** Takes one of its own entries back out. Never anything it didn't add. */

@@ -283,7 +283,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void askNotify() {
             runOnUiThread(() -> {
-                if (Nudge.allowed(MainActivity.this) || Build.VERSION.SDK_INT < 33) return;
+                if (Nudge.allowed(MainActivity.this)) return;   // always true below Android 13, where there's nothing to ask
                 if ("blocked".equals(notifyState())) { try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (ActivityNotFoundException ignored) { } return; }
                 getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("askedNotify", true).apply();
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
@@ -297,6 +297,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String calAdd(String json) { try { long id = CalWrite.add(getApplicationContext(), new JSONObject(json)); return id > 0 ? String.valueOf(id) : ""; } catch (JSONException e) { return ""; } }
         @JavascriptInterface public boolean calDrop(String id) { try { return CalWrite.drop(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return false; } }
         @JavascriptInterface public String calName() { return CalWrite.name(getApplicationContext()); }
+        @JavascriptInterface public void calOpen(String id) {   // 1.18: "On your calendar" opens the plan's entry in the calendar app
+            runOnUiThread(() -> { try { Intent i = CalWrite.view(getApplicationContext(), Long.parseLong(id)); if (i != null) startActivity(i); } catch (NumberFormatException | ActivityNotFoundException ignored) { } });
+        }
         // 1.17: where he is, during a planned outing only, to ask how it was once he has left
         @JavascriptInterface public void leave(String json) { Leave.set(getApplicationContext(), json); }
         @JavascriptInterface public String takeLeft() { return Leave.takeLeft(getApplicationContext()); }

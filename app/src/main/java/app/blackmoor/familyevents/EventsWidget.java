@@ -420,7 +420,6 @@ public class EventsWidget extends AppWidgetProvider {
             v.setContentDescription(R.id.hrow2, when + ", " + trip.optString("t") + ". Opens the outing.");
         } else { v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, line + ". Opens your family calendar."); }   // 1.16: the date opens Nori
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
-        if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 32); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 26); }
         String temp, said;
         if (x != null) {
             boolean hasNow = isToday && now != null && now.has("t") && System.currentTimeMillis() - now.optLong("at", 0) < 3 * HOUR;   // an old reading isn't "now"
@@ -436,6 +435,13 @@ public class EventsWidget extends AppWidgetProvider {
             said = "No forecast yet. ";
         }
         v.setTextViewText(R.id.temp, temp);
+        if (!wide) {   // 1.18: two cells wide, the time and the temperature both fit whole (the temperature was cut off)
+            int px = Math.round(4 * c.getResources().getDisplayMetrics().density);
+            v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 26); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 22);
+            v.setViewPadding(R.id.wx, px, 0, px, 0);
+            if (Build.VERSION.SDK_INT >= 31) { v.setViewLayoutWidth(R.id.sky, 22, TypedValue.COMPLEX_UNIT_DIP); v.setViewLayoutHeight(R.id.sky, 22, TypedValue.COMPLEX_UNIT_DIP); v.setViewLayoutMargin(R.id.temp, RemoteViews.MARGIN_START, 4, TypedValue.COMPLEX_UNIT_DIP); }
+            else v.setViewVisibility(R.id.sky, View.GONE);   // Android 11 can't size it: the temperature keeps its room
+        }
         v.setViewVisibility(R.id.hrow2, size == COMPACT && wide ? View.GONE : View.VISIBLE);   // a 4 × 1: just the time and the weather now
         v.setViewVisibility(R.id.cond, wide ? View.VISIBLE : View.GONE);   // narrow: the day alone under the time
         v.setOnClickPendingIntent(R.id.wx, weather(c));   // 1.11.1: the phone's own forecast (Pixel Weather)
