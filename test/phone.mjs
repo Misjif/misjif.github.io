@@ -510,7 +510,7 @@ await step('the guided tour', async () => {
   await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000);
   yes('Settings has the tips switch, off now', await js('document.querySelector("#tipsbox .switch")?.getAttribute("aria-checked") === "false"'));
   // 2.0: Learn the app, with a part for each screen; Start over plays the tour from the start
-  await tap('[data-act=learn]', .5, .5, 1200); yes('Learn the app: ' + await text('.learnhead b'), /of \d+ tips seen/.test(await text('.learnhead b') ?? '') && await js('document.querySelectorAll(".lpart").length') >= 7); await shot('20b-learn');
+  await tap('[data-act=learn]', .5, .5, 1200); yes('Learn the app: ' + await text('.learnhead > div:last-child b'), /of \d+ tips seen/.test(await text('.learnhead > div:last-child b') ?? '') && await js('document.querySelectorAll(".lpart").length') >= 7); await shot('20b-learn');
   await tap('[data-act=lstart]', .5, .5, 2500);
   yes('Start over plays the tour: ' + await text('#tour .tbub b'), await until('!!document.querySelector("#tour .tbub")', 6000)); await shot('21-tour');
   const first = await text('#tour .tbub b'); await tap('#tour [data-act=tnext]', .5, .5, 900); const second = await text('#tour .tbub b');
