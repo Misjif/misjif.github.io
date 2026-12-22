@@ -221,8 +221,8 @@ public class EventsWidget extends AppWidgetProvider {
             if (model == null) { m.updateAppWidget(id, first(c)); return; }
             if (Build.VERSION.SDK_INT >= 31) {
                 Map<SizeF, RemoteViews> map = new ArrayMap<>();
-                map.put(new SizeF(100, 80), draw(c, model, id, sel, today, COMPACT, false));
-                map.put(new SizeF(250, 80), draw(c, model, id, sel, today, COMPACT, true));
+                map.put(new SizeF(100, 40), draw(c, model, id, sel, today, COMPACT, false));   // 2.5: from 40 high, so a 4 × 1 shorter than 80 (most phones) gets the wide one
+                map.put(new SizeF(250, 40), draw(c, model, id, sel, today, COMPACT, true));
                 map.put(new SizeF(100, 280), draw(c, model, id, sel, today, TALL, false));
                 map.put(new SizeF(100, 400), draw(c, model, id, sel, today, TALLW, false));
                 map.put(new SizeF(250, 180), draw(c, model, id, sel, today, STRIP, true));   // 4 × 2: the picks in one line each

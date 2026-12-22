@@ -581,7 +581,7 @@ await step('her days off, on the widget', async () => {
   let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-days-off.xml`, xml);
   const n = findAll(xml, /^Nothing planned on /)[0];
   yes('the widget shows it beside the picks: ' + n?.t, !!n); await shot('22-widget-days-off');
-  await key('HOME', 800); await lab('374x70,179x204', 1500); const bars = findAll(ui(), /^Nothing\s+planned ›/);
+  await key('HOME', 800); await lab('374x70,179x204', 1500); const bars = findAll(ui(), /^Nothing(\s|&#10;)+planned ›/);   // a 2 × 1 or 2 × 2 has it on two lines
   yes('2.5: …and on the other sizes: a chip by the time on a 4 × 1, a striped bar on a 2 × 2 (' + bars.map(x => x.t.replace(/\s+/g, ' ')).join(' | ') + ')', bars.length >= 2); await shot('22a-widget-bars');
   await key('HOME', 800); await lab('374x204', 1500); xml = ui();
   const date = findAll(xml, /Opens your family calendar\.$/)[0];
