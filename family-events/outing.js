@@ -77,6 +77,9 @@ const outSteps = pl => {
     L.push({ k: 'dress', at: lv - 10, w: coldFor(pl) ? 'coats, hats and shoes' : little() ? 'shoes on, a fresh diaper' : 'shoes on', done: !!pl.steps?.dress });
     L.push({ k: 'door', at: lv, w: 'out the door' + (driveOf(pl) >= 30 ? ', about ' + driveOf(pl) + ' min in the car' : ''), done: !!pl.gone });
   }
+  const dr = driveOf(pl), [n0, n1] = NAP();
+  if (little() && dr >= 40 && pl.start >= 0 && Math.abs(leaveAt(pl) - n0) <= 20) L.push({ k: 'if-trip', w: 'The nap is the drive: ' + (S.prefs.kid?.name || 'the little one') + ' sleeps on the way there. Keep the car quiet, and the snacks for after.' });
+  else if (little() && dr >= 40 && pl.start >= 0 && Math.abs(endOf(pl) + 10 - n0) <= 30) L.push({ k: 'if-trip', w: 'Head home at ' + D.hm(endOf(pl)) + ': the nap is the drive home.' });
   if (little() && drive) L.push({ k: 'if-sleep', w: 'If ' + kid + ' falls asleep: keep driving the loop. Seeing it once is enough.' });
   else if (little() && pl.start >= 0 && napClash(pl.start, endOf(pl))) L.push({ k: 'if-nap', w: 'If the nap runs late: leave anyway, ' + kid + ' can finish it in the car.' });
   if (pl.rain && outdoorPlan(pl)) L.push({ k: 'if-rain', w: 'If it rains: switch to ' + pl.rain.title + '.' });

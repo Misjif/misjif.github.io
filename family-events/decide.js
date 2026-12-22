@@ -27,6 +27,7 @@ const optionsFor = (day, a, e, skip = []) => {
     if (taste('i|' + p.id) > 5) why.push('you liked it before');
     out.push({ key: p.id, p, hz, outd: p.io === 'out', day, start: st, end: Math.min(e, st + (minsOf(p.time) ?? 90)), why, s: sc.s - hz.n * 10 + taste('i|' + p.id) });
   }
+  for (const sd of Object.values(S.someday ?? {})) if (!skip.includes(sd.id) && e - a >= 90) { const st = Math.max(a, day === t ? Math.ceil((clock() + 30) / 15) * 15 : a); if (st <= e - 60) out.push({ key: sd.id, sd, hz: { n: 1, why: [] }, outd: false, day, start: st, end: Math.min(e, st + 90), why: ['from your Someday list'], s: 36 }); }   // 2.3: Someday comes back when it fits
   return out.sort((x, y) => y.s - x.s);
 };
 const openDecide = (day, a, e) => { remember(); S.dec = { day, a, e, skip: [] }; S.info = 'decide'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = decideView(); PANEL.scrollTop = 0; deep(); };
@@ -38,9 +39,9 @@ const decideView = () => {
   if (!L.length) return h + '<p class="ci-p">Nothing else fits ' + esc(D.span(d.a, d.e)) + '. Rest counts as a plan, too.</p><div class="row"><button class="btn glass" data-act="decrest">' + ic('moon') + 'Keep it free, on purpose</button>' + (d.skip.length ? '<button class="linkbtn" data-act="decback">Start over</button>' : '') + '</div></div>';
   h += '<p class="ci-p">' + esc((ends && d.a < 1020 ? 'Both work around the nap. ' : '') + 'Pick one, or let the app pick.') + '</p>';
   h += L.map((o, i) => {
-    const k = o.r ? D.KINDS[o.r.kind] : o.p.cat, title = o.r ? o.r.title : o.p.n, where = o.r ? (o.r.place || '') : o.p.area || '', chips = [[o.outd ? 'tree' : 'house', o.outd ? 'Outdoors' : 'Indoors'], [o.hz.n <= 1 ? 'check' : 'bolt', HWORD[o.hz.n] || 'Easy']];
+    const k = o.r ? D.KINDS[o.r.kind] : o.p ? o.p.cat : D.KINDS[5], title = o.r ? o.r.title : o.p ? o.p.n : o.sd.title, where = o.r ? (o.r.place || '') : o.p ? o.p.area || '' : o.sd.place || '', chips = o.sd ? [['star', 'Someday']] : [[o.outd ? 'tree' : 'house', o.outd ? 'Outdoors' : 'Indoors'], [o.hz.n <= 1 ? 'check' : 'bolt', HWORD[o.hz.n] || 'Easy']];
     if (o.r?.free || o.p?.cost === 0) chips.push(['tag', 'Free']);
-    return '<article class="dopt" style="' + kStyle(k) + '"><div class="dart"><span class="dl">' + 'AB'[i] + '</span>' + ic(k.icon) + '</div><div class="db"><button class="dt" data-act="' + (o.r ? 'open' : 'wplace') + '" data-id="' + esc(o.key) + '" data-d="' + o.day + '"><h2>' + esc(title) + '</h2><span>' + esc(D.span(o.start, o.end) + (where ? ' · ' + where : '')) + '</span></button>' +
+    return '<article class="dopt" style="' + kStyle(k) + '"><div class="dart"><span class="dl">' + 'AB'[i] + '</span>' + ic(k.icon) + '</div><div class="db"><button class="dt" data-act="' + (o.r ? 'open' : o.p ? 'wplace' : 'url') + '" data-id="' + esc(o.key) + '" data-d="' + o.day + '"' + (o.sd ? ' data-url="' + esc(o.sd.url) + '"' : '') + '><h2>' + esc(title) + '</h2><span>' + esc(D.span(o.start, o.end) + (where ? ' · ' + where : '')) + '</span></button>' +
       '<div class="dchips">' + chips.map(([c, w]) => '<span class="chip2">' + ic(c) + esc(w) + '</span>').join('') + '</div><div class="dwhy"><span><b>Why:</b> ' + esc(o.why.length ? cap(o.why.slice(0, 2).join(', ')) + '.' : 'it fits the time.') + '</span><button class="btn glass" data-act="decpick" data-i="' + i + '">' + ic('check') + 'Pick</button></div></div></article>';
   }).join('<div class="dor" aria-hidden="true">or</div>');
   const paired = !!(P?.ready && P.paired()) && L.some(o => o.r);
@@ -48,7 +49,10 @@ const decideView = () => {
   h += '<button class="dpencil" data-act="decpencil">' + ic('adjust') + '<span><b>Pencil it in</b><i>The first one, as a maybe until you both say yes</i></span>' + ic('right') + '</button>';
   return h + '</div>';
 };
-const decPlan = (o, maybe) => { const np = o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end); addPlan(maybe ? { ...np, maybe: true } : np); return np; };
+const decPlan = (o, maybe) => {
+  if (o.sd) { const r = { id: 'U:' + hashOf(o.sd.url + '|' + o.day + '|' + o.start), src: 'U', title: o.sd.title, day: o.day, start: o.start, end: o.end, place: o.sd.place || '', town: '', url: o.sd.url, kind: D.kind(o.sd.title + ' ' + (o.sd.text ?? ''), o.sd.place || ''), free: /^free$/i.test(o.sd.cost ?? ''), cost: /^free$/i.test(o.sd.cost ?? '') ? '' : o.sd.cost ?? '', tots: false }; S.mine[r.id] = r; S.about[D.seriesOf(r)] = { text: o.sd.text ?? '', ages: o.sd.ages ?? '', cost: o.sd.cost ?? '', addr: o.sd.addr ?? '', at: now() }; delete S.someday[o.sd.id]; saveMine(); store.set('about', S.about); addMine(); o = { ...o, r }; }   // a Someday link, given this day and time
+  const np = o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end); addPlan(maybe ? { ...np, maybe: true } : np); return np;
+};
 const DECIDE_ACTS = {
   decide: b => openDecide(+b.dataset.d, +b.dataset.a, +b.dataset.e),
   decpick: b => { const o = decTwo()[+b.dataset.i]; if (!o) return; const np = decPlan(o); closeSheet(); toast('Planned: ' + np.title); },
