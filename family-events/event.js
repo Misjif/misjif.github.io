@@ -21,7 +21,7 @@ const tipsFor = (r, a, w, risk, c, out, others) => {
   if (out && x?.set > 0 && r.start >= 0 && (r.end > r.start ? r.end : r.start + 60) > x.set + 20 && !D.driveThru(r)) t.push(['sunset', 'It gets dark at ' + D.hm(x.set + 25) + ': a flashlight helps on the way out.']);
   if (/\blights?\b/i.test(r.title) && x?.set > 0) t.push(['sunset', 'Lights look best after ' + D.hm(x.set + 30) + '.']);
   if (r.tots || (String(a?.ages ?? '').split(/,\s*/).every(x => /bab|toddler|infant/i.test(x)) && /bab|toddler|infant/i.test(a?.ages ?? ''))) t.push(['smile', 'Made with babies and toddlers in mind.']);
-  if (r.src === 'K') t.push(['info', 'Times can change: check the event’s page before you go.']);
+  if (r.src === 'K' || r.src === 'H') t.push(['info', 'Times can change: check the event’s page before you go.']);
   return t;
 };
 // 2.0: the event page as drawn. The answer first (does it fit, when to leave, is it planned), then the facts, then the details.
@@ -82,7 +82,7 @@ const sheetView = id => {
   if (others.length) h += '<div class="box"><h3>Other dates</h3><div class="dates">' + others.slice(0, 12).map(o => { const f = D.fitOf(o, S.cal), say = esc(D.sayDay(o.day, { weekday: 'short' }) + (o.start < 0 ? '' : ' ' + D.hm(o.start)));
     return '<button data-act="open" data-id="' + esc(o.id) + '"' + (f.s === 'clash' || f.s === 'out' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', ' + (f.s === 'out' ? outWords(f).toLowerCase() : 'clashes with your plans')) + '"' : f.s === 'iffy' ? ' class="iffy" aria-label="' + esc(shortDay(o.day) + ', iffy: ' + hers() + ' work day') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + say + '</span></button>'; }).join('') + '</div></div>';
   if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
-  h += '<div class="srcrow"><span>From <b>' + (r.src === 'L' ? 'the Lexington Public Library' : r.src === 'G' ? esc(r.from || D.GUIDE) : 'Lex Fun 4 Kids') + '</b></span>' + (r.url ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button>' : '') + '</div></div>';
+  h += '<div class="srcrow"><span>From <b>' + esc(srcName(r)) + '</b>' + (r.also?.length ? '<small>Also on ' + r.also.map(x => x.u ? '<button class="linkbtn" data-act="url" data-url="' + esc(x.u) + '">' + esc(x.n) + '</button>' : esc(x.n)).join(', ') + '</small>' : '') + '</span>' + (r.url ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button>' : '') + '</div></div>';
   return h + evBar(r, plan, ahead, paired) + sendSheet();
 };
 // MOVE IT, NOT CANCEL (idea 3): other good nights of its run, one tap moves the plan (and its calendar entry); paired, her app has it at once

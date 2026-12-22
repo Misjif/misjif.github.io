@@ -20,7 +20,7 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info === 'srcs' ? srcsView() : S.info === 'srcadd' ? srcAddView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
 const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
@@ -66,7 +66,7 @@ const back = () => {
 let tt; const toast = msg => { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); };
 
 // TAPS
-const find = id => S.events.find(x => x.id === id) ?? S.saved[id] ?? askOf(id)?.ev ?? null;
+const find = id => S.events.find(x => x.id === id) ?? (S.twinOf[id] ? S.events.find(x => x.id === S.twinOf[id]) : null) ?? S.saved[id] ?? askOf(id)?.ev ?? null;   // 2.6: an event two sources listed is the one that stayed
 const ACTS = {
   ...SET_ACTS,   // 2.0: Settings and Learn the app (settings.js)
   ...NEXT_ACTS,   // 2.0: Next up, the low-energy day (next.js)
@@ -76,6 +76,7 @@ const ACTS = {
   ...MAP_ACTS,   // 2.3: the map in Find (map.js)
   ...WTAP_ACTS,   // 2.4: the widget, explained, and what its spots open (widgettaps.js)
   ...YEAR_ACTS,   // 2.5: Our year (year.js)
+  ...SRC_ACTS,   // 2.6: Event sources, and adding his own (sources.js)
   tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
   day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },

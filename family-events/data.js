@@ -369,8 +369,8 @@ const library = async (get, today) => {
   const got = await pool(blocks, 4, async b => { const list = JSON.parse(await get(libUrl(b * BLOCK))); if (!Array.isArray(list)) throw new Error('library form'); return list.map(libraryRow).filter(r => r && Math.floor(r.day / BLOCK) === b); });
   return { rows: got.filter(Array.isArray).flat(), blocks: blocks.filter((b, i) => Array.isArray(got[i])), failed: got.filter(x => x instanceof Error).length, err: got.find(x => x instanceof Error) ?? null };
 };
-// keep each event once: the same title, day, time and place from two pages is one event
-const tidy = rows => { const seen = new Set(), out = []; for (const r of rows.sort((a, b) => a.day - b.day || a.start - b.start || a.title.localeCompare(b.title))) { const twin = [keyOf(r.title), r.day, r.start, keyOf(r.place)].join('|'); if (seen.has(twin) || seen.has(r.id)) continue; seen.add(twin); seen.add(r.id); out.push(r); } return out; };
+// keep each event once: the same title, day, time and place from two pages of one source is one event (2.6: two sources' are D.twins')
+const tidy = rows => { const seen = new Set(), out = []; for (const r of rows.sort((a, b) => a.day - b.day || a.start - b.start || a.title.localeCompare(b.title))) { const twin = [r.src + (r.sid ?? ''), keyOf(r.title), r.day, r.start, keyOf(r.place)].join('|'); if (seen.has(twin) || seen.has(r.id)) continue; seen.add(twin); seen.add(r.id); out.push(r); } return out; };
 const merge = (old, fresh, today, covers) => tidy([...(old ?? []).filter(r => r.day >= today && !covers(r)), ...fresh.filter(r => r.day >= today && r.day <= today + AHEAD + 2)]);
 const seriesOf = r => r.src + '|' + keyOf(r.title) + '|' + keyOf(r.place);
 

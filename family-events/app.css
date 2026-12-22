@@ -995,3 +995,24 @@ body:has(#q:focus) .fm-tog.float { display: none; }   /* 2.4: not over the resul
 .yr-big { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: rgba(8, 10, 20, .94); }
 .yr-big img { max-width: 100%; max-height: 72vh; border-radius: 16px; }
 .yr-link { margin-top: 12px; }
+/* ===== 2.6: EVENT SOURCES (sources.js) ===== */
+.srcs .sgroup .srow .sv { max-width: 42%; }
+.sv.bad { color: var(--rose); font-weight: 650; }
+.srcbox { padding: 14px 14px 12px; }
+.srchead { display: flex; align-items: center; gap: 12px; } .srchead > .ic { flex: none; width: 22px; height: 22px; color: var(--accent); }
+.srchead > div { flex: 1; min-width: 0; } .srchead b { display: block; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srchead small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srchead .sv { flex: none; max-width: 40%; font-size: 13px; color: var(--soft); text-align: right; font-feature-settings: "tnum"; }
+.srcbox .srow.sw { padding: 8px 0 4px; min-height: 52px; } .srcbox .srow.sw .sx b { font-size: 14.5px; font-weight: 600; }
+.srcacts { display: flex; gap: 8px; margin-top: 6px; } .srcacts .btn.sm { margin: 0; flex: 1; }
+.btn.danger { color: var(--rose); border-color: rgba(255, 140, 130, .5); }
+.set > .btn.srcadd { width: 100%; height: 52px; margin-top: 14px; border-radius: 26px; font-size: 16px; }
+.srcform .row.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .srcform .row.two .btn { width: 100%; height: 48px; border-radius: 24px; }
+.srcform .callout { margin: 4px 0 6px; } .srcform .snote { margin-top: 12px; }
+.sa-found { margin-top: 14px; } .sa-n { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; } .sa-n b { font-size: 34px; line-height: 1; } .sa-n span { font-size: 14px; color: var(--soft); }
+.sa-ev { padding: 10px 0; border-top: 1px solid var(--line); } .sa-ev b { display: block; font-size: 15px; } .sa-ev i { display: block; font-style: normal; font-size: 13px; color: var(--soft); margin-top: 2px; }
+.srcform > .sgroup { margin-top: 10px; } .srcform .srow.sw { padding: 10px 14px; }
+.sa-bar { margin-top: 16px; }
+.srcrow small { display: block; margin-top: 4px; font-size: 13px; } .srcrow small .linkbtn { margin: 0; min-height: 0; display: inline; font-size: 13px; }
+.lk-many { margin: 0 0 12px; } .lk-many .btn.sm { margin: 10px 0 0; }
+.sa-ev .tag { margin-top: 6px; display: inline-flex; } .sa-ev .tag .ic { width: 14px; height: 14px; color: var(--mint); }

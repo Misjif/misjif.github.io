@@ -49,13 +49,36 @@ const deg = c => (c == null ? '–' : Math.round(S.prefs.unit === 'C' ? c : c * 
 const byTime = (a, b) => a.day - b.day || (a.start < 0) - (b.start < 0) || a.start - b.start || a.title.localeCompare(b.title);
 const live = () => { const t = today(), c = clock(); return S.events.filter(r => r.day > t || (r.day === t && (r.start < 0 || (r.end > r.start ? r.end : r.start + 60) > c))); };
 const aboutOf = r => S.about[D.seriesOf(r)] ?? null;
+// 2.6: ONE EVENT FROM TWO SOURCES (D.twins, feeds.js). The first source's listing stays: the library, Lex Fun 4 Kids, the lights guide,
+// his links, then his sources in the order he added them. It takes what it lacked from the other (the address, the end time, the
+// words) and links to it ("Also on"); an id that went (a plan's, a star's) leads to the one that stayed
+S.twinOf = store.get('twinOf', {});
+const srcPri = r => (r.src === 'H' ? 4 + (S.srcs.findIndex(x => x.id === r.sid) + 2) / 100 : { L: 0, K: 1, G: 2, U: 3 }[r.src] ?? 5);
+const twinInfo = r => { const a = r.about ?? aboutOf(r); return { street: D.streetOf(D.knownOf(r)?.addr ?? a?.addr) || D.streetOf(r.place), name: D.nameKey(r.place), geo: Array.isArray(a?.geo) ? a.geo : null }; };
+const srcName = r => (r.src === 'L' ? 'the Lexington Public Library' : r.src === 'K' ? 'Lex Fun 4 Kids' : r.src === 'G' ? r.from || D.GUIDE : r.src === 'U' ? 'your link' + (D.hostOf(r.url) ? ' (' + D.hostOf(r.url) + ')' : '') : r.from || 'your source');
+const dedupe = () => {
+  const gone = D.twins(S.events, twinInfo, srcPri); if (!gone.size) return;
+  for (const [id, { keep, r }] of gone) {
+    const n = srcName(r), u = r.url || ''; keep.also = (keep.also ?? []).filter(x => !(x.n === n && x.u === u)); keep.also.push({ n, u, ...(r.sid ? { sid: r.sid } : {}) });
+    const k = D.seriesOf(keep), a = S.about[k] ?? {}, b = r.about ?? aboutOf(r) ?? {};
+    if (!S.about[k] && (b.addr || b.text || b.geo)) S.about[k] = a;   // no "at" on it: the kept event's own details are still read
+    for (const f of ['addr', 'text', 'ages']) if (!a[f] && b[f]) a[f] = b[f];
+    if (!a.geo && b.geo) a.geo = b.geo;
+    if (keep.end < 0 && r.end > r.start && keep.start === r.start) keep.end = r.end;
+    S.twinOf[id] = keep.id;
+    if (S.saved?.[id] && !S.saved[keep.id]) { S.saved[keep.id] = keep; delete S.saved[id]; store.set('saved', S.saved); }
+  }
+  S.events = S.events.filter(r => !gone.has(r.id));
+  const ids = new Set(S.events.map(r => r.id)); for (const id in S.twinOf) if (!ids.has(S.twinOf[id])) delete S.twinOf[id];
+  store.set('twinOf', S.twinOf);
+};
 // 1.19: drive-throughs (marked once their details say so), and the holiday lights no calendar lists (one row a night, each with its details)
 const markDrive = () => { S.events = S.events.filter(r => !D.closedOn(r)); for (const r of S.events) r.drive = r.src === 'G' || D.isDrive(r, S.about[D.seriesOf(r)]); };   // 1.20: and drops a night a known place is closed (Southern Lights on Christmas Day)
 const addLights = () => { const t = today(), rows = D.holidayLights(t); for (const r of rows) { S.about[D.seriesOf(r)] = { ...r.about, at: now() }; delete r.about; } S.events = D.merge(S.events, rows, t, r => r.src === 'G'); markDrive(); if (!WEB) addMine(); };   // 2.3: and his events from links
 let counts = null; const crowds = new Map();
 const seriesCount = r => { if (!counts) { counts = new Map(); for (const e of S.events) { const k = D.seriesOf(e); counts.set(k, (counts.get(k) ?? 0) + 1); } } return counts.get(D.seriesOf(r)) ?? 1; };
 const crowd = r => { let c = crowds.get(r.id); if (!c) { c = D.crowdOf(r, { wx: S.wx, dates: seriesCount(r), about: aboutOf(r) }); const h = S.history?.[D.seriesOf(r)]; if (h?.busy === 'more' || h?.busy === 'less') { const lv = Math.max(0, Math.min(3, c.level + (h.busy === 'more' ? 1 : -1))); c = { ...c, level: lv, word: D.LEVELS[lv], learned: true }; } crowds.set(r.id, c); } return c; };   // 1.17: his "busier" or "quieter" moves the estimate
-const fresh = () => { counts = null; crowds.clear(); learnBook(); markDrive(); };
+const fresh = () => { counts = null; crowds.clear(); dedupe(); learnBook(); markDrive(); };
 const isNew = r => { const t = S.seen.s[D.seriesOf(r)]; return t > 0 && now() - t < 5 * DAYMS; };
 
 // THE PHONE: every request goes through it (the sites allow no requests from a page), and its answers come back here
@@ -111,30 +134,38 @@ const tidyAbout = () => { const keep = new Set([...S.events, ...Object.values(S.
 // 2.4: WHICH SOURCE STOPPED WORKING, and how: it didn't answer (the site or the connection), or its pages changed so they can't be read
 // (a redesign: the app needs an update for it). Kept across starts, to say "since Sunday"; the next good read clears it.
 const SRCNAME = { K: 'Lex Fun 4 Kids', L: 'The library’s calendar' };
-S.health = store.get('health', {});   // { K | L: { bad: since (ms), why: 'net' | 'form' } }
+S.health = store.get('health', {});   // { K | L | H:<his source>: { bad: since (ms), why: 'net' | 'form' } }
+S.srcs = WEB ? [] : store.get('srcs', []);   // 2.6: his own event sources (sources.js): { id, name, page, feed, kind, kids, added, at, n }
+const srcLabel = k => SRCNAME[k] ?? (k.startsWith('H:') ? S.srcs.find(s => s.id === k.slice(2))?.name ?? null : null);
 const whyBad = e => /form|JSON|Unexpected|not valid|HTTP 40[4-9]|HTTP 410/i.test(String(e?.message ?? e)) ? 'form' : 'net';
 const noteHealth = (src, res) => { if (res.status === 'fulfilled') { delete S.health[src]; return; } const why = whyBad(res.reason), h = S.health[src]; S.health[src] = { bad: h?.why === why ? h.bad : now(), why }; };
+// 2.6: his own sources say so once they've failed for most of a day (a small site can be down for an hour)
 const healthWords = () => {
-  const bad = Object.entries(S.health).filter(([k]) => SRCNAME[k]); if (!bad.length) return '';
-  if (bad.length === 2 && bad.every(([, h]) => h.why === 'net')) return S.events.length ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.';
-  return bad.map(([k, h]) => { const old = now() - h.bad, since = old > 36 * HOUR ? ' since ' + D.sayDay(D.dayOf(h.bad), old > 6 * DAYMS ? { month: 'short', day: 'numeric' } : { weekday: 'long' }) : '';
-    return h.why === 'form' ? SRCNAME[k] + ' changed its pages' + since + ', so its new events can’t be read. Its earlier ones still show; reading it again needs an app update.'
-      : SRCNAME[k] + ' didn’t answer' + since + ', so its events are from before.'; }).join(' ');
+  const bad = Object.entries(S.health).filter(([k, h]) => srcLabel(k) && (SRCNAME[k] || now() - h.bad > 20 * HOUR)); if (!bad.length) return '';
+  const own = bad.filter(([k]) => SRCNAME[k]), both = own.length === 2 && own.every(([, h]) => h.why === 'net');
+  if (both && bad.length === 2) return S.events.length ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.';
+  return (both ? ['Neither event site answered, so these are the events from before.'] : []).concat(bad.filter(([k]) => !both || !SRCNAME[k]).map(([k, h]) => { const old = now() - h.bad, since = old > 36 * HOUR ? ' since ' + D.sayDay(D.dayOf(h.bad), old > 6 * DAYMS ? { month: 'short', day: 'numeric' } : { weekday: 'long' }) : '';
+    return h.why === 'form' ? (SRCNAME[k] ? SRCNAME[k] + ' changed its pages' + since + ', so its new events can’t be read. Its earlier ones still show; reading it again needs an app update.' : srcLabel(k) + ' changed its page' + since + ', so its new events can’t be read. Its earlier ones still show; Event sources, in Settings, has more.')
+      : srcLabel(k) + ' didn’t answer' + since + ', so its events are from before.'; })).join(' ');
 };
 const refresh = async () => {
   if (WEB) return webRefresh();
   if (S.loading) return;
   S.loading = true; S.err = ''; paint();
   const t = today();
-  const [k, l, w] = await Promise.allSettled([D.lexfun(get, t), D.library(get, t), get(D.WX).then(x => D.weatherOf(JSON.parse(x)))]);
+  const [k, l, w, m] = await Promise.allSettled([D.lexfun(get, t), D.library(get, t), get(D.WX).then(x => D.weatherOf(JSON.parse(x))), readMine(t)]);   // 2.6: and his own sources (sources.js)
   if (w.status === 'fulfilled') { S.wx = w.value; S.wxAt = now(); store.set('wx', S.wx); store.set('wxAt', S.wxAt); } else console.log('weather: ' + w.reason?.message);
   const got = [], kUp = k.status === 'fulfilled' ? k.value.upto : -1, blocks = new Set(l.status === 'fulfilled' ? l.value.blocks : []);
   if (k.status === 'fulfilled') got.push(...k.value.rows); else console.log('lexfun4kids: ' + k.reason?.message);
   if (l.status === 'fulfilled') for (const r of l.value.rows) { if (r.about) { S.about[D.seriesOf(r)] = { ...r.about, at: now() }; delete r.about; } got.push(r); }
   else console.log('library: ' + l.reason?.message);
   noteHealth('K', k); noteHealth('L', l.status === 'fulfilled' && l.value.failed && !l.value.blocks.length ? { status: 'rejected', reason: l.value.err } : l);   // every week of the library's calendar failed: it's down or changed
+  const mine = m.status === 'fulfilled' ? m.value : { rows: [], res: {} }, okH = new Set(Object.keys(mine.res).filter(id => mine.res[id].status === 'fulfilled'));
+  for (const r of mine.rows) { S.about[D.seriesOf(r)] = { ...r.about, at: now() }; delete r.about; got.push(r); }
+  for (const [id, x] of Object.entries(mine.res)) noteHealth('H:' + id, x);
+  for (const key of Object.keys(S.health)) if (key.startsWith('H:') && !S.srcs.some(x => x.id === key.slice(2))) delete S.health[key];
   store.set('health', S.health); S.err = healthWords();
-  S.events = D.merge(S.events, got, t, r => (r.src === 'G' ? false : r.src === 'K' ? kUp >= 0 && r.day <= kUp : blocks.has(Math.floor(r.day / D.BLOCK))));
+  S.events = D.merge(S.events, got, t, r => (r.src === 'H' ? okH.has(r.sid) || !S.srcs.some(x => x.id === r.sid) : r.src === 'G' ? false : r.src === 'K' ? kUp >= 0 && r.day <= kUp : blocks.has(Math.floor(r.day / D.BLOCK))));
   if (got.length) S.at = now();
   addLights();
   for (const id in S.saved) { const r = S.events.find(x => x.id === id); if (r) S.saved[id] = r; }

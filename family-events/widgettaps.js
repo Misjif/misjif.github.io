@@ -60,7 +60,7 @@ const knowsView = () => {
   const row = (icon, what, has, where) => '<div class="krow">' + ic(icon) + '<div><b>' + esc(what) + '</b><span>' + esc(has) + '</span><small>' + esc(where) + '</small></div></div>';
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>What the app knows</h1></div><div class="info-body set">';
   h += '<p class="snote">Everything below stays on this phone unless it says otherwise. The app has no account.</p><div class="box">' +
-    row('calendar', 'Events and places', n(S.events.length, 'event', 'events') + ', six weeks ahead', 'Read from the event sites by this phone, every few hours') +
+    row('calendar', 'Events and places', n(S.events.length, 'event', 'events') + ', six weeks ahead', 'Read from the event sites' + (S.srcs.length ? ' and the ' + (S.srcs.length === 1 ? 'source' : S.srcs.length + ' sources') + ' you added' : '') + ' by this phone, every few hours. It asks only for their pages') +
     row('star', 'Your plans, ratings and notes', n(Object.keys(S.plans ?? {}).length, 'plan', 'plans') + ', ' + n(Object.keys(S.history ?? {}).length, 'rating', 'ratings'), 'On this phone. Plans you add to your calendar are in Google Calendar too' + (paired ? '; she sees your plans in her app' : '')) +
     (WEB ? '' : row('smile', 'Your little one', kid ? 'Name, birthday month' + (kid.care?.days?.length ? ', daycare days' : '') : 'Nothing yet', 'Locked on this phone with a key in its security chip. Never backed up, never sent, not even to her phone')) +
     (WEB ? '' : row('clock', 'Your calendar', S.cal ? 'Read to see what fits' : 'Not connected', 'Read on this phone. Only “fits” or “doesn’t fit” marks are kept; no titles or times leave it')) +

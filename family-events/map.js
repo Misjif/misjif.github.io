@@ -8,6 +8,7 @@ const MAPC = [38.0406, -84.5037], MAPZ = 11, NEAR = 0.6;   // downtown Lexington
 const GEO = store.get('geo', {});   // address → [lat, lon, when]; [0, 0, when] when it wasn't found (asked again after 2 weeks)
 const geoKey = q => String(q).trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 200);
 const geoOf = q => { const g = q ? GEO[geoKey(q)] : null; return g && g[0] ? [g[0], g[1]] : null; };
+const evGeo = r => { if (r.src !== 'H' || D.knownOf(r)) return null; const g = aboutOf(r)?.geo; return Array.isArray(g) && g[0] > 33 && g[0] < 43 && g[1] > -92 && g[1] < -78 ? [g[0], g[1]] : null; };   // 2.6: the point his own source gives: no lookup
 const geoDue = q => { const g = GEO[geoKey(q)]; return !g || (!g[0] && now() - g[2] > 14 * DAYMS); };
 const geoSave = () => { const k = Object.keys(GEO); if (k.length > 500) for (const x of k.sort((a, b) => GEO[a][2] - GEO[b][2]).slice(0, k.length - 500)) delete GEO[x]; store.set('geo', GEO); };
 // where an event is, as words the Geocoder knows: a known entrance, the event's own address, or its place and town
@@ -34,7 +35,7 @@ const leaflet = () => FML ??= new Promise((ok, no) => {
 const mapGroups = list => {
   const G = new Map(), want = [], add = (at, key, x) => { const k = at[0].toFixed(4) + ',' + at[1].toFixed(4); let g = G.get(k); if (!g) G.set(k, g = { k, at, evs: [], pls: [] }); g[key].push(x); };
   let none = 0;
-  for (const r of list) { const q = whereOf(r); if (!q) { none++; continue; } const at = geoOf(q); if (at) add(at, 'evs', r); else if (geoDue(q)) want.push(q); }
+  for (const r of list) { const q = whereOf(r); if (!q) { none++; continue; } const at = evGeo(r) ?? geoOf(q); if (at) add(at, 'evs', r); else if (geoDue(q)) want.push(q); }
   for (const p of mapPlaces()) { if (!p.addr) continue; const at = geoOf(p.addr); if (at) add(at, 'pls', p); else if (geoDue(p.addr)) want.push(p.addr); }
   for (const g of G.values()) g.evs.sort(byTime);
   return { groups: [...G.values()], want: [...new Set(want)], none };
