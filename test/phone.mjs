@@ -277,7 +277,8 @@ await step('you and your son', async () => {
 await step('his details, sealed', async () => {
   const sealed = sh(`run-as ${PKG} ls no_backup || true`), plain = sh(`run-as ${PKG} sh -c 'grep -c Test no_backup/child.sealed; true'`).trim();
   yes('2.4: his details are sealed in the folder Android never backs up (' + sealed.trim() + '; the name readable in it: ' + plain + ')', /child\.sealed/.test(sealed) && plain === '0');
-  yes('…none of them in the page’s own storage', await js('(() => { const p = localStorage.getItem("fe1.prefs") ?? ""; return !p.includes("Test") && !("kid" in JSON.parse(p || "{}")); })()'));
+  const kept = await js('(() => { const p = localStorage.getItem("fe1.prefs") ?? ""; return { kid: "kid" in JSON.parse(p || "{}"), name: /"name":"Test"|"born":/.test(p), keys: Object.keys(JSON.parse(p || "{}")).join(" ") }; })()');
+  yes('…none of them in the page’s own storage (' + kept.keys + ')', !kept.kid && !kept.name);
   sh(`am force-stop ${PKG}`); await start(); await attach(); await until('!!window.FE && !!FE.S && !FE.S.loading', 30000);
   is('…and the app has them again after a restart', await js('FE.S.prefs.kid && FE.S.prefs.kid.name'), 'Test');
 });
