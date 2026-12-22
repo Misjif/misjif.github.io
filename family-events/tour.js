@@ -57,12 +57,14 @@ const TIPS = [
   { id: 'a-look', s: 'settings', q: '.looks', t: 'Three looks', x: 'Dark, Light, or your phone’s own colors. The time can follow your phone, or be 12-hour or 24-hour.' },
   { id: 'a-wall', s: 'settings', q: '[data-act=wallset]', w: 'his', t: 'A moving wallpaper', x: 'The farm sky for your lock screen, with the hour and the weather: clouds drift, stars twinkle, and the moon crosses the night.' },
   { id: 'a-tips2', s: 'settings', q: '#tipsbox', t: 'These tips', x: 'Turn them off here. Learn the app, just below, plays any part again.' },
+  { id: 'a-widget', s: 'settings', q: '[data-act=wtaps]', w: 'his', t: 'Your widget, explained', x: 'What each spot on the Home screen widget does, and your pick of what the date, the time and the weather open.' },
+  { id: 'w-spots', s: 'wtaps', q: '.wdia', w: 'his', t: 'Each spot does something', x: 'The numbers match the lists below. Tap the date, the time or the weather to pick the app it opens: your calendar, clock or weather app.' },
   { id: 'l-parts', s: 'learn', q: '.parts', t: 'A tour for every part', x: 'Tap one to see its tips again. Resume picks up where you left off.' },
 ];
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 const tipOK = t => !t.w || (t.w === 'web') === WEB;
-const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'link' ? 'link' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'link' ? 'link' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info === 'wtaps' ? 'wtaps' : S.info === 'wtapfor' || S.info === 'knows' ? null : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());

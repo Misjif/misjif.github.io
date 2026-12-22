@@ -40,7 +40,7 @@ const mapGroups = list => {
   return { groups: [...G.values()], want: [...new Set(want)], none };
 };
 const mapShell = () => '<div class="fmap" id="fmap" role="region" aria-label="Map of what’s on"><div class="fm-canvas" id="fmcanvas"></div><div class="fm-note" id="fmnote" hidden></div>' +
-  '<button class="fm-tog" id="fmlist" data-act="fmap" aria-label="Show the list">' + ic('filter') + 'List</button><div class="fm-card" id="fmcard" hidden></div></div>';
+  '<button class="fm-tog" id="fmlist" data-act="fmap" aria-label="Show the list">' + ic('list') + 'List</button><div class="fm-card" id="fmcard" hidden></div></div>';
 const mapSize = () => {
   const el = $('#fmap'); if (!el) return;
   const top = el.getBoundingClientRect().top, tabs = $('#tabs')?.getBoundingClientRect().top ?? innerHeight;

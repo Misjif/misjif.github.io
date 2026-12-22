@@ -48,7 +48,9 @@ const asksCard = () => { const L = asksAll().filter(askNew); return L.length ? '
 const askSeen = id => { const a = askOf(id); if (a && askNew(a) && a.by === P.me().id) P.seen(id).catch(() => { }); };
 const tidyAsks = () => { const t = today(), me = P.me().id; for (const a of Object.values(S.asks ?? {})) if (a?.by === me && a.ev && a.ev.day < t) P.drop(a.ev.id).catch(() => { }); };
 const askRedraw = () => {   // the open event's box (not while a message is being written), or Today and Saved
-  if (S.open) { const b = $('#askbox'), r = find(S.open); if (b && r && !(S.askMsg === S.open && document.activeElement?.id === 'askmsg')) b.outerHTML = askBox(r); if (S.open) askSeen(S.open); }
+  if (S.open) { const b = $('#askbox'), r = find(S.open); if (b && r && !(S.askMsg === S.open && document.activeElement?.id === 'askmsg')) b.outerHTML = askBox(r);
+    else if (!b && r && (!!askOf(S.open) === !!$('.ev-row [data-act=ask]'))) paintSheet();   // 2.4: since 2.1 the box shows only once asked: an ask made or taken back redraws the page
+    if (S.open) askSeen(S.open); }
   else if (!S.info && !S.idea && (S.tab === 'today' || S.tab === 'plan')) paint();
 };
 const planYeses = () => { if (WEB) return; const t = today(); for (const a of Object.values(S.asks ?? {})) if (a?.state === 'yes' && a.ev?.id && a.ev.day >= t && !S.plans[planIdOf('ev', a.ev.id, a.ev.day)]) addPlan(planOfEvent(a.ev)); };   // a yes is a plan

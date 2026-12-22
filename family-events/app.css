@@ -305,6 +305,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14.5px; border-top: 1px solid rgba(var(--w), .06); }
 .kv:first-of-type { border-top: 0; }
 .kv span { color: var(--soft); text-align: right; }
+.kv.bad span { color: var(--rose); font-weight: 600; }   /* 2.4: a source that stopped working */
 
 /* THE TABS, THE TOAST */
 #tabs { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 10px); width: min(440px, calc(100% - 28px)); height: 70px; display: flex; justify-content: space-around; align-items: center; border-radius: 27px; background: rgba(17, 26, 60, .82); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid rgba(var(--w), .13); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
@@ -944,6 +945,7 @@ html[data-look=dark] .fm-canvas .leaflet-tile-pane { filter: invert(1) hue-rotat
 .fm-tog .ic { width: 18px; height: 18px; }
 .fmap .fm-tog { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 26px; }
 .fm-tog.float { position: fixed; z-index: 15; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 90px); }
+body:has(#q:focus) .fm-tog.float { display: none; }   /* 2.4: not over the results while he types */
 .fm-card { position: absolute; z-index: 3; left: 10px; right: 10px; bottom: 24px; max-height: 52%; overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px 6px; border-radius: 22px; background: var(--bg2); color: var(--ink); box-shadow: 0 14px 34px rgba(0, 0, 0, .35); }
 .fmc-top { display: flex; align-items: flex-start; gap: 10px; padding: 2px 2px 8px 6px; }
 .fmc-top > span { flex: 1; min-width: 0; } .fmc-top b { display: block; font-size: 17px; } .fmc-top i { display: block; font-style: normal; font-size: 13px; color: var(--soft); margin-top: 2px; }
@@ -954,3 +956,25 @@ html[data-look=dark] .fm-canvas .leaflet-tile-pane { filter: invert(1) hue-rotat
 .fmmore { margin: 6px 6px 8px; font-size: 13px; color: var(--soft); }
 .fm-fail { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; padding: 20px; color: var(--soft); }
 .fm-fail .ic { width: 34px; height: 34px; } .fm-fail b { color: var(--ink); font-size: 16px; }
+/* 2.4: THE WIDGET, explained (widgettaps.js): a small drawing with numbered spots, and the app picker */
+.wdia { margin: 10px 0 6px; padding: 14px 14px 12px; border-radius: 26px; background: linear-gradient(160deg, #20345A, #2C2550); color: #F4F1EA; box-shadow: 0 10px 26px rgba(0, 0, 0, .3); font-size: 13px; }
+.wdia .wn, .wlist .wn { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--gold, #F3C969); color: #1B1E2C; font-style: normal; font-size: 11.5px; font-weight: 800; vertical-align: 1px; }
+.wd-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 700; } .wd-time { font-size: 20px; }
+.wd-head { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 4px; } .wd-filt { padding: 3px 10px; border-radius: 12px; background: rgba(255, 255, 255, .14); font-weight: 600; }
+.wd-row { display: flex; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .12); } .wd-row b { display: block; font-size: 13.5px; } .wd-row small { opacity: .75; }
+.wd-row:not(:has(.wn)) { padding-left: 26px; }
+.wd-pick { display: flex; align-items: center; gap: 4px; margin-top: 6px; padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, .1); } .wd-pick span { flex: 1; } .wd-pick em { font-style: normal; font-size: 18px; }
+.wd-off { margin-top: 6px; padding: 6px 10px; border-radius: 12px; background: repeating-linear-gradient(135deg, rgba(243, 201, 105, .22) 0 8px, rgba(243, 201, 105, .1) 8px 16px); font-weight: 600; }
+.wlist .kv { justify-content: flex-start; align-items: flex-start; } .wlist .kv b { display: block; } .wlist .kv small { display: block; color: var(--soft); margin-top: 2px; }
+.wapp { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; text-align: left; border-top: 1px solid rgba(var(--w), .06); }
+.wapp:first-child { border-top: 0; } .wapp .sx { flex: 1; min-width: 0; } .wapp .sx b { display: block; } .wapp .sx small { display: block; color: var(--soft); margin-top: 2px; }
+.wapp > .ic { width: 20px; height: 20px; color: var(--mint); }
+.wapp.on { background: rgba(var(--w), .05); }
+.wico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(var(--w), .08); overflow: hidden; } .wico img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wico.g { display: grid; place-items: center; } .wico.g .ic { width: 22px; height: 22px; }
+.btn.wide { width: 100%; justify-content: center; margin-top: 6px; }
+/* 2.4: What the app knows */
+.krow { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(var(--w), .06); } .krow:first-child { border-top: 0; }
+.krow > .ic { flex: none; width: 22px; height: 22px; margin-top: 2px; color: var(--soft); }
+.krow b { display: block; } .krow span { display: block; margin-top: 2px; } .krow small { display: block; margin-top: 3px; color: var(--soft); line-height: 1.35; }
+.srow[data-danger] b, .srow[data-danger] > .ic:first-child { color: var(--rose); }

@@ -367,7 +367,7 @@ const lexfun = async (get, today, onPage) => {
 const library = async (get, today) => {
   const blocks = []; for (let b = Math.floor(today / BLOCK); b * BLOCK <= today + AHEAD; b++) blocks.push(b);
   const got = await pool(blocks, 4, async b => { const list = JSON.parse(await get(libUrl(b * BLOCK))); if (!Array.isArray(list)) throw new Error('library form'); return list.map(libraryRow).filter(r => r && Math.floor(r.day / BLOCK) === b); });
-  return { rows: got.filter(Array.isArray).flat(), blocks: blocks.filter((b, i) => Array.isArray(got[i])), failed: got.filter(x => x instanceof Error).length };
+  return { rows: got.filter(Array.isArray).flat(), blocks: blocks.filter((b, i) => Array.isArray(got[i])), failed: got.filter(x => x instanceof Error).length, err: got.find(x => x instanceof Error) ?? null };
 };
 // keep each event once: the same title, day, time and place from two pages is one event
 const tidy = rows => { const seen = new Set(), out = []; for (const r of rows.sort((a, b) => a.day - b.day || a.start - b.start || a.title.localeCompare(b.title))) { const twin = [keyOf(r.title), r.day, r.start, keyOf(r.place)].join('|'); if (seen.has(twin) || seen.has(r.id)) continue; seen.add(twin); seen.add(r.id); out.push(r); } return out; };
