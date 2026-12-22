@@ -442,8 +442,9 @@ await step('an outing today', async () => {
   yes('2.1: Now’s Next up is the outing: ' + await text('.nx .nx-leave'), /leave in/i.test(await text('.nx .nx-leave') ?? '')); await shot('19-outing-today');
   // 2.2: the countdown to leaving, on the lock screen (a Live Update on Android 16)
   const ptitle = await js(`FE.S.plans[${JSON.stringify(plan)}].title`), notes = () => sh('dumpsys notification --noredact | grep -E "android.title=|chronometerCountDown|PROMOTED" || true');
-  let cdn = ''; for (let i = 0; i < 12 && !cdn.includes('android.title=' + ptitle); i++) { await wait(500); cdn = notes(); }
-  yes('2.2: the countdown to leaving is on the lock screen: ' + ptitle, cdn.includes('android.title=' + ptitle)); console.log((cdn.match(/.*(chronometerCountDown|PROMOTED).*/g) ?? []).slice(0, 4).join('\n'));
+  const titled = d => d.split('\n').some(l => /android\.title=/.test(l) && l.includes(ptitle));   // dumpsys writes it as android.title=String (…)
+  let cdn = ''; for (let i = 0; i < 12 && !titled(cdn); i++) { await wait(500); cdn = notes(); }
+  yes('2.2: the countdown to leaving is on the lock screen: ' + ptitle, titled(cdn) && /chronometerCountDown=Boolean \(true\)/.test(cdn)); console.log((cdn.match(/.*(chronometerCountDown|PROMOTED).*/g) ?? []).slice(0, 4).join('\n'));
   sh('cmd statusbar expand-notifications'); await wait(1500); await shot('19e-countdown'); sh('cmd statusbar collapse'); await wait(800);
   await tap('.nx [data-act=outing]', .5, .5, 1000); is('the outing opens on its ring', (await text('.out .oring-c .k') ?? '').toLowerCase(), 'leave in');
   yes('…with its steps, their times and if-thens: ' + await js('document.querySelectorAll(".osteps li").length'), await js('document.querySelectorAll(".osteps li").length >= 4 && !!document.querySelector(".obar [data-act=ogo]") && !!document.querySelector(".obar [data-act=olate]")')); await shot('19a-outing-ring');
@@ -454,7 +455,7 @@ await step('an outing today', async () => {
   yes('the widget’s day line says when to leave: ' + line?.t, !!line); await shot('19c-widget-outing');
   if (line) { sh(`input tap ${line.x} ${line.y}`); await wait(2500); await attach(); yes('…and a tap on it opens the outing', await until('!!document.querySelector(".out .oring-w")', 8000)); await shot('19d-outing-from-widget'); }
   await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`); await wait(1200);
-  yes('…and gone once the outing is', !notes().includes('android.title=' + ptitle)); await back();
+  yes('…and gone once the outing is', !titled(notes())); await back();
 });
 
 // 1.14: "I've got this" on a plan (with her phone paired, she sees it; pairing waits for its setup, so here it's his side)

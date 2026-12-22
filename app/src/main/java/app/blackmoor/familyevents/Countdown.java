@@ -33,6 +33,7 @@ import java.util.Locale;
 public class Countdown extends BroadcastReceiver {
     static final String SHOW = "app.blackmoor.familyevents.COUNTDOWN", LATE = "app.blackmoor.familyevents.LATE", CHANNEL = "leave";
     private static final int ID = 4242, WINDOW = 60 * 60_000;
+    private static final ZoneId LEX = ZoneId.of("America/New_York");   // the app's times are Lexington's, wherever the phone is
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("countdown", Context.MODE_PRIVATE); }
 
     static void set(Context c, String json) {
@@ -87,7 +88,7 @@ public class Countdown extends BroadcastReceiver {
         schedule(c, o);
     }
 
-    private static String hm(Context c, long ms) { return DateTimeFormatter.ofPattern(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm a", Locale.US).format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())); }
+    private static String hm(Context c, long ms) { return DateTimeFormatter.ofPattern(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm a", Locale.US).format(Instant.ofEpochMilli(ms).atZone(LEX)); }
 
     private static void post(Context c, JSONObject o) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);

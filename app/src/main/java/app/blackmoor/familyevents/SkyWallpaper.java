@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 
 /**
  * 2.2: the moving lock screen wallpaper. The farm from Now, painted tall (assets/wall/, made by tools/paint/wall.py), with the sky of
@@ -30,6 +31,7 @@ import java.time.LocalTime;
  * and one frame a minute when Battery Saver is on or the phone asks for less motion. The lock screen's own clock sits over the sky.
  */
 public class SkyWallpaper extends WallpaperService {
+    private static final ZoneId LEX = ZoneId.of("America/New_York");
     @Override public Engine onCreateEngine() { return new Sky(); }
 
     private final class Sky extends Engine {
@@ -76,14 +78,15 @@ public class SkyWallpaper extends WallpaperService {
         // WHICH SKY: the hour against sunrise and sunset, and the weather now (or the day's, if the app hasn't looked for 3 hours)
         private void pick() {
             picked = System.currentTimeMillis();
-            int min = LocalTime.now().getHour() * 60 + LocalTime.now().getMinute(), rise = 455, set = 1035;
+            LocalTime now = LocalTime.now(LEX);   // Lexington's hour, like its sunrise and sunset
+            int min = now.getHour() * 60 + now.getMinute(), rise = 455, set = 1035;
             String g = "partly";
             try {
                 String j = EventsWidget.prefs(SkyWallpaper.this).getString("model", null);
                 if (j != null) {
                     JSONObject m = new JSONObject(j), n = m.optJSONObject("now");
                     JSONArray days = m.optJSONArray("days");
-                    long d0 = LocalDate.now().toEpochDay();
+                    long d0 = LocalDate.now(LEX).toEpochDay();
                     for (int i = 0; days != null && i < days.length(); i++) {
                         JSONObject d = days.optJSONObject(i), x = d == null ? null : d.optJSONObject("x");
                         if (d != null && d.optLong("d") == d0 && x != null) { rise = x.optInt("rise", rise) > 0 ? x.optInt("rise", rise) : rise; set = x.optInt("set", set) > 0 ? x.optInt("set", set) : set; g = x.optString("g", g); }
