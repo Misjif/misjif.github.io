@@ -539,15 +539,23 @@ public class EventsWidget extends AppWidgetProvider {
         }
         // 1.16: her days off in the next 10 days with nothing planned: a nudge beside the picks, until he plans one or keeps time free
         JSONObject off = model.optJSONObject("off");
-        boolean nudge = off != null && picks && wk != null && wide, bar = off != null && !nudge;   // 2.5: on every other size, a striped bar along the bottom
+        boolean nudge = off != null && picks && wk != null && wide, chip = off != null && !nudge && size == COMPACT, bar = off != null && !nudge && !chip;   // 2.5: on every other size, a striped bar along the bottom, or on a 4 × 1 or 2 × 1 a chip by the time
         v.setViewVisibility(R.id.offn, nudge ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.offbar, bar ? View.VISIBLE : View.GONE);
         if (bar) {
             int n = off.optInt("n"); String w = off.optString("w", "her");
-            v.setTextViewText(R.id.offbart, "Nothing planned · " + w + " " + (n == 1 ? "day off" : n + " days off"));
             v.setOnClickPendingIntent(R.id.offbar, openPage(c, "offdays"));
             v.setContentDescription(R.id.offbar, "Nothing planned on " + w + " " + (n == 1 ? "day off" : n + " days off") + " in the next 10 days. Opens them, to plan one or keep time free.");
-            if (size == COMPACT) v.setViewVisibility(R.id.hrow2, View.GONE);   // a 4 × 1: the bar takes the second line's place
+            v.setTextViewText(R.id.offbart, wide ? "Nothing planned · " + w + " " + (n == 1 ? "day off" : n + " days off") : "Nothing planned ›");   // narrow: the short words, whole
+            v.setViewVisibility(R.id.offbargo, wide ? View.VISIBLE : View.GONE);
+        }
+        v.setViewVisibility(R.id.offchip, chip ? View.VISIBLE : View.GONE);
+        if (chip) {
+            int n = off.optInt("n"); String w = off.optString("w", "her");
+            v.setTextViewText(R.id.offchip, wide ? "Nothing planned ›" : "Nothing\nplanned ›");
+            if (!wide) v.setViewVisibility(R.id.wx, View.GONE);   // a 2 × 1: the chip takes the weather's place
+            v.setOnClickPendingIntent(R.id.offchip, openPage(c, "offdays"));
+            v.setContentDescription(R.id.offchip, "Nothing planned on " + w + " " + (n == 1 ? "day off" : n + " days off") + " in the next 10 days. Opens them, to plan one or keep time free.");
         }
         if (nudge) {
             int n = off.optInt("n"); String w = off.optString("w", "her");

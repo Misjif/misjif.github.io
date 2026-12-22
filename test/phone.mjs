@@ -581,8 +581,8 @@ await step('her days off, on the widget', async () => {
   let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-days-off.xml`, xml);
   const n = findAll(xml, /^Nothing planned on /)[0];
   yes('the widget shows it beside the picks: ' + n?.t, !!n); await shot('22-widget-days-off');
-  await key('HOME', 800); await lab('374x70,179x204', 1500); const bars = findAll(ui(), /^Nothing planned · /);
-  yes('2.5: …and on the other sizes, a striped bar (' + bars.map(x => x.t).join(' | ') + ')', bars.length >= 2); await shot('22a-widget-bars');
+  await key('HOME', 800); await lab('374x70,179x204', 1500); const bars = findAll(ui(), /^Nothing\s+planned ›/);
+  yes('2.5: …and on the other sizes: a chip by the time on a 4 × 1, a striped bar on a 2 × 2 (' + bars.map(x => x.t.replace(/\s+/g, ' ')).join(' | ') + ')', bars.length >= 2); await shot('22a-widget-bars');
   await key('HOME', 800); await lab('374x204', 1500); xml = ui();
   const date = findAll(xml, /Opens your family calendar\.$/)[0];
   if (date) { sh(`input tap ${date.x} ${date.y}`); await wait(2500); const app = top(); yes('a tap on the date opens Nori (without it Google Calendar, else the app): ' + app, !!app && !/launcher|WidgetLab/i.test(app)); await key('HOME', 1000); await lab('374x204', 1500); xml = ui(); }
