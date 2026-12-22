@@ -29,7 +29,7 @@ const byTime = (a, b) => a.day - b.day || (a.start < 0) - (b.start < 0) || a.sta
 const live = () => { const t = today(), c = clock(); return S.events.filter(r => r.day > t || (r.day === t && (r.start < 0 || (r.end > r.start ? r.end : r.start + 60) > c))); };
 const aboutOf = r => S.about[D.seriesOf(r)] ?? null;
 // 1.19: drive-throughs (marked once their details say so), and the holiday lights no calendar lists (one row a night, each with its details)
-const markDrive = () => { for (const r of S.events) r.drive = r.src === 'G' || D.isDrive(r, S.about[D.seriesOf(r)]); };
+const markDrive = () => { S.events = S.events.filter(r => !D.closedOn(r)); for (const r of S.events) r.drive = r.src === 'G' || D.isDrive(r, S.about[D.seriesOf(r)]); };   // 1.20: and drops a night a known place is closed (Southern Lights on Christmas Day)
 const addLights = () => { const t = today(), rows = D.holidayLights(t); for (const r of rows) { S.about[D.seriesOf(r)] = { ...r.about, at: now() }; delete r.about; } S.events = D.merge(S.events, rows, t, r => r.src === 'G'); markDrive(); };
 let counts = null; const crowds = new Map();
 const seriesCount = r => { if (!counts) { counts = new Map(); for (const e of S.events) { const k = D.seriesOf(e); counts.set(k, (counts.get(k) ?? 0) + 1); } } return counts.get(D.seriesOf(r)) ?? 1; };
@@ -173,7 +173,8 @@ const outWords = f => (f.why === 'shift' ? 'During ' + hers() + ' shift' : 'Too 
 const fitWords = f => (f?.s === 'iffy' ? iffyWords(f) : f?.s === 'out' ? outWords(f) : f?.s === 'clash' ? clashWords(f.by) : '');
 const fitLine = f => (f?.s === 'iffy' ? '<div class="st iffy">' + ic('alert') + esc(iffyWords(f)) + '</div>' : f?.s === 'out' ? '<div class="st out">' + ic('alert') + esc(outWords(f)) + '</div>' : f?.s === 'clash' ? '<div class="st">' + ic('calx') + esc(clashWords(f.by)) + '</div>' : '');
 const placeLine = r => (r.place || '').replace(/^The /, '') + (r.town ? ', ' + r.town : '');
-const whereTo = r => { const a = aboutOf(r); if (r.src === 'L') return 'Lexington Public Library ' + r.place.replace(/ Branch$/i, '') + ', Lexington, KY'; return a?.addr || [r.place, r.town || 'Lexington', 'KY'].filter(Boolean).join(', '); };
+const whereTo = r => { const kn = D.knownOf(r); if (kn) return kn.addr; const a = aboutOf(r);   // 1.20: a known place's right entrance first
+  if (r.src === 'L') return 'Lexington Public Library ' + r.place.replace(/ Branch$/i, '') + ', Lexington, KY'; return a?.addr || [r.place, r.town || 'Lexington', 'KY'].filter(Boolean).join(', '); };
 const meter = () => '<span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
 
 // A CARD
@@ -703,14 +704,14 @@ const tipsFor = (r, a, w, risk, c, out, others) => {
 };
 const sheetView = id => {
   const r = find(id); if (!r) return '';
-  const t = today(), k = D.KINDS[r.kind], a = aboutOf(r), c = crowd(r), fit = D.fitOf(r, S.cal), w = D.weatherAt(r, S.wx), risk = D.riskOf(r, S.wx, a), out = D.isOutdoor(r, a), on = !!S.saved[r.id], pl = S.places.map?.[D.placeOf(r)] ?? null;
+  const t = today(), k = D.KINDS[r.kind], a = aboutOf(r), kn = D.knownOf(r), c = crowd(r), fit = D.fitOf(r, S.cal), w = D.weatherAt(r, S.wx), risk = D.riskOf(r, S.wx, a), out = D.isOutdoor(r, a), on = !!S.saved[r.id], pl = S.places.map?.[D.placeOf(r)] ?? null;
   const others = S.events.filter(x => D.seriesOf(x) === D.seriesOf(r) && x.id !== r.id && x.day >= t).sort(byTime), img = a?.img || pl?.img || '', dd = r.day - t;
   const rel = dd === 0 ? 'Today' : dd === 1 ? 'Tomorrow' : dd > 1 ? 'In ' + dd + ' days' : 'Already happened';
   let h = '<div class="banner" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><div class="orb" style="width:240px;height:240px;left:-60px;top:-40px"></div><div class="orb" style="width:140px;height:140px;left:44%;top:30%"></div><div class="art">' + ic(k.icon) + '</div>' + (img ? '<img src="' + esc(img) + '" alt="" referrerpolicy="no-referrer">' : '') +
     '<div class="bar2"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><button class="round' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved' : 'Save') + '">' + ic('star') + '</button></div></div>';
   h += '<div class="sheet-body" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span>' + (isNew(r) ? ' <span class="tag new" style="height:30px;border-radius:15px">New this week</span>' : '') + '<h1>' + esc(r.title) + '</h1>';
   h += '<div class="facts"><div class="fact">' + ic('calendar') + '<div><b>' + esc(longDay(r.day)) + '</b><span>' + esc(when(r) + (r.end > r.start && r.start >= 0 ? ' · ' + length(r.end - r.start) : '') + ' · ' + rel) + '</span></div></div>' +
-    '<div class="fact">' + ic('pin') + '<div><b>' + esc(r.place || 'Lexington') + (r.town ? ', ' + esc(r.town) : '') + '</b><span>' + esc(r.src === 'L' ? [a?.room, 'Lexington Public Library'].filter(Boolean).join(' · ') : a?.addr && a.addr !== r.place ? a.addr.replace(r.place + ', ', '') : r.town ? 'Day trip from Lexington' : 'Lexington, KY') + '</span></div><button class="btn glass" data-act="dir" data-id="' + esc(r.id) + '">' + ic('go') + 'Directions</button></div></div>';
+    '<div class="fact">' + ic('pin') + '<div>' + (kn ? '<b>' + esc(kn.where) + '</b><span>' + esc(kn.addr.replace(/, Lexington, KY \d{5}$/, '')) + '</span>' : '<b>' + esc(r.place || 'Lexington') + (r.town ? ', ' + esc(r.town) : '') + '</b><span>' + esc(r.src === 'L' ? [a?.room, 'Lexington Public Library'].filter(Boolean).join(' · ') : a?.addr && a.addr !== r.place ? a.addr.replace(r.place + ', ', '') : r.town ? 'Day trip from Lexington' : 'Lexington, KY') + '</span>') + '</div><button class="btn glass" data-act="dir" data-id="' + esc(r.id) + '">' + ic('go') + 'Directions</button></div></div>';
   h += askBox(r);
   if (!WEB) h += planBox(r);
   const chips = [];
@@ -732,7 +733,7 @@ const sheetView = id => {
   h += '<div class="box"><h3>How busy</h3><div class="gauge">' + gauge(c) + '<div class="lv"><b class="c' + c.level + '">' + esc(c.word) + '</b><span>Estimate</span></div></div><ul class="reasons">' +
     c.reasons.map(x => '<li>' + (x.n > 0 ? ic('up2', 'u') : x.n < 0 ? ic('down2', 'd') : ic('dot', 'z')) + '<span>' + esc(x.why) + '</span></li>').join('') + '</ul><div class="fine">No attendance numbers are published for these events, so this adds up what usually moves crowds: the day and hour, the school calendar, holidays, weather, price and how often it repeats.</div></div>';
   const ac = D.actOf(r, a); h += actBox(ac.n, ac.why, hardFor(r), 'An estimate from the event’s title, kind and place.');
-  const tips = tipsFor(r, a, w, risk, c, out, others);
+  const tips = [...(kn?.tips ?? []), ...tipsFor(r, a, w, risk, c, out, others)];
   if (tips.length) h += '<div class="box"><h3>Good to know</h3><ul class="tiplist">' + tips.map(([i, s]) => '<li>' + ic(i) + '<span>' + esc(s) + '</span></li>').join('') + '</ul></div>';
   // the event's own words
   if (a?.text) { const long = a.text.length > 420 && !S.more[r.id]; h += '<div class="box"><h3>About</h3><div class="about' + (long ? ' cut' : '') + '">' + esc(a.text) + '</div>' + (long ? '<button class="linkbtn" data-act="moretext" data-id="' + esc(r.id) + '">Read more' + ic('down') + '</button>' : '') + (a.agesLong && a.agesLong !== a.ages ? '<p>Ages: ' + esc(a.agesLong) + '</p>' : '') + '</div>'; }
