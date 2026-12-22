@@ -1,9 +1,11 @@
-**Lexington Family Events 2.6, part 7 of 2.0: your own event sources.** It installs over 2.5 and keeps everything.
+**Lexington Family Events 2.7: a polishing and error pass, no new features.** It installs over 2.6 and keeps everything.
 
-- **Add your own event sources:** Settings, Event sources, Add a source. Paste a place's calendar link (one marked iCal, .ics, Subscribe or Add to calendar, or a public Google or Outlook calendar) or its events page. The app finds the events, shows what it found and how many are new, and you add it.
-- **Read with the rest:** every few hours, six weeks ahead, by the app and by the widget's own refresh. Its events show in Find, on Now, on the widget, and in her app once you're paired.
-- **No doubles:** when two sources list the same event (the same start time, the same place, and a word in common in the title), it shows once, and its page says where else it's listed ("Also on").
-- **Only kids and family events:** a switch for each of your sources. Events for grown-ups only are always left out.
-- **Which source stopped working:** Event sources shows how each one is doing. If one of yours hasn't answered for most of a day, Now says so; if its calendar moved, the app looks for it again on its page.
-- **From Add from a link:** a page that lists several events offers to become a source instead.
-- Facebook and Instagram pages can't be read: they need a sign-in.
+- **Light shows from the holiday lights guide** (Fire Station #20's, Light Up Lex) now say Drive-thru on their page and card, not Indoors.
+- **Your own sources can't hold up a refresh:** a slow or silent site gets a time limit and is read again next time, so the widget keeps updating, and a slow site no longer delays the built-in ones.
+- **Add a source:** "Only kids and family events" no longer starts on when it would hide every event (a children's museum seldom says "kids"); when it does hide them all, it says so.
+- **The widget reads better on the painted sky:** a deeper shade behind the words, and stronger shadows on them.
+- **Long titles** in Share and in calendar files end on a whole word ("Lights Under Louisville", not "Lights Under Louisville: drive-t").
+- **"Kids eat free" deals** have a simple page of their own: no fit, directions or crowd gauge.
+- **Her app before pairing:** event pages say "Not checked yet" (not "Too far ahead to check"), and Our week says "Nothing planned".
+- **A first start with no connection** no longer says "these are the events from before".
+- **Under the hood:** code and styles left over from 1.x removed; a few test checks that could never fail now really check, and the tests now cover big text, a silent source, and the background refresh reading your sources.

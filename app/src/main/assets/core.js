@@ -142,9 +142,9 @@ const noteHealth = (src, res) => { if (res.status === 'fulfilled') { delete S.he
 // 2.6: his own sources say so once they've failed for most of a day (a small site can be down for an hour)
 const healthWords = () => {
   const bad = Object.entries(S.health).filter(([k, h]) => srcLabel(k) && (SRCNAME[k] || now() - h.bad > 20 * HOUR)); if (!bad.length) return '';
-  const own = bad.filter(([k]) => SRCNAME[k]), both = own.length === 2 && own.every(([, h]) => h.why === 'net');
-  if (both && bad.length === 2) return S.events.length ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.';
-  return (both ? ['Neither event site answered, so these are the events from before.'] : []).concat(bad.filter(([k]) => !both || !SRCNAME[k]).map(([k, h]) => { const old = now() - h.bad, since = old > 36 * HOUR ? ' since ' + D.sayDay(D.dayOf(h.bad), old > 6 * DAYMS ? { month: 'short', day: 'numeric' } : { weekday: 'long' }) : '';
+  const own = bad.filter(([k]) => SRCNAME[k]), both = own.length === 2 && own.every(([, h]) => h.why === 'net'), kept = S.events.some(r => r.src === 'K' || r.src === 'L' || r.src === 'H');   // 2.7: the built-in light shows aren't "events from before"
+  if (both && bad.length === 2) return kept ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.';
+  return (both ? [kept ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.'] : []).concat(bad.filter(([k]) => !both || !SRCNAME[k]).map(([k, h]) => { const old = now() - h.bad, since = old > 36 * HOUR ? ' since ' + D.sayDay(D.dayOf(h.bad), old > 6 * DAYMS ? { month: 'short', day: 'numeric' } : { weekday: 'long' }) : '';
     return h.why === 'form' ? (SRCNAME[k] ? SRCNAME[k] + ' changed its pages' + since + ', so its new events can’t be read. Its earlier ones still show; reading it again needs an app update.' : srcLabel(k) + ' changed its page' + since + ', so its new events can’t be read. Its earlier ones still show; Event sources, in Settings, has more.')
       : srcLabel(k) + ' didn’t answer' + since + ', so its events are from before.'; })).join(' ');
 };
@@ -162,7 +162,7 @@ const refresh = async () => {
   noteHealth('K', k); noteHealth('L', l.status === 'fulfilled' && l.value.failed && !l.value.blocks.length ? { status: 'rejected', reason: l.value.err } : l);   // every week of the library's calendar failed: it's down or changed
   const mine = m.status === 'fulfilled' ? m.value : { rows: [], res: {} }, okH = new Set(Object.keys(mine.res).filter(id => mine.res[id].status === 'fulfilled'));
   for (const r of mine.rows) { S.about[D.seriesOf(r)] = { ...r.about, at: now() }; delete r.about; got.push(r); }
-  for (const [id, x] of Object.entries(mine.res)) noteHealth('H:' + id, x);
+  for (const [id, x] of Object.entries(mine.res)) if (x.status !== 'later') noteHealth('H:' + id, x);   // 2.7: out of time isn't a problem with the site
   for (const key of Object.keys(S.health)) if (key.startsWith('H:') && !S.srcs.some(x => x.id === key.slice(2))) delete S.health[key];
   store.set('health', S.health); S.err = healthWords();
   S.events = D.merge(S.events, got, t, r => (r.src === 'H' ? okH.has(r.sid) || !S.srcs.some(x => x.id === r.sid) : r.src === 'G' ? false : r.src === 'K' ? kUp >= 0 && r.day <= kUp : blocks.has(Math.floor(r.day / D.BLOCK))));
@@ -256,7 +256,7 @@ const card = (r, o = {}) => {
   if (isNew(r)) tags.push('<span class="tag new">New</span>');
   if (r.free) tags.push('<span class="tag free">Free</span>'); else if (r.cost || a?.cost) tags.push('<span class="tag">' + esc((r.cost || a.cost).slice(0, 22)) + '</span>');
   if (!hard && (r.tots || /bab|toddler|infant/i.test(a?.ages ?? ''))) tags.push('<span class="tag">' + ic('smile') + 'Ages 0–3</span>');
-  if (D.driveThru(r)) tags.push('<span class="tag">' + ic('car') + 'Drive-thru</span>'); else if (out) tags.push('<span class="tag">' + ic('tree') + 'Outdoors</span>');
+  if (r.drive || D.driveThru(r)) tags.push('<span class="tag">' + ic('car') + 'Drive-thru</span>'); else if (out) tags.push('<span class="tag">' + ic('tree') + 'Outdoors</span>');
   if (a?.signup) tags.push('<span class="tag">' + ic('signup') + 'Sign-up</span>');
   // her work day (yellow: iffy, red: out) or his own plans, and the weather's risk
   const f = o.fit ?? (o.clash ? { s: 'clash', by: o.clash } : null), status = fitLine(f) + kidLine(o.kid) + (o.risk ? '<div class="st warn">' + ic('alert') + esc(riskWords(o.risk)) + '</div>' : '') + (hard ? hardLine(hard) : '');

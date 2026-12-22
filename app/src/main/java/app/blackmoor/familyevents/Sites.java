@@ -49,7 +49,7 @@ import java.util.regex.Pattern;
 final class Sites {
     static final String HOST = "appassets.androidplatform.net", PAGE = "https://" + HOST + "/index.html";
     static final Set<String> SITES = Set.of("lexfun4kids.com", "lexpublib.libnet.info", "api.open-meteo.com", "en.wikipedia.org");
-    static final ExecutorService NET = Executors.newFixedThreadPool(4);
+    static final ExecutorService NET = Executors.newFixedThreadPool(8);   // 2.7: eight, so his own slow sites can't hold up the built-in ones
     private static final int MOST = 3 << 20;   // 3 MB a reply at most
     /** Test builds only: a stand-in for the sites on the test machine (http://127.0.0.1:port), from the test's start. */
     static volatile String testBase;

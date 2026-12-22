@@ -22,7 +22,7 @@
         android:ellipsize="end"
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
-        android:shadowColor="#73000000"
+        android:shadowColor="#A6000000"
         android:shadowDy="1"
         android:shadowRadius="5"
         android:textColor="@color/w_ink"

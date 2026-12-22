@@ -11,19 +11,21 @@ const gauge = c => {
 };
 const tipsFor = (r, a, w, risk, c, out, others) => {
   const t = [], x = D.wxDay(S.wx, r.day);
-  if (D.driveThru(r)) t.push(['car', 'You stay in your car. The line is longest right after dark on weekends.']);
+  if (r.drive || D.driveThru(r)) t.push(['car', 'You stay in your car. The line is longest right after dark on weekends.']);
   if (c.level === 3) t.push(['clock', 'Very busy is likely: arrive 30 minutes early, or come late.']); else if (c.level === 2) t.push(['clock', 'Busy is likely: arriving 15 minutes early helps.']);
   const bk = D.bookOf(r, a, r.src === 'L' ? S.reg[r.lid] : null, today(), now());
   if (bk) t.push(['signup', bk.how + ': ' + bookWords(bk).toLowerCase() + '. ' + bk.why + '.']);
   if (risk) { const dry = others.find(o => !D.riskOf(o, S.wx, a) && D.wxDay(S.wx, o.day)); t.push(['alert', riskWords(risk) + (dry ? '. ' + shortDay(dry.day) + ' looks drier.' : '.')]); }
   else if (out && w && w.a <= 5) t.push(['shirt', 'Dress warm: it should feel like ' + deg(w.a) + '.']);
   else if (out && w && w.a >= 30) t.push(['drop', 'Bring water: it should feel like ' + deg(w.a) + '.']);
-  if (out && x?.set > 0 && r.start >= 0 && (r.end > r.start ? r.end : r.start + 60) > x.set + 20 && !D.driveThru(r)) t.push(['sunset', 'It gets dark at ' + D.hm(x.set + 25) + ': a flashlight helps on the way out.']);
+  if (out && x?.set > 0 && r.start >= 0 && (r.end > r.start ? r.end : r.start + 60) > x.set + 20 && !r.drive && !D.driveThru(r)) t.push(['sunset', 'It gets dark at ' + D.hm(x.set + 25) + ': a flashlight helps on the way out.']);
   if (/\blights?\b/i.test(r.title) && x?.set > 0) t.push(['sunset', 'Lights look best after ' + D.hm(x.set + 30) + '.']);
   if (r.tots || (String(a?.ages ?? '').split(/,\s*/).every(x => /bab|toddler|infant/i.test(x)) && /bab|toddler|infant/i.test(a?.ages ?? ''))) t.push(['smile', 'Made with babies and toddlers in mind.']);
   if (r.src === 'K' || r.src === 'H') t.push(['info', 'Times can change: check the event’s page before you go.']);
   return t;
 };
+// where it's listed: its source, and (2.6) the other sources that list it too
+const srcRow = r => '<div class="srcrow"><span>From <b>' + esc(srcName(r)) + '</b>' + (r.also?.length ? '<small>Also on ' + r.also.map(x => x.u ? '<button class="linkbtn" data-act="url" data-url="' + esc(x.u) + '">' + esc(x.n) + '</button>' : esc(x.n)).join(', ') + '</small>' : '') + '</span>' + (r.url ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button>' : '') + '</div>';
 // 2.0: the event page as drawn. The answer first (does it fit, when to leave, is it planned), then the facts, then the details.
 // Save and Share sit over the picture; Plan it is the one yellow button, at the bottom, and its arrow has Calendar only, Pencil it in and Ask her
 const FITCHIP = { open: ['check', 'Fits', 'g'], iffy: ['clock', 'Iffy', 'a'], out: ['alert', 'Not for the family', 'r'], clash: ['calx', 'Clashes', 'r'], none: ['calendar', 'Not checked', 'z'] };
@@ -33,10 +35,10 @@ const fitAnswer = (r, fit) => {
   else if (s === 'iffy') { head = fit.car ? 'Fine from the car, before bed' : WEB ? 'If you’re home in time' : 'If ' + (herName() || 'she') + '’s home in time'; p = cap(hers()) + ' work day: family time is ' + span(fit.w) + '.' + (fit.car ? ' A drive-through is short and fine in pajamas, so it can run a little later.' : ''); }
   else if (s === 'out') { head = outWords(fit); p = 'Family time that day is ' + span(fit.w) + '.'; }
   else if (s === 'clash') { head = fit.by?.title ? 'Clashes with ' + fit.by.title : 'Busy then'; p = fit.by ? (fit.by.s <= 0 && fit.by.e >= 1440 ? 'All day' : D.span(fit.by.s, fit.by.e)) + ', on ' + (WEB ? 'the family’s' : 'your') + ' calendar.' : 'Busy then, on ' + theirs() + ' calendar.'; }
-  else head = A && S.calState !== 'granted' ? 'Your calendar isn’t connected' : 'Too far ahead to check';
+  else head = A && S.calState !== 'granted' ? 'Your calendar isn’t connected' : WEB && !S.cal ? 'Not checked yet' : 'Too far ahead to check';   // 2.7: her app, before his phone shares what fits
   const [i, w, k] = FITCHIP[s];
   return '<div class="ans-h"><span class="chip2 ' + k + '">' + ic(i) + w + '</span><b>' + esc(head) + '</b></div>' + (p ? '<p>' + esc(p) + '</p>' : '') +
-    (s === 'none' && A && S.calState !== 'granted' ? '<p><button class="linkbtn" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '" style="margin:0">Connect your calendar</button></p>' : s === 'none' ? '<p>Your calendar isn’t read this far ahead.</p>' : '');
+    (s === 'none' && A && S.calState !== 'granted' ? '<p><button class="linkbtn" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '" style="margin:0">Connect your calendar</button></p>' : s === 'none' ? '<p>' + (WEB && !S.cal ? 'Once your phones are paired, his phone checks what fits the family.' : WEB ? 'The calendars are read six weeks ahead.' : 'Your calendar isn’t read this far ahead.') + '</p>' : '');
 };
 const sheetView = id => {
   const r = find(id); if (!r) return '';
@@ -48,6 +50,7 @@ const sheetView = id => {
     '<div class="bar2"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><span class="grow"></span><button class="round" data-act="sendopen" data-k="ev" data-id="' + esc(r.id) + '" data-m="share" aria-label="Share">' + ic('share') + '</button><button class="round' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved' : 'Save') + '">' + ic('star') + '</button></div></div>';
   h += '<div class="sheet-body ev2" style="' + ks + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span>' + (isNew(r) ? ' <span class="tag new" style="height:30px;border-radius:15px">New this week</span>' : '') + '<h1>' + esc(r.title) + '</h1>' +
     '<div class="ev-when">' + esc((rel ? rel + ', ' : '') + D.sayDay(r.day, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + when(r)) + (r.end > r.start && r.start >= 0 ? '<span>' + esc(length(r.end - r.start)) + '</span>' : '') + '</div>';
+  if (r.deal) return h + '<div class="box"><h3>Kids eat free or cheap</h3><p style="margin-top:0">Lex Fun 4 Kids keeps a list of the restaurants with kids’ meal deals, day by day. Their page has today’s.</p></div>' + srcRow(r) + '</div>' + evBar(r, plan, ahead, paired) + sendSheet();   // 2.7
   // the answer: does it fit, when to leave, and whether it's planned
   h += '<section class="ans" aria-label="Does it fit">' + fitAnswer(r, fit);
   if (ahead && r.start >= 0 && !(dd === 0 && r.start <= clock())) { const lv = leaveOf(plan ?? { src: 'ev', ref: r.id, day: r.day, start: r.start }) + (plan?.late ?? 0); h += '<div class="ans-leave"><span class="k">Leave</span><b class="num">' + esc(D.hm(lv)) + '</b><span>there by ' + esc(D.hm(r.start + (plan?.late ?? 0))) + '</span></div>'; }
@@ -61,7 +64,7 @@ const sheetView = id => {
   const chips = [], cost = r.free ? '' : (r.cost || a?.cost || '');
   if (r.free) chips.push('<span class="tag free">' + ic('tag') + 'Free</span>'); else if (cost) chips.push('<span class="tag">' + ic('tag') + esc(cost) + '</span>');
   if (a?.ages) chips.push('<span class="tag">' + ic('smile') + esc(a.ages) + '</span>'); else if (r.tots) chips.push('<span class="tag">' + ic('smile') + 'Little ones</span>');
-  chips.push(D.driveThru(r) ? '<span class="tag">' + ic('car') + 'Drive-thru</span>' : out ? '<span class="tag">' + ic('tree') + 'Outdoors</span>' : '<span class="tag">' + ic('house') + 'Indoors</span>');
+  chips.push(r.drive || D.driveThru(r) ? '<span class="tag">' + ic('car') + 'Drive-thru</span>' : out ? '<span class="tag">' + ic('tree') + 'Outdoors</span>' : '<span class="tag">' + ic('house') + 'Indoors</span>');
   if (a?.signup) chips.push('<span class="tag">' + ic('signup') + 'Sign-up needed</span>');
   if (others.length >= 2) chips.push('<span class="tag">' + ic('repeat') + esc('On ' + (others.length + 1) + ' days, through ' + D.sayDay(others[others.length - 1].day, { month: 'short', day: 'numeric' }) + (kn?.closed?.length ? ', closed Christmas Day' : '')) + '</span>');
   h += '<div class="chiprow">' + chips.join('') + '</div>';
@@ -82,7 +85,7 @@ const sheetView = id => {
   if (others.length) h += '<div class="box"><h3>Other dates</h3><div class="dates">' + others.slice(0, 12).map(o => { const f = D.fitOf(o, S.cal), say = esc(D.sayDay(o.day, { weekday: 'short' }) + (o.start < 0 ? '' : ' ' + D.hm(o.start)));
     return '<button data-act="open" data-id="' + esc(o.id) + '"' + (f.s === 'clash' || f.s === 'out' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', ' + (f.s === 'out' ? outWords(f).toLowerCase() : 'clashes with your plans')) + '"' : f.s === 'iffy' ? ' class="iffy" aria-label="' + esc(shortDay(o.day) + ', iffy: ' + hers() + ' work day') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + say + '</span></button>'; }).join('') + '</div></div>';
   if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
-  h += '<div class="srcrow"><span>From <b>' + esc(srcName(r)) + '</b>' + (r.also?.length ? '<small>Also on ' + r.also.map(x => x.u ? '<button class="linkbtn" data-act="url" data-url="' + esc(x.u) + '">' + esc(x.n) + '</button>' : esc(x.n)).join(', ') + '</small>' : '') + '</span>' + (r.url ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button>' : '') + '</div></div>';
+  h += srcRow(r) + '</div>';
   return h + evBar(r, plan, ahead, paired) + sendSheet();
 };
 // MOVE IT, NOT CANCEL (idea 3): other good nights of its run, one tap moves the plan (and its calendar entry); paired, her app has it at once

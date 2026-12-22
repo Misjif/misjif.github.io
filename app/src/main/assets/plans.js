@@ -86,13 +86,6 @@ const weekendCard = () => {
   else h += '<p class="wkend-p">' + (S.wkplan?.none && S.wkplan.sat === sat ? 'Nothing fits that energy. Try OK or Good, or rest.' : 'Nothing planned yet.') + '</p><div class="row"><button class="btn gold" data-act="wkplan">' + ic('sparkle') + 'Plan my ' + which + '</button><button class="btn glass" data-act="wkrest">' + ic('smile') + 'Keep it empty</button></div>';
   return h + '</section>';
 };
-// the event's own "Going?": plan it, and it shows on Today and in the check-in
-const planBox = r => {
-  if (r.deal || r.day < today()) return '';
-  const p = S.plans[planIdOf('ev', r.id, r.day)];
-  return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Now' + (p.cal && !WEB ? ', in Plan the week and in your calendar.' : ' and in Plan the week.') + '</p>' + ownBox(p) + locAsk() + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
-    : '<h3>Going?</h3><p>Plan it, and it shows on Now, in Plan the week' + (calWill() ? ' and in your calendar' : '') + '.</p><button class="btn gold" data-act="plan" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
-};
 // 2.3: NAP-SMART DAY TRIPS (idea 5). A drive of 40 minutes or more, with a little one: time it so the nap happens in the car. Morning there and
 // the nap on the way home, or the nap on the way there. Each is a choice on the place's page, with when to leave
 const tripSlots = (p, d) => {

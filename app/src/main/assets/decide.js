@@ -15,7 +15,7 @@ const optionsFor = (day, a, e, skip = []) => {
     if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
     const outd = D.isOutdoor(r, aboutOf(r)), c = crowd(r), why = [];
     if (f.s === 'iffy') why.push('after ' + hers() + ' shift'); if (r.free) why.push('it costs nothing'); if (wet && !outd) why.push('indoors, with rain about'); if (c.level <= 1) why.push('not too busy');
-    if (taste(D.seriesOf(r)) > 5) why.push('you liked it before'); if (r.tots) why.push('made for little ones'); if (D.driveThru(r)) why.push('from the car, in pajamas');
+    if (taste(D.seriesOf(r)) > 5) why.push('you liked it before'); if (r.tots) why.push('made for little ones'); if (r.drive || D.driveThru(r)) why.push('from the car, in pajamas');
     out.push({ key: r.id, r, hz, outd, day, start: r.start, end: r.end > r.start ? r.end : r.start + 60, why, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 6 : 0) - c.level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
   }
   for (const p of IDS.LIST) {
@@ -95,7 +95,7 @@ const openOf = d => {
   return L;
 };
 const weekDays = () => {
-  const t = today(), mon = t - ((D.partsOf(t).weekday + 6) % 7), [n0, n1] = NAP(), care = S.prefs.kid?.care;
+  const t = today(), mon = t - ((D.partsOf(t).weekday + 6) % 7), care = S.prefs.kid?.care;
   let h = '<section class="wdays" aria-label="This week, day by day"><div class="wlegend"><span><i class="lg shift"></i>' + esc(cap(hers())) + ' shift</span><span><i class="lg plan"></i>Plan</span><span><i class="lg open"></i>Open</span><span class="r">' + esc(D.hm(W0) + ' → ' + D.hm(W1)) + '</span></div>';
   for (let d = mon; d < mon + 7; d++) {
     const P0 = D.partsOf(d), pl = WEB ? (S.rplans ?? []).filter(p => p.day === d).sort((a, b) => a.start - b.start) : plansOn(d), work = isWork(d), hol = D.holidayOn(d), rest = keptFree(d), past = d < t, cd = care?.days?.includes(P0.weekday) && care.from != null, op = past || WEB ? [] : openOf(d);
@@ -104,7 +104,7 @@ const weekDays = () => {
     else if (rest) { title = 'Rest, on purpose'; sub.push('Kept free together'); kind = 'rest'; }
     else if (hol) { title = hol; sub.push(work ? hers() + ' work day' : 'Family day · nothing needed'); kind = 'fam'; }
     else if (op.length) { title = cap(SLOTWORD(op[0][0], op[0][1])) + ' open'; sub.push(work ? 'after ' + hers() + ' shift' : hers() + ' day off'); kind = 'open'; }
-    else { title = past ? 'Nothing planned' : work ? hers() + ' work day' : 'Nothing open'; sub.push(work ? 'family time ' + D.span(...winOf(d)) : 'a quiet day'); kind = 'none'; }
+    else { title = past || WEB ? 'Nothing planned' : work ? cap(hers()) + ' work day' : 'Nothing open'; sub.push(work ? 'family time ' + D.span(...winOf(d)) : 'a quiet day'); kind = 'none'; }   // 2.7: her app doesn't work out open stretches
     if (cd && !past) sub.push('daycare ' + D.span(care.from, care.to));
     const bar = '<div class="wbar">' + (work ? wseg(420, winOf(d)[0], 'shift') : '') + (cd ? wseg(care.from, care.to, 'care') : '') + (kind === 'open' || kind === 'plan' || kind === 'maybe' ? op.map(([a, b]) => wseg(a, b, 'open')).join('') : '') + pl.map(p => wseg(p.start >= 0 ? p.start : W0, p.start >= 0 ? endOf(p) : W1, 'plan' + (p.maybe ? ' maybe' : ''))).join('') + (d === t && clock() >= W0 && clock() <= W1 ? '<i class="now" style="left:' + wx(clock()) + '"></i>' : '') + '</div>';
     const act = kind === 'open' ? '<button class="btn glass wideas" data-act="decide" data-d="' + d + '" data-a="' + op[0][0] + '" data-e="' + op[0][1] + '" aria-label="' + esc('Two ideas for ' + D.sayDay(d, { weekday: 'long' }) + ' ' + SLOTWORD(op[0][0], op[0][1])) + '">' + ic('sparkle') + '2 ideas</button>'

@@ -58,7 +58,7 @@ const icsOf = (o, link) => {
     'DESCRIPTION:' + icsEsc([o.cost ? 'Cost: ' + o.cost : '', o.tip, link].filter(Boolean).join('\n')), ...(o.url ? ['URL:' + o.url] : []), 'END:VEVENT', 'END:VCALENDAR'];
   return L.map(icsFold).join('\r\n') + '\r\n';
 };
-const shortTitle = t => t.length > 28 ? t.split(/\s+(?:at|in|on|with|:|-|–)\s+/i)[0].slice(0, 32) : t;
+const shortTitle = t => { if (t.length <= 28) return t; let s = t.split(/\s*:\s+|\s+(?:at|in|on|with|-|–|—)\s+/i)[0]; if (s.length > 32) s = s.slice(0, 33).replace(/\s+\S*$/, ''); return s.replace(/[\s,;:–—-]+$/, '') || t.slice(0, 32); };   // 2.7: ends on a whole word
 const icsName = o => (shortTitle(o.title).replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Event') + '.ics';
 // THE SHEET: Share it or Invite them, what they get, three switches, Send and Copy
 const sendSheet = () => {

@@ -38,8 +38,8 @@ const tidbits = (day, m) => {
 };
 const hero = day => {
   const t = today(), c = clock(), x = D.wxDay(S.wx, day), story = D.dayStory(S.wx, day, t, c), isToday = day === t, nowWx = isToday ? S.wx?.now ?? (D.wxHour(S.wx, day, Math.floor(c / 60)) && { ...D.wxHour(S.wx, day, Math.floor(c / 60)) }) : null;
-  let phase = 'day', at = 0.5;
-  if (isToday && x && x.rise > 0 && x.set > 0) { phase = c < x.rise - 40 || c > x.set + 40 ? 'night' : c < x.rise + 50 ? 'dawn' : c > x.set - 70 ? 'dusk' : 'day'; at = (c - x.rise) / (x.set - x.rise); }
+  let phase = 'day';
+  if (isToday && x && x.rise > 0 && x.set > 0) phase = c < x.rise - 40 || c > x.set + 40 ? 'night' : c < x.rise + 50 ? 'dawn' : c > x.set - 70 ? 'dusk' : 'day';
   const kind = nowWx ? D.skyOf(nowWx.code) : story?.glyph ?? (x ? D.skyOf(x.code) : 'partly'), hol = D.holidayOn(day), sch = D.schoolOn(day);
   const note = hol || (sch.known && sch.out && !sch.weekend ? sch.name : '');
   const top = (isToday || day === t + 1 ? dayWord(day) + ' · ' : '') + D.sayDay(day, { weekday: 'long' }), big = D.sayDay(day, { month: 'long', day: 'numeric' });   // 1.18: the weekday up top, so the date fits on one line

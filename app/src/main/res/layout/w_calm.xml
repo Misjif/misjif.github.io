@@ -38,7 +38,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center_vertical"
-            android:shadowColor="#73000000"
+            android:shadowColor="#A6000000"
             android:shadowDy="1"
             android:shadowRadius="5"
             android:text="@string/widget_nopicks"

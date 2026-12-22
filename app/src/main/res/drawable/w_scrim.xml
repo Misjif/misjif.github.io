@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2.5: over the painted sky, a shade that deepens toward the bottom, so the words read on any sky -->
+<!-- 2.5: over the painted sky, a shade that deepens toward the bottom, so the words read on any sky (2.7: deeper at the top, where the picks' colored lines sit on bright clouds) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="#33101830" android:centerColor="#66101830" android:endColor="#B3101830" />
+    <gradient android:angle="270" android:startColor="#59101830" android:centerColor="#80101830" android:endColor="#B8101830" />
 </shape>

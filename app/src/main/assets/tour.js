@@ -104,5 +104,4 @@ const tipQ = () => {
   if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'tipq'; b.dataset.act = 'tipq'; b.setAttribute('aria-label', 'Tips for this screen'); b.textContent = '?'; document.body.appendChild(b); }
   b.hidden = !show;
 };
-const tipsBox = () => '<div class="box" id="tipsbox"><h3>Tips</h3><div class="kv">Show tips<button class="switch' + (S.tips.on ? ' on' : '') + '" role="switch" aria-checked="' + S.tips.on + '" aria-label="Show tips" data-act="tips"><i></i></button></div><p style="margin:6px 0 0">Bubbles point out each feature the first time a screen opens. The round “?” shows them again.</p><button class="btn glass sm" data-act="treplay" style="margin-top:10px">' + ic('repeat') + 'Play the tour again</button></div>';
 

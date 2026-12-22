@@ -36,7 +36,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.6');
+  is('version', await js('FamilyAndroid.version()'), '2.7');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -491,7 +491,7 @@ await step('the Home screen widget', async () => {
   await lab('374x600');
   xml = ui(); yes('the widget is handed the next thing to book', (model()?.tips ?? []).some(t => t.l === 'Book ahead'));
   const ev = findAll(xml, /, (Storytime|Show|Holiday event|Make and learn|Get moving|Family fun)(, (low|medium|high) activity)?(, saved)?$/)[0];
-  console.log('an event in the widget: ' + ev?.t);
+  yes('an event in the widget, to tap: ' + ev?.t, !!ev);   // 2.7: a check of its own, so the taps below can't be skipped quietly
   if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); if (starred) yes('…and the star from the widget is in Saved', await until('Object.values(FE.S.saved).some(r => r.title === ' + JSON.stringify(starred) + ')', 5000)); await shot('17-widget-tap-opens-the-event'); await back(); }
   // 1.11.1: a tap on the weather opens the phone's own forecast (Pixel Weather on a Pixel; here, a search for the weather or the app)
   await key('HOME', 1000); await lab('374x419', 2500);
@@ -500,7 +500,7 @@ await step('the Home screen widget', async () => {
   // the temperature now keeps itself fresh: an old reading isn't called now, and a small job (no page) gets the weather now
   await start(); await attach();
   await js('FamilyAndroid.widget(JSON.stringify((() => { const m = FE.widgetModel(); m.data = 1; m.now = { ...m.now, at: 1 }; return m; })()))');
-  await js('localStorage.setItem("fe1.at", "1")');   // 2.6: the kept events are old, so the refresh in the background reads every source again (his own too)
+  const at0 = await js('FE.S.at'); await js('localStorage.setItem("fe1.at", "1")');   // 2.6: the kept events are old, so the refresh in the background reads every source again (his own too)
   await key('HOME', 1000); await lab('374x419', 2500);
   yes('an old reading isn’t called now', findAll(ui(), /^High -?\d+°, .+Open the weather forecast$/).length > 0);
   console.log('weather job:', sh(`cmd jobscheduler run -f ${PKG} 3 2>&1; true`));
@@ -511,7 +511,7 @@ await step('the Home screen widget', async () => {
   const data0 = model()?.data, src0 = await seenSrc();
   yes('the refresh in the background brought news', await job());
   yes('2.6: …and read his own event source too', (await seenSrc()) > src0);
-  yes('…new events and weather: ' + data0 + ' → ' + model()?.data, model()?.data > data0);
+  yes('…new events and weather: ' + at0 + ' → ' + model()?.data, model()?.data > at0);   // 2.7: newer than the app's own last refresh, not just the placeholder
   // his calendar changes with the app closed: the widget's half-hourly look (here, the test screen's update) finds it
   const tomorrow = () => model()?.days?.[1], lights = () => (tomorrow()?.clash ?? []).some(e => /Winter Lights/.test(e.t));
   is('tomorrow evening is free at first', lights(), false);
@@ -600,7 +600,7 @@ await step('the small widgets', async () => {
   if (bar) { sh(`input tap ${bar.x} ${bar.y}`); await wait(2500); await attach(); yes('the search bar opens Find, ready to type', await until('FE.S.tab === "explore" && document.activeElement?.id === "q"', 8000)); await key('BACK', 600); }
   await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 1500);
   const p2 = findAll(ui(), /^One tap: the app picks/)[0];
-  if (p2) { sh(`input tap ${p2.x} ${p2.y}`); await wait(2500); await attach(); yes('Pick for me opens Decide (or says it’s all planned)', await until('FE.S.info === "decide" || /all planned/.test(document.getElementById("toast")?.textContent ?? "")', 8000)); await back(); }
+  if (p2) { sh(`input tap ${p2.x} ${p2.y}`); await wait(2500); await attach(); yes('Pick for me opens Decide (or says it’s all planned)', await until('FE.S.info === "decide" || /all planned/.test(document.getElementById("toast")?.textContent ?? "")', 8000)); await back(); } else yes('…Pick for me, there to tap', false);
   await key('HOME', 800); await lab('374x419', 2000); await shot('27b-widget-sky');   // the painted sky behind the big one
   await key('HOME', 800);
 });
@@ -623,7 +623,7 @@ await step('her days off, on the widget', async () => {
   if (date) { sh(`input tap ${date.x} ${date.y}`); await wait(2500); const app = top(); yes('a tap on the date opens Nori (without it Google Calendar, else the app): ' + app, !!app && !/launcher|WidgetLab/i.test(app)); await key('HOME', 1000); await lab('374x204', 1500); xml = ui(); }
   else yes('the date opens the family calendar', false);
   const n2 = findAll(xml, /^Nothing planned on /)[0];
-  if (n2) { sh(`input tap ${n2.x} ${n2.y}`); await wait(2500); await attach(); yes('a tap on it opens her days off', await until('!!document.querySelector(".offl")', 8000)); await shot('22b-days-off'); }
+  if (n2) { sh(`input tap ${n2.x} ${n2.y}`); await wait(2500); await attach(); yes('a tap on it opens her days off', await until('!!document.querySelector(".offl")', 8000)); await shot('22b-days-off'); } else yes('…the days-off nudge, there to tap', false);
   await tap(await js('!!document.querySelector("[data-act=oallfree]")') ? '[data-act=oallfree]' : '.offl [data-act=ofree]', .5, .5, 1200);
   yes('Keep them free: the nudge is gone', await js('FE.widgetModel().off === null'));
   await back(); await wait(1500); await key('HOME', 1000); await lab('374x204', 1500);
@@ -671,6 +671,26 @@ await step('the guided tour', async () => {
   yes('the round “?” is there while tips are on', await js('!!document.getElementById("tipq") && !document.getElementById("tipq").hidden'));
   await tap('#tipq', .5, .5, 1500); yes('…and plays this screen’s tips again', await until('!!document.querySelector("#tour .tbub")', 5000));
   await tap('#tour [data-act=tskip]', .5, .5, 900); yes('Skip these', await js('!document.querySelector("#tour")'));
+});
+
+// 2.7: big text. The phone's font size turned up to 130% (the page follows it up to 120%; the widgets follow it all the way): no screen runs
+// off the side, and the widgets keep the time, the weather and their buttons. The font size goes back afterwards
+await step('big text', async () => {
+  sh('settings put system font_scale 1.3'); await wait(1500); sh(`am force-stop ${PKG}`); await start(); await attach();
+  yes('2.7, big text: the app starts and loads', await loaded());
+  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); await shot('29-big-' + where.replace(/\W+/g, '-')); };
+  await fits('Now', 'scrollTo(0, 0)');
+  await fits('Find', 'FE.ACTS.tab({ dataset: { tab: "explore" } })');
+  await fits('Our week', 'FE.ACTS.tab({ dataset: { tab: "plan" } })');
+  await fits('Ideas', 'FE.ACTS.tab({ dataset: { tab: "ideas" } })');
+  await fits('an event', 'FE.ACTS.tab({ dataset: { tab: "today" } }); FE.ACTS.open({ dataset: { id: FE.S.events.find(r => !r.deal && r.day > FE.today()).id } })');
+  await fits('Event sources', 'FE.back(); FE.ACTS.info(); FE.ACTS.srcs()');
+  await js('FE.back(); FE.back()');
+  await key('HOME', 800); await lab('374x419,179x204', 2500); let xml = ui(); await shot('29-big-widgets');
+  yes('big text: the big and the small widget still show the time and the weather', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, /Open the weather forecast$/).length >= 2);
+  await lab('next:179x204,search:374x70,pick:179x70', 2000); xml = ui(); await shot('29-big-small-widgets');
+  yes('big text: Next up, the search bar and Pick for me keep their words', findAll(xml, /^Next up/).length >= 1 && findAll(xml, /^Search /).length + findAll(xml, /Search events/).length >= 1 && findAll(xml, /^One tap: the app picks/).length >= 1);
+  sh('settings put system font_scale 1.0'); await wait(1000); await key('HOME', 600); sh(`am force-stop ${PKG}`);
 });
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
