@@ -26,7 +26,7 @@ const ask = (url, id) => js(`new Promise(ok => { const old = FEnative.net; FEnat
 const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 10', 45000);
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
-const perms = sh(`dumpsys package ${PKG} | grep -A7 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
+const perms = sh(`dumpsys package ${PKG} | grep -A24 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
 is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the nudges, and location to ask how an outing was once he has left (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 

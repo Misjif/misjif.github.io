@@ -1036,7 +1036,7 @@ const driveOf = pl => { const o = srcOf(pl); if (o.p) return minsOf(o.p.drive) ?
 const leaveOf = pl => pl.start >= 0 ? Math.floor((pl.start - driveOf(pl) - 10) / 5) * 5 : null;
 const endOf = pl => pl.end > pl.start ? pl.end : pl.start >= 0 ? pl.start + 90 : 1080;
 const inWords = m => m < 1 ? 'now' : 'in ' + (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
-const outingNow = () => { const t = today(), c = clock(); return plansOn(t).find(p => !p.st?.done && endOf(p) > c) ?? null; };
+const outingNow = () => { const t = today(), c = clock(); return plansOn(t).find(p => !p.st?.done && !p.left && endOf(p) > c) ?? null; };   // 1.17: once he has left, it's over for him
 const rateKey = pl => { const o = srcOf(pl); return o.p ? 'i|' + o.p.id : o.r ? D.seriesOf(o.r) : pl.src === 'ev' ? 'p|' + D.keyOf(pl.title) : null; };
 // after an outing (today once it's over, or the two days before): how was it? Invitations aren't asked about
 const toRate = () => Object.values(S.plans).filter(p => p.left && p.score == null && !p.st?.done && p.src !== 'invite' && p.day >= today() - 3).sort((a, b) => b.left - a.left)[0] ?? null;   // 1.17: only once he has left it
