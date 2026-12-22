@@ -69,6 +69,14 @@ const tileHeads = [];
 // 2.3: an event page to share into the app: its details in the page's own event data (JSON-LD)
 const shared = () => '<html><head><title>The Nutcracker Jr. | Lex Fun 4 Kids</title><script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'TheaterEvent', name: 'The Nutcracker Jr.', startDate: days[3].iso + 'T10:00:00', endDate: days[3].iso + 'T11:00:00',
   location: { '@type': 'Place', name: 'Example Playhouse', address: { '@type': 'PostalAddress', streetAddress: '100 Example Way', addressLocality: 'Lexington', addressRegion: 'KY', postalCode: '40507' } }, offers: { '@type': 'Offer', price: '10', priceCurrency: 'USD' } }) + '</script></head><body><h1>The Nutcracker Jr.</h1></body></html>';
+// 2.6: one of his own event sources, on a made-up site (".test" goes to this stand-in in test builds): a page whose Subscribe link
+// is its calendar feed. Its Science Saturdays are Lex Fun 4 Kids' too (one event from two sources); its dance party is its own; the
+// grown-ups' trivia night stays out
+const studio = () => { const d8 = x => x.iso.replace(/-/g, ''), sat = days.find(x => x.wd === 'Sat'), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'X-WR-CALNAME:Bluegrass Dance Studio', 'X-WR-TIMEZONE:America/New_York'];
+  for (const i of [5, 12]) L.push('BEGIN:VEVENT', 'UID:science-' + i + '@studio.test', 'DTSTART;TZID=America/New_York:' + d8(days[i]) + 'T100000', 'DTEND;TZID=America/New_York:' + d8(days[i]) + 'T140000', 'SUMMARY:Science Saturday at the Center', 'LOCATION:Test Science Center\\, Lexington\\, KY', 'END:VEVENT');
+  L.push('BEGIN:VEVENT', 'UID:dance@studio.test', 'DTSTART;TZID=America/New_York:' + d8(sat) + 'T090000', 'DTEND;TZID=America/New_York:' + d8(sat) + 'T094500', 'RRULE:FREQ=WEEKLY;COUNT=5', 'SUMMARY:Toddler Dance Party', 'LOCATION:Bluegrass Dance Studio\\, 55 W Main St\\, Lexington\\, KY 40507', 'DESCRIPTION:Music and movement for ages 1 to 4.', 'END:VEVENT');
+  L.push('BEGIN:VEVENT', 'UID:trivia@studio.test', 'DTSTART;TZID=America/New_York:' + d8(days[2]) + 'T200000', 'SUMMARY:Adults Only Trivia Night', 'LOCATION:Bluegrass Dance Studio', 'END:VEVENT', 'END:VCALENDAR');
+  return L.join('\r\n'); };
 const seen = [];
 http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'), [, host, ...rest] = u.pathname.split('/'), path = '/' + rest.join('/');
@@ -80,6 +88,8 @@ http.createServer((q, s) => {
   // a library event's own page: the LEGO club in one day is full; in four days, its sign-up opens in three days at 9 AM; the list of other events below is not its own
   else if (host === 'lexpublib.libnet.info' && /^\/event\/\d+$/.test(path)) { const i = (+path.split('/')[2] - 9000001) / 10; body = '<html><body><h1>LEGO Build Club</h1>' + (i === 1 ? '<p>This event is full</p>' : i === 4 ? '<p>Registration opens ' + longDay(days[3]) + ' at 9:00am</p>' : '<p>Register for this event</p>') + '<h2>Upcoming Events</h2><p>This event is full</p><p>Registration opens Monday, January 5 2026 at 9:00am</p></body></html>'; }
   else if (host === 'lexpublib.libnet.info' && path === '/eeventcaldata') { body = JSON.stringify(library(u.searchParams.get('req'))); type = 'application/json'; }
+  else if (host === 'bluegrass-studio.test' && path === '/events/') body = '<html><head><title>Events | Bluegrass Dance Studio</title></head><body><h1>Classes and events</h1><p>Our calendar: <a href="webcal://bluegrass-studio.test/calendar.ics">Subscribe to our calendar</a></p></body></html>';
+  else if (host === 'bluegrass-studio.test' && path === '/calendar.ics') { body = studio(); type = 'text/calendar'; }
   else if (host === 'api.open-meteo.com') { body = JSON.stringify(weather()); type = 'application/json'; }
   else if (host === 'en.wikipedia.org') { body = JSON.stringify(WIKI); type = 'application/json'; }
   else if (host === '_seen') { body = JSON.stringify(seen); type = 'application/json'; }

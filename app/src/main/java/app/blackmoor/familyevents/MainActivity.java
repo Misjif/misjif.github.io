@@ -177,7 +177,7 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject();
             String open = i.getStringExtra("open"), fold = i.getStringExtra("fold"), idea = i.getStringExtra("idea");
             long day = i.getLongExtra("day", -1);
-            if (open != null && open.matches("[KLGU]:[\\w:.-]{1,200}")) o.put("open", open);   // 2.4: the light shows (G) and his links (U) too
+            if (open != null && open.matches("[KLGHU]:[\\w:.-]{1,200}")) o.put("open", open);   // 2.4: the light shows (G) and his links (U) too; 2.6: his sources (H)
             if (day > 0 && day < 100000) o.put("day", day);
             if (fold != null && fold.matches("clash|trips|risk|out|big")) o.put("fold", fold);
             if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
@@ -346,6 +346,7 @@ public class MainActivity extends Activity {
             Sites.NET.execute(() -> { String at = Sites.geocode(MainActivity.this, q); js(Sites.answer(id, at == null ? 0 : at.isEmpty() ? 404 : 200, at == null ? "no answer" : at)); });
         }
         @JavascriptInterface public void readLink(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetchLink(url, agent); js(Sites.answer(id, r.status, r.body)); }); }   // 2.3: a page he shared, and only that
+        @JavascriptInterface public void readSource(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetchSource(url, agent); js(Sites.answer(id, r.status, r.body)); }); }   // 2.6: his own event sources
 
         /** The Home screen widget's news, worked out by the page. */
         @JavascriptInterface public void widget(String json) { EventsWidget.fromApp(getApplicationContext(), json); }

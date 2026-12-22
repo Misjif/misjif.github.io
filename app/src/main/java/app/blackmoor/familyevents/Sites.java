@@ -43,7 +43,8 @@ import java.util.regex.Pattern;
 
 /**
  * What the app reaches beyond its own page, for the screen and for the widget's refresh in the background alike:
- * the four sites (nothing else), the phone's calendar (read only, never sent anywhere), and the app's own files.
+ * the four sites, a page he shares to the app, his own event sources (2.6), the phone's calendar (read only, never sent anywhere),
+ * and the app's own files.
  */
 final class Sites {
     static final String HOST = "appassets.androidplatform.net", PAGE = "https://" + HOST + "/index.html";
@@ -66,10 +67,11 @@ final class Sites {
     /** A JavaScript call that hands the page a reply: its number, the status and the text. */
     static String answer(int id, int status, String body) { return "window.FEnative&&FEnative.net(" + id + "," + status + "," + JSONObject.quote(body == null ? "" : body) + ")"; }
 
-    private static String read(InputStream in) throws IOException {
+    private static String read(InputStream in) throws IOException { return read(in, MOST); }
+    private static String read(InputStream in, int most) throws IOException {
         try (InputStream s = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] b = new byte[16384];
-            for (int n; (n = s.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > MOST) throw new IOException("too long"); }
+            for (int n; (n = s.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > most) throw new IOException("too long"); }
             return out.toString(StandardCharsets.UTF_8.name());
         }
     }
@@ -122,6 +124,41 @@ final class Sites {
                 }
                 InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
                 return new Reply(code, in == null ? "" : read(in));
+            }
+        } catch (Exception e) {
+            return new Reply(0, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    /** 2.6: one of his own event sources (a calendar feed, an events page, an event system's feed): any https site he added, read on
+     *  each refresh, here and in the background. Redirects stay on https. A big calendar feed loses its past one-off events first
+     *  (Feeds.trim). Test builds send the test's own sites, and made-up ".test" sites, to the stand-in */
+    static Reply fetchSource(String address, String agent) {
+        HttpURLConnection c = null;
+        try {
+            URL u = new URL(address);
+            if (!"https".equals(u.getProtocol()) || u.getHost().isEmpty()) throw new IOException("not a web page");
+            String base = testBase;
+            URL to = base != null && (SITES.contains(u.getHost()) || u.getHost().endsWith(".test")) ? new URL(base + "/" + u.getHost() + u.getFile()) : u;
+            for (int hop = 0; ; hop++) {
+                c = (HttpURLConnection) to.openConnection();
+                c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(25000);
+                c.setRequestProperty("User-Agent", agent); c.setRequestProperty("Accept", "text/calendar, application/json;q=0.9, text/html;q=0.8, */*;q=0.5"); c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400 && hop < 5) {
+                    String loc = c.getHeaderField("Location"); c.disconnect(); c = null;
+                    if (loc == null) throw new IOException("no address");
+                    to = new URL(to, loc);
+                    if (!"https".equals(to.getProtocol()) && (base == null || !to.toString().startsWith(base))) throw new IOException("sent off https");
+                    continue;
+                }
+                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                if (in == null) return new Reply(code, "");
+                String body = Feeds.trim(read(in, 12 << 20), Feeds.cutoff());
+                if (body.length() > MOST) throw new IOException("too long");
+                return new Reply(code, body);
             }
         } catch (Exception e) {
             return new Reply(0, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));

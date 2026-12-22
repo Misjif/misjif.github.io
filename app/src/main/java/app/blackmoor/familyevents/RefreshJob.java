@@ -139,7 +139,7 @@ public class RefreshJob extends JobService {
 
     private void js(String code) { main.post(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
 
-    /** What the page can ask of the phone here: the sites, the calendar, and handing over the widget's news. */
+    /** What the page can ask of the phone here: the sites (and his own event sources), the calendar, and handing over the widget's news. */
     private final class Phone {
         @JavascriptInterface public String room() { return "0,0,0"; }
         @JavascriptInterface public String version() { return getString(R.string.version); }
@@ -150,6 +150,7 @@ public class RefreshJob extends JobService {
         @JavascriptInterface public void vaultSet(String json) { }
         @JavascriptInterface public boolean is24() { return android.text.format.DateFormat.is24HourFormat(RefreshJob.this); }   // 2.0: the Time setting's "Like your phone", for the widget's lines
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
+        @JavascriptInterface public void readSource(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetchSource(url, agent); js(Sites.answer(id, r.status, r.body)); }); }   // 2.6: his own event sources, also in the background
         @JavascriptInterface public String calendarState() { return Sites.calendarOk(RefreshJob.this) ? "granted" : "denied"; }
         @JavascriptInterface public void calendar(int id, double from, double to) {
             Sites.NET.execute(() -> {

@@ -24,6 +24,7 @@ const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { con
 const tapWords = async (re, ms = 1500) => { let xml = ''; for (let i = 0; i < 12; i++) { xml = ui(); const f = find(xml, re); if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(ms); return f; } await wait(800); } fs.writeFileSync(`${OUT}/ui-missing.xml`, xml); throw new Error('no ' + re + ' on the screen'); };
 const ask = (url, id) => js(`new Promise(ok => { const old = FEnative.net; FEnative.net = (i, st, body) => { if (i === ${id}) { FEnative.net = old; ok([st, String(body).slice(0, 80)]); } else old(i, st, body); }; FamilyAndroid.fetch(${id}, ${JSON.stringify(url)}); })`);
 const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 10', 45000);
+const seenSrc = async () => (await (await fetch(BASE + '/_seen')).json()).filter(x => x.startsWith('bluegrass-studio.test/calendar.ics')).length;   // 2.6: his own source, asked for
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A24 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
@@ -35,7 +36,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.5');
+  is('version', await js('FamilyAndroid.version()'), '2.6');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -393,6 +394,36 @@ await step('refresh and the info page', async () => {
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
 });
 
+// 2.6: his own event sources: Settings → Event sources → Add a source, the page's address typed in; its Subscribe link is its
+// calendar; one of its events is Lex Fun 4 Kids' too, so it shows once, with "Also on"
+await step('his own event sources', async () => {
+  await home(); if (await js('location.hash') !== '#today') await tap('.tab[data-tab=today]', .5, .5, 900);
+  await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000);
+  await js('document.querySelector("[data-act=srcs]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=srcs]', .5, .5, 1000);
+  yes('2.6: Settings → Event sources: the two built in, working: ' + await text('.srcs .sgroup'), await js('document.querySelectorAll(".srcs .sgroup .srow").length === 2 && !document.querySelector(".srcs .sv.bad")'));
+  await shot('28a-sources');
+  await tap('.srcadd', .5, .5, 1000); await tap('#sa-url', .5, .5, 900); sh("input text 'https://bluegrass-studio.test/events/'"); await wait(900);
+  is('the address, typed', await js('document.querySelector("#sa-url").value'), 'https://bluegrass-studio.test/events/');
+  await tap('[data-act=saread]', .5, .5, 1000);
+  yes('…the page is read, and its Subscribe link is its calendar', await until('FE.S.sa?.state === "found"', 30000) && await js('FE.S.sa.found.kind === "ics" && FE.S.sa.found.feed === "https://bluegrass-studio.test/calendar.ics" && document.querySelector("#sa-name").value === "Bluegrass Dance Studio"'));
+  yes('…mostly for little ones, but not all: “only kids and family events” starts on (' + await text('.sa-n') + ')', await js('FE.S.sa.kids && document.querySelectorAll(".sa-ev").length === 1 && !document.body.innerText.includes("Trivia")'));
+  await shot('28b-source-found');
+  await js('document.querySelector("[data-act=sakids]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=sakids]', .5, .5, 800);
+  yes('turned off: the Science Saturdays too, both already in the app: ' + await text('.sa-n'), /^7 events in the next six weeks: 5 new, 2 already in the app$/.test(await text('.sa-n') ?? '') && await js('[...document.querySelectorAll(".sa-ev")].some(e => /Science Saturday/.test(e.textContent) && /Already in the app/.test(e.textContent))'));
+  await shot('28c-source-all');
+  await js('document.querySelector("[data-act=sasave]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=sasave]', .5, .5, 1500);
+  yes('Add: back on Event sources, with it: ' + await text('.srcbox .srchead'), await until('FE.S.srcs.length === 1 && FE.S.info === "srcs" && !!document.querySelector(".srcbox")', 8000) && /Bluegrass Dance Studio.*5 events/.test(await text('.srcbox .srchead') ?? ''));
+  await shot('28d-source-added');
+  const sci = await js('JSON.stringify(FE.S.events.filter(r => /Science Saturday/.test(r.title)).map(r => [r.src, r.id, (r.also ?? []).map(x => x.n).join()]))');
+  yes('one event from two sources: each Science Saturday once, Lex Fun 4 Kids’, also on the studio’s: ' + sci, await js('(() => { const L = FE.S.events.filter(r => /Science Saturday/.test(r.title)); return L.length === 2 && L.every(r => r.src === "K" && r.also?.some(x => x.n === "Bluegrass Dance Studio")); })()'));
+  yes('its dance party, five Saturdays, never the trivia night', await js('FE.S.events.filter(r => r.src === "H" && r.title === "Toddler Dance Party").length === 5 && !FE.S.events.some(r => /Trivia/.test(r.title))'));
+  yes('the phone asked the studio’s site for the page and its calendar, and nothing else there', (await (await fetch(BASE + '/_seen')).json()).filter(x => x.startsWith('bluegrass-studio.test')).every(x => /^bluegrass-studio\.test\/(events\/|calendar\.ics)$/.test(x)) && (await seenSrc()) >= 1);
+  await js('FE.openSheet(FE.S.events.find(r => /Science Saturday/.test(r.title)).id)'); await wait(1200);
+  await js('document.querySelector(".srcrow").scrollIntoView({ block: "center" })'); await wait(500);
+  yes('its page: From Lex Fun 4 Kids, Also on Bluegrass Dance Studio', /From Lex Fun 4 Kids Also on Bluegrass Dance Studio/.test(await text('.srcrow') ?? '')); await shot('28e-also-on');
+  await back(); await back(); await back(); yes('Back, Back, Back: the page, Event sources, Settings, closed', await js('document.getElementById("sheet").hidden'));
+});
+
 await step('Back leaves the app from Today', async () => {
   await back(); yes('out of the app: ' + top(), top() !== MAIN);
   await start(); await attach(); is('back on Today', await js('location.hash'), '#today'); yes('events kept', await js('FE.S.events.length > 10'));
@@ -474,8 +505,9 @@ await step('the Home screen widget', async () => {
   yes('…the weather job brings the temperature now: ' + JSON.stringify(model()?.now), fresh && model()?.now?.t === 4.5);
   await lab('374x419', 1500); yes('…and the widget calls it now again', findAll(ui(), /^Now -?\d+°, /).length > 0);
   // old events: the refresh in the background, the app's page with no screen, against the stand-in sites
-  const data0 = model()?.data;
+  const data0 = model()?.data, src0 = await seenSrc();
   yes('the refresh in the background brought news', await job());
+  yes('2.6: …and read his own event source too', (await seenSrc()) > src0);
   yes('…new events and weather: ' + data0 + ' → ' + model()?.data, model()?.data > data0);
   // his calendar changes with the app closed: the widget's half-hourly look (here, the test screen's update) finds it
   const tomorrow = () => model()?.days?.[1], lights = () => (tomorrow()?.clash ?? []).some(e => /Winter Lights/.test(e.t));

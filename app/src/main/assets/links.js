@@ -53,12 +53,14 @@ const readPage = (html, url) => {
   const body = D.plain(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ')).replace(/\s+/g, ' ');
   if (L.length) {
     const e = L[0], pl = placeOfLd(e.location), text = D.plain(String(e.description ?? ogD ?? '')).trim();
-    const times = L.map(x => { const a = whenOfIso(x.startDate), b = whenOfIso(x.endDate); return a ? { day: a.day, start: a.min, end: b && b.day === a.day ? b.min : -1 } : null; }).filter(x => x && x.day >= t);
+    const times = L.filter(x => D.keyOf(x.name ?? '') === D.keyOf(e.name ?? '')).map(x => { const a = whenOfIso(x.startDate), b = whenOfIso(x.endDate); return a ? { day: a.day, start: a.min, end: b && b.day === a.day ? b.min : -1 } : null; }).filter(x => x && x.day >= t);   // 2.6: its own show times, not a list page's other events
     const seen = new Set();
     return { title: D.plain(String(e.name ?? ogT ?? title0)).trim().slice(0, 140), times: times.filter(x => !seen.has(x.day + '|' + x.start) && seen.add(x.day + '|' + x.start)).sort((a, b) => a.day - b.day || a.start - b.start).slice(0, 12), place: pl.place, addr: pl.addr, cost: costOfLd(e, text), ages: D.plain(String(e.typicalAgeRange ?? '')).trim(), text: text.slice(0, 1200), img: [].concat(e.image ?? metaOf(html, 'og:image') ?? [])[0]?.url ?? [].concat(e.image ?? [])[0] ?? '', from: 'its event details' };
   }
   return { title: (ogT || title0).replace(/\s*[|–-]\s*[^|–-]{2,40}$/, '').slice(0, 140), times: textTimes(body, t), place: '', addr: '', cost: /\bfree\b/i.test(body) && !/\$\d/.test(body) ? 'Free' : (/\$\s?(\d+(?:\.\d\d)?)/.exec(body) ? '$' + /\$\s?(\d+(?:\.\d\d)?)/.exec(body)[1] : ''), ages: '', text: ogD.slice(0, 1200), img: metaOf(html, 'og:image'), from: 'its words' };
 };
+// 2.6: a page that lists many events (or links its calendar) is better as a source: its events keep coming
+const manyOf = (html, url) => { const t = today(), L = D.ldItems(html, url).filter(x => x.starts.some(s => s.last >= t)), n = new Set(L.map(x => D.keyOf(x.title))).size; return n >= 3 ? n : D.feedLinks(html, url).some(c => c.score >= 5) ? 1 : 0; };
 // THE SHEET
 // 2.4: a title from the sharing app, for pages that show no title to a visitor who isn't logged in (Facebook's login page, say)
 const hintOf = s => String(s ?? '').replace(/^(check (this|it) out|look( at this)?|see this|join (me|us)|event)\s*[:!–-]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 140);
@@ -67,7 +69,7 @@ const openLink = (url, hint = '') => {
   if (!/^https:\/\/\S+$/.test(url ?? '') || url.length > 2000) { toast('That isn’t a web link'); return; }
   remember(); S.lk = { url, hint: hintOf(hint), state: WEB ? 'web' : 'reading', got: null, pick: 0, v: {} }; S.info = 'link'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = linkView(); PANEL.scrollTop = 0; deep();
   if (WEB) return;
-  call(id => A.readLink(id, url), 35000).then(html => { if (S.lk?.url !== url) return; const got = readPage(html, url); if (blandTitle(got.title) && S.lk.hint) got.title = S.lk.hint; S.lk.got = got; S.lk.state = 'read'; if (S.info === 'link') paintSheet(); })
+  call(id => A.readLink(id, url), 35000).then(html => { if (S.lk?.url !== url) return; const got = readPage(html, url); if (blandTitle(got.title) && S.lk.hint) got.title = S.lk.hint; S.lk.got = got; S.lk.many = manyOf(html, url); S.lk.state = 'read'; if (S.info === 'link') paintSheet(); })
     .catch(() => { if (S.lk?.url !== url) return; S.lk.state = 'failed'; S.lk.got = { title: S.lk.hint || '', times: [], place: '', addr: '', cost: '', ages: '', text: '' }; if (S.info === 'link') paintSheet(); });
 };
 const lkKeep = () => { if (!S.lk) return; for (const k of ['title', 'date', 'start', 'end', 'place', 'addr', 'ages', 'cost']) { const e = $('#lk-' + k); if (e) S.lk.v[k] = e.value; } };
@@ -85,6 +87,7 @@ const linkView = () => {
   h += k.state === 'failed' ? '<div class="callout">' + ic('alert') + '<div><b>The page didn’t answer</b><span>Fill in what you know; the link is kept with it.</span></div></div>'
     : !times.length ? '<div class="callout">' + ic('calendar') + '<div><b>This page hides its dates</b><span>Pick the date and time, or keep it in Someday until you know.</span></div></div>'
     : '<p class="ci-p">From ' + esc(g.from) + '. Fix anything it missed.</p>';
+  if (k.many && !WEB) h += '<div class="callout lk-many">' + ic('list') + '<div><b>' + (k.many > 1 ? 'This page lists ' + k.many + ' events' : 'This page has a calendar') + '</b><span>Add it as a source, and the app keeps reading it with the rest.</span><button class="btn glass sm" data-act="lksrc">' + ic('calplus') + 'Add as a source</button></div></div>';
   h += '<label class="field"><span>What</span><input id="lk-title" type="text" maxlength="140" value="' + esc(v.title ?? g.title ?? '') + '"></label>';
   if (times.length > 1) h += '<div class="lk-times" role="radiogroup" aria-label="Which time">' + times.map((x, i) => { const ok = x.start >= 0 && !napClash(x.start, x.end > x.start ? x.end : x.start + 60), f = D.fitOf({ id: 'x', title: g.title, day: x.day, start: x.start, end: x.end, kind: 5 }, S.cal); return '<button role="radio" aria-checked="' + (i === k.pick && v.date == null) + '" data-act="lkpick" data-i="' + i + '"' + (i === k.pick && v.date == null ? ' class="on"' : '') + '><b>' + esc(shortDay(x.day) + (x.start >= 0 ? ' · ' + (x.end > x.start ? D.span(x.start, x.end) : D.hm(x.start)) : '')) + '</b>' + (ok ? '<i class="g">' + ic('moon') + 'Around the nap</i>' : '') + (f.s === 'iffy' ? '<i class="a">Iffy: ' + esc(hers()) + ' work day</i>' : f.s === 'out' || f.s === 'clash' ? '<i class="r">' + esc(f.s === 'clash' ? 'Clashes' : outWords(f)) + '</i>' : '') + '</button>'; }).join('') + '</div>';
   h += '<label class="field"><span>Date</span><input id="lk-date" type="date" value="' + (day != null ? isoDay(day) : '') + '"></label><div class="lk-row two"><label class="field"><span>Starts</span><input id="lk-start" type="time" value="' + hhmm(start) + '"></label><label class="field"><span>Ends</span><input id="lk-end" type="time" value="' + hhmm(end) + '"></label></div>';
