@@ -31,8 +31,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 2.0 | 2.0, batch 1: the code in parts, four tabs (Now, Find, Our week, Ideas), three looks, depth, Settings, the Time setting, Learn the app, Plan the week | Released 22 Dec 2026 (199 of 199; her web app updated). The first phone run (198 of 199) found only the test's own Learn the app check reading the ring's number; fixed in the test and rerun on the same APK | [family-events-v2.0](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.0) |
 | 2.1 | 2.0, batch 2: the painted sky on Now, Next up, Today at a glance, the low-energy day, the event page as drawn, Share it or Invite them, the outing on one screen, the day-of check, Plan B for weather, How was it notes | Released 22 Dec 2026 (202 of 202, and the release check 8 of 8; her web app updated). The first phone run (184 of 194) found Plan it's menu staying open behind the event page after a choice (fixed: a choice closes it) and checks still reading 2.0's screens; the first release check found a second set of tips waiting after Back closed one, so Back didn't leave the app (fixed: Back rests that screen's tips) | [family-events-v2.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.1) |
 | 2.2 | 2.0, batch 3: Our week day by day, Decide (two picks around the nap), the morning brief and Leave in 15 minutes, the lock screen countdown (Directions, +10 min), Running late, the moving farm-sky wallpaper, rest and wins, the nap-trip if-thens | Released 22 Dec 2026 (207 of 207, and the release check 8 of 8; her web app updated). The first phone run (206 of 207) failed only its own countdown check, which looked for the title as `android.title=Malibu Jack’s` while dumpsys writes `android.title=String (Malibu Jack’s)`. Its screenshot also showed the countdown's times 5 hours off: Countdown.java and SkyWallpaper.java used the phone's time zone (the test phone runs on UTC). Both now use Lexington's, like the rest of the app. |
+| 2.3 | 2.0, batch 4: places in Find's search, the season's picks, Add from a link (the Share menu, the page's event data, two show times with the nap marked), Someday, nap-smart day trips, the map in Find | Released 22 Dec 2026 (221 of 221, release check 8 of 8; her web app updated). The first phone run (220 of 221) failed only its own places check: the explore step had left "pupet" in the search box, so it typed "pupetmuseum". |
 
-**Next:** 2.3 (batch 4: Find and Ideas, events from links, the map) is built and passes its local checks; the phone test is next. See "2.0: the build" just below.
+**Next:** 2.4 (his son's details sealed, the widget page and taps, source health, shortcuts, What the app knows). Batch 5 (Together) waits for the Firebase setup. See "2.0: the build" just below.
 
 ## 2.0: the build
 
@@ -67,10 +68,11 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 | 2.0 | 1. Foundation: the new look, four tabs, Settings | Released 22 Dec |
 | 2.1 | 2. Now and plans | Released 22 Dec |
 | 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | Released 22 Dec |
-| 2.3 | 4. Find and Ideas, events from links | Built; phone test next |
-| 2.4 | 5. Together (Firebase) | |
-| 2.5 | 6. Widgets, setup, polish | |
+| 2.3 | 4. Find and Ideas, events from links | Released 22 Dec |
+| 2.4 | His son's details sealed (Brian, 22 Dec 10:15), and batch 6's first part: the widget page and its taps (items 10, 11), which source stopped working (9), the app icon shortcuts (5), What the app knows (7) | Being built |
+| 2.5 | Batch 6's second part: the extra widgets (1), the nudge on every size (2), the painted sky behind them (3), the two-minute setup (4), Our year (6), the smarter tour (8) | |
 | 2.6 | 7. His own event sources | |
+| 2.7 | 5. Together: it needs the Firebase setup first (section 9), so it moved after the parts that work without it (22 Dec) | |
 
 ### Batch 1 (2.0): foundation
 1. The code split into parts, so each screen can change on its own (see "Files in 2.0").
@@ -135,7 +137,8 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 7. **Someday list (idea 9):** links with no date yet wait there, and come back when they fit.
 8. **Nap-smart day trips (idea 5):** the drive is timed so the nap happens in the car.
 
-### Batch 5 (2.4): together
+### Batch 5 (2.7, after the Firebase setup): together
+0. **His son's details never cross** (Brian, 22 Dec 10:15): from 2.4 the feed carries none of them, and pairing never will. If her app needs them, they go by QR code, screen to camera, and her copy is locked with a key kept in Safari (not a security chip: iPhones don't give web apps one).
 1. **Asks both ways:** "find us something", and a one-tap yes.
 2. **She asks:** a pop-up that stays until he opens it, on any screen. It opens the event, with a quiet Yes, No or "Message her about it" box at the bottom.
 3. **Shared links:** events either of them adds from a link show on both phones.
@@ -146,7 +149,7 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 
 What needs Brian first: the `FE_FIREBASE` secret (for pairing), then the steps in section 9 below (Blaze, `FE_VAPID`, `FE_ANDROID`, the Cloud Shell deploy). Each part is built and tested locally either way, and turns on when its setup is in.
 
-### Batch 6 (2.5): widgets, setup, polish
+### Batch 6 (2.4 and 2.5): widgets, setup, polish
 1. **The extra widgets:** Next up, This week, Pick for me, and the search bar.
 2. **The Nothing planned nudge on every widget size:** striped, a little annoying on purpose, and gone once her days off are planned or kept free. A Settings switch, on.
 3. **Widgets with the app's depth:** the painted sky behind them, see-through, changing with the time and the weather. It stays still, because Android widgets can't animate. A Settings switch, on.
