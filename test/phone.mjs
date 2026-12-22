@@ -271,7 +271,8 @@ await step('the weekly check-in and this weekend', async () => {
 });
 
 await step('share, the calendar app, directions', async () => {
-  await js('scrollTo(0, 0)'); await tap('.ev .ev-hit', .4, .5, 1500);
+  await js('scrollTo(0, 0)'); await wait(1000); await tap('.ev .ev-hit', .4, .5, 1500);
+  if (await js('document.getElementById("sheet").hidden')) { await wait(1000); await tap('.ev .ev-hit', .4, .5, 1500); }   // a redraw (the app just came back) can move the card between the look and the touch
   await tap('.actions [data-act=share]', .5, .5, 2500); const t1 = top(); console.log('share opens: ' + t1); yes('Android’s share sheet opens', t1 && t1 !== MAIN); await shot('10-share');
   await home();
   if (await js('document.getElementById("sheet").hidden')) await tap('.ev .ev-hit', .4, .5, 1500);
