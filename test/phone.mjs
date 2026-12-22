@@ -153,6 +153,7 @@ await step('explore', async () => {
 // 2.3: Find over places, the season's pick, a link shared into the app from another app, and the map (tiles and pins from the stand-in)
 await step('find: places, a shared link, the map', async () => {
   await tap('.tab[data-tab=explore]', .5, .5, 1000);
+  if (await js('FE.S.q')) await tap('[data-act=clearq]', .5, .5, 800);   // the explore step leaves its last search in the box
   await tap('#q', .5, .5, 800); sh('input text museum'); await wait(1400);
   const pl = await js('[...document.querySelectorAll(".fplaces .fprow b")].map(e => e.textContent)');
   yes('2.3: a search finds places too, ahead of events: ' + pl.join(', '), pl.length >= 1 && await js('(() => { const p = document.querySelector(".fplaces"), e = document.querySelector("#results .ev"); return !!p && (!e || !!(p.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)); })()'));
