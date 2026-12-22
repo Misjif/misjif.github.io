@@ -664,7 +664,7 @@ html:not([data-look=dark]) .week .round, html:not([data-look=dark]) .info-top .r
 /* what moves: clouds drifting, twinkling stars, the moon, rain, snow and fog */
 .psky .drift { position: absolute; left: 0; right: 0; top: 6%; height: 150px; background-repeat: repeat-x; background-size: 711px 150px; opacity: .5; animation: skyDrift 240s linear infinite; }
 .psky .drift.day { background-image: url(sky/clouds-day.webp); } .psky .drift.dusk { background-image: url(sky/clouds-dusk.webp); }
-.psky .drift.night { background-image: url(sky/clouds-night.webp); opacity: .42; } .psky .drift.rain { background-image: url(sky/clouds-rain.webp); opacity: .62; animation-duration: 150s; }
+.psky .drift.night { background-image: url(sky/clouds-night.webp); opacity: .42; } .psky .drift.overcast { background-image: url(sky/clouds-rain.webp); opacity: .62; animation-duration: 150s; }   /* 2.7.1: was "drift rain", which the rain's own rule (.psky .rain) also caught: the clouds were squashed into a band from the very top that ended in a hard line */
 @keyframes skyDrift { from { background-position-x: 0; } to { background-position-x: -711px; } }
 .psky .tw { position: absolute; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 6px rgba(255, 255, 255, .85); animation: skyTw 3s ease-in-out infinite; }
 @keyframes skyTw { 0%, 100% { opacity: .2; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }

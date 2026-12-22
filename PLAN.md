@@ -214,10 +214,12 @@ Fixed:
 
 Known limits of the checks: the sweep runs in Chromium, not Android's WebView (the phone test covers the main screens on Android); her iPhone web app is checked in Chromium, not Safari; the saved test data has no forecast, so the weather boxes show "No forecast yet" locally (the phone test's stand-in has a forecast).
 
-Found after 2.7, in its big-text pictures (to fix in the next batch):
+Found after 2.7 (for the next release):
 - Now's main card: "Leave 9 AM · there by 9:30 AM" runs past the card's edge to the screen's edge with 130% text. The big-text check missed it: it measures the page's width, and text spilling out of its card doesn't widen the page. It should measure each line against its card.
 - The round "?" (`#tipq`, this screen's tips) is fixed 14 px from the left, over where the cards' text starts, so while tips are on it covers the start of whatever is under it (the T of "Today", the weather icon on an event page), at any text size. No check looks for one thing covering another.
 - The large widget's date line shortens "Winter break" to "Wi…" with 130% text (the check looks only for the time and the weather).
+- **Fixed, not released yet:** a hard line across the painted sky on rainy and overcast days (Brian's screenshots, 22 Dec 18:12). Their moving clouds had the class `drift rain`, and the falling rain's rule `.psky .rain` caught them too (same weight, later in app.css): `inset: 0` moved them to the very top (not 6% down), 320 px tiles repeating both ways replaced the 711 × 150 strip, and they moved by the rain's keyframes, so the 150 px band cut the tiled clouds off in a straight line. Every future day shows a daytime sky, so every rainy or overcast future day had it; tonight's sky uses `drift night` and didn't. Now `drift overcast`. Checked at his phone's size (`fe-local/seam-test.mjs`, 533 × 1187 at 2.52): the step at 150 px is gone. The tests had looked at words, never at the painting.
+- **Fixed, not released yet:** two quick taps on days (inside the 2.6 s fade): `keepSky` took the old sky's first picture, which was the one still fading out from the tap before, so the new fade started from a picture two taps back. It takes the picture on top now.
 
 ### After 2.0 (Brian's questions, 22 Dec)
 - **Art from Gemini (09:36):** once everything else is done, Claude writes one detailed prompt (with a guide picture) per piece; Brian brings back the picture; Claude cuts it up, cleans it and wires it in. No words in the art; plain backgrounds to key out; layers animated in code.
