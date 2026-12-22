@@ -64,6 +64,7 @@ const knowsView = () => {
     row('star', 'Your plans, ratings and notes', n(Object.keys(S.plans ?? {}).length, 'plan', 'plans') + ', ' + n(Object.keys(S.history ?? {}).length, 'rating', 'ratings'), 'On this phone. Plans you add to your calendar are in Google Calendar too' + (paired ? '; she sees your plans in her app' : '')) +
     (WEB ? '' : row('smile', 'Your little one', kid ? 'Name, birthday month' + (kid.care?.days?.length ? ', daycare days' : '') : 'Nothing yet', 'Locked on this phone with a key in its security chip. Never backed up, never sent, not even to her phone')) +
     (WEB ? '' : row('clock', 'Your calendar', S.cal ? 'Read to see what fits' : 'Not connected', 'Read on this phone. Only “fits” or “doesn’t fit” marks are kept; no titles or times leave it')) +
+    (WEB ? '' : row('camera', 'Our year’s photos', Object.values(S.photos ?? {}).flat().length + ' photos', 'Copied from your Photos app into a folder Android never backs up; never sent')) +
     (WEB ? '' : row('map', 'The map', n(Object.keys(GEO).filter(k => GEO[k][0]).length, 'place', 'places') + ' found on the map', 'Addresses are turned into points by the phone’s map service; the map’s pictures are kept a week. Your location isn’t used')) +
     row('users', 'Her phone', paired ? 'Paired' : 'Not paired', paired ? 'The events, your plans and the fit marks go between your two phones, through a database only your two phones can open' : 'Nothing is shared until you pair') +
     '</div>';
@@ -76,4 +77,44 @@ Object.assign(WTAP_ACTS, {
   forgetkid: () => { if (!S.prefs.kid) return; try { A?.vaultForget?.(); } catch { } vaultSeen = ''; delete S.prefs.kid; store.set('prefs', S.prefs); paintSheet(); toast('His details are gone from this phone'); },
   forgetmap: () => { for (const k of Object.keys(GEO)) delete GEO[k]; geoSave(); paintSheet(); toast('The map’s places are forgotten'); },
   forgetall: () => { if (!S.wipe) { S.wipe = true; paintSheet(); setTimeout(() => { if (S.wipe) { S.wipe = false; if (S.info === 'knows') paintSheet(); } }, 5000); return; } S.wipe = false; try { localStorage.clear(); } catch { } if (A?.forgetAll) A.forgetAll(); else location.reload(); },
+});
+
+// 2.5: THE TWO-MINUTE SETUP (batch 6, item 4), his phone: four questions, each skippable, so the app fits the family from day one.
+// It reuses the app's own pieces: connecting the calendar, "Are these her work shifts?", the page for you two, and the nap.
+const SU_STEPS = 4;
+const setupDue = () => !WEB && !S.prefs.setup;
+const setupCard = () => '<div class="callout setup">' + ic('sparkle') + '<div><b>Two-minute setup</b><span>Four questions, so the app fits your family: your calendar, ' + esc(hers()) + ' shifts, your little one and the nap.</span>' +
+  '<div class="row"><button class="btn gold" data-act="setup">Start</button><button class="btn glass" data-act="setuplater">Later</button></div></div></div>';
+const setupView = () => {
+  const st = S.su?.step ?? 0, dots = '<div class="su-dots" aria-label="Step ' + (st + 1) + ' of ' + SU_STEPS + '">' + Array.from({ length: SU_STEPS }, (_, i) => '<i' + (i <= st ? ' class="on"' : '') + '></i>').join('') + '</div>';
+  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button><h1>Two-minute setup</h1></div><div class="info-body set su">' + dots;
+  const next = (label = 'Next') => '<div class="row su-bar"><button class="btn gold" data-act="sunext">' + label + '</button><button class="btn glass" data-act="sunext" data-skip="1">Skip</button></div>';
+  if (st === 0) {
+    const on = !!S.cal;
+    h += '<h2 class="su-q">' + ic('calendar') + 'Your calendar</h2><p class="ci-p">The app checks it to see what fits around work, naps and plans. It reads it on this phone; nothing from it is kept or sent, only “fits” or “doesn’t fit”.</p>' +
+      (on ? '<div class="big-line ok">' + ic('check') + '<b>Connected</b></div>' + next() : '<div class="row su-bar"><button class="btn gold" data-act="askcal">' + ic('calendar') + 'Connect the calendar</button><button class="btn glass" data-act="sunext" data-skip="1">Not now</button></div>');
+  } else if (st === 1) {
+    const g = S.cal?.guess;
+    h += '<h2 class="su-q">' + ic('clock') + 'Are these ' + esc(hers()) + ' shifts?</h2>' +
+      (S.prefs.shift ? '<div class="big-line ok">' + ic('check') + '<b>' + esc(cap(hers())) + ' work days are marked</b></div>' + next()
+        : g ? shiftCard(g) + next('Next') : '<p class="ci-p">' + (S.cal ? 'No shifts turned up in your calendar. If ' + esc(herName() || 'she') + ' works shifts, put them in it and the app finds them.' : 'With the calendar connected, the app looks for her shifts and asks here.') + '</p>' + next());
+  } else if (st === 2) {
+    h += '<h2 class="su-q">' + ic('smile') + 'Your little one</h2>' + kidSetup() + (S.prefs.kid ? next() : '<div class="row su-bar"><button class="btn glass" data-act="sunext" data-skip="1">Skip</button></div>');
+  } else {
+    const [a, b] = NAP(), t = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    h += '<h2 class="su-q">' + ic('moon') + 'Nap time</h2><p class="ci-p">Plans, picks and leaving times work around it. Change it any time in Settings.</p>' +
+      '<div class="lk-row"><label class="field"><span>From</span><input id="su-nap0" type="time" step="900" value="' + t(a) + '"></label><label class="field"><span>To</span><input id="su-nap1" type="time" step="900" value="' + t(b) + '"></label></div>' +
+      '<div class="row su-bar"><button class="btn gold" data-act="sudone">' + ic('check') + 'All set</button></div>';
+  }
+  return h + '</div>';
+};
+Object.assign(WTAP_ACTS, {
+  setup: () => { remember(); S.su = { step: 0 }; S.info = 'setup'; SHEET.hidden = false; document.documentElement.classList.add('locked'); paintSheet(); PANEL.scrollTop = 0; deep(); },
+  setuplater: () => { S.prefs.setup = 'later'; store.set('prefs', S.prefs); paint(); toast('It’s in Settings when you want it'); },
+  sunext: () => { S.su = { step: Math.min(SU_STEPS - 1, (S.su?.step ?? 0) + 1) }; S.kidEdit = false; paintSheet(); PANEL.scrollTop = 0; },
+  sudone: () => {
+    const m = id => { const x = /^(\d\d):(\d\d)$/.exec($('#' + id)?.value ?? ''); return x ? +x[1] * 60 + +x[2] : null; }, a = m('su-nap0'), b = m('su-nap1');
+    if (a != null && b != null && b - a >= 30 && b - a <= 240) S.prefs.nap = [a, b];
+    S.prefs.setup = 'done'; store.set('prefs', S.prefs); closeSheet(); paint(); toWidget(); toast('All set: the app fits your family now');
+  },
 });
