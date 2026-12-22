@@ -30,8 +30,9 @@ This repository is public. Never write a family member's name, an address, a bir
 | 1.20 | 20. Southern Lights goes to the Campground Entrance (3785 Campground Road) and is left out on Christmas Day | Released 22 Dec 2026 (190 of 190; her web app updated). The first phone run (189 of 190) found the test's own stand-in library answering only blocks that start on today; fixed in `test/mock.mjs` | [family-events-v1.20](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v1.20) |
 | 2.0 | 2.0, batch 1: the code in parts, four tabs (Now, Find, Our week, Ideas), three looks, depth, Settings, the Time setting, Learn the app, Plan the week | Released 22 Dec 2026 (199 of 199; her web app updated). The first phone run (198 of 199) found only the test's own Learn the app check reading the ring's number; fixed in the test and rerun on the same APK | [family-events-v2.0](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.0) |
 | 2.1 | 2.0, batch 2: the painted sky on Now, Next up, Today at a glance, the low-energy day, the event page as drawn, Share it or Invite them, the outing on one screen, the day-of check, Plan B for weather, How was it notes | Released 22 Dec 2026 (202 of 202, and the release check 8 of 8; her web app updated). The first phone run (184 of 194) found Plan it's menu staying open behind the event page after a choice (fixed: a choice closes it) and checks still reading 2.0's screens; the first release check found a second set of tips waiting after Back closed one, so Back didn't leave the app (fixed: Back rests that screen's tips) | [family-events-v2.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.1) |
+| 2.2 | 2.0, batch 3: Our week day by day, Decide (two picks around the nap), the morning brief and Leave in 15 minutes, the lock screen countdown (Directions, +10 min), Running late, the moving farm-sky wallpaper, rest and wins, the nap-trip if-thens | Released 22 Dec 2026 (207 of 207, and the release check 8 of 8; her web app updated). The first phone run (206 of 207) failed only its own countdown check, which looked for the title as `android.title=Malibu Jack’s` while dumpsys writes `android.title=String (Malibu Jack’s)`. Its screenshot also showed the countdown's times 5 hours off: Countdown.java and SkyWallpaper.java used the phone's time zone (the test phone runs on UTC). Both now use Lexington's, like the rest of the app. |
 
-**Next:** 2.2 (batch 3: Our week, the lock screen, the wallpaper, the brief) is built and being checked; then batch 4. See "2.0: the build" just below.
+**Next:** 2.3 (batch 4: Find and Ideas, events from links, the map). The search over places, the seasonal packs, events from links with the Someday list and the nap-smart day trips are built and pass their local checks; the map is being built. See "2.0: the build" just below.
 
 ## 2.0: the build
 
@@ -65,8 +66,8 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 |---|---|---|
 | 2.0 | 1. Foundation: the new look, four tabs, Settings | Released 22 Dec |
 | 2.1 | 2. Now and plans | Released 22 Dec |
-| 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | Built (all nine items); phone test next |
-| 2.3 | 4. Find and Ideas, events from links | |
+| 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | Released 22 Dec |
+| 2.3 | 4. Find and Ideas, events from links | Being built |
 | 2.4 | 5. Together (Firebase) | |
 | 2.5 | 6. Widgets, setup, polish | |
 
@@ -122,7 +123,7 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 
 ### Batch 4 (2.3): Find and Ideas
 1. **One search for events and places**, with days ("christmas eve") and plain words: 1.19's search, now over places too.
-2. **Map and list.**
+2. **Map and list.** A Map button in Find shows the same results as pins, one pin per place with what is on there (his phone; her app keeps the list). The map is Leaflet (vendor/, BSD license, loaded the first time the map opens) over OpenStreetMap's tiles, under its tile policy: the phone fetches them through `Sites.tile` as the app (its own User-Agent, no Referer), 2 at a time, only what shows, and keeps each a week or longer (`cache/tiles`, trimmed past 40 MB). The © OpenStreetMap contributors credit stays on the map. Addresses become points once, through the phone's Geocoder (`A.geocode`), kept in `geo`. Test builds take both from the stand-in.
 3. **Seasonal packs:** lights, pumpkins, egg hunts, splash pads.
 4. **The Ideas tab**, restyled, with its picks and places.
 5. **Events from links:**
@@ -153,6 +154,12 @@ What needs Brian first: the `FE_FIREBASE` secret (for pairing), then the steps i
 6. **Our year scrapbook (idea 8):** each outing's date, rating, a photo and a note, kept on the phone.
 7. **What the app knows (idea 12):** everything it keeps, where it lives, and a button to clear it.
 8. **The smarter tour** covering every feature, and a final polish pass.
+9. **Say which source stopped working** (Brian asked, 22 Dec 09:55, how the app keeps finding events). Today a reader that breaks after a site redesign shows "Lex Fun 4 Kids didn't answer", and a broken library reader shows nothing. Each source should get its own clear note: didn't answer, or its pages changed.
+
+### After 2.0 (Brian's questions, 22 Dec)
+- **Art from Gemini (09:36):** once everything else is done, Claude writes one detailed prompt (with a guide picture) per piece; Brian brings back the picture; Claude cuts it up, cleans it and wires it in. No words in the art; plain backgrounds to key out; layers animated in code.
+- **3.0, any town (09:49):** a first-run setup (places, permissions, pairing by QR, the children's birth dates kept only on the phone and encrypted, kinds of outings, a radius in miles or drive minutes). The hard part is events anywhere: library calendar systems that many towns share, city calendar feeds, Ticketmaster's free event lookup, OpenStreetMap places and Add from a link, with fewer events in smaller towns. Apps installed from outside Google Play will need a registered developer from 2027 (a free hobbyist account covers a few phones).
+- **How events keep coming (09:55):** the app reads its two sources live on every refresh, 6 weeks ahead, so it doesn't need Claude to stay full. What goes stale by hand: the school calendar (2026–27), this year's light shows, the places' hours. A site redesign needs its reader fixed (batch 6, item 9 makes that visible).
 
 ### Honest limits (from the canvas)
 - **Her iPhone and the Share menu:** Apple doesn't let Home Screen web apps into the Share menu, so she copies a link, then taps Paste.
