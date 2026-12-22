@@ -10,7 +10,8 @@ const TIPS = [
   // her app (the iPhone web app): his plans and his week, near the top of her Today
   { id: 'h-week', s: 'today', q: '.weeknote', w: 'web', t: 'The week ahead', x: 'His weekly summary lands here.' },
   { id: 'h-plans', s: 'today', q: '.herplans', w: 'web', t: 'His plans', x: 'What’s planned, who’s got it, and how far along it is. “I’ve got this” takes one.' },
-  { id: 't-out', s: 'today', q: '.outbar', w: 'his', t: 'Outing day', x: 'On a plan’s day this says when to leave. Tap it for the packing list, the times and directions.' },
+  { id: 't-next', s: 'today', q: '.nx', w: 'his', t: 'Next up', x: 'The one next thing: what, why it’s a good pick, and when to leave. Plan it is the one yellow button, and its arrow has more ways. On a plan’s day it’s that plan, with Get ready.' },
+  { id: 't-glance', s: 'today', q: '.glance', w: 'his', t: 'Today at a glance', x: 'Her shift, the nap, your plans and bedtime on one line, with now marked. The switch makes it a low-energy day: only easy ideas, and it turns off by itself tonight.' },
   { id: 't-rate', s: 'today', q: '#rate', w: 'his', t: 'How was it?', x: 'Two taps after an outing. Liked places come up more, and favorites come back next year.' },
   { id: 't-off', s: 'today', q: '.offbar', w: 'his', t: 'Her days off', x: 'Nothing is planned on her days off in the next 10 days. This stays, here and on the widget, until you plan one or keep time free on purpose.' },
   { id: 't-ci', s: 'today', q: '.cibar', w: 'his', t: 'Plan the week', x: 'About 5 minutes, one step at a time: your week, what to book, this weekend, and a summary to send her.' },
@@ -27,13 +28,19 @@ const TIPS = [
   { id: 'p-ci', s: 'plan', q: '.cibar', w: 'his', t: 'The check-in, any time', x: 'It’s here too, even after it’s done for the week.' },
   { id: 'p-book', s: 'plan', q: '.sec.book', t: 'Book ahead', x: 'What needs tickets or a sign-up, by how soon spots run out: red first, then yellow, green and blue.' },
   { id: 's-saved2', s: 'plan', q: '.sec.saved', t: 'Saved', x: 'Everything you starred, on the app or the widget. Your questions to each other sit just above it.' },
-  { id: 'v-plan', s: 'event', q: '.planbox', t: 'Going?', x: '“Plan it” puts it on Now and in Plan the week. “I’ve got this” says who’s handling it.' },
+  { id: 'v-ans', s: 'event', q: '.ans', t: 'The answer first', x: 'Whether it fits the family’s day, when to leave, and whether it’s planned. “I’ve got this” says who’s handling it. The facts come after.' },
+  { id: 'v-planit', s: 'event', q: '.planit', w: 'his', t: 'Plan it', x: 'It goes on Now, in Our week and in your calendar. The arrow has Calendar only, and Pencil it in for a maybe.' },
+  { id: 'v-dayof', s: 'event', q: '.dayof', w: 'his', t: 'Checked this morning', x: 'On a plan’s day the app reads the event’s page again and says what changed: closed, sold out, a different entrance.' },
+  { id: 'v-notes', s: 'event', q: '.mynotes', t: 'Your notes', x: 'What you said last time comes first: the 1 to 10, the quick taps and your note.' },
   { id: 'v-ask', s: 'event', q: '#askbox', t: 'Ask each other', x: 'A quick question about this event. The answer is Yes, No, or a message.' },
-  { id: 'v-acts', s: 'event', q: '.actions', t: 'Save, share, add to the calendar', x: 'And “Page” opens the event’s own website.' },
+  { id: 'v-send', s: 'event', q: '.actions.ev [data-act=sendopen]', t: 'Invite them', x: 'A text with when you’re leaving, a calendar file, and a link to a page with the details. They don’t need the app. Share, at the top, sends it without the invite.' },
   { id: 'd-plan', s: 'idea', q: '.planbox', w: 'his', t: 'Going?', x: 'Plan it for a time that works around the nap.' },
   { id: 'c-steps', s: 'checkin', q: '.ci .dots', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
-  { id: 'o-steps', s: 'outing', q: '.out .dots', t: 'Outing day', x: 'Pack, get ready, go, there, after. It opens on the step that fits the time.' },
+  { id: 'o-ring', s: 'outing', q: '.out .oring-w', t: 'Leave on time', x: 'The ring counts down to leaving. Under it are the steps with their times, and what to do if plans change.' },
+  { id: 'o-planb', s: 'outing', q: '.out .planb', t: 'Plan B', x: 'Rain or real cold on an outdoor plan brings indoor swaps at the same time. One tap swaps.' },
+  { id: 'o-late', s: 'outing', q: '.out .obar', w: 'his', t: 'Running late?', x: 'One tap moves leaving and every step 10 minutes. We’re leaving opens directions.' },
   { id: 'f-days', s: 'offdays', q: '.offl', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” picks one outing for that day. “Keep it free” says the day is open on purpose. Either one clears the reminder.' },
+  { id: 'r-taps', s: 'rate', q: '.rtaps', w: 'his', t: 'For next time', x: 'Stroller, changing table, parking, and a note. They show first on its page next time.' },
   { id: 'r-ten', s: 'rate', q: '.ten', w: 'his', t: 'How was it?', x: '1 to 10, then three quick questions. What you liked comes up more, “busier” or “quieter” moves its crowd estimate, and “not yet for them” keeps it out of the picks for now.' },
   { id: 'a-look', s: 'settings', q: '.looks', t: 'Three looks', x: 'Dark, Light, or your phone’s own colors. The time can follow your phone, or be 12-hour or 24-hour.' },
   { id: 'a-tips2', s: 'settings', q: '#tipsbox', t: 'These tips', x: 'Turn them off here. Learn the app, just below, plays any part again.' },
@@ -46,7 +53,8 @@ const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'check
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
-const maybeTour = () => { if (!S.tips.on || tour || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || !S.tips.on || !tipsAllowed()) return; const L = tipsHere(false); if (L.length) startTour(L); }, 800); };
+let tourNap = null;   // 2.1: Back on a tip rests the tour for that screen, so the next Back can leave the app
+const maybeTour = () => { if (tourNap && tourNap !== screenNow()) tourNap = null; if (!S.tips.on || tour || tourNap || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || !S.tips.on || !tipsAllowed()) return; const L = tipsHere(false); if (L.length) startTour(L); }, 800); };
 const startTour = L => { tour = { L, i: 0 }; showTip(); tipQ(); deep(); };   // deep: Android's Back comes to the page while a tip is up
 const endTour = () => { tour = null; $('#tour')?.remove(); tipQ(); deep(); };
 const showTip = () => {
