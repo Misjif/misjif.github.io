@@ -71,13 +71,13 @@ const gbar = (a, b, cls, label) => '<i class="gb ' + cls + '" style="left:' + gx
 const glance = () => {
   if (WEB) return '';
   const t = today(), c = clock(), work = S.cal?.work?.[t], w = winOf(t), [n0, n1] = NAP(), bed = 1110, pl = plansOn(t);
-  let her = work ? gbar(420, w[0], 'shift', 'Shift till ' + D.hm(w[0]).replace(/:00| /g, m => m === ' ' ? ' ' : '')) : '<i class="gnone">' + esc(cap(hers())) + ' day off</i>';
+  let her = work ? gbar(420, w[0], 'shift', 'Shift till ' + D.hm(w[0])) : '<i class="gnone">' + esc(cap(hers())) + ' day off</i>';
   let fam = gbar(n0, n1, 'nap', 'Nap') + pl.map(p => gbar(p.start, endOf(p), 'plan' + (p.maybe ? ' maybe' : ''), (p.maybe ? 'Maybe: ' : '') + p.title)).join('');
   const bedAt = gx(bed);
   return '<section class="glance" aria-label="Today at a glance"><div class="g-top"><div><h2>Today</h2><span>It’s ' + esc(D.hm(c)) + '</span></div><div class="g-low"><span>Low-energy day</span><button class="switch' + (lowOn() ? ' on' : '') + '" role="switch" aria-checked="' + lowOn() + '" aria-label="Low-energy day" data-act="lowday"><i></i></button></div></div>' +
     '<div class="g-rows"><div class="g-row"><b>' + (WEB ? 'You' : 'Her') + '</b><div class="g-track">' + her + '</div></div><div class="g-row"><b>Family</b><div class="g-track">' + fam + '<i class="gbed" style="left:' + bedAt + '">' + ic('moon') + '</i></div></div>' +
     (c >= G0 && c <= G1 ? '<i class="gnow" style="left:calc(64px + (100% - 64px) * ' + ((c - G0) / (G1 - G0)).toFixed(3) + ')"></i>' : '') + '</div>' +
-    '<div class="g-ax"><span>8 AM</span><span>12</span><span>4 PM</span><span>8 PM</span></div></section>';
+    '<div class="g-ax">' + [480, 720, 960, 1200].map(m => '<span>' + esc(D.hm(m)) + '</span>').join('') + '</div></section>';
 };
 // THE LOW-ENERGY DAY (idea 4): only short, close, from-the-car or at-home ideas, and the rest folded away. Off again by itself tonight
 const HOME = [['At home: cocoa and a holiday movie', 'No driving at all', 'house'], ['A drive to see the lights', 'From the car, in pajamas, 20 minutes', 'car'], ['Bath, books and an early night', 'Rest counts as a plan', 'moon']];

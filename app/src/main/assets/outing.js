@@ -153,7 +153,7 @@ const threatOf = pl => {
 };
 const planB = pl => {
   const th = threatOf(pl); if (!th) return null;
-  const a = pl.start >= 0 ? pl.start : SLOTS()[0][0], e = pl.start >= 0 ? endOf(pl) : SLOTS()[0][1], L = [];
+  const a = pl.start >= 0 ? pl.start : SLOTS()[0][0], e = pl.start >= 0 ? endOf(pl) : SLOTS()[0][1], L = [], wd = IDS.dayWeather(S.wx, pl.day, today(), clock());
   for (const r of S.events) {
     if (r.day !== pl.day || r.deal || r.id === pl.ref || hardFor(r) || D.isOutdoor(r, aboutOf(r)) || r.start < 0 || Math.abs(r.start - a) > 90) continue;
     const f = D.fitOf(r, S.cal); if (f.s === 'out' || f.s === 'clash') continue;
@@ -161,7 +161,7 @@ const planB = pl => {
   }
   for (const p of IDS.LIST) {
     if (p.io !== 'in' || p.id === pl.ref || (little() && p.hard)) continue;
-    const sc = IDS.scoreOf(p, pl.day, a, S.wx, null, null, true, little()); if (!sc) continue;
+    const sc = IDS.scoreOf(p, pl.day, a, S.wx, wd, null, true, little()); if (!sc) continue;
     L.push({ k: 'idea', id: p.id, title: p.n, at: a, s: sc.s / 2 + taste('i|' + p.id) });
   }
   L.sort((x, y) => y.s - x.s);
