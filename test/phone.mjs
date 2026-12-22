@@ -27,7 +27,7 @@ const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 1
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A24 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the nudges, and location to ask how an outing was once he has left (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
+is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.POST_PROMOTED_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.1');
+  is('version', await js('FamilyAndroid.version()'), '2.2');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -248,6 +248,15 @@ await step('this week', async () => {
   yes('a pick’s refresh swaps that pick alone: ' + k0 + ' → ' + k1, !!k1 && k1 !== k0);
 });
 
+// 2.2: Our week, day by day; "2 ideas" on an open stretch opens Decide
+await step('our week, day by day', async () => {
+  await js('scrollTo(0, 0)'); await tap('.tab[data-tab=plan]', .5, .5, 1000);
+  yes('2.2: Our week has the week’s seven days', await js('document.querySelectorAll(".wdays .wday").length') === 7); await shot('12k-our-week');
+  if (await js('!!document.querySelector(".wday [data-act=decide]")')) { await tap('.wday [data-act=decide]', .5, .5, 1500); yes('“2 ideas” opens Decide: ' + await text('.dtop h1'), await js('document.querySelectorAll(".dopt").length') >= 1); await shot('12l-decide'); await back(); }
+  else console.log('no open stretch left this week to try “2 ideas” on');
+  await tap('.tab[data-tab=today]', .5, .5, 1000);
+});
+
 // 1.12: the weekly check-in, this weekend (planned, or empty on purpose), and a nudge's "Keep it empty" with the app closed
 await step('the weekly check-in and this weekend', async () => {
   await js('scrollTo(0, 0)'); await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; FE.S.wkplan = null; FE.paint()');
@@ -415,12 +424,27 @@ await step('the Home screen widget', async () => {
   await key('HOME', 800);
 });
 
+// 2.2: the moving wallpaper: Android's own preview runs it (the Set wallpaper screen), and nothing crashes
+await step('the moving wallpaper', async () => {
+  const can = sh('cmd package resolve-activity -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER 2>/dev/null || true');
+  if (!/name=/.test(can) && !/packageName=/.test(can)) { skipped++; console.log('SKIPPED the moving wallpaper: no live wallpaper preview on this phone'); return; }
+  sh(`am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT ${PKG}/.SkyWallpaper`); await wait(5000); await shot('24-wallpaper-preview');
+  const svc = sh(`dumpsys activity services ${PKG}/.SkyWallpaper || true`);
+  yes('2.2: the wallpaper preview runs the farm sky', /SkyWallpaper/.test(svc) && /app=ProcessRecord|bindings|ConnectionRecord/.test(svc));
+  await key('BACK', 1500); await home();
+});
+
 // 1.13: an outing today: the card on Today, its packing list, and the widget's day line saying when to leave (a tap opens the outing)
 await step('an outing today', async () => {
   await js('scrollTo(0, 0)');
   const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 60) / 15) * 15; if (s > 1435) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive); const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 60, title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
   if (!plan) { skipped++; console.log('SKIPPED an outing today: no time left today for one (after 10:55 PM)'); return; }
   yes('2.1: Now’s Next up is the outing: ' + await text('.nx .nx-leave'), /leave in/i.test(await text('.nx .nx-leave') ?? '')); await shot('19-outing-today');
+  // 2.2: the countdown to leaving, on the lock screen (a Live Update on Android 16)
+  const ptitle = await js(`FE.S.plans[${JSON.stringify(plan)}].title`), notes = () => sh('dumpsys notification --noredact | grep -E "android.title=|chronometerCountDown|PROMOTED" || true');
+  let cdn = ''; for (let i = 0; i < 12 && !cdn.includes('android.title=' + ptitle); i++) { await wait(500); cdn = notes(); }
+  yes('2.2: the countdown to leaving is on the lock screen: ' + ptitle, cdn.includes('android.title=' + ptitle)); console.log((cdn.match(/.*(chronometerCountDown|PROMOTED).*/g) ?? []).slice(0, 4).join('\n'));
+  sh('cmd statusbar expand-notifications'); await wait(1500); await shot('19e-countdown'); sh('cmd statusbar collapse'); await wait(800);
   await tap('.nx [data-act=outing]', .5, .5, 1000); is('the outing opens on its ring', (await text('.out .oring-c .k') ?? '').toLowerCase(), 'leave in');
   yes('…with its steps, their times and if-thens: ' + await js('document.querySelectorAll(".osteps li").length'), await js('document.querySelectorAll(".osteps li").length >= 4 && !!document.querySelector(".obar [data-act=ogo]") && !!document.querySelector(".obar [data-act=olate]")')); await shot('19a-outing-ring');
   const n = await js('document.querySelectorAll(".pack button").length'); for (let i = 1; i <= n; i++) await tap(`.pack li:nth-child(${i}) button`, .5, .5, 300);
@@ -429,7 +453,8 @@ await step('an outing today', async () => {
   let xml = ui(); const line = findAll(xml, /^Leave in \d/)[0];
   yes('the widget’s day line says when to leave: ' + line?.t, !!line); await shot('19c-widget-outing');
   if (line) { sh(`input tap ${line.x} ${line.y}`); await wait(2500); await attach(); yes('…and a tap on it opens the outing', await until('!!document.querySelector(".out .oring-w")', 8000)); await shot('19d-outing-from-widget'); }
-  await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`); await back();
+  await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`); await wait(1200);
+  yes('…and gone once the outing is', !notes().includes('android.title=' + ptitle)); await back();
 });
 
 // 1.14: "I've got this" on a plan (with her phone paired, she sees it; pairing waits for its setup, so here it's his side)

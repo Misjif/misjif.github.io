@@ -22,7 +22,7 @@ const widgetModel = () => {
     const m = dayModel(d), x = D.wxDay(S.wx, d), st = D.dayStory(S.wx, d, t, c), sch = D.schoolOn(d);
     // her work day: its family window (wl: the yellow line), what is iffy in it, and how many are out
     const w = m.work ? winOf(d) : null;
-    days.push({ d, hol: D.holidayOn(d) ?? '', school: sch.known && sch.out && !sch.weekend ? sch.name : '', x: x ? { hi: x.hi, lo: x.lo, g: st?.glyph ?? D.skyOf(x.code), long: st?.long ?? '', short: st?.short ?? '', set: x.set } : null,
+    days.push({ d, hol: D.holidayOn(d) ?? '', school: sch.known && sch.out && !sch.weekend ? sch.name : '', x: x ? { hi: x.hi, lo: x.lo, g: st?.glyph ?? D.skyOf(x.code), long: st?.long ?? '', short: st?.short ?? '', set: x.set, rise: x.rise } : null,
       work: w ? 1 : 0, wl: w ? cap(hers()) + ' work day · iffy ' + D.span(w[0], w[1]) : '', kl: kidLabel(),
       kid: w ? live().filter(r => r.day === d && !r.deal).map(r => ({ r, k: kidFit(r) })).filter(o => o.k?.s === 'ok').slice(0, 4).map(o => row(o.r, '')) : [], iffy: m.iffy.map(o => row(o.r, 'Iffy')), out: m.out.length, big: m.big.length, bl: bigTitle(),
       open: m.open.map(o => row(o.r)), risky: m.risky.map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: m.trips.map(o => row(o.r, o.fit.s === 'iffy' ? 'Iffy' : '')), coming: m.coming.slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });

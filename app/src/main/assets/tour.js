@@ -15,6 +15,7 @@ const TIPS = [
   { id: 't-rate', s: 'today', q: '#rate', w: 'his', t: 'How was it?', x: 'Two taps after an outing. Liked places come up more, and favorites come back next year.' },
   { id: 't-off', s: 'today', q: '.offbar', w: 'his', t: 'Her days off', x: 'Nothing is planned on her days off in the next 10 days. This stays, here and on the widget, until you plan one or keep time free on purpose.' },
   { id: 't-ci', s: 'today', q: '.cibar', w: 'his', t: 'Plan the week', x: 'About 5 minutes, one step at a time: your week, what to book, this weekend, and a summary to send her.' },
+  { id: 't-trad', s: 'today', q: '.trad2', t: 'A favorite is back', x: 'Something you loved last year, back in the listings, with how you rated it.' },
   { id: 't-wk', s: 'today', q: '#wkend', w: 'his', t: 'This weekend', x: '“Plan my Saturday” picks one outing that works around the nap. Or keep it empty, on purpose: a rest weekend counts as planned.' },
   { id: 't-asks', s: 'today', q: '.asks', t: 'Questions between you', x: 'When one of you asks about an event, it waits here until it’s answered.' },
   { id: 't-week', s: 'today', q: '.week', w: 'his', t: 'This week’s picks', x: 'Something to book, something for you and your little one, and a family day out. The round arrow swaps one.' },
@@ -25,16 +26,19 @@ const TIPS = [
   { id: 'e-flags', s: 'explore', q: '#flags', t: 'Narrow it down', x: 'Free, ages 0 to 3, fits your calendar, less crowded, indoors and more. Tap again to undo.' },
   { id: 'i-day', s: 'ideas', q: '.iseg', t: 'Pick a day', x: 'Places that are open and suit that day’s weather and time.' },
   { id: 'i-picks', s: 'ideas', q: '.picks', t: 'The best three', x: 'Ranked for the weather, the hour and a little one. Tap one for hours, prices and tips.' },
+  { id: 'p-days', s: 'plan', q: '.wdays', t: 'The week, day by day', x: 'Her shifts, daycare, your plans and the open stretches, from 8 AM to 8 PM. “2 ideas” on an open stretch shows two good ones.' },
   { id: 'p-ci', s: 'plan', q: '.cibar', w: 'his', t: 'The check-in, any time', x: 'It’s here too, even after it’s done for the week.' },
   { id: 'p-book', s: 'plan', q: '.sec.book', t: 'Book ahead', x: 'What needs tickets or a sign-up, by how soon spots run out: red first, then yellow, green and blue.' },
   { id: 's-saved2', s: 'plan', q: '.sec.saved', t: 'Saved', x: 'Everything you starred, on the app or the widget. Your questions to each other sit just above it.' },
   { id: 'v-ans', s: 'event', q: '.ans', t: 'The answer first', x: 'Whether it fits the family’s day, when to leave, and whether it’s planned. “I’ve got this” says who’s handling it. The facts come after.' },
   { id: 'v-planit', s: 'event', q: '.planit', w: 'his', t: 'Plan it', x: 'It goes on Now, in Our week and in your calendar. The arrow has Calendar only, and Pencil it in for a maybe.' },
   { id: 'v-dayof', s: 'event', q: '.dayof', w: 'his', t: 'Checked this morning', x: 'On a plan’s day the app reads the event’s page again and says what changed: closed, sold out, a different entrance.' },
+  { id: 'v-move', s: 'event', q: '.movebox', w: 'his', t: 'Move it, not cancel', x: 'Another good night of its run, in one tap. The plan and its calendar entry move together.' },
   { id: 'v-notes', s: 'event', q: '.mynotes', t: 'Your notes', x: 'What you said last time comes first: the 1 to 10, the quick taps and your note.' },
   { id: 'v-ask', s: 'event', q: '#askbox', t: 'Ask each other', x: 'A quick question about this event. The answer is Yes, No, or a message.' },
   { id: 'v-send', s: 'event', q: '.actions.ev [data-act=sendopen]', t: 'Invite them', x: 'A text with when you’re leaving, a calendar file, and a link to a page with the details. They don’t need the app. Share, at the top, sends it without the invite.' },
   { id: 'd-plan', s: 'idea', q: '.planbox', w: 'his', t: 'Going?', x: 'Plan it for a time that works around the nap.' },
+  { id: 'd-two', s: 'decide', q: '.dopt', t: 'Two good options', x: 'Each one says why. Pick one, let the app pick, or pencil the first one in as a maybe. “Two more” shows the next two.' },
   { id: 'c-steps', s: 'checkin', q: '.ci .dots', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
   { id: 'o-ring', s: 'outing', q: '.out .oring-w', t: 'Leave on time', x: 'The ring counts down to leaving. Under it are the steps with their times, and what to do if plans change.' },
   { id: 'o-planb', s: 'outing', q: '.out .planb', t: 'Plan B', x: 'Rain or real cold on an outdoor plan brings indoor swaps at the same time. One tap swaps.' },
@@ -43,13 +47,14 @@ const TIPS = [
   { id: 'r-taps', s: 'rate', q: '.rtaps', w: 'his', t: 'For next time', x: 'Stroller, changing table, parking, and a note. They show first on its page next time.' },
   { id: 'r-ten', s: 'rate', q: '.ten', w: 'his', t: 'How was it?', x: '1 to 10, then three quick questions. What you liked comes up more, “busier” or “quieter” moves its crowd estimate, and “not yet for them” keeps it out of the picks for now.' },
   { id: 'a-look', s: 'settings', q: '.looks', t: 'Three looks', x: 'Dark, Light, or your phone’s own colors. The time can follow your phone, or be 12-hour or 24-hour.' },
+  { id: 'a-wall', s: 'settings', q: '[data-act=wallset]', w: 'his', t: 'A moving wallpaper', x: 'The farm sky for your lock screen, with the hour and the weather: clouds drift, stars twinkle, and the moon crosses the night.' },
   { id: 'a-tips2', s: 'settings', q: '#tipsbox', t: 'These tips', x: 'Turn them off here. Learn the app, just below, plays any part again.' },
   { id: 'l-parts', s: 'learn', q: '.parts', t: 'A tour for every part', x: 'Tap one to see its tips again. Resume picks up where you left off.' },
 ];
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 const tipOK = t => !t.w || (t.w === 'web') === WEB;
-const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());

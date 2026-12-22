@@ -314,6 +314,15 @@ public class MainActivity extends Activity {
         // 1.17: where he is, during a planned outing only, to ask how it was once he has left
         @JavascriptInterface public void leave(String json) { Leave.set(getApplicationContext(), json); }
         @JavascriptInterface public String takeLeft() { return Leave.takeLeft(getApplicationContext()); }
+        @JavascriptInterface public void countdown(String json) { Countdown.set(getApplicationContext(), json); }   // 2.2: the countdown to leaving
+        @JavascriptInterface public String takeLate() { return Countdown.takeLate(getApplicationContext()); }   // its "+10 min", tapped with the app closed
+        /** 2.2: the moving wallpaper, in Android's own preview (with its Set wallpaper button); else the wallpaper picker */
+        @JavascriptInterface public void setWallpaper() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new android.content.ComponentName(MainActivity.this, SkyWallpaper.class));
+                try { startActivity(i); } catch (ActivityNotFoundException e) { go(new Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)); }
+            });
+        }
         @JavascriptInterface public String locState() {
             if (Leave.allowed(MainActivity.this)) return "granted";
             if (Leave.where(MainActivity.this)) return "fg";

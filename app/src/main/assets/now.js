@@ -162,7 +162,7 @@ const todayView = () => {
   const t = today(), sel = S.sel != null && S.sel >= t ? S.sel : t, m = dayModel(sel);
   let h = hero(sel) + strip(sel);
   if (S.err) h += '<div class="bar">' + ic('alert') + '<span>' + esc(S.err) + '</span><button data-act="refresh">Try again</button></div>';
-  if (sel === t) h += nextCard() + glance();   // 2.0: Next up (a plan's day is its first case) and today at a glance
+  if (sel === t) h += nextCard() + glance() + (WEB ? '' : tradCard());   // 2.0: Next up (a plan's day is its first case) and today at a glance
   if (!WEB) { const q = sel === t && toRate(); if (q) h += rateCard(q); h += offCard(); }   // 1.17's How was it, once he has left an outing
   h += asksCard();
   if (sel === t && lowOn() && !WEB) return h + lowCard();   // 2.0: a low-energy day shows only the easy ideas

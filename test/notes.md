@@ -1,13 +1,11 @@
-**Lexington Family Events 2.1, part 2 of 2.0: Now and plans.** It installs over 2.0 and keeps everything.
+**Lexington Family Events 2.2, part 3 of 2.0: Our week, the lock screen, the wallpaper and the brief.** It installs over 2.1 and keeps everything.
 
-- **The painted sky at the top of Now:** paintings for sunrise, day, sunset and night, clear, cloudy, rain and snow, picked by the clock and the weather. Clouds drift, stars twinkle, rain and snow fall, and the moon crosses the night sky. It all holds still when the phone asks for less motion.
-- **Next up:** the one next thing, big, with why it's a good pick and a live "Leave in" countdown. Plan it is the one yellow button; its arrow has Calendar only and Pencil it in (a maybe that stays out of the calendar until it's a yes). Another idea shows the next pick. On a plan's day it's that plan, with Get ready.
-- **Today at a glance:** her shift, the nap, your plans and bedtime on one line, with now marked.
-- **Low-energy day:** one switch on the glance. Only short, close, from-the-car or at-home ideas, and it turns off by itself tonight.
-- **The event page, as drawn:** the answer first (does it fit, when to leave, is it planned), then the facts, then the details. Share and Save are over the picture; Plan it and Invite are at the bottom.
-- **Share it or Invite them,** on every event and place: a plain text (with when you're leaving, for an invite), a calendar file, and a link to a page with the details that needs no app. The event rides inside the link, so nothing is stored anywhere.
-- **The outing on one screen:** a ring that counts down to leaving, the steps with their times and their if-thens, "Running late? Move it all 10 min", and We're leaving, which opens directions. Packing, tickets and notes are all there.
-- **Checked this morning:** on a plan's day the app reads the event's page again and says what changed (cancelled, sold out, a different entrance), or that it couldn't check.
-- **Plan B for weather:** rain or real cold on an outdoor plan brings two indoor swaps at the same time. One tap swaps.
-- **How was it, your own notes:** quick taps for stroller, changing table and parking, and a note. Next time they show first on its page.
-- New tips for each of these, in the tour and in Learn the app. Her iPhone app gets the event page, Share and Invite, the tips and the notes.
+- **Our week, day by day:** each day of the week on one row, with a line from 8 AM to 8 PM: her shift, daycare, your plans and the open stretches. An open stretch has "2 ideas".
+- **Decide:** two good options for an open stretch, each with why. Pick one, Pick for me, Ask her (when your phones are paired), Pencil it in, or Two more. Nothing fits? Keep it free, on purpose.
+- **Rest on purpose is a win:** days kept free show as "Rest, on purpose" in the week, and count in your wins ("2 rest days, on purpose").
+- **Move it, not cancel:** a planned event's page offers other good nights of its run. One tap moves the plan and its calendar entry.
+- **Traditions:** a favorite from last year comes back on Now when it's listed again, with how you rated it.
+- **The countdown on the lock screen:** from an hour before leaving, a quiet countdown with the next step, Directions and "+10 min". On Android 16 it's a Live Update at the top of the lock screen, with the steps on its bar.
+- **The moving wallpaper:** the farm sky for your lock screen, with the hour and the weather: clouds drift, stars twinkle, the moon crosses the night, rain and snow fall. Settings, Moving wallpaper, Set it. It rests when the screen is off and holds still in Battery Saver.
+- **One morning brief at 8 AM:** the day's plan, the weather, and what needs you (Plan the week on Sunday, an open weekend on Thursday, a sign-up that's going fast). Only leaving interrupts: "Leave in 15 minutes". The old nudges fold into it.
+- New tips for each of these. Her iPhone app gets Our week's days (with his plans) and Decide.

@@ -144,7 +144,7 @@ const places = async () => {
 const stale = () => !S.events.length || now() - S.at > 3 * HOUR || D.dayOf(S.at) !== today() || now() - S.wxAt > 3 * HOUR || D.dayOf(S.wxAt) !== today();
 // back in the app: what the widget's refresh fetched meanwhile, his calendar again, and new events and weather when old
 const resume = () => {
-  takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft();
+  takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); takeLate();
   const at = store.get('at', 0), wxAt = store.get('wxAt', 0);
   if (at > S.at) { S.events = store.get('events', S.events); S.at = at; S.about = store.get('about', S.about); S.seen = store.get('seen', S.seen); }
   if (wxAt > S.wxAt) { S.wx = store.get('wx', S.wx); S.wxAt = wxAt; }

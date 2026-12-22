@@ -51,7 +51,7 @@ const sheetView = id => {
   // the answer: does it fit, when to leave, and whether it's planned
   h += '<section class="ans" aria-label="Does it fit">' + fitAnswer(r, fit);
   if (ahead && r.start >= 0 && !(dd === 0 && r.start <= clock())) { const lv = leaveOf(plan ?? { src: 'ev', ref: r.id, day: r.day, start: r.start }) + (plan?.late ?? 0); h += '<div class="ans-leave"><span class="k">Leave</span><b class="num">' + esc(D.hm(lv)) + '</b><span>there by ' + esc(D.hm(r.start + (plan?.late ?? 0))) + '</span></div>'; }
-  if (!WEB && ahead) h += plan && !plan.maybe ? '<div class="planbox ans-plan"><div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + ownBox(plan) + locAsk() + (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button></div>'
+  if (!WEB && ahead) h += plan && !plan.maybe ? '<div class="planbox ans-plan"><div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + ownBox(plan) + moveBox(plan, others) + locAsk() + (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button></div>'
     : plan ? '<div class="planbox ans-plan"><div class="big-line">' + ic('adjust') + '<b>Penciled in</b></div><p>A maybe, not in your calendar yet. Make it a yes when you both say so.</p><button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Take it off</button></div>'
     : '<p class="ans-help">Plan it, and it shows on Now, in Our week' + (calWill() ? ' and in your calendar' : '') + '.</p>';
   h += '</section>' + dayOfBox(r) + notesBox(rateKey({ src: 'ev', ref: r.id, title: r.title }));   // 2.0: your own notes from last time, first
@@ -84,6 +84,11 @@ const sheetView = id => {
   if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
   h += '<div class="srcrow"><span>From <b>' + (r.src === 'L' ? 'the Lexington Public Library' : r.src === 'G' ? esc(r.from || D.GUIDE) : 'Lex Fun 4 Kids') + '</b></span>' + (r.url ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button>' : '') + '</div></div>';
   return h + evBar(r, plan, ahead, paired) + sendSheet();
+};
+// MOVE IT, NOT CANCEL (idea 3): other good nights of its run, one tap moves the plan (and its calendar entry); paired, her app has it at once
+const moveBox = (plan, others) => {
+  const L = others.filter(o => o.day !== plan.day && !o.deal && !plansOn(o.day).length && ['open', 'iffy'].includes(D.fitOf(o, S.cal).s)).slice(0, 4);
+  return L.length ? '<div class="movebox"><span>' + ic('repeat') + 'Move it to</span><div class="mchips">' + L.map(o => '<button class="chip2" data-act="move" data-p="' + esc(plan.id) + '" data-id="' + esc(o.id) + '">' + esc(D.sayDay(o.day, { weekday: 'short', month: 'short', day: 'numeric' }) + (o.start >= 0 && o.start !== plan.start ? ', ' + D.hm(o.start) : '')) + '</button>').join('') + '</div></div>' : '';
 };
 // the bar at the bottom: Plan it (its arrow: Calendar only, Pencil it in, Ask her) and Invite. Planned, it's the calendar and Invite
 const evBar = (r, plan, ahead, paired) => {

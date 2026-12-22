@@ -849,3 +849,39 @@ html:not([data-look=dark]) .chip2.a, html:not([data-look=dark]) .osteps i { colo
 .rate .field textarea { width: 100%; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(var(--w), .16); background: rgba(var(--w), .06); color: var(--ink); font: inherit; font-size: 16px; padding: 10px 12px; resize: vertical; }
 .rate .field textarea:focus, .out .field textarea:focus, .out .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .oring-c .big small { font-size: 22px; margin-left: 4px; font-weight: 700; }
+
+/* ===== 2.0, batch 3: OUR WEEK'S DAYS ===== */
+.wdays { margin: 4px 16px 14px; display: flex; flex-direction: column; gap: 7px; }
+.wlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 2px 4px 4px; font-size: 12.5px; color: var(--soft); } .wlegend span { display: inline-flex; align-items: center; gap: 6px; } .wlegend .r { margin-left: auto; }
+.lg { display: inline-block; width: 14px; height: 7px; border-radius: 3px; } .lg.shift { background: #D99A6A; } .lg.plan { background: #3FBF94; } .lg.open { border: 1.5px dashed rgba(var(--w), .55); box-sizing: border-box; height: 9px; }
+.wday { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 8px; border-radius: 22px; background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line); }
+.wday.today { background: rgba(var(--w), .12); outline: 1.5px solid var(--selb); outline-offset: -1.5px; box-shadow: var(--cardsh), 0 0 0 4px rgba(140, 124, 255, .14); }
+.wday.past { opacity: .62; }
+.wmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; padding: 2px; }
+.wbadge { flex: none; width: 50px; height: 50px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(var(--w), .08); }
+.wbadge small { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--soft); } .wbadge b { font-family: var(--display); font-size: 18px; line-height: 1; }
+.wday.today .wbadge { background: #8C7CFF; color: #FFFFFF; border-radius: 50%; } .wday.today .wbadge small { color: rgba(255, 255, 255, .85); }
+.wt { flex: 1; min-width: 0; } .wt > b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wt > small { display: block; margin-top: 1px; font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wbar { position: relative; height: 8px; margin-top: 8px; border-radius: 4px; background: rgba(var(--w), .08); }
+.wbar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; } .wbar .shift { background: #D99A6A; opacity: .85; } .wbar .care { background: rgba(156, 139, 232, .55); }
+.wbar .open { top: -2px; bottom: -2px; border-radius: 5px; border: 1.5px dashed rgba(var(--w), .5); box-sizing: border-box; } .wbar .plan { top: -2px; bottom: -2px; border-radius: 5px; background: #3FBF94; }
+.wbar .plan.maybe { background: repeating-linear-gradient(135deg, rgba(63, 191, 148, .9) 0 4px, rgba(63, 191, 148, .45) 4px 8px); } .wbar .now { top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.wico { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(var(--w), .08); } .wico .ic { width: 18px; height: 18px; }
+.wico.plan { color: var(--mint); background: rgba(111, 227, 180, .16); } .wico.rest { color: var(--sky); background: rgba(142, 216, 255, .14); } .wico.fam { color: var(--mint); } .wico.maybe { color: var(--iffy); } .wico.none { color: var(--faint); }
+.btn.wideas { flex: none; height: 44px; padding: 0 12px; border-radius: 22px; font-size: 13px; gap: 4px; } .btn.wideas .ic { width: 15px; height: 15px; }
+/* ===== DECIDE ===== */
+.dtop .ot-t { flex: 1; min-width: 0; } .dtop small { display: block; font-size: 14px; font-weight: 600; color: var(--soft); } .dtop h1 { font-family: var(--display); font-size: 28px !important; line-height: 1.1; }
+.dec .ci-p { margin: 8px 0 14px; color: var(--soft); }
+.dopt { position: relative; border-radius: 28px; overflow: hidden; background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line2); box-shadow: var(--cardsh); }
+.dart { position: relative; height: 84px; background: linear-gradient(150deg, var(--kd), var(--ke)); color: var(--kl); overflow: hidden; } .dart .ic { position: absolute; right: 14px; top: -8px; width: 100px; height: 100px; stroke-width: 1.2; opacity: .9; }
+.dl { position: absolute; left: 14px; top: 14px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(10, 16, 34, .78); color: #FFFFFF; font-family: var(--display); font-size: 16px; font-weight: 700; }
+.db { padding: 12px 16px 16px; } .dt { display: block; width: 100%; text-align: left; } .dt h2 { margin: 0; font-family: var(--display); font-size: 21px; line-height: 1.15; } .dt span { display: block; margin-top: 4px; font-size: 14px; color: var(--soft); }
+.dchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .dchips .chip2 { height: 28px; font-size: 12.5px; }
+.dwhy { display: flex; align-items: center; gap: 10px; margin-top: 10px; } .dwhy > span { flex: 1; font-size: 13.5px; line-height: 1.35; color: var(--soft); } .dwhy b { color: var(--ink); } .dwhy .btn { flex: none; }
+.dor { position: relative; z-index: 2; width: 40px; height: 40px; margin: -8px auto; border-radius: 50%; display: grid; place-items: center; background: var(--bg2); border: 2px solid var(--line2); font-size: 13px; font-weight: 800; color: var(--soft); }
+.dbtns { margin-top: 14px; } .dbtns .btn { height: 52px; border-radius: 26px; }
+.dpencil { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 20px; background: rgba(var(--w), .06); text-align: left; } .dpencil > span { flex: 1; } .dpencil b { display: block; font-size: 15px; } .dpencil i { display: block; font-style: normal; font-size: 13px; color: var(--soft); }
+.movebox { margin-top: 10px; } .movebox > span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--soft); } .movebox > span .ic { width: 16px; height: 16px; }
+.mchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .mchips .chip2 { height: 36px; }
+.trad2 { display: block; width: calc(100% - 32px); margin: 0 16px 14px; padding: 14px 16px; border-radius: 24px; text-align: left; background: radial-gradient(120% 90% at 100% 0%, rgba(111, 227, 180, .16), rgba(111, 227, 180, 0) 60%), linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line2); box-shadow: var(--cardsh); }
+.trad2 b { display: block; margin-top: 8px; font-family: var(--display); font-size: 20px; line-height: 1.2; } .trad2 > span:last-child { display: block; margin-top: 4px; font-size: 14px; color: var(--soft); }

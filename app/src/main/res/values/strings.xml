@@ -2,7 +2,7 @@
 <resources>
     <string name="name">Lexington Family Events</string>
     <string name="short_name">Family Events</string>
-    <string name="version">2.1</string>
+    <string name="version">2.2</string>
     <string name="none">No app on this phone can open that</string>
     <string name="widget_name">Family Events</string>
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>
@@ -10,7 +10,11 @@
     <string name="widget_offt">Nothing planned</string>
     <string name="widget_offn">next 10 days</string>
     <string name="nudge_channel">Plans</string>
-    <string name="nudge_channel_desc">The weekly check-in, an open weekend, and outing days. Two a day at most, never at night.</string>
+    <string name="nudge_channel_desc">One morning brief a day, and when to leave for an outing. Never at night.</string>
+    <string name="leave_channel">Leave on time</string>
+    <string name="leave_channel_desc">On an outing\'s day: a quiet countdown to leaving, with the steps, on the lock screen.</string>
+    <string name="wall_name">Farm sky</string>
+    <string name="wall_desc">The farm from Family Events under the sky of the hour and the weather: clouds drift, stars twinkle, the moon crosses the night, rain and snow fall.</string>
     <string name="widget_weather">Open the weather forecast</string>
     <string name="widget_nopicks">This week\'s ideas come with the app\'s next update</string>
 </resources>

@@ -18,7 +18,7 @@ const settingsView = () => {
   h += slabel('Look') + '<div class="looks">' + LOOKS.map(lookCard).join('') + '</div>';
   h += slabel('Time') + '<div class="opts">' + CLOCKS.map(clockBtn).join('') + '</div>' +
     (WEB ? '<p class="snote">The big clock on your Lock Screen is the iPhone’s own: press and hold the Lock Screen, then Customize. The app’s times follow the choice above.</p>'
-      : srow('lockclock', 'clock', 'Lock screen clock', '', 'Set on your phone') + '<p class="snote">The big lock screen clock is the phone’s own. One line or two: Wallpaper &amp; style, Lock screen, Clock, Size. 24-hour: Settings, System, Date &amp; time. The app’s own times follow the choice above.</p>');
+      : srow('wallset', 'sun', 'Moving wallpaper', 'The farm sky, for the lock screen', 'Set it') + srow('lockclock', 'clock', 'Lock screen clock', '', 'Set on your phone') + '<p class="snote">The big lock screen clock is the phone’s own. One line or two: Wallpaper &amp; style, Lock screen, Clock, Size. 24-hour: Settings, System, Date &amp; time. The app’s own times follow the choice above.</p>');
   h += slabel('Units') + '<div class="opts two">' + [['F', '°F', 'Fahrenheit'], ['C', '°C', 'Celsius']].map(([u, l, n]) => '<button class="opt' + (S.prefs.unit === u ? ' on' : '') + '" data-act="unit" data-u="' + u + '" aria-pressed="' + (S.prefs.unit === u) + '"><b>' + l + '</b><small>' + n + '</small></button>').join('') + '</div>';
   h += slabel('Switches') + '<div class="sgroup">' + swrow('tips', 'Tips when something is new', 'The first time a feature matters, its tip shows once.', S.tips.on, 'tipsbox') +
     (WEB ? '' : swrow('offnudge', 'Nothing planned nudge', 'On Now and on the widget, while ' + hers() + ' days off have nothing planned.', S.prefs.offNudge !== false)) + '</div>';
@@ -44,7 +44,7 @@ const calBoxes = () => '<div class="box"><h3>Your calendar</h3><p style="margin-
 const PARTS = [
   ['now', 'Now', 'sun', ['today']],
   ['find', 'Find', 'search', ['explore']],
-  ['week', 'Our week and Plan the week', 'calendar', ['plan', 'checkin', 'offdays']],
+  ['week', 'Our week and Plan the week', 'calendar', ['plan', 'checkin', 'offdays', 'decide']],
   ['ideas', 'Ideas', 'ideas', ['ideas', 'idea']],
   ['event', 'An event page', 'star', ['event']],
   ['outing', 'Outing day and How was it', 'car', ['outing', 'rate']],
@@ -79,6 +79,7 @@ const SET_ACTS = {
   look: b => { S.prefs.look = b.dataset.k; store.set('prefs', S.prefs); applyLook(); paint(); toWidget(); },
   clock: b => { S.prefs.clock = b.dataset.k; store.set('prefs', S.prefs); applyClock(); crowds.clear(); paint(); toWidget(); toNudges(); },
   lockclock: () => { try { A?.system?.('wallpaper'); } catch {} },
+  wallset: () => { try { A?.setWallpaper ? A.setWallpaper() : A?.system?.('wallpaper'); } catch {} },   // 2.2: Android's own preview, with Set wallpaper
   learn: () => { remember(); S.info = 'learn'; paintSheet(); PANEL.scrollTop = 0; maybeTour(); },
   lresume: () => { const p = PARTS.find(x => partTips(x).some(t => !S.tips.seen[t.id])); if (p) goPart(p[0]); else toast('You’ve seen every tip'); },
   lstart: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); maybeTour(); },

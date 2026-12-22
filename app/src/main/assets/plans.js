@@ -161,23 +161,36 @@ const weeksPlanned = () => S.checkin.total ?? S.checkin.streak ?? 0;
 const finishCheckin = () => { const w = ciWeek(); if (S.checkin.last !== w) { S.checkin = { last: w, total: weeksPlanned() + 1 }; store.set('checkin', S.checkin); } S.ci = { ...S.ci, done: true }; nudged = ''; paint(); };
 const dayOfInput = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAYMS) : null; };
 
-// NUDGES (his phone): the next week's, worked out here and set by Android. Quiet from 9 PM to 8 AM, two a day at most
+// NUDGES (his phone), worked out here and set by Android (Nudge.java). 2.2: rule 5, quiet by default. One morning brief a day at 8 AM
+// (the day's plan, the weather, and what needs him: Plan the week on Sunday, an open weekend on Thursday, a sign-up that's going fast,
+// an answer that's due, her asks), and only leaving interrupts: "Leave in 15 minutes". The 1.x nudges fold into the brief
+const BRIEF = 480;
+const briefOf = d => {
+  const t = today(), wd = D.partsOf(d).weekday, pl = plansOn(d).filter(p => !p.st?.done && !p.maybe), need = [];
+  if (wd === 0 && S.checkin.last !== wkKey(d + 1)) need.push(['Plan the week tonight', '5 minutes, one step at a time.']);
+  const rest = wd === 4 && weekendOf(d + 2).s === 'open' ? d + 2 : null;
+  if (rest) need.push(['This weekend is open', 'Plan something, or keep it empty on purpose.']);
+  if (d <= t + 1) { const bk = bookList().find(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.b.risk >= 3 && o.b.by <= d); if (bk) need.push(['Book soon: ' + bk.r.title, bk.b.why + '.']); }
+  for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp != null && (p.rsvp === d || p.rsvp - 1 === d)) need.push(['Answer: ' + p.title, 'They asked for an answer by ' + D.sayDay(p.rsvp, { weekday: 'long' }) + '.']);
+  if (d === t && P?.ready && P.paired()) { const n = asksAll().filter(a => a.by !== P.me().id && a.state === 'asked').length; if (n) need.push([(askName() || 'She') + ' asked about ' + (n === 1 ? 'an event' : n + ' events'), 'Yes, no, or a message.']); }
+  if (!pl.length && !need.length) return null;   // nothing planned and nothing needs him: no brief
+  const x = D.wxDay(S.wx, d), sk = x ? D.skyOf(x.code) : '', wetSky = ['rain', 'drizzle', 'storm', 'snow'].includes(sk), wxw = x ? D.SKYWORD[sk] + ', up to ' + deg(x.hi) + (x.p >= 30 ? ', ' + x.p + '% chance' + (wetSky ? '' : ' of ' + (x.hi <= 1 ? 'snow' : 'rain')) : '') + '.' : '';
+  let title, text = [];
+  if (pl.length) { const p = pl[0], lv = leaveAt(p), th = threatOf(p); title = 'Today: ' + p.title + (lv != null ? ', leave ' + D.hm(lv) : p.start >= 0 ? ' at ' + D.hm(p.start) : ''); if (pl.length > 1) text.push('And ' + (pl.length - 1) + ' more planned.'); if (th) text.push('Plan B is ready: ' + th.why.charAt(0).toLowerCase() + th.why.slice(1) + '.'); else text.push('The packing list is ready.'); }
+  else { const [h, x2] = need.shift(); title = h; text.push(x2); }
+  for (const [h, x2] of need) text.push(h + ': ' + x2.charAt(0).toLowerCase() + x2.slice(1));
+  if (wxw) text.push(wxw);
+  return { pri: 2, k: 'b' + d, at: D.msOf(d, BRIEF), title, text: text.join(' '), page: pl.length ? 'outing' : rest ? 'weekend' : wd === 0 && S.checkin.last !== wkKey(d + 1) ? 'checkin' : 'today', ...(rest && !pl.length ? { rest } : {}) };
+};
 const nudgesOf = () => {
   const t = today(), n = now(), out = [];
   for (let d = t; d < t + 8; d++) {
-    const wd = D.partsOf(d).weekday;
-    if (wd === 0 && S.checkin.last !== wkKey(d + 1)) out.push({ pri: 2, k: 'ci' + wkKey(d + 1), at: D.msOf(d, 1140), title: 'Plan the week · 5 minutes', text: 'Plan the week ahead: the weekend, and anything to book.', page: 'checkin' });
-    if (wd === 4 && weekendOf(d + 2).s === 'open') out.push({ pri: 3, k: 'wk' + (d + 2), at: D.msOf(d, 1140), title: 'This weekend is open', text: 'Plan something, or keep it empty on purpose.', page: 'weekend', rest: d + 2 });
-    for (const p of plansOn(d)) {   // 1.13: an outing's day: the morning of, 15 minutes before leaving, and how it was
-      if (p.st?.done) continue;
-      const lv = leaveOf(p);
-      if (lv != null) {
-        out.push({ pri: 1, k: 'ol' + p.id, at: D.msOf(d, lv - 15), title: 'Leave in 15 minutes', text: p.title + ' starts at ' + D.hm(p.start) + '.', page: 'outing' });
-        const m = Math.max(480, lv - 120); if (m <= lv - 45) out.push({ pri: 3, k: 'om' + p.id, at: D.msOf(d, m), title: 'Today: ' + p.title, text: 'Leave by ' + D.hm(lv) + '. The packing list is ready.', page: 'outing' });
-      }
+    const b = briefOf(d); if (b) out.push(b);
+    for (const p of plansOn(d)) {   // leaving is the one thing that interrupts
+      if (p.st?.done || p.maybe || p.gone) continue;
+      const lv = leaveAt(p); if (lv != null) out.push({ pri: 1, k: 'ol' + p.id + ':' + lv, at: D.msOf(d, lv - 15), title: 'Leave in 15 minutes', text: p.title + (p.start >= 0 ? ' starts at ' + D.hm(p.start) + '.' : '.'), page: 'outing' });
     }
   }
-  for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp >= t && p.rsvp < t + 8) { const rd = p.rsvp - 1 >= t ? p.rsvp - 1 : p.rsvp; out.push({ pri: 2, k: 'rsvp' + p.id, at: D.msOf(rd, 1080), title: 'Answer: ' + p.title, text: 'They asked for an answer by ' + D.sayDay(p.rsvp, { weekday: 'long' }) + '.', page: 'checkin' }); }
   const per = {};
   return out.filter(x => x.at > n + 60000 && D.clockOf(x.at) >= 480 && D.clockOf(x.at) < 1260).sort((a, b) => a.pri - b.pri || a.at - b.at)
     .filter(x => { const d = D.dayOf(x.at); per[d] = (per[d] ?? 0) + 1; return per[d] <= 2; }).sort((a, b) => a.at - b.at).slice(0, 8).map(({ pri, ...x }) => x);

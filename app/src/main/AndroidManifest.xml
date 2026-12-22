@@ -20,6 +20,9 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- the widget's refresh waits for a connection: Android grants this one with the app, it asks nothing -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 2.2: the countdown to leaving can show as a Live Update on Android 16 (a promoted notification) -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
 
     <!-- the weather on the widget opens the phone's own forecast: Pixel Weather, or else a search for the weather -->
     <queries>
@@ -80,6 +83,23 @@
         <receiver
             android:name=".Leave"
             android:exported="false" />
+        <receiver
+            android:name=".Countdown"
+            android:exported="false" />
+
+        <!-- 2.2: the moving lock screen wallpaper: the farm sky of the hour and the weather -->
+        <service
+            android:name=".SkyWallpaper"
+            android:exported="true"
+            android:label="@string/wall_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/sky_wallpaper" />
+        </service>
         <receiver
             android:name=".EventsWidget"
             android:exported="false"
