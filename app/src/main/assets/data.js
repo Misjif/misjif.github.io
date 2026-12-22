@@ -446,6 +446,13 @@ const holidayLights = today => {
   return rows;
 };
 
+// 1.20: KNOWN PLACES that a listing gets wrong. Southern Lights (Lex Fun 4 Kids' own page, read 22 Dec 2026): the drive starts at the Kentucky
+// Horse Park's Campground Entrance, not at the park's main gate, and it's closed on Christmas Day, a night the calendar still lists
+const KNOWN = [{ m: /^southern lights\b(?!.*\b(5k|stroll|run|race|walk)\b)/i, where: 'Campground Entrance, Kentucky Horse Park', addr: '3785 Campground Road, Lexington, KY 40511', closed: [[12, 25]],
+  tips: [['pin', 'Go in at the Campground Entrance, 3785 Campground Road. The drive starts there, not at the park’s main gate.'], ['car', 'From I-75, Exit 115 (Newtown Pike) skips the backup at Exit 120.'], ['calx', 'Closed on Christmas Day.']] }];
+const knownOf = r => (r?.title && KNOWN.find(k => k.m.test(r.title))) || null;
+const closedOn = r => { const k = knownOf(r); if (!k?.closed) return false; const p = partsOf(r.day); return k.closed.some(([m, n]) => p.month === m && p.n === n); };
+
 // 1.19: SEARCH. Every word typed has to turn up, in any order: as a word of the event (its title, place, town, kind, ages or details),
 // the start or the end of one ("story" finds "Storytime", "ball" finds "baseball"), its singular or plural, a word that means the same here
 // ("holiday" or "xmas" for "Christmas", "drive thru" for "drive-through"), or, when no event has the word at all, with one slip of the keys
@@ -512,5 +519,5 @@ const finder = (query, today) => {
 
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
   dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
-  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
+  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, knownOf, closedOn, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);
