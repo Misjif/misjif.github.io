@@ -1,0 +1,82 @@
+'use strict';
+// Lexington Family Events 2.0: The guided tour.
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// GUIDED TOUR (1.15): floating bubbles that point at each feature (the page dims, the feature stays lit), the first time each screen
+// opens. On by default. About turns them off or plays them again; the round "?" shows a screen's tips again. Each tip has its own id,
+// so a new feature's tip shows once after an update. To add one: a row here (screen, what it points at, title, words)
+const TIPS = [
+  // his phone
+  { id: 't-strip', s: 'today', q: '.strip', t: 'Two weeks at a glance', x: 'Each day shows its weather. Tap a day to see what’s on then.' },
+  // her app (the iPhone web app): his plans and his week, near the top of her Today
+  { id: 'h-week', s: 'today', q: '.weeknote', w: 'web', t: 'The week ahead', x: 'His weekly summary lands here.' },
+  { id: 'h-plans', s: 'today', q: '.herplans', w: 'web', t: 'His plans', x: 'What’s planned, who’s got it, and how far along it is. “I’ve got this” takes one.' },
+  { id: 't-out', s: 'today', q: '.outbar', w: 'his', t: 'Outing day', x: 'On a plan’s day this says when to leave. Tap it for the packing list, the times and directions.' },
+  { id: 't-rate', s: 'today', q: '#rate', w: 'his', t: 'How was it?', x: 'Two taps after an outing. Liked places come up more, and favorites come back next year.' },
+  { id: 't-off', s: 'today', q: '.offbar', w: 'his', t: 'Her days off', x: 'Nothing is planned on her days off in the next 10 days. This stays, here and on the widget, until you plan one or keep time free on purpose.' },
+  { id: 't-ci', s: 'today', q: '.cibar', w: 'his', t: 'Plan the week', x: 'About 5 minutes, one step at a time: your week, what to book, this weekend, and a summary to send her.' },
+  { id: 't-wk', s: 'today', q: '#wkend', w: 'his', t: 'This weekend', x: '“Plan my Saturday” picks one outing that works around the nap. Or keep it empty, on purpose: a rest weekend counts as planned.' },
+  { id: 't-asks', s: 'today', q: '.asks', t: 'Questions between you', x: 'When one of you asks about an event, it waits here until it’s answered.' },
+  { id: 't-week', s: 'today', q: '.week', w: 'his', t: 'This week’s picks', x: 'Something to book, something for you and your little one, and a family day out. The round arrow swaps one.' },
+  { id: 't-ev', s: 'today', q: '.ev', t: 'Events', x: 'Each card says if it fits the family’s day, how busy and how active it is. Tap one for everything about it.' },
+  { id: 't-tabs2', s: 'today', q: '#tabs', t: 'Four tabs that never move', x: 'Now (today and what’s next), Find (every event, and search), Our week (plans, Saved, Book ahead and her work days) and Ideas (places to go any day).' },
+  { id: 't-set', s: 'today', q: '.hero [data-act=info]', t: 'Settings', x: 'The looks, the time, pairing, the family’s details, and Learn the app, which plays any part of this tour again.' },
+  { id: 'e-find', s: 'explore', q: '.search', t: 'Find anything', x: 'Type it your way: “christmas lights”, “drive thru”, “storytime Saturday”. Any order works.' },
+  { id: 'e-flags', s: 'explore', q: '#flags', t: 'Narrow it down', x: 'Free, ages 0 to 3, fits your calendar, less crowded, indoors and more. Tap again to undo.' },
+  { id: 'i-day', s: 'ideas', q: '.iseg', t: 'Pick a day', x: 'Places that are open and suit that day’s weather and time.' },
+  { id: 'i-picks', s: 'ideas', q: '.picks', t: 'The best three', x: 'Ranked for the weather, the hour and a little one. Tap one for hours, prices and tips.' },
+  { id: 'p-ci', s: 'plan', q: '.cibar', w: 'his', t: 'The check-in, any time', x: 'It’s here too, even after it’s done for the week.' },
+  { id: 'p-book', s: 'plan', q: '.sec.book', t: 'Book ahead', x: 'What needs tickets or a sign-up, by how soon spots run out: red first, then yellow, green and blue.' },
+  { id: 's-saved2', s: 'plan', q: '.sec.saved', t: 'Saved', x: 'Everything you starred, on the app or the widget. Your questions to each other sit just above it.' },
+  { id: 'v-plan', s: 'event', q: '.planbox', t: 'Going?', x: '“Plan it” puts it on Now and in Plan the week. “I’ve got this” says who’s handling it.' },
+  { id: 'v-ask', s: 'event', q: '#askbox', t: 'Ask each other', x: 'A quick question about this event. The answer is Yes, No, or a message.' },
+  { id: 'v-acts', s: 'event', q: '.actions', t: 'Save, share, add to the calendar', x: 'And “Page” opens the event’s own website.' },
+  { id: 'd-plan', s: 'idea', q: '.planbox', w: 'his', t: 'Going?', x: 'Plan it for a time that works around the nap.' },
+  { id: 'c-steps', s: 'checkin', q: '.ci .dots', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
+  { id: 'o-steps', s: 'outing', q: '.out .dots', t: 'Outing day', x: 'Pack, get ready, go, there, after. It opens on the step that fits the time.' },
+  { id: 'f-days', s: 'offdays', q: '.offl', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” picks one outing for that day. “Keep it free” says the day is open on purpose. Either one clears the reminder.' },
+  { id: 'r-ten', s: 'rate', q: '.ten', w: 'his', t: 'How was it?', x: '1 to 10, then three quick questions. What you liked comes up more, “busier” or “quieter” moves its crowd estimate, and “not yet for them” keeps it out of the picks for now.' },
+  { id: 'a-look', s: 'settings', q: '.looks', t: 'Three looks', x: 'Dark, Light, or your phone’s own colors. The time can follow your phone, or be 12-hour or 24-hour.' },
+  { id: 'a-tips2', s: 'settings', q: '#tipsbox', t: 'These tips', x: 'Turn them off here. Learn the app, just below, plays any part again.' },
+  { id: 'l-parts', s: 'learn', q: '.parts', t: 'A tour for every part', x: 'Tap one to see its tips again. Resume picks up where you left off.' },
+];
+let tour = null, tourT = 0;
+const saveTips = () => store.set('tips', S.tips);
+const tipOK = t => !t.w || (t.w === 'web') === WEB;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
+const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
+const tipsAllowed = () => !BG && !(WEB && !P?.paired());
+const maybeTour = () => { if (!S.tips.on || tour || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || !S.tips.on || !tipsAllowed()) return; const L = tipsHere(false); if (L.length) startTour(L); }, 800); };
+const startTour = L => { tour = { L, i: 0 }; showTip(); tipQ(); deep(); };   // deep: Android's Back comes to the page while a tip is up
+const endTour = () => { tour = null; $('#tour')?.remove(); tipQ(); deep(); };
+const showTip = () => {
+  if (!tour) return;
+  const t = tour.L[tour.i], e = shown(t.q);
+  if (!e) { tour.L.splice(tour.i, 1); if (!tour.L.length) endTour(); else { tour.i = Math.min(tour.i, tour.L.length - 1); showTip(); } return; }
+  S.tips.seen[t.id] = 1; saveTips();
+  if (!e.closest('#tabs')) e.scrollIntoView({ block: 'center' });
+  requestAnimationFrame(() => requestAnimationFrame(() => drawTip(t, e)));
+};
+const drawTip = (t, e) => {
+  if (!tour) return;
+  const r = e.getBoundingClientRect(), W = innerWidth, H0 = innerHeight, pad = 6;
+  const x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad), w = Math.min(W - 8, r.right + pad) - x, h = Math.min(H0 - 4, r.bottom + pad) - y;
+  const below = y + h + 230 < H0 || y < H0 / 2, ax = Math.round(Math.min(W - 44, Math.max(28, x + w / 2)));
+  let el = $('#tour');
+  if (!el) { el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  el.setAttribute('aria-label', 'Tip: ' + t.t);
+  const n = tour.L.length, i = tour.i;
+  el.innerHTML = '<div class="tspot" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px"></div>' +
+    '<div class="tbub ' + (below ? 'below' : 'above') + '" style="' + (below ? 'top:' + Math.min(H0 - 230, y + h + 14) : 'bottom:' + Math.max(12, H0 - y + 14)) + 'px;--ax:' + ax + 'px">' +
+    '<b>' + esc(t.t) + '</b><p>' + esc(t.x) + '</p><div class="tnav"><span>' + (n > 1 ? (i + 1) + ' of ' + n : '') + '</span>' + (i > 0 ? '<button class="btn glass sm" data-act="tback">Back</button>' : '') + '<button class="btn gold sm" data-act="tnext">' + (i < n - 1 ? 'Next' : 'Got it') + '</button></div>' +
+    '<div class="tmore"><button data-act="tskip">Skip these</button><button data-act="toff">Turn off tips</button></div></div>';
+};
+// the round "?" (while tips are on): this screen's tips again
+const tipQ = () => {
+  const show = S.tips.on && !tour && tipsAllowed() && !!screenNow();
+  let b = $('#tipq');
+  if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'tipq'; b.dataset.act = 'tipq'; b.setAttribute('aria-label', 'Tips for this screen'); b.textContent = '?'; document.body.appendChild(b); }
+  b.hidden = !show;
+};
+const tipsBox = () => '<div class="box" id="tipsbox"><h3>Tips</h3><div class="kv">Show tips<button class="switch' + (S.tips.on ? ' on' : '') + '" role="switch" aria-checked="' + S.tips.on + '" aria-label="Show tips" data-act="tips"><i></i></button></div><p style="margin:6px 0 0">Bubbles point out each feature the first time a screen opens. The round “?” shows them again.</p><button class="btn glass sm" data-act="treplay" style="margin-top:10px">' + ic('repeat') + 'Play the tour again</button></div>';
+

@@ -1,7 +1,7 @@
 // Her app's own files, for quick and offline starts: from the network when it answers (so updates arrive at once), else as kept.
 // The events themselves come live from the shared place. Step 3 adds notifications here.
-const CACHE = 'fe-web-1.20';   // the build writes the version
-const FILES = ['./', 'index.html', 'app.css', 'web.css', 'app.js', 'data.js', 'ideas.js', 'icons.js', 'fb.js', 'qr.js', 'pair.js', 'fe-config.js', 'web.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+const CACHE = 'fe-web-2.0';   // the build writes the version
+const FILES = ['./', 'index.html', "app.css", "fb.js", "qr.js", "pair.js", "data.js", "ideas.js", "icons.js", "core.js", "look.js", "now.js", "find.js", "week.js", "places.js", "event.js", "together.js", "plans.js", "outing.js", "tour.js", "after.js", "feed.js", "widgetmodel.js", "settings.js", "shell.js", "fonts/space-grotesk.woff2", "web.css", "web.js", "fe-config.js", 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];   // 2.0: the build fills in the app's parts from index.html
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

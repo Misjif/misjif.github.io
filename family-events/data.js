@@ -26,8 +26,11 @@ const isoOf = day => { const p = partsOf(day); return p.year + '-' + pad(p.month
 const clockOf = ms => { const p = {}; for (const { type, value } of fmt({ timeZone: ZONE, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(ms))) p[type] = +value; return (p.hour % 24) * 60 + p.minute; };
 const offsetAt = ms => { const p = {}; for (const { type, value } of fmt({ timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms))) p[type] = +value; return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - Math.floor(ms / 60000) * 60000) / 60000); };
 const msOf = (day, minute = 0) => { const guess = day * DAY + minute * 60000; let t = guess - offsetAt(guess) * 60000; const again = guess - offsetAt(t) * 60000; return again !== t ? again : t; };   // that day and minute in Lexington, as a moment
-const hm = n => { n = ((n % 1440) + 1440) % 1440; return (Math.floor(n / 60) % 12 || 12) + (n % 60 ? ':' + pad(n % 60) : '') + (n < 720 ? ' AM' : ' PM'); };
-const span = (a, b) => { const x = hm(a), y = hm(Math.min(b, 1439)); return x.slice(-3) === y.slice(-3) ? x.slice(0, -3) + ' – ' + y : x + ' – ' + y; };
+// 2.0: the Time setting. 24-hour times are 07:30 and 17:10; 12-hour ones stay 7:30 AM and 5 PM, with a shared AM or PM in a span
+let H24 = false;
+const setClock = on => { H24 = !!on; };
+const hm = n => { n = ((n % 1440) + 1440) % 1440; if (H24) return pad(Math.floor(n / 60)) + ':' + pad(n % 60); return (Math.floor(n / 60) % 12 || 12) + (n % 60 ? ':' + pad(n % 60) : '') + (n < 720 ? ' AM' : ' PM'); };
+const span = (a, b) => { const x = hm(a), y = hm(Math.min(b, 1439)); if (H24) return x + ' – ' + y; return x.slice(-3) === y.slice(-3) ? x.slice(0, -3) + ' – ' + y : x + ' – ' + y; };
 
 // TEXT
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…', eacute: 'é' };
@@ -518,6 +521,6 @@ const finder = (query, today) => {
 };
 
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
-  dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
+  dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, setClock, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
   skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, knownOf, closedOn, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);
