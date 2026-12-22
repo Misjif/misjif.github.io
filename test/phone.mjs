@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.2');
+  is('version', await js('FamilyAndroid.version()'), '2.3');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -148,6 +148,37 @@ await step('explore', async () => {
   const t3 = await findAs('pupet'); yes('a slip of the keys: “pupet” finds it too (' + t3.length + ')', t.length >= 1 && t.every(x => t3.includes(x)));
   await key('BACK', 800); if (await js('location.hash') === '#explore') await back();
   is('Back goes to Today', await js('location.hash'), '#today');
+});
+
+// 2.3: Find over places, the season's pick, a link shared into the app from another app, and the map (tiles and pins from the stand-in)
+await step('find: places, a shared link, the map', async () => {
+  await tap('.tab[data-tab=explore]', .5, .5, 1000);
+  await tap('#q', .5, .5, 800); sh('input text museum'); await wait(1400);
+  const pl = await js('[...document.querySelectorAll(".fplaces .fprow b")].map(e => e.textContent)');
+  yes('2.3: a search finds places too, ahead of events: ' + pl.join(', '), pl.length >= 1 && await js('(() => { const p = document.querySelector(".fplaces"), e = document.querySelector("#results .ev"); return !!p && (!e || !!(p.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)); })()'));
+  await shot('25a-find-places');
+  await tap('[data-act=clearq]', .5, .5, 600); await key('BACK', 800); if (await js('location.hash') !== '#explore') await tap('.tab[data-tab=explore]', .5, .5, 1000);
+  if (await js('document.querySelectorAll("#packs .pack").length')) { await js('scrollTo(0, 0)'); await tap('#packs .pack', .5, .5, 1000); yes('2.3: the season’s pick narrows Find: ' + await text('#packs .pack.on'), await js('FE.S.pack != null')); await tap('#packs .pack.on', .5, .5, 800); }
+  else console.log('no seasonal pick this month');
+  sh(`am start -n ${MAIN} -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Look at this: https://lexfun4kids.com/events/the-nutcracker-jr/'`);
+  yes('2.3: a link shared to the app opens Add from a link, read from the page', await until('FE.S.info === "link" && FE.S.lk?.state === "read"', 25000) && await js('document.querySelector("#lk-title")?.value') === 'The Nutcracker Jr.');
+  await shot('25b-link');
+  await js('document.querySelector("[data-act=lkadd]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=lkadd]', .5, .5, 1800);
+  yes('Add it: the new event’s page: ' + await text('.sheet-body h1'), await js('!!FE.S.open && FE.S.open.startsWith("U:")') && /Nutcracker/.test(await text('.sheet-body h1') ?? ''));
+  await back(); yes('…and Back to Find', await js('document.getElementById("sheet").hidden && location.hash === "#explore"'));
+  await js('scrollTo(0, 0)'); await tap('.fm-tog.float', .5, .5, 1500);
+  yes('2.3: Map shows the map’s pictures', await until('document.querySelectorAll(".leaflet-tile-loaded").length > 0', 25000));
+  yes('…and pins, as the Geocoder answers', await until('document.querySelectorAll(".fmp.e").length > 0', 40000)); await wait(2500); await shot('25c-map');
+  const heads = await (await fetch(BASE + '/_tiles')).json();
+  yes('2.3: the tiles are asked for by the app’s own name, with no Referer (' + heads.length + ': ' + (heads[0]?.ua ?? '') + ')', heads.length > 0 && heads.every(h => /^LexFamilyEvents\/[\d.]+ \(Android app; \+https:\/\/github\.com\/Misjif\/misjif\.github\.io\)$/.test(h.ua) && !h.ref));
+  yes('…kept on the phone', /\.png/.test(sh(`run-as ${PKG} find cache/tiles -name '*.png' | head -3 || true`)));
+  await tap('.fmp.e', .5, .5, 1400);
+  yes('a pin’s card: ' + await text('.fmc-top b'), await js('!document.querySelector("#fmcard").hidden && document.querySelectorAll("#fmcard .fmrow").length > 0')); await shot('25d-map-card');
+  await tap('#fmcard .fmrow', .5, .5, 1500); yes('…its event opens', await js('!!FE.S.open'));
+  await back(); yes('Back: the map again, with the card', await js('!!document.querySelector("#fmcanvas.leaflet-container") && !document.querySelector("#fmcard").hidden'));
+  await back(); yes('Back closes the card', await js('document.querySelector("#fmcard").hidden'));
+  await back(); yes('Back again: the list', await js('!document.querySelector("#fmap") && !!document.querySelector(".fm-tog.float")'));
+  await tap('.tab[data-tab=today]', .5, .5, 1000);
 });
 
 await step('ideas: places to go any day', async () => {

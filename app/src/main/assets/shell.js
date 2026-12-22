@@ -20,7 +20,7 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
 const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
@@ -55,6 +55,7 @@ const back = () => {
   if (tour) { tourNap = screenNow(); endTour(); return true; }   // 1.15: Back closes a tip first (2.1: and the rest of that screen's tips wait)
   if (S.send || S.evMore) { S.send = null; S.evMore = null; paintSheet(); return true; }   // 2.0: then the send sheet or Plan it's menu
   P?.stop();   // the pairing camera, if it is on
+  if (S.tab === 'explore' && S.fmap && SHEET.hidden) { if (FM?.pick) mapPick(null); else MAP_ACTS.fmap(); return true; }   // 2.3: Back closes a pin's card, then goes from the map to the list
   if (H.length) { restore(H.pop()); return true; }
   // nothing remembered (the app opened from the widget, say): close what is open, then Today, then out
   if (S.open || S.info || S.idea) { closeSheet(); return true; }
@@ -71,6 +72,8 @@ const ACTS = {
   ...NEXT_ACTS,   // 2.0: Next up, the low-energy day (next.js)
   ...SEND_ACTS,   // 2.0: Share it or Invite them, and Plan it's arrow (send.js)
   ...DECIDE_ACTS,   // 2.2: Decide, and Our week's days (decide.js)
+  ...LINK_ACTS,   // 2.3: events from links, Someday (links.js)
+  ...MAP_ACTS,   // 2.3: the map in Find (map.js)
   tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
   day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
@@ -87,6 +90,7 @@ const ACTS = {
   wkrest: () => { S.rest[satOf(today())] = { at: now() }; S.wkplan = null; savePlans(); toast('Rest weekend, on purpose'); paint(); },
   wkunrest: () => { delete S.rest[satOf(today())]; savePlans(); paint(); },
   plan: b => { const r = find(b.dataset.id); if (!r) return; addPlan(planOfEvent(r)); toast('Planned for ' + pickDay(r.day)); paint(); },
+  plantrip: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d; if (!p) return; addPlan(planOfPlace(p, d, +b.dataset.a, +b.dataset.e)); toast('Planned for ' + pickDay(d) + ', around the nap'); paint(); },   // 2.3: a nap-smart day trip
   planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, slot = SLOTS().find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; addPlan(planOfPlace(p, d, slot[0], slot[1])); toast('Planned for ' + pickDay(d)); paint(); },
   unplan: b => { fromCal(S.plans[b.dataset.p]); delete S.plans[b.dataset.p]; savePlans(); toast('Taken off the plan'); paint(); },
   outing: b => openOuting(b.dataset.p),
@@ -180,6 +184,7 @@ const ACTS = {
   retry: b => { delete S.failed[b.dataset.id]; openSheet(b.dataset.id); },
   when: b => { S.when = b.dataset.w; exploreParts(); scrollTo(0, 0); },
   flag: b => { const k = b.dataset.k; S.flags.has(k) ? S.flags.delete(k) : S.flags.add(k); exploreParts(); },
+  pack: b => { S.pack = S.pack === b.dataset.k ? null : b.dataset.k; exploreParts(); scrollTo(0, 0); },   // 2.3: a seasonal pack
   kind: b => { const k = +b.dataset.k; S.kind = S.kind === k ? -1 : k; exploreParts(); },
   reset: () => { S.flags.clear(); S.kind = -1; S.q = ''; S.when = 'all'; VIEW.innerHTML = ''; exploreView(); },
   qwide: () => { S.flags.clear(); S.kind = -1; S.when = 'all'; exploreParts(); },

@@ -24,10 +24,17 @@ const TIPS = [
   { id: 't-set', s: 'today', q: '.hero [data-act=info]', t: 'Settings', x: 'The looks, the time, pairing, the family’s details, and Learn the app, which plays any part of this tour again.' },
   { id: 'e-find', s: 'explore', q: '.search', t: 'Find anything', x: 'Type it your way: “christmas lights”, “drive thru”, “storytime Saturday”. Any order works.' },
   { id: 'e-flags', s: 'explore', q: '#flags', t: 'Narrow it down', x: 'Free, ages 0 to 3, fits your calendar, less crowded, indoors and more. Tap again to undo.' },
+  { id: 'e-packs', s: 'explore', q: '#packs', t: 'The season’s picks', x: 'One tap shows this time of year’s favorites, like the lights or Santa, events and places together.' },
+  { id: 'e-places', s: 'explore', q: '.fplaces', t: 'Places too', x: 'Parks, museums and play spots that match come first, with whether they’re open.' },
+  { id: 'e-link', s: 'explore', q: '.addlink', w: 'his', t: 'Add from a link', x: 'Found an event somewhere else? Share its page to Family Events from any app, or copy the link and tap here. It reads the date, time and place for you.' },
+  { id: 'h-link', s: 'explore', q: '.addlink', w: 'web', t: 'Add from a link', x: 'Found an event somewhere else? Copy its link and tap here. His phone reads it, and it shows up for you both.' },
+  { id: 'e-map', s: 'explore', q: '.fm-tog.float', w: 'his', t: 'On a map', x: 'The same events and places as pins. Tap a pin to see what’s on there.' },
+  { id: 'e-pins', s: 'explore', q: '#fmap', w: 'his', t: 'One pin per place', x: 'A number means several events there. Tap a pin for the list; pinch or use + and − to zoom. Back returns to the list.' },
   { id: 'i-day', s: 'ideas', q: '.iseg', t: 'Pick a day', x: 'Places that are open and suit that day’s weather and time.' },
   { id: 'i-picks', s: 'ideas', q: '.picks', t: 'The best three', x: 'Ranked for the weather, the hour and a little one. Tap one for hours, prices and tips.' },
   { id: 'p-days', s: 'plan', q: '.wdays', t: 'The week, day by day', x: 'Her shifts, daycare, your plans and the open stretches, from 8 AM to 8 PM. “2 ideas” on an open stretch shows two good ones.' },
   { id: 'p-ci', s: 'plan', q: '.cibar', w: 'his', t: 'The check-in, any time', x: 'It’s here too, even after it’s done for the week.' },
+  { id: 'p-some', s: 'plan', q: '.srow2', t: 'Someday', x: 'Links with no date yet wait here. “Pick a day” brings one back once you know.' },
   { id: 'p-book', s: 'plan', q: '.sec.book', t: 'Book ahead', x: 'What needs tickets or a sign-up, by how soon spots run out: red first, then yellow, green and blue.' },
   { id: 's-saved2', s: 'plan', q: '.sec.saved', t: 'Saved', x: 'Everything you starred, on the app or the widget. Your questions to each other sit just above it.' },
   { id: 'v-ans', s: 'event', q: '.ans', t: 'The answer first', x: 'Whether it fits the family’s day, when to leave, and whether it’s planned. “I’ve got this” says who’s handling it. The facts come after.' },
@@ -37,7 +44,8 @@ const TIPS = [
   { id: 'v-notes', s: 'event', q: '.mynotes', t: 'Your notes', x: 'What you said last time comes first: the 1 to 10, the quick taps and your note.' },
   { id: 'v-ask', s: 'event', q: '#askbox', t: 'Ask each other', x: 'A quick question about this event. The answer is Yes, No, or a message.' },
   { id: 'v-send', s: 'event', q: '.actions.ev [data-act=sendopen]', t: 'Invite them', x: 'A text with when you’re leaving, a calendar file, and a link to a page with the details. They don’t need the app. Share, at the top, sends it without the invite.' },
-  { id: 'd-plan', s: 'idea', q: '.planbox', w: 'his', t: 'Going?', x: 'Plan it for a time that works around the nap.' },
+  { id: 'd-plan', s: 'idea', q: '.planbox:not(.trip)', w: 'his', t: 'Going?', x: 'Plan it for a time that works around the nap.' },
+  { id: 'd-trip', s: 'idea', q: '.planbox.trip', w: 'his', t: 'A longer drive', x: 'Time it so the nap happens in the car: on the way there, or on the way home.' },
   { id: 'd-two', s: 'decide', q: '.dopt', t: 'Two good options', x: 'Each one says why. Pick one, let the app pick, or pencil the first one in as a maybe. “Two more” shows the next two.' },
   { id: 'c-steps', s: 'checkin', q: '.ci .dots', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
   { id: 'o-ring', s: 'outing', q: '.out .oring-w', t: 'Leave on time', x: 'The ring counts down to leaving. Under it are the steps with their times, and what to do if plans change.' },
@@ -54,7 +62,7 @@ const TIPS = [
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 const tipOK = t => !t.w || (t.w === 'web') === WEB;
-const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'link' ? 'link' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());

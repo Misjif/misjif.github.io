@@ -1,6 +1,6 @@
 // A stand-in for the app's sites on the test machine, with made-up events dated from today, so the test needs no internet.
 // The test build fetches http://127.0.0.1:9334/<site's host>/<path> in place of https://<site's host>/<path>.
-import http from 'node:http';
+import http from 'node:http'; import zlib from 'node:zlib';
 const DAY = 86400000, pad = n => String(n).padStart(2, '0');
 const lex = ms => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }).formatToParts(new Date(ms))) p[type] = value; return p; };
 const t0 = Date.now(), days = Array.from({ length: 45 }, (_, i) => { const p = lex(t0 + i * DAY); return { i, m: +p.month, d: +p.day, y: +p.year, wd: p.weekday, iso: p.year + '-' + pad(p.month) + '-' + pad(p.day) }; });
@@ -56,12 +56,26 @@ const weather = () => {
   return { current: { temperature_2m: 4.5, apparent_temperature: 1.2, weather_code: 2, is_day: 1 }, hourly: { time, temperature_2m: temp, apparent_temperature: app, precipitation_probability: pp, weather_code: code }, daily: { time: dt, weather_code: dcode, temperature_2m_max: hi, temperature_2m_min: lo, precipitation_probability_max: pmax, sunrise: rise, sunset: set } };
 };
 const WIKI = { batchcomplete: true, query: { pages: [{ title: 'Kentucky Horse Park', extract: 'A made-up line about the park, for the test.' }, { title: 'Raven Run Nature Sanctuary', extract: 'A made-up line about the sanctuary, for the test.' }] } };
+// 2.3: the map's stand-ins. A tile is a light square with white "roads"; the Geocoder puts an address near downtown by its words
+const crcT = [...Array(256)].map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc = b => { let c = 0xFFFFFFFF; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+const chunk = (t, d) => { const n = Buffer.alloc(4), c = Buffer.alloc(4), td = Buffer.concat([Buffer.from(t), d]); n.writeUInt32BE(d.length); c.writeUInt32BE(crc(td)); return Buffer.concat([n, td, c]); };
+const tilePng = (x, y) => { const w = 256, raw = Buffer.alloc((w * 3 + 1) * w);
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const o = j * (w * 3 + 1) + 1 + i * 3, v = i === 0 || j === 0 ? [196, 202, 210] : (i + x * 37) % 97 < 4 || (j + y * 53) % 89 < 4 ? [255, 255, 255] : (x + y) % 2 ? [233, 237, 229] : [226, 232, 222]; raw[o] = v[0]; raw[o + 1] = v[1]; raw[o + 2] = v[2]; }
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(w, 4); ih[8] = 8; ih[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]); };
+const geoOf = q => { if (!q || /online|virtual/i.test(q)) return null; let h = 0; for (const c of q) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [38.04 + ((h % 1000) / 1000 - .5) * .12, -84.5 + ((Math.floor(h / 1000) % 1000) / 1000 - .5) * .16].map(v => +v.toFixed(5)); };
+const tileHeads = [];
+// 2.3: an event page to share into the app: its details in the page's own event data (JSON-LD)
+const shared = () => '<html><head><title>The Nutcracker Jr. | Lex Fun 4 Kids</title><script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'TheaterEvent', name: 'The Nutcracker Jr.', startDate: days[3].iso + 'T10:00:00', endDate: days[3].iso + 'T11:00:00',
+  location: { '@type': 'Place', name: 'Example Playhouse', address: { '@type': 'PostalAddress', streetAddress: '100 Example Way', addressLocality: 'Lexington', addressRegion: 'KY', postalCode: '40507' } }, offers: { '@type': 'Offer', price: '10', priceCurrency: 'USD' } }) + '</script></head><body><h1>The Nutcracker Jr.</h1></body></html>';
 const seen = [];
 http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'), [, host, ...rest] = u.pathname.split('/'), path = '/' + rest.join('/');
   seen.push(host + path + u.search); let body = null, type = 'text/html';
   if (host === 'lexfun4kids.com' && path === '/local-events/') body = list(+(u.searchParams.get('pno') ?? 1));
   else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/ical\/$/.test(path)) { body = ical(path.split('/')[2]); type = 'text/calendar'; }
+  else if (host === 'lexfun4kids.com' && path === '/events/the-nutcracker-jr/') body = shared();
   else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/$/.test(path)) body = '<html><body><p><strong>Date/Time</strong> today</p><p><strong>Cost:</strong> $8 per child</p><p><strong>Location</strong> here</p></body></html>';
   // a library event's own page: the LEGO club in one day is full; in four days, its sign-up opens in three days at 9 AM; the list of other events below is not its own
   else if (host === 'lexpublib.libnet.info' && /^\/event\/\d+$/.test(path)) { const i = (+path.split('/')[2] - 9000001) / 10; body = '<html><body><h1>LEGO Build Club</h1>' + (i === 1 ? '<p>This event is full</p>' : i === 4 ? '<p>Registration opens ' + longDay(days[3]) + ' at 9:00am</p>' : '<p>Register for this event</p>') + '<h2>Upcoming Events</h2><p>This event is full</p><p>Registration opens Monday, January 5 2026 at 9:00am</p></body></html>'; }
@@ -69,6 +83,9 @@ http.createServer((q, s) => {
   else if (host === 'api.open-meteo.com') { body = JSON.stringify(weather()); type = 'application/json'; }
   else if (host === 'en.wikipedia.org') { body = JSON.stringify(WIKI); type = 'application/json'; }
   else if (host === '_seen') { body = JSON.stringify(seen); type = 'application/json'; }
+  else if (host === 'tile.openstreetmap.org' && /^\/\d+\/\d+\/\d+\.png$/.test(path)) { tileHeads.push({ ua: q.headers['user-agent'] ?? '', ref: q.headers.referer ?? '' }); const [, , x, y] = path.split(/[/.]/); body = tilePng(+x, +y); type = 'image/png'; }
+  else if (host === 'geo') { const at = geoOf(u.searchParams.get('q')); if (at) { body = JSON.stringify(at); type = 'application/json'; } }
+  else if (host === '_tiles') { body = JSON.stringify(tileHeads); type = 'application/json'; }
   if (body == null) { s.writeHead(404); s.end('not here'); return; }
-  s.writeHead(200, { 'content-type': type + '; charset=utf-8' }); s.end(body);
+  s.writeHead(200, { 'content-type': type === 'image/png' ? type : type + '; charset=utf-8' }); s.end(body);
 }).listen(9334, '127.0.0.1', () => console.log('stand-in sites on 9334, first day ' + days[0].iso));

@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         boolean test = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         if (test && getIntent() != null && getIntent().hasExtra("testBase")) { Sites.testBase = getIntent().getStringExtra("testBase"); prefs.edit().putString("testBase", Sites.testBase).apply(); }
         if (saved == null) target = targetOf(getIntent());
+        if (saved == null) Sites.NET.execute(() -> Sites.pruneTiles(getApplicationContext()));   // 2.3: the map's old pictures out
         if (saved != null) tab = saved.getString("tab", "today");
 
         Window w = getWindow();
@@ -166,6 +167,7 @@ public class MainActivity extends Activity {
 
     /** A tap on the Home screen widget: one event, a place, or a day (with a section to open). Nothing else comes in this way. */
     private static String targetOf(Intent i) {
+        if (i != null && Intent.ACTION_SEND.equals(i.getAction())) return linkOf(i);   // 2.3: a link shared to the app
         if (i == null || !EventsWidget.OPEN.equals(i.getAction())) return "";
         try {
             JSONObject o = new JSONObject();
@@ -179,6 +181,14 @@ public class MainActivity extends Activity {
             if (page != null && page.matches("checkin|weekend|outing|rate|offdays")) o.put("page", page);   // a nudge
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
+    }
+
+    /** 2.3: the first web address in what was shared (a page's link, often with its title before it), for "Add from a link" */
+    private static String linkOf(Intent i) {
+        CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("https://[^\\s<>\"]{4,2000}").matcher(t == null ? "" : t);
+        if (!m.find()) return "";
+        try { return new JSONObject().put("link", m.group().replaceAll("[).,;!?]+$", "")).toString(); } catch (JSONException e) { return ""; }
     }
 
     @Override
@@ -277,6 +287,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
+        @JavascriptInterface public void geocode(int id, String q) {   // 2.3: a place's address as a point on the map; only the address goes
+            if (q == null || q.trim().isEmpty() || q.length() > 300) { js(Sites.answer(id, 400, "")); return; }
+            Sites.NET.execute(() -> { String at = Sites.geocode(MainActivity.this, q); js(Sites.answer(id, at == null ? 0 : at.isEmpty() ? 404 : 200, at == null ? "no answer" : at)); });
+        }
+        @JavascriptInterface public void readLink(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetchLink(url, agent); js(Sites.answer(id, r.status, r.body)); }); }   // 2.3: a page he shared, and only that
 
         /** The Home screen widget's news, worked out by the page. */
         @JavascriptInterface public void widget(String json) { EventsWidget.fromApp(getApplicationContext(), json); }

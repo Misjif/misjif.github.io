@@ -32,7 +32,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 2.1 | 2.0, batch 2: the painted sky on Now, Next up, Today at a glance, the low-energy day, the event page as drawn, Share it or Invite them, the outing on one screen, the day-of check, Plan B for weather, How was it notes | Released 22 Dec 2026 (202 of 202, and the release check 8 of 8; her web app updated). The first phone run (184 of 194) found Plan it's menu staying open behind the event page after a choice (fixed: a choice closes it) and checks still reading 2.0's screens; the first release check found a second set of tips waiting after Back closed one, so Back didn't leave the app (fixed: Back rests that screen's tips) | [family-events-v2.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.1) |
 | 2.2 | 2.0, batch 3: Our week day by day, Decide (two picks around the nap), the morning brief and Leave in 15 minutes, the lock screen countdown (Directions, +10 min), Running late, the moving farm-sky wallpaper, rest and wins, the nap-trip if-thens | Released 22 Dec 2026 (207 of 207, and the release check 8 of 8; her web app updated). The first phone run (206 of 207) failed only its own countdown check, which looked for the title as `android.title=Malibu Jack’s` while dumpsys writes `android.title=String (Malibu Jack’s)`. Its screenshot also showed the countdown's times 5 hours off: Countdown.java and SkyWallpaper.java used the phone's time zone (the test phone runs on UTC). Both now use Lexington's, like the rest of the app. |
 
-**Next:** 2.3 (batch 4: Find and Ideas, events from links, the map). The search over places, the seasonal packs, events from links with the Someday list and the nap-smart day trips are built and pass their local checks; the map is being built. See "2.0: the build" just below.
+**Next:** 2.3 (batch 4: Find and Ideas, events from links, the map) is built and passes its local checks; the phone test is next. See "2.0: the build" just below.
 
 ## 2.0: the build
 
@@ -67,9 +67,10 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 | 2.0 | 1. Foundation: the new look, four tabs, Settings | Released 22 Dec |
 | 2.1 | 2. Now and plans | Released 22 Dec |
 | 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | Released 22 Dec |
-| 2.3 | 4. Find and Ideas, events from links | Being built |
+| 2.3 | 4. Find and Ideas, events from links | Built; phone test next |
 | 2.4 | 5. Together (Firebase) | |
 | 2.5 | 6. Widgets, setup, polish | |
+| 2.6 | 7. His own event sources | |
 
 ### Batch 1 (2.0): foundation
 1. The code split into parts, so each screen can change on its own (see "Files in 2.0").
@@ -125,7 +126,7 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 1. **One search for events and places**, with days ("christmas eve") and plain words: 1.19's search, now over places too.
 2. **Map and list.** A Map button in Find shows the same results as pins, one pin per place with what is on there (his phone; her app keeps the list). The map is Leaflet (vendor/, BSD license, loaded the first time the map opens) over OpenStreetMap's tiles, under its tile policy: the phone fetches them through `Sites.tile` as the app (its own User-Agent, no Referer), 2 at a time, only what shows, and keeps each a week or longer (`cache/tiles`, trimmed past 40 MB). The © OpenStreetMap contributors credit stays on the map. Addresses become points once, through the phone's Geocoder (`A.geocode`), kept in `geo`. Test builds take both from the stand-in.
 3. **Seasonal packs:** lights, pumpkins, egg hunts, splash pads.
-4. **The Ideas tab**, restyled, with its picks and places.
+4. **The Ideas tab**, restyled, with its picks and places. 2.0's batch 1 already gave it the new look (the painted picks, the day row, sections); 2.3 adds its places to Find's search and map.
 5. **Events from links:**
    - Family Events is in the phone's Share menu. The phone reads the page (name, dates and times, place, ages, price), and he fixes anything it missed.
    - When a page lists two show times, he picks one, and the one that fits nap is marked.
@@ -155,10 +156,19 @@ What needs Brian first: the `FE_FIREBASE` secret (for pairing), then the steps i
 7. **What the app knows (idea 12):** everything it keeps, where it lives, and a button to clear it.
 8. **The smarter tour** covering every feature, and a final polish pass.
 9. **Say which source stopped working** (Brian asked, 22 Dec 09:55, how the app keeps finding events). Today a reader that breaks after a site redesign shows "Lex Fun 4 Kids didn't answer", and a broken library reader shows nothing. Each source should get its own clear note: didn't answer, or its pages changed.
+10. **He picks what each part of the widget opens** (Brian, 22 Dec 10:08 and 10:12, "add those features to batch 6"): the date, the clock, the weather and the rest each get "When tapped, open…" in Settings. The popular apps that are on the phone come first (calendars: Google Calendar, Nori, Skylight and others; clocks; weather apps such as The Weather Channel, WeatherBug, AccuWeather), then any app on the phone (a `<queries>` entry for launcher apps lets the app list them). Apple Calendar has no Android app, so that choice opens iCloud's calendar site.
+11. **The tour teaches the widget:** what each spot on it opens, and where to change it.
+
+### Batch 7 (2.6): his own event sources (Brian, 22 Dec 10:12)
+1. **Add a source** in Settings: he pastes a site's events page. The app reads it only in ways that need no reader written for that site: a calendar feed (an iCal or "Subscribe" link), the events data built into its pages (schema.org Event, as Google reads it; `links.js` already reads it for one event), or a common website event system's own feed. Before adding, it shows what it found. If it can read none of these, it says so, and Add from a link still works one event at a time.
+2. **Each source is read on every refresh**, like the two built in, 6 weeks ahead, and gets the same health note (batch 6, item 9).
+3. **No doubles across sources:** two listings are one event when they start at the same time (to the minute; for all-day events, the same day) at the same place: the same address, the same point on the map (within about 150 m, from `geo`), or the same place name once tidied. Titles only break a tie. The fuller listing is kept, and its page says "Also on" the other site.
+4. **His sources go to her app** with the events (once paired), and can be taken off again.
 
 ### After 2.0 (Brian's questions, 22 Dec)
 - **Art from Gemini (09:36):** once everything else is done, Claude writes one detailed prompt (with a guide picture) per piece; Brian brings back the picture; Claude cuts it up, cleans it and wires it in. No words in the art; plain backgrounds to key out; layers animated in code.
 - **3.0, any town (09:49):** a first-run setup (places, permissions, pairing by QR, the children's birth dates kept only on the phone and encrypted, kinds of outings, a radius in miles or drive minutes). The hard part is events anywhere: library calendar systems that many towns share, city calendar feeds, Ticketmaster's free event lookup, OpenStreetMap places and Add from a link, with fewer events in smaller towns. Apps installed from outside Google Play will need a registered developer from 2027 (a free hobbyist account covers a few phones).
+- **Widget taps and emails (10:08):** choosing what each widget part opens went into batch 6 (items 10 and 11). Emails on the widget: Gmail lets no other app read mail, so it takes Google sign-in with a read-mail permission, which Google treats as restricted (fine for Brian alone with an "unverified app" warning; other people need Google's review first). A Claude widget with his Gmail connection is the quick route. A cover is a tap away; sliding it like a garage door would need testing, since widgets have only a few built-in effects.
 - **How events keep coming (09:55):** the app reads its two sources live on every refresh, 6 weeks ahead, so it doesn't need Claude to stay full. What goes stale by hand: the school calendar (2026–27), this year's light shows, the places' hours. A site redesign needs its reader fixed (batch 6, item 9 makes that visible).
 
 ### Honest limits (from the canvas)
@@ -181,11 +191,13 @@ The page's script is in parts (batch 1). They're classic scripts that share one 
 | `next.js` | Next up (`nextCard`), Today at a glance (`glance`), the low-energy day (`lowCard`), Pencil it in (`NEXT_ACTS`) |
 | `decide.js` | 2.2: Decide (`optionsFor`, `decideView`), Our week's days (`weekDays`, `openOf`), Move it (`move`), traditions (`tradCard`) |
 | `dayof.js` | the day-of check (`dayOfRun`, `dayOfBox`): the morning of a plan, its page read again |
-| `find.js` | Find (1.x Explore) and the search |
+| `find.js` | Find (1.x Explore) and the search; 2.3: places in the search (`placeHits`), the season's picks (`PACKS`) |
+| `map.js` | 2.3: the map in Find (`mapPaint`, `mapRefresh`, the pins' card `mapCard`), addresses to points (`whereOf`, `geoRun`, kept in `geo`). Leaflet is in `vendor/` (BSD license, its file beside it), loaded when the map first opens |
 | `week.js` | Our week (`ourWeekView`): Saved, Book ahead, her work days |
 | `places.js` | the Ideas tab |
 | `event.js` | an event in full, as drawn (`sheetView`, `fitAnswer`, the bar `evBar` with Plan it's arrow) |
 | `send.js` | Share it or Invite them (`sendSheet`): the words, the calendar file (`icsOf`), the link to the details page (`sendLink`) |
+| `links.js` | 2.3: Add from a link (`openLink`, `readPage`: the page's event data, else its words; `linkView`, `lkSave`), the Someday list (`somedayPart`) |
 | `together.js` | pairing and asks |
 | `plans.js` | plans, Plan my day, Plan the week (1.x check-in), the morning brief and the nudges (`briefOf`, `nudgesOf`) |
 | `outing.js` | the outing on one screen (`outingView`: the ring, the steps and their if-thens, Running late, We're leaving), Plan B (`planB`), I've got this |

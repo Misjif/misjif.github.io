@@ -93,9 +93,19 @@ const planBox = r => {
   return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Now' + (p.cal && !WEB ? ', in Plan the week and in your calendar.' : ' and in Plan the week.') + '</p>' + ownBox(p) + locAsk() + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
     : '<h3>Going?</h3><p>Plan it, and it shows on Now, in Plan the week' + (calWill() ? ' and in your calendar' : '') + '.</p><button class="btn gold" data-act="plan" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
 };
+// 2.3: NAP-SMART DAY TRIPS (idea 5). A drive of 40 minutes or more, with a little one: time it so the nap happens in the car. Morning there and
+// the nap on the way home, or the nap on the way there. Each is a choice on the place's page, with when to leave
+const tripSlots = (p, d) => {
+  const dr = minsOf(p.drive) ?? 0; if (!little() || dr < 40) return null;
+  const [n0] = NAP(), t = today(), c = d === t ? clock() : 0, L = [];
+  const homeA = Math.max(540, Math.ceil((c + 30) / 15) * 15) + dr; if (n0 - 10 - homeA >= 75) L.push({ k: 'home', a: homeA, e: n0 - 10, w: 'The nap on the way home', x: 'Leave ' + D.hm(homeA - dr) + ', head home at ' + D.hm(n0 - 10) + ': about ' + dr + ' min asleep in the car' });
+  const thereA = n0 + dr; if (thereA > c + 30) L.push({ k: 'there', a: thereA, e: Math.min(thereA + 150, 1110), w: 'The nap on the way there', x: 'Leave at ' + D.hm(n0) + ', there at ' + D.hm(thereA) + ': about ' + dr + ' min asleep in the car' });
+  return L.length ? L : null;
+};
 const placePlanBox = (p, d) => {
-  const pl = S.plans[planIdOf('idea', p.id, d)], slot = SLOTS().find(([a]) => d > today() || a > clock() + 30);
-  if (!pl && !slot) return '';
+  const pl = S.plans[planIdOf('idea', p.id, d)], slot = SLOTS().find(([a]) => d > today() || a > clock() + 30), trip = pl ? null : tripSlots(p, d);
+  if (!pl && !slot && !trip) return '';
+  if (trip) return '<div class="box planbox trip"><h3>Going? Time it with the nap</h3>' + trip.map((o, i) => '<div class="trow"><span><b>' + esc(o.w) + '</b><i>' + esc(o.x) + '</i></span><button class="btn ' + (i ? 'glass' : 'gold') + ' sm" data-act="plantrip" data-id="' + esc(p.id) + '" data-d="' + d + '" data-a="' + o.a + '" data-e="' + o.e + '">' + ic('calplus') + 'Plan it</button></div>').join('') + '</div>';
   return '<div class="box planbox">' + (pl ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(d) + ' at ' + D.hm(pl.start)) + '.' + (pl.cal && !WEB ? ' It’s in your calendar.' : '') + '</p>' + ownBox(pl) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Not going after all</button>'
     : '<h3>Going?</h3><p>Plan it for ' + esc(pickDay(d).toLowerCase() === 'today' ? 'today' : pickDay(d)) + ', ' + esc(D.span(slot[0], slot[1])) + (napClash(slot[0], slot[1]) ? '' : ', around the nap') + '.</p><button class="btn gold" data-act="planidea" data-id="' + esc(p.id) + '" data-d="' + d + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
 };

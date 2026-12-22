@@ -5,6 +5,9 @@ import android.content.ContentUris;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.location.Address;
+import android.location.Geocoder;
+import android.os.Build;
 import android.net.Uri;
 import android.provider.CalendarContract;
 import android.webkit.WebResourceRequest;
@@ -17,15 +20,26 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * What the app reaches beyond its own page, for the screen and for the widget's refresh in the background alike:
@@ -85,6 +99,37 @@ final class Sites {
         }
     }
 
+    /** 2.3: a page he shared to the app ("Add from a link"): any https site, as he chose it, read once. Redirects stay on https.
+     *  Test builds send the test's own sites to the stand-in, like fetch() does */
+    static Reply fetchLink(String address, String agent) {
+        HttpURLConnection c = null;
+        try {
+            URL u = new URL(address);
+            if (!"https".equals(u.getProtocol()) || u.getHost().isEmpty()) throw new IOException("not a web page");
+            String base = testBase;
+            URL to = base != null && SITES.contains(u.getHost()) ? new URL(base + "/" + u.getHost() + u.getFile()) : u;
+            for (int hop = 0; ; hop++) {
+                c = (HttpURLConnection) to.openConnection();
+                c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(25000);
+                c.setRequestProperty("User-Agent", agent); c.setRequestProperty("Accept", "text/html,application/xhtml+xml"); c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400 && hop < 5) {
+                    String loc = c.getHeaderField("Location"); c.disconnect(); c = null;
+                    if (loc == null) throw new IOException("no address");
+                    to = new URL(to, loc);
+                    if (!"https".equals(to.getProtocol()) && (base == null || !to.toString().startsWith(base))) throw new IOException("sent off https");
+                    continue;
+                }
+                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                return new Reply(code, in == null ? "" : read(in));
+            }
+        } catch (Exception e) {
+            return new Reply(0, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     static boolean calendarOk(Context c) { return c.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
 
     /** His calendar from one moment to another, as the page reads it; the widget keeps a fingerprint, to see later whether it changed. */
@@ -132,6 +177,7 @@ final class Sites {
     static WebResourceResponse asset(Context c, WebResourceRequest r) {
         if (!HOST.equals(r.getUrl().getHost())) return null;
         String p = r.getUrl().getPath();
+        if (p != null && p.startsWith("/tiles/")) return tile(c, p);   // 2.3: the map's pictures
         if (p != null && !p.contains("..")) {
             String f = p.equals("/") ? "index.html" : p.substring(1);
             try { return new WebResourceResponse(type(f), "UTF-8", c.getAssets().open(f)); }
@@ -139,6 +185,129 @@ final class Sites {
         }
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Not here", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
     }
+
+    // 2.3: THE MAP's pictures are OpenStreetMap's tiles, under its rules (operations.osmfoundation.org/policies/tiles): the phone
+    // fetches them as this app, by its own name and with no Referer, 2 at a time, and only those the map shows (no prefetch, nothing
+    // for offline use). Each is kept at least a week, longer if the server says so. Test builds take them from the stand-in
+    private static final Pattern TILE = Pattern.compile("/tiles/(\\d{1,2})/(\\d{1,6})/(\\d{1,6})\\.png");
+    private static final Semaphore TILES = new Semaphore(2);
+    private static final long WEEK = 7L * 24 * 3600 * 1000;
+
+    static WebResourceResponse tile(Context c, String p) {
+        Matcher m = TILE.matcher(p);
+        if (!m.matches()) return gone();
+        int z = Integer.parseInt(m.group(1)); long x = Long.parseLong(m.group(2)), y = Long.parseLong(m.group(3));
+        if (z < 3 || z > 17 || x >= (1L << z) || y >= (1L << z)) return gone();
+        File f = new File(c.getCacheDir(), "tiles/" + z + "/" + x + "/" + y + ".png");
+        long now = System.currentTimeMillis();
+        if (!f.isFile() || f.lastModified() + WEEK < now) {   // its date says when it was fetched (or later, if the server allows longer)
+            long[] keep = { WEEK };
+            byte[] b = fetchTile(c, z, x, y, keep);
+            if (b != null) {
+                File dir = f.getParentFile(), part = new File(dir, y + ".part");
+                if (dir != null && (dir.isDirectory() || dir.mkdirs())) {
+                    try (FileOutputStream out = new FileOutputStream(part)) { out.write(b); }
+                    catch (IOException e) { part.delete(); }
+                    if (part.isFile() && part.renameTo(f)) f.setLastModified(now + keep[0] - WEEK);
+                }
+                if (!f.isFile()) return new WebResourceResponse("image/png", null, 200, "OK", Collections.singletonMap("Cache-Control", "max-age=86400"), new ByteArrayInputStream(b));
+            }
+        }
+        if (!f.isFile()) return gone();   // nothing yet, and no answer: the map leaves that square empty
+        try { return new WebResourceResponse("image/png", null, 200, "OK", Collections.singletonMap("Cache-Control", "max-age=86400"), new FileInputStream(f)); }
+        catch (IOException e) { return gone(); }
+    }
+
+    private static byte[] fetchTile(Context c, int z, long x, long y, long[] keep) {
+        String base = testBase;
+        String address = (base == null ? "https://tile.openstreetmap.org" : base + "/tile.openstreetmap.org") + "/" + z + "/" + x + "/" + y + ".png";
+        try { TILES.acquire(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return null; }
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(address).openConnection();
+            h.setConnectTimeout(10000); h.setReadTimeout(15000);
+            h.setRequestProperty("User-Agent", "LexFamilyEvents/" + c.getString(R.string.version) + " (Android app; +https://github.com/Misjif/misjif.github.io)");
+            if (h.getResponseCode() != 200) return null;
+            Matcher age = Pattern.compile("max-age=(\\d+)").matcher(String.valueOf(h.getHeaderField("Cache-Control")));
+            if (age.find()) keep[0] = Math.max(WEEK, Math.min(Long.parseLong(age.group(1)) * 1000, 90L * 24 * 3600 * 1000));
+            try (InputStream in = h.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] b = new byte[16384];
+                for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > (1 << 20)) return null; }
+                return out.size() > 0 ? out.toByteArray() : null;
+            }
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (h != null) h.disconnect();
+            TILES.release();
+        }
+    }
+
+    /** Old pictures out: past 60 days, and the oldest first once they pass 40 MB (Android may also clear the cache itself). */
+    static void pruneTiles(Context c) {
+        File root = new File(c.getCacheDir(), "tiles");
+        List<File> all = new ArrayList<>(); walk(root, all);
+        long cut = System.currentTimeMillis() - 60L * 24 * 3600 * 1000, size = 0;
+        all.sort((a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        List<File> kept = new ArrayList<>();
+        for (File f : all) { if (f.lastModified() < cut || f.getName().endsWith(".part")) f.delete(); else { kept.add(f); size += f.length(); } }
+        if (size > 40L << 20) for (File f : kept) { size -= f.length(); f.delete(); if (size <= 30L << 20) break; }
+    }
+
+    private static void walk(File d, List<File> out) {
+        File[] in = d.listFiles(); if (in == null) return;
+        for (File f : in) { if (f.isDirectory()) walk(f, out); else out.add(f); }
+    }
+
+    private static WebResourceResponse gone() {
+        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not here", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    /** 2.3: an address as a point for the map, by the phone's own Geocoder (the one Maps uses). Only a street or a named place counts:
+     *  a bare "Lexington, KY" would put a pin downtown. "[lat,lon]"; "" when it isn't found; null when nobody answered (asked again later).
+     *  Test builds ask the stand-in. Only the address goes: never where he is */
+    static String geocode(Context c, String q) {
+        String base = testBase;
+        if (base != null) {
+            HttpURLConnection h = null;
+            try {
+                h = (HttpURLConnection) new URL(base + "/geo?q=" + Uri.encode(q)).openConnection();
+                h.setConnectTimeout(5000); h.setReadTimeout(8000);
+                int code = h.getResponseCode();
+                if (code == 404) return "";
+                return code == 200 ? read(h.getInputStream()) : null;
+            } catch (IOException e) { return null; } finally { if (h != null) h.disconnect(); }
+        }
+        if (!Geocoder.isPresent()) return null;
+        Geocoder g = new Geocoder(c, Locale.US);
+        List<Address> got;
+        try { got = find(g, q); } catch (IOException | IllegalArgumentException e) { return null; }
+        if (got == null) return null;
+        for (Address a : got) {
+            String n = a.getFeatureName();
+            boolean place = a.getThoroughfare() != null || n != null && !n.equals(a.getLocality()) && !n.equals(a.getSubAdminArea()) && !n.equals(a.getAdminArea()) && !n.equals(a.getPostalCode()) && !n.equals(a.getCountryName());
+            if (place && a.hasLatitude() && a.hasLongitude()) return String.format(Locale.US, "[%.5f,%.5f]", a.getLatitude(), a.getLongitude());
+        }
+        return "";
+    }
+
+    /** Kentucky and around it (Cincinnati, Louisville) first; the address's own city and state still decide */
+    private static List<Address> find(Geocoder g, String q) throws IOException {
+        if (Build.VERSION.SDK_INT >= 33) {
+            CountDownLatch done = new CountDownLatch(1);
+            List<Address> out = new ArrayList<>(); boolean[] failed = { false };
+            g.getFromLocationName(q, 3, 36.4, -89.6, 39.3, -81.9, new Geocoder.GeocodeListener() {
+                @Override public void onGeocode(List<Address> list) { out.addAll(list); done.countDown(); }
+                @Override public void onError(String why) { failed[0] = true; done.countDown(); }
+            });
+            try { if (!done.await(12, TimeUnit.SECONDS)) return null; } catch (InterruptedException e) { Thread.currentThread().interrupt(); return null; }
+            return failed[0] ? null : out;
+        }
+        return findOld(g, q);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static List<Address> findOld(Geocoder g, String q) throws IOException { return g.getFromLocationName(q, 3, 36.4, -89.6, 39.3, -81.9); }
 
     private static String type(String f) {
         if (f.endsWith(".html")) return "text/html";

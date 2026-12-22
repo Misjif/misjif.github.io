@@ -65,6 +65,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 2.3: Family Events in the phone's Share menu: a link shared to it opens "Add from a link" -->
+            <intent-filter android:label="@string/share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- the widget's list: a star is saved without opening the app; everything else opens it (TapActivity.java) -->
