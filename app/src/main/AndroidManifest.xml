@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- 1.12: the nudges (the weekly check-in, an open weekend), asked for once, two a day at most -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 1.17: where he is, only during a planned outing, to ask how it was once he has left (and with the app closed: all the time) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- the widget's clock opens the phone's alarms; the Clock app asks its callers for this (granted with the app, no question) -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -65,6 +69,9 @@
         <!-- Family Events, the Home screen widget: the day, its weather, the week, what fits and what's coming -->
         <receiver
             android:name=".Nudge"
+            android:exported="false" />
+        <receiver
+            android:name=".Leave"
             android:exported="false" />
         <receiver
             android:name=".EventsWidget"

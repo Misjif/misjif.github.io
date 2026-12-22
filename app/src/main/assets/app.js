@@ -18,7 +18,7 @@ const S = {
   tab: 'today', sel: null, q: '', when: 'week', kind: -1, flags: new Set(), open: null, info: false, more: {}, failed: {},
   idea: null, fromIdea: null, iday: null, icat: 'all', iflags: new Set(), ideas: store.get('ideas', {}),
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
-  hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rplans: null, tips: store.get('tips', { on: true, seen: {} }), off: store.get('off', {}), oplan: null, rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
+  hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rplans: null, tips: store.get('tips', { on: true, seen: {} }), off: store.get('off', {}), oplan: null, rate: null, rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true, care: true, kbed: true, kclash: true, big: true },
   wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),
   book: store.get('book', {}), reg: store.get('reg', {}),   // what he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
@@ -30,7 +30,7 @@ const live = () => { const t = today(), c = clock(); return S.events.filter(r =>
 const aboutOf = r => S.about[D.seriesOf(r)] ?? null;
 let counts = null; const crowds = new Map();
 const seriesCount = r => { if (!counts) { counts = new Map(); for (const e of S.events) { const k = D.seriesOf(e); counts.set(k, (counts.get(k) ?? 0) + 1); } } return counts.get(D.seriesOf(r)) ?? 1; };
-const crowd = r => { let c = crowds.get(r.id); if (!c) { c = D.crowdOf(r, { wx: S.wx, dates: seriesCount(r), about: aboutOf(r) }); crowds.set(r.id, c); } return c; };
+const crowd = r => { let c = crowds.get(r.id); if (!c) { c = D.crowdOf(r, { wx: S.wx, dates: seriesCount(r), about: aboutOf(r) }); const h = S.history?.[D.seriesOf(r)]; if (h?.busy === 'more' || h?.busy === 'less') { const lv = Math.max(0, Math.min(3, c.level + (h.busy === 'more' ? 1 : -1))); c = { ...c, level: lv, word: D.LEVELS[lv], learned: true }; } crowds.set(r.id, c); } return c; };   // 1.17: his "busier" or "quieter" moves the estimate
 const fresh = () => { counts = null; crowds.clear(); learnBook(); };
 const isNew = r => { const t = S.seen.s[D.seriesOf(r)]; return t > 0 && now() - t < 5 * DAYMS; };
 
@@ -45,9 +45,10 @@ window.FEnative = {
   room: r => setRoom(r),
   resume: () => resume(),
   notify: () => paint(),
-  calWrite: () => { calSync(); paint(); },   // 1.16: writing to his calendar, allowed (or not)   // the answer to the notifications question
+  calWrite: () => { calSync(); paint(); },
+  loc: () => { toLeave(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered   // 1.16: writing to his calendar, allowed (or not)   // the answer to the notifications question
   // a tap on the Home screen widget: an event, or a day
-  go: (to = {}) => { if (BG) return; H.length = 0; if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; } if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); const pl = to.page === 'rate' ? toRate() : outingNow() ?? plansOn(today())[0]; if (pl) openOuting(pl.id, to.page === 'rate' ? 4 : undefined); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
+  go: (to = {}) => { if (BG) return; H.length = 0; if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; } if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (to.page === 'rate') { takeLeft(); const q = toRate(); if (q) openRate(q.id); return; } const pl = outingNow() ?? plansOn(today())[0]; if (pl) openOuting(pl.id); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
 };
 const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
@@ -138,7 +139,7 @@ const places = async () => {
 const stale = () => !S.events.length || now() - S.at > 3 * HOUR || D.dayOf(S.at) !== today() || now() - S.wxAt > 3 * HOUR || D.dayOf(S.wxAt) !== today();
 // back in the app: what the widget's refresh fetched meanwhile, his calendar again, and new events and weather when old
 const resume = () => {
-  takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates();
+  takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft();
   const at = store.get('at', 0), wxAt = store.get('wxAt', 0);
   if (at > S.at) { S.events = store.get('events', S.events); S.at = at; S.about = store.get('about', S.about); S.seen = store.get('seen', S.seen); }
   if (wxAt > S.wxAt) { S.wx = store.get('wx', S.wx); S.wxAt = wxAt; }
@@ -884,18 +885,18 @@ const planMyDay = (day, energy = 'ok', skip = []) => {
     if (r.day !== day || r.deal || skip.includes(r.id) || hardFor(r)) continue;
     const f = D.fitOf(r, S.cal); if (f.s === 'out' || f.s === 'clash') continue;
     if (day === t && r.start >= 0 && r.start < clock() + 60) continue;
-    const hz = hassleOf({ r }); if (hz.n > cap) continue;
+    if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > cap) continue;
     const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS()[0][0] : r.start, e = r.start < 0 ? SLOTS()[0][1] : r.end > r.start ? r.end : r.start + 60;
-    out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + (liked(D.seriesOf(r)) ? 12 : 0) });
+    out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
   }
   for (const p of IDS.LIST) {
-    if (skip.includes(p.id) || (little() && p.hard)) continue;
+    if (skip.includes(p.id) || (little() && p.hard) || taste('i|' + p.id) <= -100) continue;
     const hz = hassleOf({ p }); if (hz.n > cap) continue;
     for (const [a, e] of SLOTS()) {
       if (day === t && a < clock() + 30) continue;
       const sc = IDS.scoreOf(p, day, a, S.wx, w, null, true, little()); if (!sc) continue;
       const outd = ['park', 'nature', 'horse'].includes(p.c);
-      out.push({ key: p.id, p, hz, outd, day, start: a, end: e, s: sc.s - hz.n * 10 - (wet && outd ? 25 : 0) + (liked('i|' + p.id) ? 12 : 0) });
+      out.push({ key: p.id, p, hz, outd, day, start: a, end: e, s: sc.s - hz.n * 10 - (wet && outd ? 25 : 0) + taste('i|' + p.id) });
       break;
     }
   }
@@ -932,7 +933,7 @@ const weekendCard = () => {
 const planBox = r => {
   if (r.deal || r.day < today()) return '';
   const p = S.plans[planIdOf('ev', r.id, r.day)];
-  return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Today and in the weekly check-in.</p>' + ownBox(p) + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
+  return '<div class="box planbox">' + (p ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Today and in the weekly check-in.</p>' + ownBox(p) + locAsk() + (r.day - today() <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Outing day: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(p.id) + '">Not going after all</button>'
     : '<h3>Going?</h3><p>Plan it, and it shows on Today and in the weekly check-in.</p><button class="btn gold" data-act="plan" data-id="' + esc(r.id) + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
 };
 const placePlanBox = (p, d) => {
@@ -1014,7 +1015,6 @@ const nudgesOf = () => {
         out.push({ pri: 1, k: 'ol' + p.id, at: D.msOf(d, lv - 15), title: 'Leave in 15 minutes', text: p.title + ' starts at ' + D.hm(p.start) + '.', page: 'outing' });
         const m = Math.max(480, lv - 120); if (m <= lv - 45) out.push({ pri: 3, k: 'om' + p.id, at: D.msOf(d, m), title: 'Today: ' + p.title, text: 'Leave by ' + D.hm(lv) + '. The packing list is ready.', page: 'outing' });
       }
-      if (p.src !== 'invite' && p.rated == null && endOf(p) <= 1110) out.push({ pri: 4, k: 'or' + p.id, at: D.msOf(d, 1170), title: 'How was ' + p.title + '?', text: 'One tap, so the picks get better.', page: 'rate', rate: p.id });
     }
   }
   for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp >= t && p.rsvp < t + 8) { const rd = p.rsvp - 1 >= t ? p.rsvp - 1 : p.rsvp; out.push({ pri: 2, k: 'rsvp' + p.id, at: D.msOf(rd, 1080), title: 'Answer: ' + p.title, text: 'They asked for an answer by ' + D.sayDay(p.rsvp, { weekday: 'long' }) + '.', page: 'checkin' }); }
@@ -1039,7 +1039,7 @@ const inWords = m => m < 1 ? 'now' : 'in ' + (m >= 60 ? Math.floor(m / 60) + ' h
 const outingNow = () => { const t = today(), c = clock(); return plansOn(t).find(p => !p.st?.done && endOf(p) > c) ?? null; };
 const rateKey = pl => { const o = srcOf(pl); return o.p ? 'i|' + o.p.id : o.r ? D.seriesOf(o.r) : pl.src === 'ev' ? 'p|' + D.keyOf(pl.title) : null; };
 // after an outing (today once it's over, or the two days before): how was it? Invitations aren't asked about
-const toRate = () => { const t = today(), c = clock(); return Object.values(S.plans).filter(p => p.src !== 'invite' && !p.st?.done && (p.rated == null || (p.rated === 1 && p.again == null)) && p.day >= t - 2 && (p.day < t || endOf(p) <= c)).sort((a, b) => b.day - a.day || b.start - a.start)[0] ?? null; };
+const toRate = () => Object.values(S.plans).filter(p => p.left && p.score == null && !p.st?.done && p.src !== 'invite' && p.day >= today() - 3).sort((a, b) => b.left - a.left)[0] ?? null;   // 1.17: only once he has left it
 const outdoorPlan = pl => { const o = srcOf(pl); return o.p ? o.p.io === 'out' || ['park', 'nature', 'horse'].includes(o.p.c) : o.r ? D.isOutdoor(o.r, aboutOf(o.r)) : false; };
 const rainLikely = pl => { const w = IDS.dayWeather(S.wx, pl.day, today(), clock()); return !!w && (w.wet || (w.x?.p ?? 0) >= 50); };
 const rainBanner = pl => pl.rain && outdoorPlan(pl) && rainLikely(pl) ? '<div class="callout rainsw">' + ic('umbrella') + '<div><b>Rain is likely</b><span>Switch to the backup, ' + esc(pl.rain.title) + '?</span><button class="btn glass sm" data-act="oswitch" data-p="' + esc(pl.id) + '" style="margin-top:8px">Switch</button></div></div>' : '';
@@ -1075,9 +1075,7 @@ const outingCard = () => {
   }
   const q = toRate(); return q ? rateCard(q) : '';
 };
-const rateCard = pl => '<section class="wkend rate" id="rate" aria-label="How was it?"><div class="wkend-h">' + ic('smile') + '<h2>' + esc(pl.rated === 1 ? 'Do ' + pl.title + ' again sometime?' : 'How was ' + pl.title + '?') + '</h2></div><div class="row">' +
-  (pl.rated === 1 ? '<button class="btn gold" data-act="oagain" data-p="' + esc(pl.id) + '" data-v="1">' + ic('repeat') + 'Yes, again</button><button class="btn glass" data-act="oagain" data-p="' + esc(pl.id) + '" data-v="0">Once was enough</button>'
-    : '<button class="btn gold" data-act="orate" data-p="' + esc(pl.id) + '" data-v="1">' + ic('star') + 'Liked it</button><button class="btn glass" data-act="orate" data-p="' + esc(pl.id) + '" data-v="0">Not really</button>') + '</div></section>';
+const rateCard = pl => '<section class="wkend rate" id="rate" aria-label="How was it?"><div class="wkend-h">' + ic('smile') + '<h2>' + esc('How was ' + pl.title + '?') + '</h2></div><div class="row"><button class="btn gold" data-act="rateit" data-p="' + esc(pl.id) + '">' + ic('star') + 'Rate it, 1 to 10</button><button class="linkbtn" data-act="rateno" data-p="' + esc(pl.id) + '">Not now</button></div></section>';   // 1.17: only once he has left it
 const rate = (pl, liked) => { const k = rateKey(pl); if (k) { S.history[k] = { ...(S.history[k] ?? {}), liked, at: pl.day, title: pl.title }; store.set('history', S.history); } pl.rated = liked ? 1 : 0; if (!liked) pl.st = { ...pl.st, done: true }; savePlans(); };
 const again = (pl, yes) => { const k = rateKey(pl); if (k && S.history[k]) { S.history[k].again = yes; store.set('history', S.history); } pl.again = yes; pl.st = { ...pl.st, done: true }; savePlans(); };
 // a "Liked it" or "Not really" tapped on the evening's notification, with the app closed
@@ -1137,9 +1135,8 @@ const oThereStep = pl => {
 };
 const oAfterStep = pl => {
   if (pl.src === 'invite') return '<p class="ci-p">Have fun.</p><button class="btn gold" data-act="odone" data-p="' + esc(pl.id) + '">' + ic('check') + 'Done</button>';
-  if (pl.st?.done) return '<p class="ci-ok">' + ic('check') + (pl.rated === 1 ? (pl.again ? 'Liked it, and it’ll come back around.' : 'Liked it.') : 'Noted. It won’t come up as often.') + '</p>';
-  const over = pl.day < today() || clock() >= endOf(pl);
-  return (over ? '' : '<p class="ci-p">After you’re back: two taps here, or on this evening’s reminder.</p>') + rateCard(pl).replace(' id="rate"', '');
+  if (pl.score != null) return '<p class="ci-ok">' + ic('check') + 'Rated ' + pl.score + ' of 10. The picks learn from it.</p>';
+  return '<p class="ci-p">' + (locState() === 'granted' ? 'Once you’ve left, the app asks how it was. Or now:' : 'After you’re back:') + '</p><button class="btn gold" data-act="rateit" data-p="' + esc(pl.id) + '">' + ic('star') + 'Rate it, 1 to 10</button>' + locAsk();
 };
 const outingModel = () => { const pl = outingNow(); if (!pl) return null; const t = today(), lv = leaveOf(pl); return { t: pl.title, leave: lv == null ? 0 : D.msOf(t, lv), start: pl.start >= 0 ? D.msOf(t, pl.start) : 0, end: D.msOf(t, endOf(pl)) }; };
 
@@ -1228,12 +1225,13 @@ const TIPS = [
   { id: 'c-steps', s: 'checkin', q: '.ci .dots', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
   { id: 'o-steps', s: 'outing', q: '.out .dots', t: 'Outing day', x: 'Pack, get ready, go, there, after. It opens on the step that fits the time.' },
   { id: 'f-days', s: 'offdays', q: '.offl', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” picks one outing for that day. “Keep it free” says the day is open on purpose. Either one clears the reminder.' },
+  { id: 'r-ten', s: 'rate', q: '.ten', w: 'his', t: 'How was it?', x: '1 to 10, then three quick questions. What you liked comes up more, “busier” or “quieter” moves its crowd estimate, and “not yet for them” keeps it out of the picks for now.' },
   { id: 'a-tips', s: 'about', q: '#tipsbox', t: 'These tips', x: 'Turn them off, or play the whole tour again.' },
 ];
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 const tipOK = t => !t.w || (t.w === 'web') === WEB;
-const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'offdays' ? 'offdays' : S.info ? 'about' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info ? 'about' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
@@ -1318,6 +1316,45 @@ const offView = () => {
 };
 // the widget's date opens Nori (his family calendar); see EventsWidget.nori
 
+// 1.17: HOW WAS IT? ONLY AFTER HE LEAVES. Today's and tomorrow's outings, with their places, go to Android, which looks where the
+// phone is from each one's start until 3 hours after its end. Seen there after the start, then away: it asks (a notification, and a
+// card on Today). Without location "all the time", nothing is asked. The answers stay on his phone and rank the picks
+const outingsOut = () => {
+  const t = today();
+  return Object.values(S.plans).filter(p => (p.day === t || p.day === t + 1) && p.start >= 0 && p.src !== 'invite' && !p.st?.done && p.score == null && !p.left).map(p => {
+    const o = srcOf(p), a = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : '';
+    const wide = (o.p && ['park', 'nature', 'horse', 'trip'].includes(o.p.c)) || (o.r && D.isOutdoor(o.r, aboutOf(o.r)));
+    return { id: p.id, t: p.title, a, r: wide ? 400 : 200, s: D.msOf(p.day, p.start), e: D.msOf(p.day, endOf(p)) };
+  }).filter(x => x.a);
+};
+let leaveSent = '';
+const toLeave = () => { if (WEB || BG || !A?.leave) return; try { const j = JSON.stringify(outingsOut()); if (j !== leaveSent) { leaveSent = j; A.leave(j); } } catch (e) { console.log('leave: ' + e.message); } };
+const takeLeft = () => { try { const q = JSON.parse(A?.takeLeft?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p]; if (pl && !pl.left) pl.left = x.at || now(); } store.set('plans', S.plans); } catch (e) { console.log('left: ' + e.message); } };
+const locState = () => { try { return A?.locState?.() ?? 'none'; } catch { return 'none'; } };   // granted (all the time), fg (only while open), ask, blocked
+const locAsk = () => { const s = locState(); if (s === 'granted' || s === 'none') return ''; return '<div class="callout locask">' + ic('pin') + '<div><b>Ask how it went only after you leave</b><span>' + (s === 'fg' ? 'One more step: in the screen that opens, choose “Allow all the time”. ' : '') + 'The app looks where you are only during a planned outing, and only to ask how it was once you’ve left. Your location never leaves the phone.</span><button class="btn glass sm" data-act="locon" style="margin-top:8px">' + (s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location') + '</button></div></div>'; };
+const locBox = () => WEB ? '' : '<div class="box"><h3>Location</h3><p style="margin-top:0">' + (locState() === 'granted' ? 'On. Used only during a planned outing, to ask how it went once you’ve left. It never leaves the phone.' : 'Off. With location “all the time”, the app asks how an outing went once you’ve left it, and only then.') + '</p>' + (locState() === 'granted' || locState() === 'none' ? '' : '<button class="btn glass sm" data-act="locon">' + ic('pin') + (locState() === 'blocked' ? 'Open settings' : locState() === 'fg' ? 'Allow all the time' : 'Allow location') + '</button>') + '</div>';
+
+// THE ANSWER: 1 to 10, then three quick questions
+const RKID = [['loved', 'Loved it'], ['fine', 'Fine'], ['not', 'Not yet for them']], RBUSY = [['less', 'Quieter'], ['same', 'As expected'], ['more', 'Busier']], RAGAIN = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
+const openRate = id => { const pl = S.plans[id]; if (!pl) return; remember(); S.rate = { id, score: null, kid: null, busy: null, again: null }; S.info = 'rate'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = rateView(); PANEL.scrollTop = 0; deep(); };
+const segQ = (q, L, k) => '<h3 class="rq">' + esc(q) + '</h3><div class="seg rseg" role="group" aria-label="' + esc(q) + '">' + L.map(([v, w]) => '<button data-act="rpick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (S.rate[k] === v) + '"' + (S.rate[k] === v ? ' class="on"' : '') + '>' + w + '</button>').join('') + '</div>';
+const rateView = () => {
+  const pl = S.rate && S.plans[S.rate.id];
+  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button><h1>How was it?</h1></div><div class="info-body ci rate">';
+  if (!pl) return h + '<p class="ci-p">This outing isn’t planned anymore.</p></div>';
+  h += '<p class="out-when">' + esc(pl.title + ' · ' + pickDay(pl.day)) + '</p><h3 class="rq">From 1 to 10</h3><div class="ten" role="group" aria-label="From 1 to 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button data-act="rscore" data-v="' + n + '" aria-pressed="' + (S.rate.score === n) + '"' + (S.rate.score === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div><div class="ten-ends"><span>Not good</span><span>Loved it</span></div>';
+  if (S.rate.score != null) h += (little() ? segQ('How was it for your little one?', RKID, 'kid') : '') + segQ('How busy was it?', RBUSY, 'busy') + segQ('Go again?', RAGAIN, 'again') + '<button class="btn gold rsave" data-act="rsave">' + ic('check') + 'Save</button>';
+  return h + '</div>';
+};
+const rateSave = () => {
+  const r = S.rate, pl = r && S.plans[r.id]; if (!pl || r.score == null) return;
+  const k = rateKey(pl);
+  if (k) { const h = S.history[k] ?? {}; S.history[k] = { ...h, score: r.score, liked: r.score >= 7, kid: r.kid ?? h.kid ?? null, busy: r.busy ?? h.busy ?? null, again: r.again === 'yes' ? true : r.again === 'no' ? false : h.again ?? null, at: pl.day, title: pl.title, n: (h.n ?? 0) + 1 }; store.set('history', S.history); crowds.clear(); }
+  pl.score = r.score; pl.rated = r.score >= 7 ? 1 : 0; pl.again = r.again === 'yes' ? true : r.again === 'no' ? false : pl.again; pl.st = { ...pl.st, done: true }; savePlans();
+};
+// what he's told the app ranks the picks: his 1 to 10 (7 and up is liked), "no" to going again, and "not yet for them" (half a year)
+const taste = k => { const h = S.history?.[k]; if (!h) return 0; if (h.kid === 'not' && little() && today() - (h.at ?? 0) < 180) return -100; return h.score != null ? (h.score - 5) * 3 - (h.again === false ? 10 : 0) : h.liked ? 12 : h.liked === false ? -10 : 0; };
+
 // HIS PHONE, PAIRED: it hands the events and what fits the family to her app. No calendar entries go: only each event's fit and her work days.
 let shareT = 0, sharedJ = '';
 const feedOf = () => {
@@ -1377,7 +1414,7 @@ const infoView = () => {
     '<div class="box"><h3>Units</h3><div class="row" style="margin-top:0"><button class="btn ' + (S.prefs.unit === 'F' ? 'gold' : 'glass') + '" data-act="unit" data-u="F">°F</button><button class="btn ' + (S.prefs.unit === 'C' ? 'gold' : 'glass') + '" data-act="unit" data-u="C">°C</button></div></div>' +
     '<div class="box"><h3>Where it comes from</h3><div class="kv">Events<span>Lex Fun 4 Kids, Lexington Public Library</span></div><div class="kv">Forecast<span>Open-Meteo</span></div><div class="kv">Places<span>Wikipedia</span></div><div class="kv">Ideas<span>Each place’s own site, checked December 2026</span></div><div class="kv">School days<span>Fayette County Public Schools 2026–27</span></div><p>School breaks follow the district’s published calendar. Snow days can move the end of the year.</p></div>' +
     '<div class="box"><h3>The crowd estimate</h3><p style="margin-top:0">These events don’t publish attendance, so the gauge adds up what usually moves crowds: weekends and the hour, school breaks and holidays, the weather, free entry, sign-up limits, and whether an event runs once or on many days. Each event shows its reasons.</p></div>' +
-    tipsBox() + '<div class="box"><h3>App</h3><div class="kv">Version<span>' + esc(v) + '</span></div><div class="kv">Made for<span>Lexington, Kentucky</span></div></div></div>';
+    locBox() + tipsBox() + '<div class="box"><h3>App</h3><div class="kv">Version<span>' + esc(v) + '</span></div><div class="kv">Made for<span>Lexington, Kentucky</span></div></div></div>';
 };
 
 // THE HOME SCREEN WIDGET: what it shows, worked out here by the app's own rules, and handed to the phone. Temperatures stay in °C.
@@ -1426,7 +1463,7 @@ let wAt = 0;
 const tabs = () => { const n = Object.values(S.saved).filter(r => r.day >= today()).length; $('#tabs').innerHTML = [['today', 'Today'], ['explore', 'Explore'], ['ideas', 'Ideas'], ['plan', 'Plan'], ['saved', 'Saved']].map(([k, l]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '"><span class="ind">' + ic(k) + '</span>' + l + (k === 'saved' && n ? '<span class="bn">' + n + '</span>' : '') + '</button>').join(''); };
 const paint = () => {
   if (BG) return;
-  toWidget(); toNudges(); syncPlans(); calSync();
+  toWidget(); toNudges(); syncPlans(); calSync(); toLeave();
   const y = scrollY, stripX = $('.strip')?.scrollLeft ?? 0;
   if (S.tab === 'explore') exploreView();
   else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
@@ -1437,7 +1474,7 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'offdays' ? offView() : S.info ? infoView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info ? infoView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
 const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
@@ -1526,6 +1563,12 @@ const ACTS = {
   ofree: b => { S.off[+b.dataset.d] = { at: now() }; saveOff(); S.oplan = null; toast('Kept free, on purpose'); paintSheet(); paint(); },
   ounfree: b => { delete S.off[+b.dataset.d]; saveOff(); paintSheet(); paint(); },
   oallfree: () => { for (const d of offDays()) if (!plansOn(d).length && !keptFree(d)) S.off[d] = { at: now() }; saveOff(); S.oplan = null; toast('Kept free, on purpose'); paintSheet(); paint(); },
+  rscore: b => { if (!S.rate) return; S.rate.score = +b.dataset.v; paintSheet(); },
+  rpick: b => { if (!S.rate) return; const k = b.dataset.k; S.rate[k] = S.rate[k] === b.dataset.v ? null : b.dataset.v; paintSheet(); },
+  rsave: () => { rateSave(); toast('Saved. The picks learn from it'); closeSheet(); },
+  rateit: b => openRate(b.dataset.p),
+  rateno: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; pl.skipRate = true; savePlans(); paint(); },
+  locon: () => A?.askLoc?.(),
   ciinv: () => { S.ci.inv = true; paintSheet(); },
   ciinvadd: () => { const w = ($('#invw')?.value ?? '').trim(), d = dayOfInput($('#invd')?.value), tm = /^(\d{2}):(\d{2})$/.exec($('#invt')?.value ?? ''), r = dayOfInput($('#invr')?.value); if (!w || d == null) { toast('Add what it is and the day'); return; } const st = tm ? +tm[1] * 60 + +tm[2] : -1; addPlan({ id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), d), src: 'invite', ref: null, day: d, start: st, end: st < 0 ? -1 : st + 120, title: w, place: '', ...(r != null ? { rsvp: r } : {}) }); S.ci.inv = false; toast('Added'); paint(); },
   cifav: () => { S.prefs.herfav = ($('#herfav')?.value ?? '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); store.set('prefs', S.prefs); S.ci.favEdit = false; paintSheet(); },
@@ -1615,7 +1658,7 @@ if (BG) {
   (async () => {
     try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); await Promise.race([shareNow(), new Promise(r => setTimeout(r, 10000))]); }
     catch (e) { console.log('widget refresh: ' + e.message); }
-    try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); } finally { A?.done?.(); }
+    try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); A?.leave?.(JSON.stringify(outingsOut())); } finally { A?.done?.(); }
   })();
   return;
 }
@@ -1623,7 +1666,7 @@ if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top a
 // once the page or an event's panel scrolls, the clock and icons get a backing
 addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
 PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
-takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); tidyPlans();
+takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); tidyPlans();
 S.tab = ['today', 'explore', 'ideas', 'plan', 'saved'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 paint();

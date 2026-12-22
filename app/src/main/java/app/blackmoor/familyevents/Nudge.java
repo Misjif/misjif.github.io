@@ -98,6 +98,12 @@ public class Nudge extends BroadcastReceiver {
         post(c, nm, n);
     }
 
+    /** 1.17: one notification now (he has left an outing: how was it?), on the same channel and terms. */
+    static void show(Context c, JSONObject n) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null && allowed(c)) post(c, nm, n);
+    }
+
     private static void post(Context c, NotificationManager nm, JSONObject n) {
         if (nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, c.getString(R.string.nudge_channel), NotificationManager.IMPORTANCE_DEFAULT);

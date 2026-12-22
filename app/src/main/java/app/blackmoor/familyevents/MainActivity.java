@@ -47,7 +47,7 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final String HOST = Sites.HOST, PAGE = Sites.PAGE;
-    private static final int CALENDAR = 1, CAMERA = 2, NOTIFY = 3, CALWRITE = 4;
+    private static final int CALENDAR = 1, CAMERA = 2, NOTIFY = 3, CALWRITE = 4, LOC = 5, LOCBG = 6;
     private PermissionRequest camWant;   // the page's ask for the camera (pairing), while Android asks the person
     /** On the screen now: the widget's refresh in the background waits for another time. */
     static volatile boolean visible;
@@ -227,6 +227,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] names, int[] results) {
         super.onRequestPermissionsResult(req, names, results);
+        if (req == LOC || req == LOCBG) { js("window.FEnative&&FEnative.loc&&FEnative.loc()"); return; }   // 1.17
         if (req == CALWRITE) { js("window.FEnative&&FEnative.calWrite&&FEnative.calWrite()"); return; }   // 1.16
         if (req == NOTIFY) { js("window.FEnative&&FEnative.notify&&FEnative.notify()"); return; }   // the nudges' question, answered
         if (req == CAMERA) {
@@ -296,6 +297,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String calAdd(String json) { try { long id = CalWrite.add(getApplicationContext(), new JSONObject(json)); return id > 0 ? String.valueOf(id) : ""; } catch (JSONException e) { return ""; } }
         @JavascriptInterface public boolean calDrop(String id) { try { return CalWrite.drop(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return false; } }
         @JavascriptInterface public String calName() { return CalWrite.name(getApplicationContext()); }
+        // 1.17: where he is, during a planned outing only, to ask how it was once he has left
+        @JavascriptInterface public void leave(String json) { Leave.set(getApplicationContext(), json); }
+        @JavascriptInterface public String takeLeft() { return Leave.takeLeft(getApplicationContext()); }
+        @JavascriptInterface public String locState() {
+            if (Leave.allowed(MainActivity.this)) return "granted";
+            if (Leave.where(MainActivity.this)) return "fg";
+            return !prefs.getBoolean("locAsked", false) || shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) ? "ask" : "blocked";
+        }
+        @JavascriptInterface public void askLoc() {
+            runOnUiThread(() -> {
+                String st = locState();
+                if ("granted".equals(st)) return;
+                if ("blocked".equals(st)) { go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); return; }
+                prefs.edit().putBoolean("locAsked", true).apply();
+                if ("fg".equals(st)) requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, LOCBG);   // Android shows its own page: "Allow all the time"
+                else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, LOC);
+            });
+        }
+        // the test build only: one look, as if the phone were at a given place; and what the looks found so far
+        private boolean testBuild() { return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
+        @JavascriptInterface public void leaveCheckAt(double lat, double lng) { if (!testBuild()) return; android.location.Location l = new android.location.Location("test"); l.setLatitude(lat); l.setLongitude(lng); l.setAccuracy(20); l.setTime(System.currentTimeMillis()); Leave.check(getApplicationContext(), l); }
+        @JavascriptInterface public String leaveState() { return testBuild() ? Leave.state(getApplicationContext()) : "{}"; }
 
         /** granted, ask (never asked), denied (asked; may ask again) or blocked (only the app's settings can allow it now) */
         @JavascriptInterface

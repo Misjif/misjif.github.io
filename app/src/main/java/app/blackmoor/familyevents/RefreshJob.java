@@ -157,6 +157,7 @@ public class RefreshJob extends JobService {
         }
         @JavascriptInterface public void widget(String json) { EventsWidget.fromApp(getApplicationContext(), json); }
         @JavascriptInterface public void nudges(String json) { Nudge.set(getApplicationContext(), json); }
+        @JavascriptInterface public void leave(String json) { Leave.set(getApplicationContext(), json); }   // 1.17
         @JavascriptInterface public void done() { RefreshJob.this.done(); }
     }
 }

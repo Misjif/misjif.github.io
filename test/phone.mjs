@@ -27,7 +27,7 @@ const loaded = () => until('window.FE && !FE.S.loading && FE.S.events.length > 1
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A7 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing and notifications for the nudges (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
+is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the nudges, and location to ask how an outing was once he has left (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.16');
+  is('version', await js('FamilyAndroid.version()'), '1.17');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -463,6 +463,31 @@ await step('her days off, on the widget', async () => {
   await back(); await wait(1500); await key('HOME', 1000); await lab('374x204', 1500);
   yes('…and the widget’s space is blank again', findAll(ui(), /^Nothing planned on /).length === 0); await shot('22c-widget-blank');
   await key('HOME', 800);
+});
+
+// 1.17: "How was it?" only once he has left: at the place after it started, then away. The looks here are given places (the test
+// build's hook), since the test phone has no internet for the geocoder to find the place
+await step('how was it, once he has left', async () => {
+  for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION']) sh(`pm grant ${PKG} android.permission.${p} 2>&1 || true`);
+  is('location, all the time', await js('FamilyAndroid.locState()'), 'granted');
+  const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive), id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: Math.max(0, c - 30), end: Math.min(1439, c + 30), title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
+  await wait(1000);
+  const st = () => js('FamilyAndroid.leaveState()').then(j => JSON.parse(j));
+  yes('the outing went to Android to watch', ((await st()).list ?? []).some(x => x.id === plan));
+  await js(`FamilyAndroid.leave(JSON.stringify(JSON.parse(FamilyAndroid.leaveState()).list.map(x => x.id === ${JSON.stringify(plan)} ? Object.assign(x, { lat: 38.0406, lng: -84.5037 }) : x)))`);
+  await js('FamilyAndroid.leaveCheckAt(38.0407, -84.5036)'); await wait(600);
+  yes('there: seen at the place after it started', !!(await st())['there:' + plan]);
+  yes('…and nothing asked while he is there', !(await st())['done:' + plan] && await js('!document.querySelector("#rate")'));
+  await js('FamilyAndroid.leaveCheckAt(38.10, -84.40)'); await wait(1500);
+  yes('away: a notification asks how it was', !!(await st())['done:' + plan] && /How was /.test(sh('dumpsys notification --noredact | grep -i "android.title=" || true')));
+  await js('FEnative.resume()'); await wait(1200);
+  yes('…and Today asks too', await until('!!document.querySelector("#rate [data-act=rateit]")', 6000)); await shot('23-rate-card');
+  await tap('#rate [data-act=rateit]', .5, .5, 1000); await tap('.ten [data-v="8"]', .5, .5, 700);
+  await tap('[data-act=rpick][data-k=busy][data-v=more]', .5, .5, 500); await tap('[data-act=rpick][data-k=again][data-v=yes]', .5, .5, 500); await shot('23b-rate');
+  await tap('[data-act=rsave]', .5, .5, 1000);
+  const h = await js(`JSON.stringify(FE.S.history['i|' + ${JSON.stringify(plan)}.split('|')[1]])`);
+  yes('kept: 8 of 10, busier, go again: ' + h, /"score":8/.test(h) && /"busy":"more"/.test(h) && /"again":true/.test(h));
+  await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`);
 });
 
 // 1.15: the guided tour, from About: play it again, Next, Back, Android's Back, the round "?", Skip these
