@@ -170,17 +170,20 @@ const fitOf = (ev, cal) => {
   if (!cal || ev.day < cal.from || ev.day > cal.to) return { s: '?' };
   if (ev.deal) return { s: 'open' };
   let a = ev.start < 0 ? 540 : ev.start, e = ev.start < 0 ? 1200 : ev.end > ev.start ? ev.end : ev.start + 60;
-  const work = cal.work?.[ev.day] ?? null, w = work ? cal.win?.[ev.day] ?? WIN : null;
+  const work = cal.work?.[ev.day] ?? null, w = work ? cal.win?.[ev.day] ?? WIN : null, car = ev.drive === true || driveThru(ev);
+  let late = false;   // a drive-through that fits only because it may run past the window
   if (w) {   // an hour of it (all of it, if shorter) has to fall inside the window; his own plans are then checked there
-    if (Math.min(e, w[1]) - Math.max(a, w[0]) < Math.min(e - a, 60)) return { s: 'out', why: a + e < w[0] + w[1] ? 'shift' : 'bed', w, work };
-    a = Math.max(a, w[0]); e = Math.min(e, w[1]);
+    const end = car ? w[1] + 90 : w[1];   // 1.19: a drive-through (lights from the car) is short and fine in pajamas: up to 90 minutes past it, before bed, and half an hour is enough
+    if (Math.min(e, end) - Math.max(a, w[0]) < Math.min(e - a, car ? 30 : 60)) return { s: 'out', why: a + e < w[0] + end ? 'shift' : 'bed', w, work };
+    late = car && Math.min(e, w[1]) - Math.max(a, w[0]) < Math.min(e - a, 60);
+    a = Math.max(a, w[0]); e = Math.min(e, end);
   }
-  const need = Math.min(e - a, 90);
+  const need = Math.min(e - a, car ? 45 : 90);
   let x = a, best = 0, hit = null;
   for (const [s0, e0, title] of cal.busy[ev.day] ?? []) { const s = Math.max(0, s0 - BUF), t = Math.min(1440, e0 + BUF); if (t <= x || s >= e) continue; hit ??= { s: s0, e: e0, title }; if (s > x) best = Math.max(best, s - x); x = Math.max(x, t); }
   if (e > x) best = Math.max(best, e - x);
   if (hit && best < need) return { s: 'clash', by: hit };
-  return w ? { s: 'iffy', w, work, near: hit } : { s: 'open', near: hit };
+  return w ? { s: 'iffy', w, work, near: hit, car: late } : { s: 'open', near: hit };
 };
 
 // BOOKING AHEAD: what needs a sign-up or tickets, and by when. The library posts when sign-up opens, and whether an event is full,
@@ -271,7 +274,7 @@ const OUTSIDE = /\bpark\b(?!ing)|garden|arboretum|\bfarm\b|orchard|\bzoo\b|sanct
 const driveThru = ev => DRIVE.test(ev.title + ' ' + ev.place);
 const isOutdoor = (ev, about) => {
   const t = ev.title, w = ev.place ?? '';
-  if (ev.deal || driveThru(ev) || /indoor/i.test(t)) return false;
+  if (ev.deal || ev.drive === true || driveThru(ev) || /indoor/i.test(t)) return false;
   if (about?.inside === 1 && !OUT.test(t)) return false;
   if (about?.inside === -1 || OUT.test(t)) return true;
   if (ev.src === 'L' || INSIDE.test(w) || INSIDE.test(t)) return false;
@@ -416,7 +419,98 @@ const babyHard = (r, about) => {
   return '';
 };
 
+// 1.19: DRIVE-THROUGHS: lights seen from the car. Known by their own words (title, place or details) or by name
+const isDrive = (ev, about) => !!ev && (driveThru(ev) || DRIVE.test(about?.text ?? ''));
+
+// 1.19: HOLIDAY LIGHTS that no event calendar lists: the public ones in Lex Fun 4 Kids' Holiday Lights Guide (read 21 Dec 2026), and
+// Lights Under Louisville (its 2026 listing). One row a night through each season; Southern Lights comes from the calendar itself.
+// Displays at private homes stay on the guide, which these rows link to. The dates are this season's: update them each November
+const GUIDE = SITE + 'christmas-lights-lexington-central-ky/', GUIDE_SRC = 'Lex Fun 4 Kids’ Holiday Lights Guide';
+const LIGHTS = [
+  { k: 'lightuplex', title: 'Light Up Lex: drive-in Christmas light show', place: 'Ashland Avenue Baptist Church', addr: '483 W. Reynolds Road, Lexington, KY 40503', from: [2026, 12, 1], to: [2026, 12, 31], start: 1080, end: 1320, free: true, url: GUIDE, src: GUIDE_SRC,
+    text: 'A free drive-in Christmas light show set to music. Stay in your car and tune the radio to 89.5 FM.\nNightly, 6 to 10 pm, December 1 to 31.' },
+  { k: 'station20', title: 'Fire Station #20 Christmas light show', place: 'Lexington Fire Station #20', addr: '3001 Arrowhead Drive, Lexington, KY 40514', from: null, to: [2026, 12, 31], start: 1050, end: -1, free: true, url: GUIDE, src: GUIDE_SRC,
+    text: 'The firefighters’ light show, set to music: watch from your car and tune the radio to 91.1 FM. It starts daily at 5:30 pm, through the end of the year.\nFree. If you like, bring a new, unwrapped toy for their toy drive. Please don’t park in the grass, and turn off your headlights.' },
+  { k: 'luville', title: 'Lights Under Louisville: drive-through lights in a cavern', place: 'Louisville Mega Cavern', addr: '1841 Taylor Ave, Louisville, KY 40213', town: 'Louisville', from: [2026, 11, 13], to: [2027, 1, 2], start: 540, end: 1320, xmas: [1050, 1320], url: 'https://lightsunderlouisville.com/', src: 'Lights Under Louisville’s 2026 listing',
+    text: 'A 30-minute drive through underground passages lit with more than 7 million lights.\nCar passes (from $42.99) are bought online before you go; there are no gate sales. Open daily, 9 am to 10 pm; Christmas Day, 5:30 to 10 pm.' }];
+const holidayLights = today => {
+  const rows = [];
+  for (const L of LIGHTS) {
+    const a = L.from ? dayAt(...L.from) : today, b = dayAt(...L.to);
+    for (let d = Math.max(a, today); d <= Math.min(b, today + AHEAD); d++) {
+      const p = partsOf(d), [s, e] = L.xmas && p.month === 12 && p.n === 25 ? L.xmas : [L.start, L.end];
+      rows.push({ id: 'G:' + L.k + ':' + d, src: 'G', slug: L.k, title: L.title, kind: 2, free: !!L.free, tots: false, deal: false, day: d, start: s, end: e, place: L.place, town: L.town ?? '', url: L.url, many: b > a, drive: true, from: L.src,
+        about: { text: L.text, ages: 'All ages', addr: L.addr, img: '', geo: null, inside: 0, cats: [], cost: L.free ? 'Free' : '' } });
+    }
+  }
+  return rows;
+};
+
+// 1.19: SEARCH. Every word typed has to turn up, in any order: as a word of the event (its title, place, town, kind, ages or details),
+// the start or the end of one ("story" finds "Storytime", "ball" finds "baseball"), its singular or plural, a word that means the same here
+// ("holiday" or "xmas" for "Christmas", "drive thru" for "drive-through"), or, when no event has the word at all, with one slip of the keys
+// (two in long words). Little words ("the", "near", "events") don't count. A day in it ("Christmas Eve", "tonight", "Saturday", "Dec 24",
+// "12/24") picks that day. When no event has every word, the ones with the most of them are shown, and the app says so
+const STOP = new Set(('a an and the of at in on for to with near by from my our me us we i is are be some any this that these those there here what where whats ' +
+  'event events thing things stuff something do go see find want like please lexington lex ky kentucky').split(' '));
+const ALSO = { christmas: 'xmas christmastime holiday holidays santa nativity yuletide noel', xmas: 'christmas christmastime holiday holidays santa',
+  holiday: 'christmas xmas', light: 'lights lighting lit illumination illuminations illuminated glow lantern lanterns twinkle candlelight',
+  drivethrough: 'drivethru drivein driveby carload', drivethru: 'drivethrough drivein driveby carload', drivein: 'drivethrough drivethru', driveby: 'drivethrough drivethru drivein',
+  kid: 'kids children child childrens family families', child: 'children kid kids childrens family families', children: 'child kid kids childrens family families',
+  family: 'families kid kids children', movie: 'movies film films cinema screening', film: 'films movie movies cinema screening', theater: 'theatre', theatre: 'theater',
+  indoor: 'indoors inside', outdoor: 'outdoors outside', free: 'nocost nocharge', storytime: 'stories story', pajama: 'pajamas pjs', pj: 'pajama pajamas pjs' };
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`]/g, '').replace(/&/g, ' and ')
+  .replace(/\bdrive[\s-]*(thru|through)\b/g, 'drivethrough').replace(/\bdrive[\s-]*in\b/g, 'drivein').replace(/\bdrive[\s-]*by\b/g, 'driveby').replace(/[^a-z0-9]+/g, ' ').trim();
+const stem = w => w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 4 && /(ch|sh|x|z|ss)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w;
+// the words an event can be found by: each word, its singular, and each two neighbours run together ("story time" is also "storytime")
+const hayOf = text => { const w = norm(text).split(' ').filter(Boolean), set = new Set(); for (let i = 0; i < w.length; i++) { set.add(w[i]); set.add(stem(w[i])); if (i + 1 < w.length) set.add(w[i] + w[i + 1]); } return { set, words: [...set] }; };
+// how many single-key slips apart two words are (a swap of neighbours counts as one); gives up past k
+const slips = (a, b, k) => {
+  if (Math.abs(a.length - b.length) > k) return k + 1;
+  let p2 = null, p = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c.push(v); low = Math.min(low, v); }
+    if (low > k) return k + 1; p2 = p; p = c;
+  }
+  return p[b.length];
+};
+// a day in the search: the words it took, and the days it means
+const whenOf = (query, today) => {
+  let s = ' ' + norm(query) + ' ', day = null, to = null, label = '';
+  const year = partsOf(today).year, next = (mo, n) => { const x = dayAt(year, mo, n); return x < today ? dayAt(year + 1, mo, n) : x; };
+  const take = (re, f) => { if (day !== null) return; const m = re.exec(s); if (!m) return; const r = f(m); if (!r) return; [day, to, label] = r; s = s.replace(m[0], ' '); };
+  const slash = /\b(\d{1,2})\/(\d{1,2})\b/.exec(query);
+  if (slash && +slash[1] >= 1 && +slash[1] <= 12 && +slash[2] >= 1 && +slash[2] <= 31) { const x = next(+slash[1], +slash[2]); day = to = x; label = sayDay(x, { weekday: 'long', month: 'long', day: 'numeric' }); s = s.replace(' ' + +slash[1] + ' ' + +slash[2] + ' ', ' ').replace(' ' + slash[1] + ' ' + slash[2] + ' ', ' '); }
+  take(/ (christmas|xmas) eve /, () => { const x = next(12, 24); return [x, x, 'Christmas Eve']; });
+  take(/ (christmas|xmas) day /, () => { const x = next(12, 25); return [x, x, 'Christmas Day']; });
+  take(/ new ?years? eve /, () => { const x = next(12, 31); return [x, x, 'New Year’s Eve']; });
+  take(/ new ?years? day /, () => { const x = next(1, 1); return [x, x, 'New Year’s Day']; });
+  take(/ tonight /, () => [today, today, 'Tonight']);
+  take(/ today /, () => [today, today, 'Today']);
+  take(/ tomorrow /, () => [today + 1, today + 1, 'Tomorrow']);
+  take(/ (this )?weekend /, () => { const wd = partsOf(today).weekday, a = wd === 0 || wd === 6 ? today : today + 6 - wd, b = wd === 0 ? today : a + 1; return [a, b, 'This weekend']; });
+  take(/ (sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(day|sday|nesday|rsday|urday)? /, m => { const x = today + (('sunmontuewedthufrisat'.indexOf(m[1].slice(0, 3)) / 3 - partsOf(today).weekday + 7) % 7); return [x, x, sayDay(x, { weekday: 'long' })]; });
+  take(/ (jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december) (\d{1,2})(st|nd|rd|th)? /, m => { const n = +m[2]; if (n < 1 || n > 31) return null; const x = next(MON.indexOf(m[1].slice(0, 3)) + 1, n); return [x, x, sayDay(x, { weekday: 'long', month: 'long', day: 'numeric' })]; });
+  return { day, to, label, rest: s.trim() };
+};
+const finder = (query, today) => {
+  const when = whenOf(query, today), words = [...new Set(norm(when.rest).split(' ').filter(w => w && !STOP.has(w)))];
+  const grow = (set, key) => { for (const x of (ALSO[key] ?? '').split(' ')) if (x) { set.add(x); set.add(stem(x)); } };
+  const terms = words.map(q => { const s = stem(q), also = new Set([q, s]); grow(also, q); grow(also, s); return { q, s, also, k: q.length >= 8 ? 2 : q.length >= 5 ? 1 : 0, fuzzy: false }; });
+  const hit = (t, h) => {
+    for (const x of t.also) if (h.set.has(x)) return true;
+    if (t.q.length >= 3) for (const w of h.words) if (w.startsWith(t.q) || (t.s.length >= 3 && w.startsWith(t.s)) || (t.q.length >= 4 && (w.endsWith(t.q) || (t.s.length >= 4 && w.endsWith(t.s))))) return true;
+    if (t.fuzzy) for (const w of h.words) if (w.length >= 4 && slips(w, t.q, t.k) <= t.k) return true;
+    return false;
+  };
+  return { words, when,
+    // a word no event has at all is likely a slip of the keys: then a near word counts, and so does what a near known word means
+    prep(hays) { for (const t of terms) if (t.k && !hays.some(h => hit(t, h))) { t.fuzzy = true; for (const key of Object.keys(ALSO)) if (slips(key, t.q, t.k) <= t.k) { t.also.add(key); grow(t.also, key); } } },
+    count(h) { let n = 0; for (const t of terms) if (hit(t, h)) n++; return n; } };
+};
+
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
   dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
-  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
+  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

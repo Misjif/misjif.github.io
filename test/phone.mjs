@@ -35,7 +35,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '1.18');
+  is('version', await js('FamilyAndroid.version()'), '1.19');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -139,6 +139,10 @@ await step('explore', async () => {
   await tap('#q', .5, .5, 900); sh('input text puppet'); await wait(1200); await shot('09-search');
   const t = await js('[...document.querySelectorAll("#results .ev .t")].map(e => e.textContent)'); console.log('found', t);
   yes('the search finds the puppet show', t.length >= 1 && t.every(x => /puppet/i.test(x)));
+  // 1.19: words in any order, and a slip of the keys
+  const findAs = async words => { await tap('[data-act=clearq]', .5, .5, 500); await tap('#q', .5, .5, 700); sh('input text ' + words); await wait(1200); return js('[...document.querySelectorAll("#results .ev .t")].map(e => e.textContent)'); };
+  const t2 = await findAs('show%spuppet'); yes('any order: “show puppet” finds it too (' + t2.length + ')', t.length >= 1 && t.every(x => t2.includes(x)));
+  const t3 = await findAs('pupet'); yes('a slip of the keys: “pupet” finds it too (' + t3.length + ')', t.length >= 1 && t.every(x => t3.includes(x)));
   await key('BACK', 800); if (await js('location.hash') === '#explore') await back();
   is('Back goes to Today', await js('location.hash'), '#today');
 });
