@@ -70,7 +70,7 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 | 2.2 | 3. Our week, the lock screen, the wallpaper, the brief | Released 22 Dec |
 | 2.3 | 4. Find and Ideas, events from links | Released 22 Dec |
 | 2.4 | His son's details sealed (Brian, 22 Dec 10:15), and batch 6's first part: the widget page and its taps (items 10, 11), which source stopped working (9), the app icon shortcuts (5), What the app knows (7) | Being built |
-| 2.5 | Batch 6's second part: the extra widgets (1), the nudge on every size (2), the painted sky behind them (3), the two-minute setup (4), Our year (6), the smarter tour (8) | |
+| 2.5 | Batch 6's second part: the extra widgets (1), the nudge on every size (2), the painted sky behind them (3), the two-minute setup (4), Our year (6), the smarter tour (8) | Being built: Next up, the search bar and Pick for me widgets (`SmallWidgets.java`) and the striped Nothing planned bar on every size are written and pass their local checks |
 | 2.6 | 7. His own event sources | |
 | 2.7 | 5. Together: it needs the Firebase setup first (section 9), so it moved after the parts that work without it (22 Dec) | |
 
@@ -148,6 +148,15 @@ Brian, 22 Dec 2026: 07:13 "Do the Southern lights fix, incorporate all the ideas
 7. **Backup and restore (idea 11):** ratings, notes, Our year and settings, to her phone or to a file, every night.
 
 What needs Brian first: the `FE_FIREBASE` secret (for pairing), then the steps in section 9 below (Blaze, `FE_VAPID`, `FE_ANDROID`, the Cloud Shell deploy). Each part is built and tested locally either way, and turns on when its setup is in.
+
+### 2.4: his son's details sealed, and batch 6's first part (built 22 Dec)
+- **Sealed details** (`Vault.java`): `prefs.kid` never sits in the page's storage on his phone. `store.get/set('prefs')` (core.js) hand it to `FamilyAndroid.vaultGet/vaultSet`, which keep it in `noBackupFilesDir/child.sealed`, AES-256-GCM under the Keystore key `fe-child-v1` (StrongBox when the phone has it). Older settings move there on the first start; a vault that can't be opened ("!") is never written over. The background run reads it only. The feed to her app carries none of it (`feedOf`).
+- **The widget, explained** (`widgettaps.js`, `Taps.java`): Settings, The widget: a drawing with 7 numbered spots, and his pick of what the date, the time and the weather open (the usual, this app, or any launcher app; calendars, clocks and weather apps first, by Android's calendar and alarm intents and by name). Icons come from `/appicon/<package>.png` (`Sites.asset`). The manifest's `<queries>` lists launcher apps for this.
+- **Which source stopped working** (`noteHealth`, `healthWords` in core.js): no answer, or pages that changed (a parse error or a 404); the library counts as failed when every week of its calendar failed. Kept as `health`; Settings, Updated shows each source's state.
+- **App icon shortcuts** (`res/xml/shortcuts.xml`): Pick for me (Decide for the next open stretch), Leave now (today's outing), Plan the week (the check-in), Add from a link (reads a copied link with `FamilyAndroid.paste`).
+- **What the app knows** (`knowsView`): what it keeps and where, with Forget his details, Forget the map's places, and Clear everything (a second tap; `FamilyAndroid.forgetAll` clears the vault and the app's data, like Android's Clear storage).
+- **Smaller things:** the sharing app's title fills in for a page that hides its own (Facebook's login wall); the Map button steps aside while typing; a widget tap on a light show (`G:`) or his own link (`U:`) opens it (it took only `K:` and `L:` before).
+- **Found by bringing the pairing test up to 2.x:** since 2.1 the ask box showed only after reopening the event (it now redraws when an ask appears or goes), and since 2.0 Unpair called a page that no longer existed (`infoView`).
 
 ### Batch 6 (2.4 and 2.5): widgets, setup, polish
 1. **The extra widgets:** Next up, This week, Pick for me, and the search bar.
