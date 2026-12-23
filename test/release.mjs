@@ -15,7 +15,7 @@ yes('Android lists its Home screen widget', /app\.blackmoor\.familyevents\/(app\
 sh('input keyevent HOME'); await wait(1500); sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await wait(5000); is('starts from its icon', top(), MAIN);
 // 2.12.1: the first start of a fresh install on the test phone can take a while (its main thread once stalled 10 s there, drawing the
 // page in software), so wait for the page itself before pressing Back, up to 30 s
-for (let i = 0; i < 12 && !/Our week/.test(sh('uiautomator dump /sdcard/r.xml >/dev/null 2>&1; cat /sdcard/r.xml')); i++) await wait(2500);
+for (let i = 0; i < 12 && !/Our week/.test(sh('uiautomator dump /sdcard/r.xml >/dev/null 2>&1; cat /sdcard/r.xml 2>/dev/null; true')); i++) await wait(2500);
 await shot('r1-from-the-icon-offline');
 sh('input keyevent BACK'); await wait(1500); for (let i = 0; i < 2 && top() === MAIN; i++) { sh('input keyevent BACK'); await wait(1500); } yes('Back on Today leaves it (the first Back closes the tour’s tip, if one is up)', top() !== MAIN); sh('input keyevent HOME'); await wait(1200);
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/release-logcat.txt`, sh('logcat -d -t 2000') + '\n'); yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
