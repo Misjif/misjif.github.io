@@ -15,7 +15,7 @@ body::after, #sheet::after { content: ""; position: fixed; top: 0; left: 0; righ
 html.scrolled body::after, #sheet.scrolled::after { opacity: 1; }
 body { font: 15px/1.4 Roboto, "Noto Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg2); overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -2; background: var(--bgfx); }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* 2.12.3: a long press on a button doesn't select its words */
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ic .f { fill: currentColor; stroke: none; }
@@ -1249,3 +1249,15 @@ html:not([data-look=dark]) #sec-expect .dsec-q { color: #8A5A00; }
 .tixf .row { margin-top: 12px; } .opark2 > .btn.sm { margin: 8px 0 0; }
 .opts.accts { grid-template-columns: 1fr; } .opts.accts .opt { min-height: 52px; } .opts.accts .opt b { overflow-wrap: anywhere; }
 .mailpriv h3 { display: flex; align-items: center; gap: 8px; } .mailpriv h3 .ic { width: 18px; height: 18px; color: var(--mint); }
+/* 2.12.3: the widget's email check (Settings, The widget's email, Check it) */
+.mchk { margin-top: 14px; padding: 16px; border-radius: var(--r); background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line); }
+.mchk.ok { border-color: rgba(140, 224, 195, .45); } .mchk.warn { border-color: rgba(255, 225, 90, .4); } .mchk.bad { border-color: rgba(255, 122, 122, .5); }
+.mchk-h { display: flex; align-items: center; gap: 10px; } .mchk-h .ic { flex: none; width: 24px; height: 24px; } .mchk-h b { font-size: 18px; font-weight: 700; line-height: 1.25; }
+.mchk.ok .mchk-h .ic { color: var(--mint); } .mchk.warn .mchk-h .ic { color: var(--iffy); } .mchk.bad .mchk-h .ic { color: var(--red); }
+.mchk p { margin: 8px 0 0; font-size: 14px; color: var(--soft); line-height: 1.4; } .mchk .row, .mchk-acts { flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.snote.ok { display: flex; gap: 6px; color: var(--mint); } .snote.ok .ic { flex: none; width: 16px; height: 16px; }
+.mrows { padding: 6px 16px; } .mrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .mrow:last-child { border-bottom: 0; }
+.mrow span { color: var(--soft); min-width: 0; } .mrow b { font-weight: 600; text-align: right; font-feature-settings: "tnum"; } .mrow b.ok, .mlg b.ok { color: var(--mint); } .mrow b.bad { color: var(--red); } .mlg b.warn { color: var(--iffy); }
+.mlog { padding: 6px 16px; } .mlg { padding: 9px 0; border-bottom: 1px solid var(--line); } .mlg:last-child { border-bottom: 0; }
+.mlg > div { display: flex; gap: 10px; font-size: 14px; } .mlg > div span { flex: none; color: var(--soft2); font-feature-settings: "tnum"; } .mlg b { font-weight: 600; } .mlg small { display: block; margin-top: 2px; font-size: 12px; color: var(--soft2); }
+html[data-look=light] .mrow b.bad, html[data-look=light] .mchk.bad .mchk-h .ic { color: #B3261E; } html[data-look=light] .mrow b.ok, html[data-look=light] .mlg b.ok, html[data-look=light] .mchk.ok .mchk-h .ic, html[data-look=light] .snote.ok { color: #1E7A57; } html[data-look=light] .mlg b.warn, html[data-look=light] .mchk.warn .mchk-h .ic { color: #8A5300; }

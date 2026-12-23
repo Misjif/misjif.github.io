@@ -74,7 +74,7 @@ const TIPS = [
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 const tipOK = t => !t.w || (t.w === 'web') === WEB;
-const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'link' ? 'link' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info === 'wtaps' ? 'wtaps' : S.info === 'year' ? 'year' : S.info === 'srcs' ? 'srcs' : S.info === 'wtapfor' || S.info === 'knows' || S.info === 'setup' || S.info === 'srcadd' || ['tix', 'tixshow', 'tixin', 'mailset', 'calpick'].includes(S.info) ? null : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'link' ? 'link' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info === 'wtaps' ? 'wtaps' : S.info === 'year' ? 'year' : S.info === 'srcs' ? 'srcs' : S.info === 'wtapfor' || S.info === 'knows' || S.info === 'setup' || S.info === 'srcadd' || ['tix', 'tixshow', 'tixin', 'mailset', 'mailcheck', 'calpick'].includes(S.info) ? null : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
