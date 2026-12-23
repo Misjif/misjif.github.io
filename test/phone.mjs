@@ -915,7 +915,8 @@ await step('the widget’s email', async () => {
   // (the shape Gmail's take); the test email end to end; and Android stopping the listener, which the check shows and Restart undoes
   await ensure();
   let chk = JSON.parse(await js('FamilyAndroid.mailCheck()'));
-  yes('the check: on, allowed, listening, saving works, alerts seen and kept: ' + JSON.stringify({ l: chk.listening, any: chk.any, mine: chk.mine, count: chk.count, shown: chk.shown, save: chk.saveOk, why: chk.log?.[0]?.why }), chk.on && chk.access && chk.listening && chk.saveOk && chk.mine >= 2 && chk.count >= 2 && chk.log?.[0]?.why === 'kept');
+  yes('the check: on, allowed, listening, saving works, alerts seen and kept: ' + JSON.stringify({ l: chk.listening, any: chk.any, mine: chk.mine, count: chk.count, shown: chk.shown, save: chk.saveOk, whys: (chk.log ?? []).map(o => o.why).join(',') }), chk.on && chk.access && chk.listening && chk.saveOk && chk.mine >= 2 && chk.count >= 2 && (chk.log ?? []).filter(o => o.why === 'kept').length >= 2 && (chk.log ?? []).every(o => o.why === 'kept' || o.why === 'summary'));
+  // (the newest can be Android's own summary of the shell's alerts, which it groups once there are two: skipped, as a summary should be)
   sh(`cmd notification post -S bigtext -t 'School office' fe3 'Early pickup Friday'`); await wait(1500);
   chk = JSON.parse(await js('FamilyAndroid.mailCheck()'));
   yes('…a long-text alert (the shape Gmail’s take) is kept too: ' + (chk.log?.[0]?.shape ?? '-'), chk.log?.[0]?.why === 'kept' && /BigText/.test(chk.log?.[0]?.shape ?? ''));
