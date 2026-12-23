@@ -1,5 +1,7 @@
-**Lexington Family Events 2.10.1: On your calendar works right after you plan.** It installs over 2.10 and keeps everything.
+**Lexington Family Events 2.11: plans, easier.** It installs over 2.10 and keeps everything.
 
-- **"The requested event was not found" is fixed.** Google Calendar only knows an entry once it has reached Google, which can take a minute after you plan. Until then, On your calendar opens that day and hour in your calendar; after that, it opens the entry itself.
-- **Plans reach Google sooner:** the app asks your phone to send the new entry right away, instead of whenever it gets to it.
-- **Deleted it in your calendar by mistake?** On your calendar puts it back in and opens it, and says so.
+- **Plans is its own tab** (the list icon, beside Our week): every planned event and place, by month. Tap one for its page, make a maybe a yes, or take one off.
+- **Not going, from the bottom bar:** on a planned event or place, the arrow beside On your calendar has Not going. It takes the plan off your plans and off your calendar, and says so.
+- **On your calendar works right after you plan.** Google Calendar only knows an entry once it has reached Google, which can take a minute. Until then the button opens that day and hour in your calendar, and after that the entry itself. The app also asks your phone to send new entries right away.
+- **Deleted it in your calendar?** On your calendar puts it back and opens it, and says so.
+- **The widget keeps the date when you have an outing.** The outing ("Leave in 25 min · Storytime") now sits beside the date in gold instead of replacing it. The date still opens Nori, and the outing opens the outing.

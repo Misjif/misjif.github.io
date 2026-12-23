@@ -85,6 +85,7 @@ public class EventsWidget extends AppWidgetProvider {
     private static final String[] KIND = {"Storytime", "Show", "Holiday event", "Make and learn", "Get moving", "Family fun"};
     private static final int GOLD = 0xFFFFC75A, SKY = 0xFF8ED8FF, ROSE = 0xFFFFA393, SOFT = 0xFFC6D5EE, ON_GOLD = 0xFF1A2142;
     private static final int IFFY = 0xFFFFE15A, RED = 0xFFFF7A7A, MINT = 0xFF8CE0C3;   // her work day: yellow inside the family window, red outside it
+    private static final DateTimeFormatter SHORTDATE = DateTimeFormatter.ofPattern("EEE d", Locale.US);   // 2.11: "Wed 23", beside an outing on a narrow widget
     private static final DateTimeFormatter TITLE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US), WD = DateTimeFormatter.ofPattern("EEE", Locale.US), SHORT = DateTimeFormatter.ofPattern("EEE d", Locale.US), LONG = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US);
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
@@ -450,17 +451,27 @@ public class EventsWidget extends AppWidgetProvider {
         String line = LocalDate.ofEpochDay(sel).format(TITLE) + (!hol.isEmpty() ? " · " + hol : wide && !school.isEmpty() ? " · " + school : "");
         if (age > 24 * HOUR) line += " · events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday");
         v.setTextViewText(R.id.title, line);
-        // 1.13: an outing today takes the day's line: "Leave in 25 min · Storytime", then "Time to leave", then "On now". A tap opens it
+        // 1.13: an outing today: "Leave in 25 min · Storytime", then "Time to leave", then "On now"; a tap opens it.
+        // 2.11: beside the date, not in its place (Brian, 23 Dec 07:15: "I still want to see date and time and for it to open my preferred
+        // calendar app"): the date keeps its tap (Nori, or his pick), the outing has its own. Narrow, the short date and just when
         JSONObject trip = isToday ? model.optJSONObject("out") : null;
         long ms = System.currentTimeMillis();
-        if (trip != null && ms < trip.optLong("end")) {
+        boolean going = trip != null && ms < trip.optLong("end");
+        String to = Taps.label(c, "date");
+        if (going) {
             long leave = trip.optLong("leave"), start = trip.optLong("start");
             String when = leave == 0 && start == 0 ? "Today" : leave > ms + 30_000 ? "Leave in " + inWords(leave - ms) : start > ms ? "Time to leave" : "On now";
-            v.setTextViewText(R.id.title, when + " · " + trip.optString("t"));
-            v.setTextColor(R.id.title, 0xFFFFD27A);
-            v.setOnClickPendingIntent(R.id.hrow2, openPage(c, "outing"));
-            v.setContentDescription(R.id.hrow2, when + ", " + trip.optString("t") + ". Opens the outing.");
-        } else { v.setOnClickPendingIntent(R.id.title, nori(c)); String to = Taps.label(c, "date"); v.setContentDescription(R.id.title, line + ". Opens " + (to != null ? to : "your family calendar") + "."); }   // 1.16: the date opens Nori; 2.4: or his pick
+            String day = LocalDate.ofEpochDay(sel).format(wide ? TITLE : SHORTDATE);
+            v.setTextViewText(R.id.title2, day);
+            v.setOnClickPendingIntent(R.id.title2, nori(c));
+            v.setContentDescription(R.id.title2, LocalDate.ofEpochDay(sel).format(TITLE) + ". Opens " + (to != null ? to : "your family calendar") + ".");
+            v.setTextViewText(R.id.trip, wide ? when + " · " + trip.optString("t") : when);
+            v.setOnClickPendingIntent(R.id.trip, openPage(c, "outing"));
+            v.setContentDescription(R.id.trip, when + ", " + trip.optString("t") + ". Opens the outing.");
+        } else { v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, line + ". Opens " + (to != null ? to : "your family calendar") + "."); }   // 1.16: the date opens Nori; 2.4: or his pick
+        v.setViewVisibility(R.id.title, going ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.title2, going ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.trip, going ? View.VISIBLE : View.GONE);
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
         // 2.0: the Time setting (the model's "clk"): like the phone, or always 12-hour or always 24-hour
         String clk = model.optString("clk", "auto");
@@ -473,12 +484,12 @@ public class EventsWidget extends AppWidgetProvider {
             v.setViewVisibility(R.id.sky, View.VISIBLE);
             temp = deg(hasNow ? now.optDouble("t") : x.optDouble("hi"), f);
             boolean bigText = c.getResources().getConfiguration().fontScale >= 1.15f;   // 2.7.1: with big text the weather keeps its high and low, and the day's line keeps its words ("Winter break" was cut to "Wi…")
-            v.setTextViewText(R.id.cond, (bigText ? "" : x.optString("short") + " · ") + deg(x.optDouble("hi"), f) + " / " + deg(x.optDouble("lo"), f));
+            v.setTextViewText(R.id.cond, (bigText || going ? "" : x.optString("short") + " · ") + deg(x.optDouble("hi"), f) + " / " + deg(x.optDouble("lo"), f));   // 2.11: with an outing beside the date, just the high and low
             said = (hasNow ? "Now " : "High ") + temp + ", " + x.optString("long") + ", high " + deg(x.optDouble("hi"), f) + ", low " + deg(x.optDouble("lo"), f) + ". ";
         } else {
             v.setViewVisibility(R.id.sky, View.GONE);
             temp = "–";
-            v.setTextViewText(R.id.cond, "No forecast yet");
+            v.setTextViewText(R.id.cond, going ? "" : "No forecast yet");
             said = "No forecast yet. ";
         }
         v.setTextViewText(R.id.temp, temp);

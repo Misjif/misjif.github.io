@@ -99,6 +99,35 @@
             android:shadowRadius="5"
             android:textColor="@color/w_soft2"
             android:textSize="14sp" />
+        <!-- 2.11: an outing today no longer takes the date's place: the date stays (a tap opens his calendar app), and the outing sits
+             beside it in gold (a tap opens it) -->
+        <TextView
+            android:id="@+id/title2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:shadowColor="#A6000000"
+            android:shadowDy="1"
+            android:shadowRadius="5"
+            android:textColor="@color/w_soft2"
+            android:textSize="14sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/trip"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:shadowColor="#A6000000"
+            android:shadowDy="1"
+            android:shadowRadius="5"
+            android:textColor="#FFFFD27A"
+            android:textSize="14sp"
+            android:visibility="gone" />
         <TextView
             android:id="@+id/cond"
             android:layout_width="wrap_content"

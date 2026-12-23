@@ -13,7 +13,7 @@ const text = q => js(`document.querySelector(${JSON.stringify(q)})?.innerText.re
 // a real touch: things under the bars are first scrolled into view (in the page, or in the open event)
 const at = async (q, fx = .5, fy = .5) => { const r = await js(`(()=>{const e=document.querySelector(${JSON.stringify(q)});if(!e)return null;const a=e.getBoundingClientRect();const fixed=!!e.closest('#tabs,.top,.actions,.bar2,.hero,.sendsheet,.evmenu,.obar');if(!fixed&&(a.top<140||a.bottom>innerHeight-130))e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height,devicePixelRatio]})()`); if (!r) throw new Error('not there: ' + q); await wait(300); return [Math.round((r[0] + r[2] * fx) * r[4]), Math.round((r[1] + r[3] * fy) * r[4])]; };
 const tap = async (q, fx, fy, ms = 800) => { const [x, y] = await at(q, fx, fy); await wait(120); sh(`input tap ${x} ${y}`); await wait(ms); }, key = async (k, ms = 1000) => { sh('input keyevent ' + k); await wait(ms); };
-const top = () => (sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"').match(/ ([\w.]+\/[\w.$]+)/) ?? [])[1] ?? '';
+const top = () => { for (let i = 0; i < 2; i++) { try { const m = sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"').match(/ ([\w.]+\/[\w.$]+)/); if (m) return m[1]; } catch {} } return ''; };   // 2.10.1: an empty look (mid-change) is "", not a stopped step
 const start = async () => { const o = sh(`am start -W -n ${MAIN} --es testBase ${BASE}`); await wait(1500); return o; };
 const ensure = async () => { if (top() !== MAIN) { await start(); await attach(); return; } try { await Promise.race([js('1'), new Promise((y, z) => setTimeout(() => z(new Error('slow')), 3000))]); } catch { await attach(); } };
 const back = async () => { await key('BACK', 1200); };
@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.10.1');
+  is('version', await js('FamilyAndroid.version()'), '2.11');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -642,8 +642,9 @@ await step('an outing today', async () => {
   const n = await js('document.querySelectorAll(".pack button").length'); for (let i = 1; i <= n; i++) await tap(`.pack li:nth-child(${i}) button`, .5, .5, 300);
   yes('every item ticked: packed (' + n + ' items)', n >= 3 && /Packed/.test(await text('.out') ?? '')); await shot('19b-outing-pack');
   await back(); await key('HOME', 1500); await lab('374x419', 1500);
-  let xml = ui(); const line = findAll(xml, /^Leave in \d/)[0];
+  let xml = ui(); const line = findAll(xml, /^Leave in \d/)[0], date = findAll(xml, /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}$/)[0];
   yes('the widget’s day line says when to leave: ' + line?.t, !!line); await shot('19c-widget-outing');
+  yes('2.11: …beside the date, which stays (its tap opens his calendar app): ' + date?.t, !!date && !!line && Math.abs(date.y - line.y) < 30 && date.x < line.x);
   if (line) { sh(`input tap ${line.x} ${line.y}`); await wait(2500); await attach(); yes('…and a tap on it opens the outing', await until('!!document.querySelector(".out .oring-w")', 8000)); await shot('19d-outing-from-widget'); }
   await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`); await wait(1200);
   yes('…and gone once the outing is', !titled(notes())); await back();
@@ -683,32 +684,38 @@ await step('plans go into his calendar', async () => {
   is('…once, not again on the next tap', await js(`FamilyAndroid.calOpen(${JSON.stringify(cal2)})`), 'day'); await wait(1500); await reopen();
   await js('FE.readCalendar()'); await wait(800);
   yes('…and the app’s own reading of his calendar skips it (no clash with itself)', await js(`D.fitOf(FE.S.events.find(r => r.id === ${JSON.stringify(id)}), FE.S.cal).s !== 'clash'`));
-  await tap('.planbox [data-act=unplan]', .5, .5, 1200);
+  // 2.11: Not going from the bar: its arrow, then Not going (off your plans, and off your calendar)
+  await tap('.actions.ev [data-act=evmore]', .5, .5, 900); const ng = await text('.evmenu [data-act=unplan]');
+  yes('2.11: the bar’s arrow has Not going: ' + ng, /Not going/.test(ng ?? '') && /off your calendar/.test(ng ?? '')); await shot('13b-not-going');
+  await tap('.evmenu [data-act=unplan]', .5, .5, 1200); const said = await text('#toast');
+  yes('…a tap takes it off, and says so: ' + said, /Taken off your plans and your calendar/.test(said ?? '') && await js(`!Object.values(FE.S.plans).some(p => p.ref === ${JSON.stringify(id)})`));
   const now = cal2 || cal, left = now ? sh(`content query --uri content://com.android.calendar/events --projection _id --where "_id=${now} AND deleted=0"`) : '';
   yes('Not going after all takes it out again', !!now && !/_id=/.test(left), left.trim().slice(0, 80));
   await back();
 });
 
-// 2.8: Your plans: every plan from today on, by month, from the bar at the top of Our week. A tap opens its page; a maybe becomes a yes;
-// Not going asks for a second tap
+// 2.8: Your plans: every plan from today on, by month. 2.11: a tab of its own, Plans; the bar on Now opens it too. A tap opens its page;
+// a maybe becomes a yes; Not going asks for a second tap
 await step('your plans', async () => {
-  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "plan" } }); scrollTo(0, 0)'); await wait(900);
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "today" } }); scrollTo(0, 0)'); await wait(900);
   // two of its own: one planned, one penciled in (both taken off again at the end)
   const ids = JSON.parse(await js('(() => { const t = D.dayOf(Date.now()), free = FE.S.events.filter(x => !x.deal && x.start >= 0 && x.day > t + 2 && !Object.values(FE.S.plans).some(p => p.ref === x.id)), a = free[0], b = free[free.length - 1]; if (!a || !b || a === b) return "null"; FE.ACTS.plan({ dataset: { id: a.id } }); FE.ACTS.pencil({ dataset: { id: b.id, d: String(b.day) } }); const P = Object.values(FE.S.plans); return JSON.stringify({ a: a.id, pa: P.find(p => p.ref === a.id)?.id, pb: P.find(p => p.ref === b.id)?.id }); })()'));
-  await wait(700);
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.paint(); scrollTo(0, 0)'); await wait(900);
   const bar = await text('.plansbar');
-  yes('2.8: Our week has “Your plans”: ' + bar, !!ids?.pa && !!ids?.pb && /Your plans · \d+/.test(bar ?? '') && /penciled in/.test(bar ?? ''));
-  await tap('.plansbar', .5, .5, 1300);
-  const L = JSON.parse(await js('JSON.stringify({ m: [...document.querySelectorAll(".plist-m")].map(e => e.textContent), n: document.querySelectorAll(".ptile").length, maybe: document.querySelectorAll(".ptile.maybe").length, q: !!document.querySelector("#panel .info-top .qbtn") })'));
-  yes('…every plan, by month, with the “?” at the top: ' + JSON.stringify(L), L.m.length >= 1 && L.n >= 2 && L.maybe >= 1 && L.q); await shot('30-your-plans');
+  yes('2.8: Now has “Your plans”: ' + bar, !!ids?.pa && !!ids?.pb && /Your plans · \d+/.test(bar ?? '') && /penciled in/.test(bar ?? ''));
+  const tabs = await js('[...document.querySelectorAll("#tabs .tab")].map(b => b.dataset.tab).join(",")');
+  is('2.11: Plans is a tab, beside Our week', tabs, 'today,explore,plan,plans,ideas');
+  await tap('#tabs [data-tab=plans]', .5, .5, 1300);
+  const L = JSON.parse(await js('JSON.stringify({ tab: FE.S.tab, m: [...document.querySelectorAll("#view .plist-m")].map(e => e.textContent), n: document.querySelectorAll("#view .ptile").length, maybe: document.querySelectorAll("#view .ptile.maybe").length, q: !!document.querySelector(".page-top .qbtn") })'));
+  yes('…every plan, by month, with the “?” at the top: ' + JSON.stringify(L), L.tab === 'plans' && L.m.length >= 1 && L.n >= 2 && L.maybe >= 1 && L.q); await shot('30-your-plans');
   await tap('.plist [data-act=open][data-id=' + JSON.stringify(ids.a) + ']', .5, .5, 1500); yes('…a tap opens its page', await js(`FE.S.open === ${JSON.stringify(ids.a)} && !!document.querySelector("#panel .atg")`));
-  await key('BACK', 1200); yes('…and Back returns to the list', await js('FE.S.info === "plans" && !!document.querySelector(".plist")'));
+  await key('BACK', 1200); yes('…and Back returns to the list', await js('FE.S.tab === "plans" && !FE.S.open && !!document.querySelector("#view .plist")'));
   const P = JSON.stringify(ids.pb), yesSel = '[data-act=mkyes][data-p=' + P + ']', dropSel = '[data-act=pdrop][data-p=' + P + ']';
   await tap(yesSel, .5, .5, 1200); yes('…a maybe becomes a yes, right there', await js(`!!FE.S.plans[${P}] && !FE.S.plans[${P}].maybe`));
   await tap(dropSel, .5, .5, 700); yes('…Not going asks again first', await text(dropSel) === 'Tap again to take it off' && await js(`!!FE.S.plans[${P}]`));
-  await tap(dropSel, .5, .5, 1000); yes('…and the second tap takes it off', await js(`!FE.S.plans[${P}]`));
+  await tap(dropSel, .5, .5, 1000); yes('…and the second tap takes it off: ' + await text('#toast'), await js(`!FE.S.plans[${P}]`) && /Taken off your plans/.test(await text('#toast') ?? ''));
   await js(`FE.ACTS.unplan({ dataset: { p: ${JSON.stringify(ids.pa)} } })`); await wait(500);
-  await key('BACK', 1000);
+  await js('FE.ACTS.tab({ dataset: { tab: "today" } })'); await wait(600);
 });
 
 // 2.5: the small widgets beside the big one: Next up, the search bar (Find, ready to type) and Pick for me (Decide)

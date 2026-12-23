@@ -111,3 +111,14 @@ const PTIP = [
   ['kids', /\btoddlers?\b|\bbab(y|ies)\b|\bunder [2-5]\b|\bstrollers?\b|\blittle ones\b|\bkids? (under|\d+ and under)\b|\byoungest\b/i, 'smile'],
 ];
 const placeKnow = p => (p.tips ?? []).map(s => { const m = PTIP.find(([, re]) => re.test(s)); return m ? { g: m[0], i: m[2], s } : { g: 'more', i: 'sparkle', s }; });
+
+// 2.11: A PLANNED PAGE'S BAR (an event's or a place's): the calendar (or Planned), its arrow, and Invite. The arrow's menu takes it off
+// (Brian, 23 Dec 07:13: "a somewhat easy way to cancel the event and remove it from my Google calendar"): two taps, as Plan it's other ways
+const plannedBar = (mid, plan, inv) => {
+  const open = S.evMore === mid, pid = esc(plan.id), cal = plan.cal && !plan.maybe;
+  const menu = open ? '<div class="evmenu" role="menu"><button role="menuitem" class="no" data-act="unplan" data-p="' + pid + '">' + ic('calx') + '<span><b>' + (plan.maybe ? 'Take it off' : 'Not going') + '</b><i>' + (cal ? 'Off your plans, and off your calendar' : 'Off your plans') + '</i></span></button></div>' : '';
+  const main = plan.maybe ? '<button class="act main" data-act="mkyes" data-p="' + pid + '">' + ic('check') + 'Make it a yes</button>'
+    : cal ? '<button class="act wide" data-act="calopen" data-c="' + esc(plan.cal) + '">' + ic('check') + 'On your calendar</button>'
+    : '<button class="act wide" data-act="evmore" data-id="' + esc(mid) + '" aria-expanded="' + open + '">' + ic('check') + 'Planned</button>';
+  return menu + '<div class="actions ev"><div class="planit" role="group" aria-label="Your plan">' + main + '<button class="act ' + (plan.maybe ? 'main' : 'wide') + ' sq" data-act="evmore" data-id="' + esc(mid) + '" aria-label="' + (plan.maybe ? 'Take it off' : 'Not going') + '" aria-expanded="' + open + '">' + ic('down') + '</button></div>' + inv + '</div>';
+};
