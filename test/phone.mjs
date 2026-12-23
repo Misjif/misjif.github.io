@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.10');
+  is('version', await js('FamilyAndroid.version()'), '2.10.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -670,11 +670,22 @@ await step('plans go into his calendar', async () => {
   const title = await js(`FE.S.events.find(r => r.id === ${JSON.stringify(id)}).title`);
   const row = cal ? sh(`content query --uri content://com.android.calendar/events --projection _id:title:deleted --where "_id=${cal}"`) : '';
   yes('Plan it puts it in his calendar: ' + row.trim().slice(0, 140), !!cal && row.includes('title=' + title) && /deleted=0/.test(row));
+  // 2.10.1: Google's calendar app says "The requested event was not found" for an entry that hasn't reached Google yet, so On your
+  // calendar opens its day until then (this phone's calendar never syncs: no sync id, so always its day)
+  const reopen = async () => { await home(); if (await js('document.getElementById("sheet").hidden')) { await js(`FE.openSheet(${JSON.stringify(id)})`); await wait(900); } };
+  is('2.10.1: On your calendar opens its day, while the entry hasn’t reached Google', await js(`FamilyAndroid.calOpen(${JSON.stringify(cal)})`), 'day');
+  await wait(2500); console.log('the calendar opens: ' + top()); await reopen();
+  sh(`content delete --uri content://com.android.calendar/events/${cal}`);   // as if he deleted it in his calendar app
+  await tap('.actions.ev [data-act=calopen]', .5, .5, 2500); await reopen();
+  const cal2 = await js(`(() => { const p = Object.values(FE.S.plans).find(p => p.ref === ${JSON.stringify(id)}); return p ? String(p.cal || '') : ''; })()`);
+  const row2 = cal2 ? sh(`content query --uri content://com.android.calendar/events --projection _id:title:deleted --where "_id=${cal2}"`) : '';
+  yes('…and one deleted in his calendar goes back in with a tap there: ' + row2.trim().slice(0, 120), !!cal2 && cal2 !== cal && row2.includes('title=' + title) && /deleted=0/.test(row2));
+  is('…once, not again on the next tap', await js(`FamilyAndroid.calOpen(${JSON.stringify(cal2)})`), 'day'); await wait(1500); await reopen();
   await js('FE.readCalendar()'); await wait(800);
   yes('…and the app’s own reading of his calendar skips it (no clash with itself)', await js(`D.fitOf(FE.S.events.find(r => r.id === ${JSON.stringify(id)}), FE.S.cal).s !== 'clash'`));
   await tap('.planbox [data-act=unplan]', .5, .5, 1200);
-  const left = cal ? sh(`content query --uri content://com.android.calendar/events --projection _id --where "_id=${cal} AND deleted=0"`) : '';
-  yes('Not going after all takes it out again', !!cal && !/_id=/.test(left), left.trim().slice(0, 80));
+  const now = cal2 || cal, left = now ? sh(`content query --uri content://com.android.calendar/events --projection _id --where "_id=${now} AND deleted=0"`) : '';
+  yes('Not going after all takes it out again', !!now && !/_id=/.test(left), left.trim().slice(0, 80));
   await back();
 });
 

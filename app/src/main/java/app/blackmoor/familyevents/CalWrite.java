@@ -1,6 +1,8 @@
 package app.blackmoor.familyevents;
 
 import android.Manifest;
+import android.accounts.Account;
+import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
@@ -9,15 +11,19 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
+import android.provider.CalendarContract;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
 import android.util.Log;
 
 import org.json.JSONObject;
 
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.TimeZone;
 
 /**
  * 1.16: a plan goes into his own calendar (his Google account's main one) the moment he commits to it, and comes off again with
@@ -87,13 +93,58 @@ final class CalWrite {
         long id = ContentUris.parseId(u);
         Set<String> s = new HashSet<>(ours(c)); s.add(String.valueOf(id));
         prefs(c).edit().putStringSet("ids", s).apply();
+        sendSoon(c, cal);
         return id;
     }
 
-    /** 1.18: shows one of its own entries in the calendar app. Never anything it didn't add. */
-    static Intent view(Context c, long id) {
-        if (id <= 0 || !ours(c).contains(String.valueOf(id))) return null;
-        return new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(Events.CONTENT_URI, id));
+    /** 2.10.1: asks for the new entry to go up to its account now (Google's calendar app only knows an entry once it's there).
+     *  An ordinary sync request, at the front of the queue: it keeps to his sync settings. */
+    private static void sendSoon(Context c, long cal) {
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Calendars.CONTENT_URI, cal), new String[]{Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE}, null, null, null)) {
+            if (k == null || !k.moveToFirst() || k.isNull(0) || k.isNull(1) || CalendarContract.ACCOUNT_TYPE_LOCAL.equals(k.getString(1))) return;
+            Bundle b = new Bundle(); b.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true);
+            ContentResolver.requestSync(new Account(k.getString(0), k.getString(1)), CalendarContract.AUTHORITY, b);
+        } catch (RuntimeException e) { Log.w(TAG, "no sync asked: " + e); }
+    }
+
+    /** What "On your calendar" opens, and how: "event" (the entry itself), "day" (its day and hour), "gone" (it isn't in the calendar
+     *  any more), or "" (nothing: not one of its own). */
+    static final class Shown {
+        final Intent intent; final String how;
+        Shown(Intent intent, String how) { this.intent = intent; this.how = how; }
+    }
+
+    /** 1.18: shows one of its own entries in the calendar app. Never anything it didn't add.
+     *  2.10.1: Google's calendar app says "The requested event was not found" for an entry that hasn't reached Google yet (one with
+     *  no sync id: it was just added, or the phone is offline), so such an entry opens on its day and hour instead, where it shows
+     *  once it has. One deleted in the calendar app comes back "gone", so the app can put it back. */
+    static Shown view(Context c, long id) {
+        if (id <= 0 || !ours(c).contains(String.valueOf(id))) return new Shown(null, "");
+        Uri one = ContentUris.withAppendedId(Events.CONTENT_URI, id);
+        if (!allowed(c)) return new Shown(new Intent(Intent.ACTION_VIEW, one), "event");   // can't look: as before
+        String[] cols = {Events.DTSTART, Events.DTEND, Events.ALL_DAY, Events._SYNC_ID, Events.DELETED};
+        try (Cursor k = c.getContentResolver().query(one, cols, null, null, null)) {
+            if (k == null || !k.moveToFirst() || (!k.isNull(4) && k.getInt(4) == 1)) {   // deleted in the calendar app: no longer one of its own
+                Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id)); prefs(c).edit().putStringSet("ids", s).apply();
+                return new Shown(null, "gone");
+            }
+            long start = k.getLong(0), end = k.isNull(1) ? start : k.getLong(1); boolean allDay = !k.isNull(2) && k.getInt(2) == 1;
+            String sync = k.isNull(3) ? "" : k.getString(3);
+            if (sync.isEmpty()) {
+                Uri.Builder b = CalendarContract.CONTENT_URI.buildUpon().appendPath("time");
+                ContentUris.appendId(b, allDay ? noonOf(start) : start);
+                return new Shown(new Intent(Intent.ACTION_VIEW).setData(b.build()), "day");
+            }
+            return new Shown(new Intent(Intent.ACTION_VIEW, one).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end).putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, allDay), "event");
+        } catch (RuntimeException e) { Log.w(TAG, "can't look: " + e); return new Shown(new Intent(Intent.ACTION_VIEW, one), "event"); }
+    }
+
+    /** An all-day entry is kept at midnight UTC of its date: that same date at noon, here. */
+    private static long noonOf(long utcMidnight) {
+        Calendar u = Calendar.getInstance(TimeZone.getTimeZone("UTC")); u.setTimeInMillis(utcMidnight);
+        Calendar l = Calendar.getInstance(); l.clear(); l.set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH), 12, 0);
+        return l.getTimeInMillis();
     }
 
     /** Takes one of its own entries back out. Never anything it didn't add. */

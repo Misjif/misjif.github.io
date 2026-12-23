@@ -186,7 +186,16 @@ const ACTS = {
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
   dir: b => { const r = find(b.dataset.id); if (!r) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(whereTo(r)); A ? A.open(u) : window.open(u); },
-  calopen: b => { try { A?.calOpen?.(String(b.dataset.c)); } catch (e) { console.log('cal: ' + e.message); } },
+  // 1.18: "On your calendar" opens its entry (2.10.1: or its day, until the entry has reached Google). One deleted in the calendar
+  // app comes back "gone": a tap here means he wants it there, so it goes back in, and opens
+  calopen: b => { let how = '';
+    try { how = A?.calOpen?.(String(b.dataset.c)) ?? ''; } catch (e) { console.log('cal: ' + e.message); }
+    if (how !== 'gone') return;
+    const p = Object.values(S.plans).find(q => String(q.cal) === b.dataset.c); if (!p) return;
+    p.cal = null; toCal(p); store.set('plans', S.plans);
+    if (p.cal) { try { A.calOpen(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } toast('It wasn’t in your calendar any more, so it’s back in'); }
+    else toast('It isn’t in your calendar any more');
+    paint(); },
   addcal: b => { const r = find(b.dataset.id); if (!r) return; const a = aboutOf(r); calAdd(({ title: r.title, begin: D.msOf(r.day, Math.max(0, r.start)), end: r.start < 0 ? D.msOf(r.day + 1, 0) : D.msOf(r.day, r.end > r.start ? r.end : r.start + 60), allDay: r.start < 0, where: whereTo(r), about: ((a?.text ?? '').slice(0, 1500) + '\n\n' + r.url).trim() })); },
   share: b => { const r = find(b.dataset.id); if (r) shareOut(r.title, r.title + '\n' + shortDay(r.day) + (r.start < 0 ? '' : ', ' + D.hm(r.start)) + (r.place ? ' · ' + placeLine(r) : '') + '\n' + r.url); },
   moretext: b => { S.more[b.dataset.id] = true; paintSheet(); },

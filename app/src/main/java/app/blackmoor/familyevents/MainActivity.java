@@ -378,8 +378,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String calAdd(String json) { try { long id = CalWrite.add(getApplicationContext(), new JSONObject(json)); return id > 0 ? String.valueOf(id) : ""; } catch (JSONException e) { return ""; } }
         @JavascriptInterface public boolean calDrop(String id) { try { return CalWrite.drop(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return false; } }
         @JavascriptInterface public String calName() { return CalWrite.name(getApplicationContext()); }
-        @JavascriptInterface public void calOpen(String id) {   // 1.18: "On your calendar" opens the plan's entry in the calendar app
-            runOnUiThread(() -> { try { Intent i = CalWrite.view(getApplicationContext(), Long.parseLong(id)); if (i != null) startActivity(i); } catch (NumberFormatException | ActivityNotFoundException ignored) { } });
+        /** 1.18: "On your calendar" opens the plan's entry in the calendar app. 2.10.1: or its day, until the entry has reached Google;
+         *  says how ("event", "day", "gone" or ""), so the app can put back one that was deleted in the calendar */
+        @JavascriptInterface public String calOpen(String id) {
+            long n; try { n = Long.parseLong(id); } catch (NumberFormatException e) { return ""; }
+            CalWrite.Shown s = CalWrite.view(getApplicationContext(), n);
+            if (s.intent != null) runOnUiThread(() -> { try { startActivity(s.intent); } catch (ActivityNotFoundException ignored) { } });
+            return s.how;
         }
         // 1.17: where he is, during a planned outing only, to ask how it was once he has left
         @JavascriptInterface public void leave(String json) { Leave.set(getApplicationContext(), json); }
