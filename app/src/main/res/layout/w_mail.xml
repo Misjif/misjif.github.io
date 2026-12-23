@@ -128,12 +128,12 @@
         android:overScrollMode="never"
         android:scrollbars="none"
         android:visibility="gone" />
-    <!-- the cover: an envelope, and how it opens -->
+    <!-- the cover: an envelope, and how it opens. 2.12.2: clear, so it looks like the widget's own background ("blends in"); the
+         emails under it are hidden, not just covered (INVISIBLE), so nothing shows through -->
     <LinearLayout
         android:id="@+id/mcover"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/w_mailcover"
         android:gravity="center"
         android:orientation="vertical">
         <ImageView
@@ -150,6 +150,9 @@
             android:layout_marginTop="3dp"
             android:gravity="center"
             android:maxLines="2"
+            android:shadowColor="#A6000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:textColor="@color/w_soft2"
             android:textSize="11.5sp" />
     </LinearLayout>

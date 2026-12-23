@@ -372,7 +372,11 @@ public class EventsWidget extends AppWidgetProvider {
             MCROW = { R.id.mc1, R.id.mc2, R.id.mc3 }, MCFROM = { R.id.mcf1, R.id.mcf2, R.id.mcf3 }, MCSUBJ = { R.id.mcs1, R.id.mcs2, R.id.mcs3 };
 
     /** 2.12: THE EMAILS beside the picks: the newest one to three (his pick), under a cover that opens his way (a tap on it, the corner
-     *  button, or a swipe up in a list) and comes back by itself. Short widgets give each email one line; taller ones two. */
+     *  button, or a swipe up in a list) and comes back by itself. Short widgets give each email one line; taller ones two.
+     *  2.12.2: the cover is there whether or not any email has come (Brian, 23 Dec: "its function needs to be solely tied to itself,
+     *  not to any emails"): 2.12.1 drew it only over emails, so with none the swipe had nothing to slide to, a tap had no cover to open
+     *  and the corner had no eye. It's clear now, the widget's own background with the envelope and how it opens on it ("the same as
+     *  the background it covers so it blends in"); what's under it, the emails or "No new email yet", sits on the glass box. */
     private static void drawMail(Context c, RemoteViews v, int id, int size, boolean show, boolean bar) {
         v.setViewVisibility(R.id.mail, show ? View.VISIBLE : View.GONE);
         if (!show) return;
@@ -380,7 +384,7 @@ public class EventsWidget extends AppWidgetProvider {
         String how = mp.getString("how", "tap");
         int n = Math.max(1, Math.min(3, mp.getInt("n", 3))), auto = mp.getInt("auto", 1);
         long at = mp.getLong("openAt", 0), now = System.currentTimeMillis();
-        boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), access = MailListener.allowed(c), one = size == STRIP || size == TALL;
+        boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), access = MailListener.allowed(c), one = size == STRIP || size == TALL, corner = "corner".equals(how);
         JSONArray items = access ? MailListener.state(c).optJSONArray("items") : null;
         int count = items == null ? 0 : Math.min(n, items.length());
         if ("swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31 && size != FULL) {   // a list of two pages, the cover first (Android 12 on, below the tallest size; else a tap)
@@ -392,34 +396,38 @@ public class EventsWidget extends AppWidgetProvider {
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
             RemoteViews cov = new RemoteViews(pkg, R.layout.w_mailcov);
             cov.setViewLayoutHeight(R.id.mcrow, hp, TypedValue.COMPLEX_UNIT_DIP);
-            cov.setTextViewText(R.id.mcrowt, count > 0 ? "Swipe up to show" : "No new email yet");
-            cov.setContentDescription(R.id.mcrow, count > 0 ? "Emails, covered. Swipe up to show them." : "No new email yet.");
+            cov.setTextViewText(R.id.mcrowt, "Swipe up to show");
+            cov.setContentDescription(R.id.mcrow, "Emails, covered. Swipe up to show them.");
             b.addItem(1L, cov);
-            if (count > 0) {
-                RemoteViews card = new RemoteViews(pkg, R.layout.w_mailcard);
-                card.setViewLayoutHeight(R.id.mcard, hp, TypedValue.COMPLEX_UNIT_DIP);
-                for (int k = 0; k < 3; k++) {
-                    JSONObject o = k < count ? items.optJSONObject(k) : null;
-                    card.setViewVisibility(MCROW[k], o == null ? View.GONE : View.VISIBLE);
-                    if (o == null) continue;
-                    String from = o.optString("f"), subj = o.optString("s");
-                    card.setTextViewText(MCFROM[k], one || hp < 84 ? from + " · " + subj : from);
-                    card.setTextViewText(MCSUBJ[k], subj);
-                    card.setViewVisibility(MCSUBJ[k], one || hp < 84 ? View.GONE : View.VISIBLE);
-                    card.setOnClickFillInIntent(MCROW[k], new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k")));
-                    card.setContentDescription(MCROW[k], "Email from " + from + ": " + subj + ". Opens it.");
-                }
-                b.addItem(2L, card);
+            RemoteViews card = new RemoteViews(pkg, R.layout.w_mailcard);   // the second page: the emails, or that none has come yet
+            card.setViewLayoutHeight(R.id.mcard, hp, TypedValue.COMPLEX_UNIT_DIP);
+            for (int k = 0; k < 3; k++) {
+                JSONObject o = k < count ? items.optJSONObject(k) : null;
+                card.setViewVisibility(MCROW[k], o == null && k > 0 ? View.GONE : View.VISIBLE);
+                if (o == null) continue;
+                String from = o.optString("f"), subj = o.optString("s");
+                card.setTextViewText(MCFROM[k], one || hp < 84 ? from + " · " + subj : from);
+                card.setTextViewText(MCSUBJ[k], subj);
+                card.setViewVisibility(MCSUBJ[k], one || hp < 84 ? View.GONE : View.VISIBLE);
+                card.setOnClickFillInIntent(MCROW[k], new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k")));
+                card.setContentDescription(MCROW[k], "Email from " + from + ": " + subj + ". Opens it.");
             }
+            if (count == 0) {   // none yet: says so, and a tap opens the email app
+                card.setTextViewText(MCFROM[0], "No new email yet");
+                card.setTextViewText(MCSUBJ[0], "The newest show here");
+                card.setViewVisibility(MCSUBJ[0], hp < 60 ? View.GONE : View.VISIBLE);
+                card.setOnClickFillInIntent(MCROW[0], new Intent().setData(Uri.parse("fe-mail://app")));
+                card.setContentDescription(MCROW[0], "No new email yet. Opens your email app.");
+            }
+            b.addItem(2L, card);
             v.setRemoteAdapter(R.id.mlist, b.build());
             v.setPendingIntentTemplate(R.id.mlist, PendingIntent.getActivity(c, 3, new Intent(c, MailOpen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             // the widget can't tell when he swiped, so with "covers again" set it slides back to the cover at every redraw, and redraws
             // after his minutes while the phone is in use (an alarm that never wakes it)
-            if (auto > 0) { v.setScrollPosition(R.id.mlist, 0); if (count > 0) recoverLater(c, auto); }
+            if (auto > 0) { v.setScrollPosition(R.id.mlist, 0); recoverLater(c, auto); }
             return;
         }
         v.setViewVisibility(R.id.mlist, View.GONE);
-        v.setViewVisibility(R.id.mrows, View.VISIBLE);
         for (int k = 0; k < 3; k++) {
             v.setViewVisibility(MROW[k], k < Math.max(1, count) ? View.VISIBLE : View.GONE);
             JSONObject o = k < count ? items.optJSONObject(k) : null;
@@ -431,22 +439,23 @@ public class EventsWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(MROW[k], mailOpen(c, o.optString("k"), k));
             v.setContentDescription(MROW[k], "Email from " + from + ": " + subj + ". Opens it.");
         }
-        if (count == 0) {   // nothing yet, or Android's switch for it isn't on: says so, and a tap opens the app's Settings for it
+        if (count == 0) {   // none yet (a tap opens the email app), or Android's switch for it isn't on (a tap opens the app's Settings for it)
             v.setTextViewText(R.id.mf1, access ? "No new email yet" : "Email is off");
             v.setTextViewText(R.id.ms1, access ? "The newest show here" : "Tap to turn it on");
             v.setViewVisibility(R.id.ms1, View.VISIBLE);
-            v.setOnClickPendingIntent(R.id.mr1, openPage(c, "mail"));
+            v.setOnClickPendingIntent(R.id.mr1, access ? mailApp(c) : openPage(c, "mail"));
+            v.setContentDescription(R.id.mr1, access ? "No new email yet. Opens your email app." : "Email is off. Opens the app to turn it on.");
         }
-        boolean covered = !open && count > 0;   // nothing to hide: no cover
+        boolean covered = !open && access;   // with Android's switch off there's nothing to hide, and the note to turn it on shows
         v.setViewVisibility(R.id.mcover, covered ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.mrows, covered ? View.INVISIBLE : View.VISIBLE);   // under the cover, not there at all: TalkBack can't read them either (the phone test found them in the screen's tree)
         if (covered) {
-            v.setTextViewText(R.id.mcovt, "corner".equals(how) ? "" : "Tap to show");
-            v.setViewVisibility(R.id.mcovt, "corner".equals(how) ? View.GONE : View.VISIBLE);
-            v.setOnClickPendingIntent(R.id.mcover, mailCover(c, "corner".equals(how) ? null : Boolean.TRUE));   // the cover takes the tap, so nothing under it opens
-            v.setContentDescription(R.id.mcover, "corner".equals(how) ? "Emails, covered. The corner button shows them." : "Emails, covered. Tap to show them.");
+            v.setTextViewText(R.id.mcovt, corner ? "" : "Tap to show");
+            v.setViewVisibility(R.id.mcovt, corner ? View.GONE : View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.mcover, mailCover(c, corner ? null : Boolean.TRUE));   // the cover takes the tap, so nothing under it opens
+            v.setContentDescription(R.id.mcover, corner ? "Emails, covered. The corner button shows them." : "Emails, covered. Tap to show them.");
         }
-        boolean eye = count > 0 && (open || "corner".equals(how));
+        boolean eye = access && (open || corner);   // the corner button: always there in corner mode; with a tap, there to cover them again early
         v.setViewVisibility(R.id.meye, eye ? View.VISIBLE : View.GONE);
         if (eye) {
             v.setImageViewResource(R.id.meye, open ? R.drawable.wi_eyeoff : R.drawable.wi_eye);
@@ -454,7 +463,6 @@ public class EventsWidget extends AppWidgetProvider {
             v.setContentDescription(R.id.meye, open ? "Cover the emails" : "Show the emails");
         }
     }
-
 
     /** 2.12: how long the widget spent redrawing since a pick's first tap (taken off the time to its second) */
     private static volatile long swapBusy;
@@ -476,6 +484,12 @@ public class EventsWidget extends AppWidgetProvider {
     /** 2.12: one email on the widget: opens that email (MailOpen) */
     private static PendingIntent mailOpen(Context c, String key, int k) {
         Intent i = new Intent(c, MailOpen.class).setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(key))).putExtra("k", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** 2.12.2: the email app itself (MailOpen with no email to open), from "No new email yet" */
+    private static PendingIntent mailApp(Context c) {
+        Intent i = new Intent(c, MailOpen.class).setData(Uri.parse("fe-mail://app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 

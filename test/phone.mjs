@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.12.1');
+  is('version', await js('FamilyAndroid.version()'), '2.12.2');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -849,6 +849,34 @@ await step('the widget’s email', async () => {
   sh(`cmd notification allow_listener ${PKG}/${PKG}.MailListener`); await wait(1000);
   is('the email app: the shell, standing in for Gmail', await js('FamilyAndroid.widgetTap("mail", "com.android.shell")'), true);
   await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(1000);
+  // 2.12.2: the cover works on its own, with no email yet, every time (Brian found 2.12.1's only over emails: with none, no swipe,
+  // no tap and no eye; "its function needs to be solely tied to itself, not to any emails"): each way, open and closed twice
+  let xml;
+  const empty = (x) => !!findAll(x, /^No new email yet/)[0], tapOn = async (re) => { const f = findAll(xml, re)[0]; if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(2000); xml = ui(); } return !!f; };
+  await key('HOME', 800); await lab('374x204', 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail-empty.xml`, xml);
+  yes('no email yet: the cover is there anyway, and nothing under it shows', !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !empty(xml)); await shot('32a-widget-email-empty-covered');
+  for (const round of [1, 2]) {
+    yes(`…a tap opens it (${round} of 2): “No new email yet”`, await tapOn(/^Emails, covered\. Tap to show them\.$/) && empty(xml) && !!findAll(xml, /^Cover the emails$/)[0]);
+    if (round === 1) await shot('32a-widget-email-empty-shown');
+    yes(`…and the eye covers it again (${round} of 2)`, await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !empty(xml));
+  }
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "corner" }))'); await wait(500); await key('HOME', 800); await lab('374x204', 2200); xml = ui();
+  yes('the corner way, no email yet: the eye is there', !!findAll(xml, /^Show the emails$/)[0] && !!findAll(xml, /^Emails, covered\. The corner button shows them\.$/)[0] && !empty(xml));
+  for (const round of [1, 2]) {
+    yes(`…the eye opens it (${round} of 2)`, await tapOn(/^Show the emails$/) && empty(xml) && !!findAll(xml, /^Cover the emails$/)[0]);
+    yes(`…and covers it again (${round} of 2)`, await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Show the emails$/)[0] && !empty(xml));
+  }
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "swipe" }))'); await wait(500); await key('HOME', 800); await lab('374x204', 2200); xml = ui();
+  const listAt = (x) => { const m = /resource-id="[^"]*:id\/mlist"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(x); return m ? m.slice(1).map(Number) : null; };
+  yes('the swipe way, no email yet: the cover is there', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !empty(xml));
+  for (const round of [1, 2]) {
+    let L = listAt(xml); if (L) { const x = (L[0] + L[2]) >> 1, h = L[3] - L[1]; sh(`input swipe ${x} ${L[3] - 8} ${x} ${L[1] - h} 150`); await wait(1800); xml = ui(); }
+    yes(`…a swipe up shows “No new email yet” (${round} of 2)`, !!L && empty(xml) && !findAll(xml, /^Emails, covered\./)[0]);
+    if (round === 1) await shot('32a-widget-email-empty-swiped');
+    L = listAt(xml); if (L) { const x = (L[0] + L[2]) >> 1, h = L[3] - L[1]; sh(`input swipe ${x} ${L[1] + 8} ${x} ${L[3] + h} 150`); await wait(1800); xml = ui(); }
+    yes(`…and a swipe down covers it (${round} of 2)`, !!L && !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !empty(xml));
+  }
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "tap" }))'); await wait(800);
   for (const [tag, from, subj] of [['fe1', 'Ann Smith', 'Lunch on Friday?'], ['fe2', 'Library', 'Your hold is ready']]) { sh(`cmd notification post -t '${from}' ${tag} '${subj}'`); await wait(900); }
   const st = JSON.parse(await js('FamilyAndroid.mailState()'));
   yes('Notification access on, and the alerts kept: ' + JSON.stringify({ access: st.access, count: st.count }), st.access === true && st.count >= 2);
@@ -856,7 +884,7 @@ await step('the widget’s email', async () => {
   await js('document.querySelector("[data-act=info]")?.click()'); await wait(900); await js('FE.ACTS.mailset()'); await wait(900);
   yes('Settings, The widget’s email: on, and allowed', await js('document.querySelector("#mailbox .switch")?.getAttribute("aria-checked") === "true"') && /Allowed/.test(await text('#panel') ?? '')); await shot('32-widget-email-settings');
   await key('HOME', 800); await lab('374x326', 2200);
-  let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail.xml`, xml);
+  xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail.xml`, xml);
   const cover = findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0];
   yes('the widget: the emails beside the picks, covered', !!cover && !findAll(xml, /^Email from Ann Smith/)[0] && findAll(xml, /^Book ahead: /).length >= 1); await shot('32b-widget-email-covered');
   if (cover) { sh(`input tap ${cover.x} ${cover.y}`); await wait(2000); xml = ui(); }
