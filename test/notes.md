@@ -1,16 +1,12 @@
-**Lexington Family Events 2.9: every page built the same way.** It installs over 2.8 and keeps everything.
+**Lexington Family Events 2.10: every page in the same few questions.** It installs over 2.9 and keeps everything.
 
-- **One layout everywhere.** Event pages, place pages and the deals page now share the same build, in the same order: the title, then **Entry and Directions side by side**, then Going?, the weather and where, the small facts, Good to know, how busy, how active, the details, and where it's from. Plan it and Invite are always at the bottom, and Save is always the star at the top.
-- **Entry, always left of Directions.** It says how you get in: Get tickets, Sign up, Book ahead, Sign-up opens (with the day), Booked, Full, Pay at the door, or Just show up / Free entry when there's nothing to book. If there's booking, a tap opens the page where you book, and that's the organizer's own ticket page when the listing gives it. A line under it says why to book early.
-- **Booking and planning work together.** After you open the booking page and come back: "Did you get tickets?" Yes marks it booked and plans it, in one tap. Plan it on something that needs booking adds the next step to the plan ("Next: get the tickets", with the button) until it's booked.
-- **Good to know, easier to take in.** Everything is still there, sorted into kinds that each look different:
-  - Timing, as a timeline with when it starts and ends: get there early, when it gets dark, when the lights look best
-  - Bring, as tiles
-  - Getting there
-  - For little ones
-  - Rules, each with its mark (not allowed, welcome, required)
-  - What's there
-  - The fine print, below a line
-- **Places got everything events have:** the weather and where boxes on every place (indoors it says the weather won't matter much), their hours in a box of their own, and when it's too late to go today, Plan it for tomorrow.
-- Lights Under Louisville now says to get passes ahead (they're sold online only).
-- The moon and sun stay below the status bar.
+- **The answers first.** Under Entry and Directions, six tiles answer what you'd ask first: does it fit (or is the place open), when to leave, ages, how busy, how active, and the weather. A tap on a tile takes you to the part with the rest.
+- **Then the same four parts, in the same order, on every event and place:**
+  - **When:** whether it fits, the times on one timeline (leave home, get there early, it starts, it ends), other dates, and a place's hours and quietest times
+  - **Where:** the address (a tap for directions), parking and getting there, and the place's own story
+  - **What to expect:** who it's for, how busy, how active, the weather, what to bring, little ones, rules
+  - **About:** its own words, what's there, events at a place soon, and where it's from
+- **Each part's heading is its answer,** like "Busy · low activity · 46°", so scrolling the headings tells you the page.
+- **The why is folded away.** "Why busy, and how it's estimated" and a place's story open with a tap, and stay the way you left them.
+- **Your plan, once it's planned,** is its own part near the top: the next step, I've got this, move it, get ready, or not going.
+- **Each fact once:** no more drive time, ages, closed days or "times can change" said two or three times on one page, and addresses drop the city and zip.

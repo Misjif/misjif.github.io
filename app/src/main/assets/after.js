@@ -5,7 +5,6 @@
 // Plans made before 1.16, or while the calendar couldn't be written to, go in once it can
 let askedWrite = false;
 const calWrite = () => !WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'granted';
-const calWill = () => calWrite() || (!WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'ask');   // 1.18: planning would put it there (after Android asks)
 const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.calWrite?.() === 'blocked') return; askedWrite = true; A.askCalWrite(); };
 const toCal = p => {
   if (!p || p.cal || p.maybe || WEB || BG || !A?.calAdd || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes

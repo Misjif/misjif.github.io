@@ -36,8 +36,17 @@ const dirTile = (data, sub) => data
   ? '<button class="etile dirt" ' + data + ' aria-label="' + esc('Directions to ' + sub) + '">' + tileIn('go', 'Directions', sub) + ic('right', 'chev') + '</button>'
   : '<div class="etile dirt off" role="note">' + tileIn('go', 'Directions', sub) + '</div>';
 // the row itself, and under it, a line on why to book (or a place's own words on getting in) when there is one
-const actRow = (e, data, dir) => '<div class="actrow">' + entryTile(e, data) + dir + '</div>' +
-  (e.why ? '<p class="entry-why">' + ic(e.st === 'soon' ? 'clock' : 'info') + '<span>' + esc(e.why) + '</span>' + (e.st === 'soon' && data.includes('data-k="ev"') && !WEB ? '<button class="linkbtn" data-act="remind" ' + data.replace(/data-k="ev" /, '') + '>Remind me</button>' : '') + '</p>' : '');
+// each fact once: words that were already said. mostlySaid: most of a line's words are in what's shown already.
+// dropSaid: a clause of a line that was already said goes ("…, and busy days sell out" after "busy days sell out")
+const wordsOf = t => String(t ?? '').toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+const mostlySaid = (line, shown) => { const w = wordsOf(line), have = new Set(wordsOf(shown)); return w.length > 0 && w.filter(x => have.has(x)).length / w.length >= 0.7; };
+const dropSaid = (line, said) => { const norm = t => wordsOf(t).join(' '), had = norm(said), parts = String(line).split(/(,\s+and\s+|;\s+|,\s+)/);
+  let out = ''; for (let i = 0; i < parts.length; i += 2) { const c = parts[i], n = norm(c); if (n.split(' ').length >= 3 && had.includes(n)) continue; out += (out && i ? parts[i - 1] : '') + c; }
+  out = out.trim().replace(/[,;:\s]+$/, ''); return out && !/[.!?]$/.test(out) ? out + '.' : out; };
+// the line under the tiles says only what the tile doesn't: a why that opens with the tile's own words drops them
+const whyLess = (why, s) => { const t = String(s ?? '').replace(/[.…]+$/, ''); if (!why || t.length < 8 || !why.toLowerCase().startsWith(t.toLowerCase())) return why; const rest = why.slice(t.length).replace(/^[\s.;:,–-]+/, ''); return rest ? rest[0].toUpperCase() + rest.slice(1) : ''; };
+const actRow = (e, data, dir) => { const why = whyLess(e.why, e.s); return '<div class="actrow">' + entryTile(e, data) + dir + '</div>' +
+  (why ? '<p class="entry-why">' + ic(e.st === 'soon' ? 'clock' : 'info') + '<span>' + esc(why) + '</span>' + (e.st === 'soon' && data.includes('data-k="ev"') && !WEB ? '<button class="linkbtn" data-act="remind" ' + data.replace(/data-k="ev" /, '') + '>Remind me</button>' : '') + '</p>' : ''); };
 
 // BOOKING AND PLANNING, tied both ways. Opening the page to book, then coming back, asks "Did you get tickets?": a yes marks it booked
 // and plans it too. Planning one that needs booking adds the next step, book it, to its plan; it stays until it's booked
@@ -61,29 +70,33 @@ const DETAIL_ACTS = {
   ibooked: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, booked: true }; if (pl.src === 'ev') { const r = find(pl.ref); if (r) { S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); } } savePlans(); toast('Booked'); paint(); },
 };
 
-// GOOD TO KNOW, sorted into kinds, each drawn its own way so it reads at a glance: Timing (a timeline where there are times), Bring,
-// Getting there, For little ones, Rules, What's there, and the fine print. Everything that was there still is
-const KG = [['when', 'clock', 'Timing'], ['wear', 'bag', 'Bring'], ['go', 'pin', 'Getting there'], ['kids', 'smile', 'For little ones'], ['rules', 'alert', 'Rules'], ['more', 'sparkle', 'What’s there']];
-const knowBox = (L, anchors = []) => {
-  if (!L.length) return '';
-  const by = g => L.filter(x => x.g === g), fine = by('fine');
-  if (fine.length === L.length) return fine.map(x => '<p class="kfine solo">' + ic('info') + '<span>' + esc(x.s) + '</span></p>').join('');   // only the fine print: a line, not a box
-  let h = '<div class="box know"><h3>Good to know</h3>';
-  for (const [g, i, name] of KG) {
-    const G = by(g); if (!G.length) continue;
-    h += '<div class="kg k-' + g + '"><div class="kg-h">' + ic(i) + '<span>' + esc(name) + '</span></div>';
-    if (g === 'when') {
-      const T = G.filter(x => x.at != null), U = G.filter(x => x.at == null);
-      if (T.length) { const all = [...T, ...anchors.filter(a => !T.some(x => Math.abs(x.at - a.at) < 3))].sort((x, y) => x.at - y.at);
-        h += '<ol class="ktime">' + all.map(x => '<li' + (x.anchor ? ' class="anc"' : '') + '><b>' + esc(D.hm(((x.at % 1440) + 1440) % 1440)) + '</b><span>' + esc(x.s) + '</span></li>').join('') + '</ol>'; }
-      if (U.length) h += '<ul class="klist">' + U.map(x => '<li>' + ic(x.i) + '<span>' + esc(x.s) + '</span></li>').join('') + '</ul>';
-    } else if (g === 'wear') h += '<div class="ktiles">' + G.map(x => '<div class="ktile">' + ic(x.i) + '<span>' + esc(x.s) + '</span></div>').join('') + '</div>';
-    else if (g === 'rules') h += '<ul class="krules">' + G.map(x => { const k = /\bno\b|not allowed|aren’t allowed|close/i.test(x.s) ? 'no' : /welcome|free/i.test(x.s) ? 'ok' : 'must'; return '<li class="' + k + '">' + ic(k === 'no' ? 'x' : k === 'ok' ? 'check' : 'alert') + '<span>' + esc(x.s) + '</span></li>'; }).join('') + '</ul>';
-    else h += '<ul class="klist' + (g === 'go' ? ' kbar' : '') + '">' + G.map(x => '<li>' + ic(x.i) + '<span>' + esc(x.s) + '</span></li>').join('') + '</ul>';
-    h += '</div>';
-  }
-  return h + fine.map(x => '<p class="kfine">' + ic('info') + '<span>' + esc(x.s) + '</span></p>').join('') + '</div>';
-};
+// 2.10: THE PAGE IN QUESTIONS (Brian, 22 Dec 22:59). At a glance first: the answers to what's asked first, each a tap from its details. Then
+// one section per question, in the same order on every page: Your plan (once planned), When, Where, What to expect, About. Each section's
+// heading is its answer, under a small word for the question; each kind of information has its own look (tiles, a timeline, rows, meters,
+// text); the why and the background fold away, and stay open or shut as he left them. (NN/g: the inverted pyramid, layer-cake scanning,
+// progressive disclosure, common region; Baymard: collapsed sections on mobile, never the key facts)
+const atGlance = L => '<div class="atg">' + L.filter(Boolean).map(g => '<button class="atg-t' + (g.c ? ' ' + g.c : '') + '" data-act="jump" data-to="' + g.to + '" aria-label="' + esc(g.k + ': ' + g.v + (g.s ? ', ' + g.s : '')) + '"><span class="atg-k">' + (g.svg ?? ic(g.i)) + esc(g.k) + '</span><b>' + esc(g.v) + '</b>' + (g.s ? '<i>' + esc(g.s) + '</i>' : '') + '</button>').join('') + '</div>';
+const dsec = (id, i, q, head, body, cls = '') => '<section class="dsec' + (cls ? ' ' + cls : '') + '" id="' + id + '"><div class="dsec-q">' + ic(i) + esc(q) + '</div>' + (head ? '<h2 class="dsec-h">' + head + '</h2>' : '') + body + '</section>';   // head is HTML, escaped by the caller
+const dfold = (key, label, body) => body ? '<details class="fold" data-k="' + esc(key) + '"' + (S.det?.[key] ? ' open' : '') + '><summary><span>' + esc(label) + '</span>' + ic('down', 'chev') + '</summary><div class="fold-b">' + body + '</div></details>' : '';
+if (!BG) document.addEventListener('toggle', e => { const d = e.target; if (d?.matches?.('details.fold')) { S.det = S.det ?? {}; S.det[d.dataset.k] = d.open; } }, true);
+DETAIL_ACTS.jump = b => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+// ages, short enough for a tile: "1–11", "All ages"
+const AGEMAP = [[/bab|infant/i, 0, 1], [/toddler/i, 1, 3], [/preschool/i, 3, 5], [/elementary|school[- ]age/i, 5, 11], [/tween|middle school/i, 10, 13], [/teen/i, 13, 18]];
+const ageShort = t => { const s = String(t ?? '').trim(); if (!s) return ''; if (/all ages|babies to teens|everyone|any age/i.test(s)) return 'All ages'; const m = AGEMAP.filter(([re]) => re.test(s)); if (!m.length) return s.length <= 12 ? s : s.split(/[,;(]/)[0].trim().slice(0, 12); const lo = Math.min(...m.map(x => x[1])), hi = Math.max(...m.map(x => x[2])); return lo === 0 && hi >= 18 ? 'All ages' : lo + '–' + hi + (hi >= 18 ? '+' : ''); };
+// the tips' kinds, each drawn its own way (2.9), now placed in the section they answer: times in When, getting there in Where, bring,
+// little ones and rules in What to expect, what's there and the fine print in About
+const kTime = (T, anchors = []) => { if (!T.length) return ''; const all = [...T, ...anchors.filter(a => !T.some(x => Math.abs(x.at - a.at) < 3))].sort((x, y) => x.at - y.at);
+  return '<ol class="ktime">' + all.map(x => '<li' + (x.anchor ? ' class="anc"' : '') + '><b>' + esc(D.hm(((x.at % 1440) + 1440) % 1440)) + '</b><span>' + esc(x.s) + '</span></li>').join('') + '</ol>'; };
+const kList = (G, cls = '') => G.length ? '<ul class="klist' + (cls ? ' ' + cls : '') + '">' + G.map(x => '<li>' + ic(x.i) + '<span>' + esc(x.s) + '</span></li>').join('') + '</ul>' : '';
+const kTiles = G => G.length ? '<div class="ktiles">' + G.map(x => '<div class="ktile">' + ic(x.i) + '<span>' + esc(x.s) + '</span></div>').join('') + '</div>' : '';
+const kRules = G => G.length ? '<ul class="krules">' + G.map(x => { const k = /\bno\b|not allowed|aren’t allowed/i.test(x.s) ? 'no' : /welcome|free/i.test(x.s) ? 'ok' : 'must'; return '<li class="' + k + '">' + ic(k === 'no' ? 'x' : k === 'ok' ? 'check' : 'alert') + '<span>' + esc(x.s) + '</span></li>'; }).join('') + '</ul>' : '';
+const kFine = G => G.map(x => '<p class="kfine">' + ic('info') + '<span>' + esc(x.s) + '</span></p>').join('');
+const kGroup = (g, i, name, body) => body ? '<div class="kg k-' + g + '"><div class="kg-h">' + ic(i) + '<span>' + esc(name) + '</span></div>' + body + '</div>' : '';
+// What to expect's rows: the crowd (a small gauge, its word, why folded away), how active, the weather
+const crowdRow = (c, note, extra, key, fine) => '<div class="xrow"><div class="xg">' + gauge(c) + '</div><div class="xt"><span class="xk">Crowd</span><b class="c' + c.level + '">' + esc(c.word) + '</b><i>' + esc(note) + '</i></div></div>' + extra +
+  dfold(key, 'Why ' + c.word.toLowerCase() + ', and how it’s estimated', '<ul class="reasons">' + c.reasons.map(x => '<li>' + (x.n > 0 ? ic('up2', 'u') : x.n < 0 ? ic('down2', 'd') : ic('dot', 'z')) + '<span>' + esc(x.why) + '</span></li>').join('') + '</ul><div class="fine">' + esc(fine) + '</div>');
+const actRowX = (n, why, hard, how) => '<div class="xrow xact"><div class="xt"><span class="xk">Activity</span><div class="lvls" aria-hidden="true">' + ['Low', 'Medium', 'High'].map((x, i) => '<span class="lvl act' + (i + 1) + (i + 1 === n ? ' on' : '') + '">' + x + '</span>').join('') + '</div><p class="actwhy">' + ic('walk') + '<span><b class="act' + n + '">' + ACTWORD[n] + '</b> · ' + esc(why) + '</span></p>' + (hard ? hardLine(hard) : '') + '<p class="xfine">' + esc(how) + '</p></div></div>';
+const wxRowX = (svg, big, lo, line, note) => '<div class="xrow xwx"><div class="xi">' + svg + '</div><div class="xt"><span class="xk">Weather</span><b>' + big + (lo ? ' <span class="lo">' + lo + '</span>' : '') + '</b><i>' + line + '</i>' + (note ? '<i>' + note + '</i>' : '') + '</div></div>';   // already escaped
 // a place's tips are plain sentences: sorted by what they're about (its history and features first, so "opened on an old parking lot" isn't parking)
 const PTIP = [
   ['more', /\b(opened|built|rebuilt|founded|restored) (in|on)\b|\bsince \d{4}\b/i, 'sparkle'],

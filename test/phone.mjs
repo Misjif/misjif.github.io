@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.9');
+  is('version', await js('FamilyAndroid.version()'), '2.10');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -130,9 +130,20 @@ await step('her work days', async () => {
 await step('an event in full', async () => {
   await js('scrollTo(0, 0)'); await tap('.ev .ev-hit', .4, .5, 1500);
   yes('it opens', await js('!document.getElementById("sheet").hidden')); await shot('05-event', 800);
-  yes('the crowd gauge and its reasons', await js('!!document.querySelector(".gauge svg") && document.querySelectorAll(".reasons li").length >= 2'));
-  yes('the weather and where', await js('document.querySelectorAll(".pair .box").length === 2'));
-  yes('2.1: the answer first (' + await text('.ans .ans-h') + '), and Plan it with its arrow at the bottom', !!(await text('.ans .ans-h')) && await js('!!document.querySelector(".actions.ev .planit [data-act=evmore]") || !!document.querySelector(".actions.ev [data-act=sendopen]")'));
+  // 2.10: the page in questions. Six answers first, then the same sections in the same order, the why folded away
+  const atg = await js('[...document.querySelectorAll("#panel .atg .atg-t")].map(b => b.querySelector(".atg-k").textContent + "=" + b.querySelector("b").textContent).join(" · ")');
+  yes('2.10: the answers first, six of them: ' + atg, (atg.match(/=/g) ?? []).length === 6 && /^Fits\?=/.test(atg) && /Crowd=.+ · Activity=.+ · Weather=/.test(atg));
+  const secs = await js('[...document.querySelectorAll("#panel .dsec")].map(s => s.id + ":" + s.querySelector(".dsec-q").textContent).join(" · ")');
+  yes('…then the same sections, in order: ' + secs, /sec-when:When · sec-where:Where · sec-expect:What to expect · sec-about:About$/.test(secs));
+  yes('the crowd gauge, its reasons folded away', await js('!!document.querySelector("#sec-expect .xg svg") && document.querySelectorAll("#sec-expect details.fold .reasons li").length >= 2 && !document.querySelector("#sec-expect details.fold").open'));
+  yes('…and Plan it with its arrow at the bottom', await js('!!document.querySelector(".actions.ev .planit [data-act=evmore]") || !!document.querySelector(".actions.ev [data-act=sendopen]")'));
+  await tap('.atg-t[data-to=sec-expect]', .5, .5, 1200);
+  const top = await js('Math.round(document.getElementById("sec-expect").getBoundingClientRect().top - document.getElementById("panel").getBoundingClientRect().top)');
+  yes('a tap on Crowd goes to What to expect (its top at ' + top + ' px)', top >= 0 && top <= 60);
+  await tap('#sec-expect details.fold summary', .3, .5, 800);
+  yes('…the why opens', await js('document.querySelector("#sec-expect details.fold").open && document.querySelector("#sec-expect details.fold .reasons").getBoundingClientRect().height > 20')); await shot('05b-event-why', 300);
+  await js('FE.paint()'); await wait(400);
+  yes('…and stays open after a repaint', await js('!!document.querySelector("#sec-expect details.fold")?.open'));
   await until('!document.querySelector(".skel.thin")', 8000);
   await js('document.getElementById("panel").scrollTop = 900'); await shot('06-event-lower', 600);
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
@@ -220,7 +231,7 @@ await step('ideas: places to go any day', async () => {
   await back(); is('…then to Today', await js('location.hash'), '#today');
 });
 
-// 2.9: every detail page has the same build: Entry | Directions under the title, Going?, Weather and Where, Plan it and Invite at the bottom.
+// 2.9: every detail page has the same build: Entry | Directions under the title, and Plan it and Invite at the bottom. 2.10: then six answers, then When, Where, What to expect, About.
 // Entry opens the page to book (the organizer's own, when the listing gives it); back from it, "Did you get tickets?"; planning adds the step
 await step('entry and directions, on every page', async () => {
   yes('the library’s sign-up pages were read', await until('Object.keys(FE.S.reg).length >= 2', 30000));
@@ -249,13 +260,14 @@ await step('entry and directions, on every page', async () => {
   // a place: the same row, the same Weather and Where, Plan it and Invite at the bottom
   await open('FE.openIdea("lib-central")'); t = await tile();
   yes('a place has the same row: ' + t, /^DIV \| e-none \| Free entry/.test(t) && /\| BUTTON$/.test(t));
-  yes('…the same weather and where', await js('document.querySelectorAll(".pair .box").length === 2'));
+  const psecs = await js('[...document.querySelectorAll("#panel .dsec")].map(s => s.id).join(",") + " | " + [...document.querySelectorAll("#panel .atg .atg-k")].map(k => k.textContent).join(",")');
+  yes('…the same answers first and the same sections: ' + psecs, /sec-when,sec-where,sec-expect,sec-about \| Open\?,(Leave|Time there),Ages,Crowd,Activity,Weather$/.test(psecs));
   yes('…and Plan it and Invite at the bottom, as on an event', await js('!!document.querySelector(".actions.ev .planit") && !!document.querySelector(".actions.ev [data-act=sendopen]") && !document.querySelector(".actions [data-act=idir]")')); await shot('33-place-same-build');
-  // Good to know in kinds: the light drive's times on a timeline, with when it starts
+  // When: the light drive's times on a timeline, with when it starts
   await open(`FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title) && r.day === D.dayOf(Date.now())).id)`);
-  await js('document.querySelector(".box.know")?.scrollIntoView({ block: "center" })'); await wait(500);
-  const kt = await js('[...document.querySelectorAll(".box.know .ktime li")].map(l => l.textContent).join(" · ")');
-  yes('Good to know in kinds, the times on a timeline: ' + kt, (kt.match(/ · /g) ?? []).length >= 2 && /It starts/.test(kt)); await shot('34-good-to-know');
+  await js('document.querySelector("#sec-when")?.scrollIntoView({ block: "start" })'); await wait(500);
+  const kt = await js('[...document.querySelectorAll("#sec-when .ktime li")].map(l => l.textContent).join(" · ")');
+  yes('When has the times on a timeline: ' + kt, (kt.match(/ · /g) ?? []).length >= 2 && /It starts/.test(kt)); await shot('34-when-timeline');
   await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(500);
 });
 
@@ -673,7 +685,7 @@ await step('your plans', async () => {
   await tap('.plansbar', .5, .5, 1300);
   const L = JSON.parse(await js('JSON.stringify({ m: [...document.querySelectorAll(".plist-m")].map(e => e.textContent), n: document.querySelectorAll(".ptile").length, maybe: document.querySelectorAll(".ptile.maybe").length, q: !!document.querySelector("#panel .info-top .qbtn") })'));
   yes('…every plan, by month, with the “?” at the top: ' + JSON.stringify(L), L.m.length >= 1 && L.n >= 2 && L.maybe >= 1 && L.q); await shot('30-your-plans');
-  await tap('.plist [data-act=open][data-id=' + JSON.stringify(ids.a) + ']', .5, .5, 1500); yes('…a tap opens its page', await js(`FE.S.open === ${JSON.stringify(ids.a)} && !!document.querySelector("#panel .ans")`));
+  await tap('.plist [data-act=open][data-id=' + JSON.stringify(ids.a) + ']', .5, .5, 1500); yes('…a tap opens its page', await js(`FE.S.open === ${JSON.stringify(ids.a)} && !!document.querySelector("#panel .atg")`));
   await key('BACK', 1200); yes('…and Back returns to the list', await js('FE.S.info === "plans" && !!document.querySelector(".plist")'));
   const P = JSON.stringify(ids.pb), yesSel = '[data-act=mkyes][data-p=' + P + ']', dropSel = '[data-act=pdrop][data-p=' + P + ']';
   await tap(yesSel, .5, .5, 1200); yes('…a maybe becomes a yes, right there', await js(`!!FE.S.plans[${P}] && !FE.S.plans[${P}].maybe`));
@@ -788,7 +800,8 @@ await step('big text', async () => {
   await fits('an event', 'FE.ACTS.tab({ dataset: { tab: "today" } }); FE.ACTS.open({ dataset: { id: FE.S.events.find(r => !r.deal && r.day > FE.today()).id } })');
   await fits('tickets', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Santa Breakfast/.test(r.title)).id)');   // 2.9: Entry and Directions
   await fits('a place', 'FE.back(); FE.openIdea("aviation")');
-  await fits('Good to know', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title)).id); setTimeout(() => document.querySelector(".box.know")?.scrollIntoView({ block: "start" }), 300)');
+  await fits('When', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title)).id); setTimeout(() => document.querySelector("#sec-when")?.scrollIntoView({ block: "start" }), 300)');
+  await fits('What to expect', 'document.querySelector("#sec-expect details.fold")?.setAttribute("open", ""); document.querySelector("#sec-expect")?.scrollIntoView({ block: "start" })');   // 2.10, with the why open
   await fits('Event sources', 'FE.back(); FE.ACTS.info(); FE.ACTS.srcs()');
   await fits('Your plans', 'FE.back(); FE.back(); FE.ACTS.plans()');
   await js('FE.back()');
