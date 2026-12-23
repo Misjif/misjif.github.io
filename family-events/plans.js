@@ -200,7 +200,7 @@ const takeRest = () => { try { const q = JSON.parse(A?.takeRest?.() ?? 'null'); 
 // planned events, that you can easily click on and plan them, modify them, etc. as needed, and view the actual event page").
 // Every plan from today on, by month. A tap opens its page (the event's or the place's), where it moves, changes hands or comes off;
 // a maybe becomes a yes right here, Get ready is a tap away in its last week, and taking one off asks for a second tap.
-// It opens from the bar at the top of Our week, and the same bar on Now under Next up
+// It opens from its tab, Plans (2.11), and from the bar on Now under Next up
 const upPlans = () => Object.values(S.plans).filter(p => p.day >= today()).sort((a, b) => a.day - b.day || a.start - b.start);
 const plansBar = (quiet = false) => {
   const L = upPlans(); if (quiet && !L.length) return '';
@@ -218,13 +218,14 @@ const planTile = p => {
     (WEB ? '' : '<div class="ptile-acts">' + (p.maybe ? '<button class="btn gold sm" data-act="mkyes" data-p="' + esc(p.id) + '">' + ic('check') + 'Make it a yes</button>' : p.day - today() <= 7 && (r || pl) ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Get ready</button>' : '') +
       '<button class="linkbtn' + (drop ? ' warn' : '') + '" data-act="pdrop" data-p="' + esc(p.id) + '">' + (drop ? 'Tap again to take it off' : p.maybe ? 'Take it off' : 'Not going') + '</button></div>') + '</div>';
 };
-const plansView = () => {
+// 2.11: it's a tab of its own, Plans (Brian, 23 Dec 07:13: "where is the easy access tab where it banks all planned events"); the bar
+// on Now still opens it
+const plansPage = () => {
   const L = upPlans(), m = L.filter(p => p.maybe).length;
-  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>Your plans</h1></div><div class="info-body plist">';
+  let h = '<div class="page-top"><h1>Your plans</h1><p>' + esc(L.length ? L.length + (L.length === 1 ? ' plan' : ' plans') + ' from today on' + (m ? ', ' + m + ' penciled in' : '') : 'From today on') + '</p></div><div class="plist ptab">';
   if (!L.length) return h + '<div class="plist-empty">' + ic('list') + '<h2>Nothing planned yet</h2><p>Plan an event or a place from its page, and it shows up here, by month.</p><button class="btn gold" data-act="pfind">' + ic('search') + 'Find something</button></div></div>';
-  h += '<p class="plist-sum">' + esc(L.length + (L.length === 1 ? ' plan' : ' plans') + ' from today on' + (m ? ', ' + m + ' penciled in' : '') + '. Tap one for its page' + (WEB ? '.' : ': move it, hand it off, or take it off.')) + '</p>';
+  h += '<p class="plist-sum">' + esc(WEB ? 'Tap one for its page.' : 'Tap one for its page: move it, hand it off, or take it off. Not going takes it off your calendar too.') + '</p>';
   let mo = '';
   for (const p of L) { const k = D.sayDay(p.day, { month: 'long', year: 'numeric' }); if (k !== mo) { h += '<h2 class="plist-m">' + esc(k) + '</h2>'; mo = k; } h += planTile(p); }
   return h + '</div>';
 };
-const openPlans = () => { remember(); S.pDrop = null; S.info = 'plans'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = plansView(); PANEL.scrollTop = 0; deep(); };

@@ -150,12 +150,11 @@ const ideaSheet = id => {
   h += dsec('sec-about', 'info', 'About', '', ab) + '</div>';
   return h + placeBar(p, day, plan) + sendSheet();
 };
-// the bar at the bottom, as an event's: Plan it (its arrow: Pencil it in) and Invite; planned, it's the calendar and Invite
+// the bar at the bottom, as an event's: Plan it (its arrow: Pencil it in) and Invite; planned, it's the calendar (its arrow: Not going) and Invite
 const placeBar = (p, day, plan) => {
   const inv = main => '<button class="act ' + (main ? 'main' : 'wide') + '" data-act="sendopen" data-k="idea" data-id="' + p.id + '" data-d="' + day + '" data-m="invite">' + ic('userplus') + 'Invite</button>';
   if (WEB) return '<div class="actions ev">' + inv(true) + '</div>';
-  if (plan && !plan.maybe) return '<div class="actions ev">' + (plan.cal ? '<button class="act wide" data-act="calopen" data-c="' + esc(plan.cal) + '">' + ic('check') + 'On your calendar</button>' : '<span class="act wide off">' + ic('check') + 'Planned</span>') + inv(true) + '</div>';
-  if (plan) return '<div class="actions ev"><button class="act main" data-act="mkyes" data-p="' + esc(plan.id) + '">' + ic('check') + 'Make it a yes</button>' + inv() + '</div>';
+  if (plan) return plannedBar('idea:' + p.id, plan, inv(!plan.maybe));   // 2.11: its arrow has Not going
   const slot = SLOTS().find(([a]) => day > today() || a > clock() + 30), trip = tripSlots(p, day);
   if (!slot && !trip && day === today()) return '<div class="actions ev"><button class="act main" data-act="planidea" data-id="' + p.id + '" data-d="' + (day + 1) + '">' + ic('calplus') + 'Plan it for tomorrow</button>' + inv() + '</div>';   // too late for today
   if (!slot && !trip) return '<div class="actions ev">' + inv(true) + '</div>';

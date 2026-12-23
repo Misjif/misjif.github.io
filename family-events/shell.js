@@ -4,8 +4,9 @@
 // PAINTING
 // 2.0: four tabs that never move. Their keys stay 1.x's (today is Now, explore is Find, plan is Our week), so links from the widget,
 // the nudges and Back keep working; Saved lives in Our week now, and About is Settings (the round button at the top of Now)
-const TABS = [['today', 'Now', 'sun'], ['explore', 'Find', 'search'], ['plan', 'Our week', 'calendar'], ['ideas', 'Ideas', 'ideas']];
-const tabs = () => { $('#tabs').innerHTML = TABS.map(([k, l, i]) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '" aria-label="' + l + '">' + ic(i) + '<span class="lbl">' + l + '</span></button>').join(''); };
+const TABS = [['today', 'Now', 'sun'], ['explore', 'Find', 'search'], ['plan', 'Our week', 'calendar'], ['plans', 'Plans', 'list'], ['ideas', 'Ideas', 'ideas']];   // 2.11: Plans, beside Our week
+const tabs = () => { $('#tabs').innerHTML = TABS.filter(([k]) => !(WEB && k === 'plans')).map(([k, l, i]) =>   // 2.11: her app has his plans on Now, and none of its own: no Plans tab
+ '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '" aria-label="' + l + '">' + ic(i) + '<span class="lbl">' + l + '</span></button>').join(''); };
 const paint = () => {
   if (BG) return;
   toWidget(); toNudges(); syncPlans(); calSync(); toLeave(); toCountdown();
@@ -13,14 +14,14 @@ const paint = () => {
   if (S.tab === 'explore') exploreView();
   else { const px = $('.picks')?.scrollLeft ?? 0, cx = [...document.querySelectorAll('.ichips .chips')].map(e => e.scrollLeft); icrowds.clear();
     const oldSky = VIEW.querySelector('.psky');   // 2.0: the painted sky keeps its element, so what moves in it doesn't jump
-    VIEW.innerHTML = S.tab === 'ideas' ? ideasView() : S.tab === 'plan' ? ourWeekView() : todayView(); keepSky(oldSky); const st = $('.strip'); if (st) st.scrollLeft = stripX;
+    VIEW.innerHTML = S.tab === 'ideas' ? ideasView() : S.tab === 'plan' ? ourWeekView() : S.tab === 'plans' ? plansPage() : todayView(); keepSky(oldSky); const st = $('.strip'); if (st) st.scrollLeft = stripX;
     const pk = $('.picks'); if (pk) pk.scrollLeft = px; document.querySelectorAll('.ichips .chips').forEach((e, i) => { e.scrollLeft = cx[i] ?? 0; }); }
   if (S.tab !== 'explore' || !document.activeElement || document.activeElement.id !== 'q') scrollTo(0, y);
   tabs();
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info === 'srcs' ? srcsView() : S.info === 'srcadd' ? srcAddView() : S.info === 'plans' ? plansView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info === 'srcs' ? srcsView() : S.info === 'srcadd' ? srcAddView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
 const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
@@ -44,6 +45,8 @@ const openSheet = id => {
   if (!WEB && r.src === 'K' && !r.deal && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)) detailsFor(r).then(() => { store.set('about', S.about); delete S.failed[id]; if (S.open === id) paintSheet(); }).catch(e => { console.log('details: ' + e.message); S.failed[id] = true; if (S.open === id) paintSheet(); });
 };
 const openInfo = () => { S.info = true; S.open = null; S.idea = null; S.fromIdea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = settingsView(); PANEL.scrollTop = 0; deep(); };
+// 2.11: Not going, from anywhere (the bar's menu on its page, Your plan, the Plans tab): off the plans and off his calendar, and it says so
+const dropPlan = id => { const p = S.plans[id]; if (!p) return; const had = !!p.cal; fromCal(p); delete S.plans[id]; S.evMore = null; savePlans(); toast(had ? 'Taken off your plans and your calendar' : 'Taken off your plans'); paint(); };
 const closeSheet = () => {
   const backTo = S.open && S.fromIdea; S.open = null; S.info = false; S.idea = null; S.fromIdea = null; S.send = null; S.evMore = null;
   if (backTo) { openIdea(backTo); return; }   // an event opened from a place goes back to the place
@@ -97,11 +100,11 @@ const ACTS = {
   plantrip: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d; if (!p) return; addPlan(planOfPlace(p, d, +b.dataset.a, +b.dataset.e)); toast('Planned for ' + pickDay(d) + ', around the nap'); paint(); },   // 2.3: a nap-smart day trip
   planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, slot = SLOTS().find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; addPlan(planOfPlace(p, d, slot[0], slot[1])); toast('Planned for ' + pickDay(d)); paint(); },
   // 2.8: Your plans: open it, a place's page on its day, Find from the empty list, and a second tap to take one off
-  plans: () => openPlans(),
+  plans: () => { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'plans') remember(); go('plans'); },   // 2.11: its tab
   pidea: b => { S.iday = +b.dataset.d; remember(); openIdea(b.dataset.id); },
   pfind: () => { closeSheet(); go('explore'); },
-  pdrop: b => { const id = b.dataset.p; if (!S.plans[id]) return; if (S.pDrop !== id) { S.pDrop = id; paintSheet(); setTimeout(() => { if (S.pDrop === id) { S.pDrop = null; if (S.info === 'plans') paintSheet(); } }, 5000); return; } S.pDrop = null; fromCal(S.plans[id]); delete S.plans[id]; savePlans(); toast('Taken off the plan'); paint(); },
-  unplan: b => { fromCal(S.plans[b.dataset.p]); delete S.plans[b.dataset.p]; savePlans(); toast('Taken off the plan'); paint(); },
+  pdrop: b => { const id = b.dataset.p; if (!S.plans[id]) return; if (S.pDrop !== id) { S.pDrop = id; paint(); setTimeout(() => { if (S.pDrop === id) { S.pDrop = null; if (S.tab === 'plans') paint(); } }, 5000); return; } S.pDrop = null; dropPlan(id); },
+  unplan: b => dropPlan(b.dataset.p),
   outing: b => openOuting(b.dataset.p),
   // 2.0: the outing on one screen: a step ticked, We're leaving (directions open), Running late (it all moves 10 min), Plan B's swap
   ostep: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k; if (k === 'pack') { $('.opack')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } if (k === 'door') { ACTS.ogo({ dataset: { p: pl.id } }); return; } pl.steps = { ...pl.steps, [k]: !pl.steps?.[k] }; savePlans(); paintSheet(); },
@@ -186,7 +189,16 @@ const ACTS = {
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
   dir: b => { const r = find(b.dataset.id); if (!r) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(whereTo(r)); A ? A.open(u) : window.open(u); },
-  calopen: b => { try { A?.calOpen?.(String(b.dataset.c)); } catch (e) { console.log('cal: ' + e.message); } },
+  // 1.18: "On your calendar" opens its entry (2.10.1: or its day, until the entry has reached Google). One deleted in the calendar
+  // app comes back "gone": a tap here means he wants it there, so it goes back in, and opens
+  calopen: b => { let how = '';
+    try { how = A?.calOpen?.(String(b.dataset.c)) ?? ''; } catch (e) { console.log('cal: ' + e.message); }
+    if (how !== 'gone') return;
+    const p = Object.values(S.plans).find(q => String(q.cal) === b.dataset.c); if (!p) return;
+    p.cal = null; toCal(p); store.set('plans', S.plans);
+    if (p.cal) { try { A.calOpen(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } toast('It wasn’t in your calendar any more, so it’s back in'); }
+    else toast('It isn’t in your calendar any more');
+    paint(); },
   addcal: b => { const r = find(b.dataset.id); if (!r) return; const a = aboutOf(r); calAdd(({ title: r.title, begin: D.msOf(r.day, Math.max(0, r.start)), end: r.start < 0 ? D.msOf(r.day + 1, 0) : D.msOf(r.day, r.end > r.start ? r.end : r.start + 60), allDay: r.start < 0, where: whereTo(r), about: ((a?.text ?? '').slice(0, 1500) + '\n\n' + r.url).trim() })); },
   share: b => { const r = find(b.dataset.id); if (r) shareOut(r.title, r.title + '\n' + shortDay(r.day) + (r.start < 0 ? '' : ', ' + D.hm(r.start)) + (r.place ? ' · ' + placeLine(r) : '') + '\n' + r.url); },
   moretext: b => { S.more[b.dataset.id] = true; paintSheet(); },
@@ -237,7 +249,7 @@ if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top a
 addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
 PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
 takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); takeLate(); tidyPlans();
-S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
+S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan', ...(WEB ? [] : ['plans'])].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 addLights();
 paint();

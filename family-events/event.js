@@ -117,13 +117,12 @@ const moveBox = (plan, others) => {
   const L = others.filter(o => o.day !== plan.day && !o.deal && !plansOn(o.day).length && ['open', 'iffy'].includes(D.fitOf(o, S.cal).s)).slice(0, 4);
   return L.length ? '<div class="movebox"><span>' + ic('repeat') + 'Move it to</span><div class="mchips">' + L.map(o => '<button class="chip2" data-act="move" data-p="' + esc(plan.id) + '" data-id="' + esc(o.id) + '">' + esc(D.sayDay(o.day, { weekday: 'short', month: 'short', day: 'numeric' }) + (o.start >= 0 && o.start !== plan.start ? ', ' + D.hm(o.start) : '')) + '</button>').join('') + '</div></div>' : '';
 };
-// the bar at the bottom: Plan it (its arrow: Calendar only, Pencil it in, Ask her) and Invite. Planned, it's the calendar and Invite
+// the bar at the bottom: Plan it (its arrow: Calendar only, Pencil it in, Ask her) and Invite. Planned, it's the calendar (its arrow: Not going) and Invite
 const evBar = (r, plan, ahead, paired) => {
   const id = esc(r.id), inv = (m, main) => '<button class="act ' + (main ? 'main' : 'wide') + '" data-act="sendopen" data-k="ev" data-id="' + id + '" data-m="' + m + '">' + ic(m === 'invite' ? 'userplus' : 'share') + (m === 'invite' ? 'Invite' : 'Share') + '</button>';
   if (WEB) return '<div class="actions ev"><button class="act main" data-act="addcal" data-id="' + id + '">' + ic('calplus') + 'Add to calendar</button>' + inv(ahead ? 'invite' : 'share') + '</div>';
   if (!ahead) return '<div class="actions ev">' + inv('share') + (r.url ? '<button class="act wide" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Their page</button>' : '') + '</div>';
-  if (plan && !plan.maybe) return '<div class="actions ev">' + (plan.cal ? '<button class="act wide" data-act="calopen" data-c="' + esc(plan.cal) + '">' + ic('check') + 'On your calendar</button>' : '<span class="act wide off">' + ic('check') + 'Planned</span>') + inv('invite', true) + '</div>';
-  if (plan) return '<div class="actions ev"><button class="act main" data-act="mkyes" data-p="' + esc(plan.id) + '">' + ic('check') + 'Make it a yes</button>' + inv('invite') + '</div>';
+  if (plan) return plannedBar(r.id, plan, inv('invite', !plan.maybe));   // 2.11: its arrow has Not going
   const menu = S.evMore === r.id ? '<div class="evmenu" role="menu"><button role="menuitem" data-act="addcal" data-id="' + id + '">' + ic('calplus') + '<span><b>Calendar only</b><i>In your calendar, not in your plans</i></span></button>' +
     '<button role="menuitem" data-act="pencil" data-id="' + id + '" data-d="' + r.day + '">' + ic('adjust') + '<span><b>Pencil it in</b><i>A maybe, until you both say yes</i></span></button>' +
     (paired && !askOf(r.id) ? '<button role="menuitem" data-act="ask" data-id="' + id + '">' + ic('chat') + '<span><b>Ask ' + esc(askName() || 'her') + '</b><i>Yes, no or a message, in ' + esc(askName() ? askName() + '’s' : 'her') + ' app</i></span></button>' : '') + '</div>' : '';
