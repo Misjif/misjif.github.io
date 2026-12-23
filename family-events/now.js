@@ -113,7 +113,6 @@ const hardLine = why => '<div class="st big">' + ic('alert') + esc('Hard with a 
 // HOW ACTIVE: a tag on every card, and a gauge on its page
 const ACTWORD = ['', 'Low activity', 'Medium activity', 'High activity'];
 const actTag = (n, why) => '<span class="tag act' + n + '" title="' + esc(why) + '">' + ic('walk') + ACTWORD[n] + '</span>';
-const actBox = (n, why, hard, how) => '<div class="box"><h3>How active</h3><div class="lvls" aria-hidden="true">' + ['Low', 'Medium', 'High'].map((x, i) => '<span class="lvl act' + (i + 1) + (i + 1 === n ? ' on' : '') + '">' + x + '</span>').join('') + '</div><p class="actwhy">' + ic('walk') + '<span><b class="act' + n + '">' + ACTWORD[n] + '</b> · ' + esc(why) + '</span></p>' + (hard ? hardLine(hard) : '') + '<div class="fine">' + esc(how) + '</div></div>';
 const BANDS = [['baby', /\bbab(y|ies)\b|infant|lapsit|\b0 ?(-|to|–) ?18 ?m/i], ['toddler', /toddler|\b18 ?(-|to|–) ?36/i], ['older', /preschool|pre-?k\b|\b3 ?(-|to|–) ?5 ?y|elementary|school.?age|\b6 ?(-|to|–) ?11/i]];
 const kidFit = r => {
   const ab = aboutOf(r); if (r.deal || !(r.tots || r.drive || /bab|toddler|infant/i.test(ab?.ages ?? '')) || hardFor(r)) return null;   // a hike tagged for toddlers too is still a hike; 1.19: lights from the car suit them too

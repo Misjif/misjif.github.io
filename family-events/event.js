@@ -31,17 +31,18 @@ const srcRow = r => '<div class="srcrow"><span>From <b>' + esc(srcName(r)) + '</
 // 2.0: the event page as drawn. The answer first (does it fit, when to leave, is it planned), then the facts, then the details.
 // Save and Share sit over the picture; Plan it is the one yellow button, at the bottom, and its arrow has Calendar only, Pencil it in and Ask her
 const FITCHIP = { open: ['check', 'Fits', 'g'], iffy: ['clock', 'Iffy', 'a'], out: ['alert', 'Not for the family', 'r'], clash: ['calx', 'Clashes', 'r'], none: ['calendar', 'Not checked', 'z'] };
-const fitAnswer = (r, fit) => {
+const fitText = (r, fit) => {
   const s = FITCHIP[fit.s] ? fit.s : 'none', span = w => D.span(w[0], w[1]); let head, p = '';
   if (s === 'open') { head = fit.near ? 'It fits' : 'You’re free then'; p = fit.near ? 'Close to ' + (fit.near.title || 'something') + ' (' + D.span(fit.near.s, fit.near.e) + '), but it fits.' : 'Nothing on ' + (WEB ? 'the family’s' : 'your') + ' calendar then.'; }
   else if (s === 'iffy') { head = fit.car ? 'Fine from the car, before bed' : WEB ? 'If you’re home in time' : 'If ' + (herName() || 'she') + '’s home in time'; p = cap(hers()) + ' work day: family time is ' + span(fit.w) + '.' + (fit.car ? ' A drive-through is short and fine in pajamas, so it can run a little later.' : ''); }
   else if (s === 'out') { head = outWords(fit); p = 'Family time that day is ' + span(fit.w) + '.'; }
   else if (s === 'clash') { head = fit.by?.title ? 'Clashes with ' + fit.by.title : 'Busy then'; p = fit.by ? (fit.by.s <= 0 && fit.by.e >= 1440 ? 'All day' : D.span(fit.by.s, fit.by.e)) + ', on ' + (WEB ? 'the family’s' : 'your') + ' calendar.' : 'Busy then, on ' + theirs() + ' calendar.'; }
-  else head = A && S.calState !== 'granted' ? 'Your calendar isn’t connected' : WEB && !S.cal ? 'Not checked yet' : 'Too far ahead to check';   // 2.7: her app, before his phone shares what fits
-  const [i, w, k] = FITCHIP[s];
-  return '<div class="ans-h"><span class="chip2 ' + k + '">' + ic(i) + w + '</span><b>' + esc(head) + '</b></div>' + (p ? '<p>' + esc(p) + '</p>' : '') +
-    (s === 'none' && A && S.calState !== 'granted' ? '<p><button class="linkbtn" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '" style="margin:0">Connect your calendar</button></p>' : s === 'none' ? '<p>' + (WEB && !S.cal ? 'Once your phones are paired, his phone checks what fits the family.' : WEB ? 'The calendars are read six weeks ahead.' : 'Your calendar isn’t read this far ahead.') + '</p>' : '');
+  else { head = A && S.calState !== 'granted' ? 'Your calendar isn’t connected' : WEB && !S.cal ? 'Not checked yet' : 'Too far ahead to check'; p = A && S.calState !== 'granted' ? '' : WEB && !S.cal ? 'Once your phones are paired, his phone checks what fits the family.' : WEB ? 'The calendars are read six weeks ahead.' : 'Your calendar isn’t read this far ahead.'; }   // 2.7: her app, before his phone shares what fits
+  return { s, head, p };
 };
+// When's first line: the answer, with its reason, and a way to connect the calendar where it isn't
+const fitRow = (r, fit, ask) => { const f = fitText(r, fit), k = FITCHIP[f.s][2];
+  return '<div class="fitrow fit-' + k + '">' + (f.p ? '<p>' + esc(f.p) + '</p>' : '') + (f.s === 'none' && A && S.calState !== 'granted' ? '<button class="linkbtn" data-act="' + (S.calState === 'blocked' ? 'settings' : 'askcal') + '">Connect your calendar</button>' : '') + ask + '</div>'; };
 const sheetView = id => {
   const r = find(id); if (!r) return '';
   const t = today(), k = D.KINDS[r.kind], a = aboutOf(r), kn = D.knownOf(r), c = crowd(r), fit = D.fitOf(r, S.cal), w = D.weatherAt(r, S.wx), risk = D.riskOf(r, S.wx, a), out = D.isOutdoor(r, a), on = !!S.saved[r.id], pl = S.places.map?.[D.placeOf(r)] ?? null;
@@ -52,45 +53,63 @@ const sheetView = id => {
     '<div class="bar2"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><span class="grow"></span><button class="round" data-act="sendopen" data-k="ev" data-id="' + esc(r.id) + '" data-m="share" aria-label="Share">' + ic('share') + '</button><button class="round' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved' : 'Save') + '">' + ic('star') + '</button></div></div>';
   h += '<div class="sheet-body ev2" style="' + ks + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span>' + (isNew(r) ? ' <span class="tag new" style="height:30px;border-radius:15px">New this week</span>' : '') + '<h1>' + esc(r.title) + '</h1>' +
     '<div class="ev-when">' + esc((rel ? rel + ', ' : '') + D.sayDay(r.day, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + when(r)) + (r.end > r.start && r.start >= 0 ? '<span>' + esc(length(r.end - r.start)) + '</span>' : '') + '</div>';
-  // 2.9: how you get in, then Directions: always side by side, right under the title, on every page
-  const e = entryOfEv(r, plan), ed = 'data-k="ev" data-id="' + esc(r.id) + '"', there = kn ? kn.where.split(',')[0] : r.place || 'Lexington';
-  h += actRow(e, ed, r.deal ? dirTile('', 'At each restaurant') : dirTile('data-act="dir" data-id="' + esc(r.id) + '"', there + (r.town ? ' · ' + (TOWNMIN[r.town] ?? 45) + ' min away' : '')));
+  // how you get in, then Directions (2.9)
+  const e = entryOfEv(r, plan), ed = 'data-k="ev" data-id="' + esc(r.id) + '"', there = kn ? kn.where.split(',')[0] : r.place || 'Lexington', far = r.town ? (TOWNMIN[r.town] ?? 45) + ' min away' : '';
+  h += actRow(e, ed, r.deal ? dirTile('', 'At each restaurant') : dirTile('data-act="dir" data-id="' + esc(r.id) + '"', there + (far ? ' · ' + far : '')));
   h += bookAsk('ev', r.id, e, !!plan);
   if (r.deal) return h + '<div class="box"><h3>Kids eat free or cheap</h3><p style="margin-top:0">Lex Fun 4 Kids keeps a list of the restaurants with kids’ meal deals, day by day. Their page has today’s.</p></div>' + srcRow(r) + '</div>' + evBar(r, plan, ahead, paired) + sendSheet();   // 2.7
-  // Going?: does it fit, when to leave, and whether it's planned (with the next step, if it needs booking)
+  // 2.10: AT A GLANCE: the six things asked first, as answers. A tap goes to the section with the rest
+  const f = fitText(r, fit), fc = FITCHIP[f.s], ac = D.actOf(r, a), hard = hardFor(r), late = plan?.late ?? 0;
+  const lv = ahead && r.start >= 0 && !(dd === 0 && r.start <= clock()) ? leaveOf(plan ?? { src: 'ev', ref: r.id, day: r.day, start: r.start }) + late : null, ages = ageShort(a?.ages) || (r.tots ? 'Little ones' : '');
+  h += atGlance([
+    ahead ? { i: fc[0], k: 'Fits?', v: fc[1], s: f.head, c: 'f-' + fc[2], to: 'sec-when' } : null,
+    lv != null ? { i: 'car', k: 'Leave', v: D.hm(lv), s: 'there by ' + D.hm(r.start + late), to: 'sec-when' } : { i: 'clock', k: 'When', v: dd < 0 ? 'Over' : r.start < 0 ? 'All day' : 'Under way', s: when(r), to: 'sec-when' },
+    { i: 'smile', k: 'Ages', v: ages || 'Not listed', s: /^\d/.test(ages) ? 'years' : '', to: 'sec-expect' },
+    { i: 'users', k: 'Crowd', v: c.word, s: 'estimate', c: 'c' + c.level, to: 'sec-expect' },
+    { i: 'walk', k: 'Activity', v: ['', 'Low', 'Medium', 'High'][ac.n], s: hard ? 'Hard with a little one' : '', c: 'a' + ac.n + (hard ? ' warn' : ''), to: 'sec-expect' },
+    w ? { svg: I.sky(w.sky, '', r.start >= 0 && w.set > 0 && r.start > w.set), k: 'Weather', v: deg(w.t), s: risk ? (risk.k === 'k' ? 'Frigid' : risk.k === 'h' ? 'Very hot' : D.WET[risk.k] + ' likely') : D.SKYWORD[w.sky], c: risk ? 'bad' : '', to: 'sec-expect' } : { svg: I.sky('partly'), k: 'Weather', v: '–', s: r.day - t > 15 ? 'Not this far out' : 'No forecast yet', to: 'sec-expect' }]);
+  // YOUR PLAN, once planned: the steps (planned, booked, packed, done), who has it, moving it, getting ready, or not going after all
   const ask = paired && ahead && !askOf(r.id) ? '<button class="btn glass sm" data-act="ask" data-id="' + esc(r.id) + '">' + ic('chat') + 'Ask ' + esc(askName() || (WEB ? 'him' : 'her')) + '</button>' : '';
-  h += '<section class="ans" aria-label="Going?">' + fitAnswer(r, fit);
-  if (ahead && r.start >= 0 && !(dd === 0 && r.start <= clock())) { const lv = leaveOf(plan ?? { src: 'ev', ref: r.id, day: r.day, start: r.start }) + (plan?.late ?? 0); h += '<div class="ans-leave"><span class="k">Leave</span><b class="num">' + esc(D.hm(lv)) + '</b><span>there by ' + esc(D.hm(r.start + (plan?.late ?? 0))) + '</span></div>'; }
-  if (!WEB && ahead) h += plan && !plan.maybe ? '<div class="planbox ans-plan"><div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + bookStep('ev', r.id, e, plan.id) + ask + ownBox(plan) + moveBox(plan, others) + locAsk() + (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button></div>'
-    : plan ? '<div class="planbox ans-plan"><div class="big-line">' + ic('adjust') + '<b>Penciled in</b></div><p>A maybe, not in your calendar yet. Make it a yes when you both say so.</p>' + ask + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Take it off</button></div>'
-    : '<div class="ans-help"><p>Plan it, and it shows on Now, in Our week' + (calWill() ? ' and in your calendar' : '') + '.' + (e.st === 'book' || e.st === 'soon' ? ' Then the next step: ' + (e.st === 'soon' ? 'sign up when it opens.' : e.h === 'Get tickets' ? 'the tickets.' : 'sign up.') : '') + '</p>' + ask + '</div>';
-  else if (WEB && ask) h += '<div class="ans-help">' + ask + '</div>';
-  h += '</section>' + dayOfBox(r) + notesBox(rateKey({ src: 'ev', ref: r.id, title: r.title }));   // 2.0: your own notes from last time, first
+  if (!WEB && ahead && plan) h += plan.maybe
+    ? dsec('sec-plan', 'adjust', 'Your plan', 'Penciled in: a maybe', '<p class="dsec-p">Not in your calendar yet. Make it a yes when you both say so.</p>' + ask + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Take it off</button>', 'dplan planbox')
+    : dsec('sec-plan', 'check', 'Your plan', esc('Planned: ' + pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')), '<p class="dsec-p">It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + progLine(plan) + bookStep('ev', r.id, e, plan.id) + ask + ownBox(plan) + moveBox(plan, others) + locAsk() +
+      (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button>', 'dplan planbox');
+  h += dayOfBox(r) + notesBox(rateKey({ src: 'ev', ref: r.id, title: r.title }));   // 2.0: your own notes from last time, first
   if (askOf(r.id)) h += askBox(r);
-  // the weather then, and where (Where opens directions too)
-  const dry = risk ? others.find(o => !D.riskOf(o, S.wx, a) && D.wxDay(S.wx, o.day)) : null;
-  const wxBox = w ? '<div class="big-line">' + I.sky(w.sky, '', r.start >= 0 && w.set > 0 && r.start > w.set) + '<b>' + deg(w.t) + '</b></div><p>' + esc(D.SKYWORD[w.sky]) + ' · feels ' + deg(w.a) + (w.p >= 10 ? ' · ' + w.p + '% chance of ' + (w.sky === 'snow' ? 'snow' : 'rain') : '') + (risk ? '<br><span class="no">' + esc(riskWords(risk)) + '</span>' + (dry ? '<br><span class="ok">' + esc(shortDay(dry.day) + ' looks drier') + '</span>' : '') : out ? '<br><span class="ok">Fine for outside</span>' : '<br><span>Indoors: the weather won’t matter much</span>') + '</p>' : '<div class="big-line">' + I.sky('partly') + '<b>–</b></div><p>' + (r.day - t > 15 ? 'The forecast reaches 16 days ahead.' : 'No forecast yet.') + '</p>';
-  const whereB = kn ? '<b>' + esc(kn.where.split(',')[0]) + '</b><p>' + esc(kn.addr.replace(/, Lexington, KY \d{5}$/, '') + (kn.where.includes(',') ? ', at the' + kn.where.slice(kn.where.indexOf(',') + 1).replace(/^\s*/, ' ') : '')) + '</p>'
-    : '<b>' + esc((r.place || 'Lexington') + (r.town ? ', ' + r.town : '')) + '</b><p>' + esc(r.src === 'L' ? [a?.room, 'Lexington Public Library'].filter(Boolean).join(' · ') : a?.addr && a.addr !== r.place ? a.addr.replace(r.place + ', ', '') : r.town ? 'Day trip from Lexington' : 'Lexington, KY') + '</p>';
-  h += '<div class="pair"><div class="box"><h3>Weather then</h3>' + wxBox + '</div><button class="box where" data-act="dir" data-id="' + esc(r.id) + '" aria-label="Directions"><h3>Where</h3>' + whereB + '</button></div>';
-  // the small facts, in the same order on every page: ages, inside or out, then its own (its other days). Cost and sign-up are in Entry; how long, in its date line
-  const chips = [];
-  if (a?.ages) chips.push('<span class="tag">' + ic('smile') + esc(a.ages) + '</span>'); else if (r.tots) chips.push('<span class="tag">' + ic('smile') + 'Little ones</span>');
-  chips.push(r.drive || D.driveThru(r) ? '<span class="tag">' + ic('car') + 'Drive-thru</span>' : out ? '<span class="tag">' + ic('tree') + 'Outdoors</span>' : '<span class="tag">' + ic('house') + 'Indoors</span>');
-  if (others.length >= 2) chips.push('<span class="tag">' + ic('repeat') + esc('On ' + (others.length + 1) + ' days, through ' + D.sayDay(others[others.length - 1].day, { month: 'short', day: 'numeric' }) + (kn?.closed?.length ? ', closed Christmas Day' : '')) + '</span>');
-  h += '<div class="chiprow">' + chips.join('') + '</div>';
-  h += knowBox(evKnow(r, a, w, risk, c, out, others, kn), evAnchors(r));
-  // how busy, how active
-  h += '<div class="box"><h3>How busy</h3><div class="gauge">' + gauge(c) + '<div class="lv"><b class="c' + c.level + '">' + esc(c.word) + '</b><span>Estimate</span></div></div><ul class="reasons">' +
-    c.reasons.map(x => '<li>' + (x.n > 0 ? ic('up2', 'u') : x.n < 0 ? ic('down2', 'd') : ic('dot', 'z')) + '<span>' + esc(x.why) + '</span></li>').join('') + '</ul><div class="fine">No attendance numbers are published for these events, so this adds up what usually moves crowds: the day and hour, the school calendar, holidays, weather, price and how often it repeats.</div></div>';
-  const ac = D.actOf(r, a); h += actBox(ac.n, ac.why, hardFor(r), 'An estimate from the event’s title, kind and place.');
-  // the details: the event's own words, its other dates, the place
-  if (a?.text) { const long = a.text.length > 420 && !S.more[r.id]; h += '<div class="box"><h3>About</h3><div class="about' + (long ? ' cut' : '') + '">' + esc(a.text) + '</div>' + (long ? '<button class="linkbtn" data-act="moretext" data-id="' + esc(r.id) + '">Read more' + ic('down') + '</button>' : '') + (a.agesLong && a.agesLong !== a.ages ? '<p>Ages: ' + esc(a.agesLong) + '</p>' : '') + '</div>'; }
-  else if (r.src === 'K' && !r.deal && !WEB) h += '<div class="box"><h3>About</h3>' + (S.failed[r.id] ? '<p>The details didn’t load.</p><button class="linkbtn" data-act="retry" data-id="' + esc(r.id) + '">' + ic('refresh') + 'Try again</button>' : '<div class="skel thin"></div><div class="skel thin" style="width:85%"></div><div class="skel thin" style="width:60%"></div>') + '</div>';
-  if (others.length) h += '<div class="box"><h3>Other dates</h3><div class="dates">' + others.slice(0, 12).map(o => { const f = D.fitOf(o, S.cal), say = esc(D.sayDay(o.day, { weekday: 'short' }) + (o.start < 0 ? '' : ' ' + D.hm(o.start)));
-    return '<button data-act="open" data-id="' + esc(o.id) + '"' + (f.s === 'clash' || f.s === 'out' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', ' + (f.s === 'out' ? outWords(f).toLowerCase() : 'clashes with your plans')) + '"' : f.s === 'iffy' ? ' class="iffy" aria-label="' + esc(shortDay(o.day) + ', iffy: ' + hers() + ' work day') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + say + '</span></button>'; }).join('') + '</div></div>';
-  if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
-  h += srcRow(r) + '</div>';
+  const K = evKnow(r, a, w, risk, c, out, others, kn), by = g => K.filter(x => x.g === g);
+  // WHEN: does it fit (and why), the visit from leaving to the end, and its other days
+  const anchors = [...evAnchors(r), ...(lv != null ? [{ at: lv, s: 'Leave home', anchor: true }] : [])];
+  let wb = ahead ? fitRow(r, fit, plan ? '' : ask) : '';
+  wb += kTime(by('when').filter(x => x.at != null), anchors) + kList(by('when').filter(x => x.at == null));
+  if (others.length) wb += '<div class="odates"><span>' + esc(others.length >= 2 ? 'On ' + (others.length + 1) + ' days, through ' + D.sayDay(others[others.length - 1].day, { month: 'short', day: 'numeric' }) + (kn?.closed?.length ? ', closed Christmas Day' : '') : 'Also on') + '</span><div class="dates">' + others.slice(0, 12).map(o => { const fo = D.fitOf(o, S.cal), say = esc(D.sayDay(o.day, { weekday: 'short' }) + (o.start < 0 ? '' : ' ' + D.hm(o.start)));
+    return '<button data-act="open" data-id="' + esc(o.id) + '"' + (fo.s === 'clash' || fo.s === 'out' ? ' class="clash" aria-label="' + esc(shortDay(o.day) + ', ' + (fo.s === 'out' ? outWords(fo).toLowerCase() : 'clashes with your plans')) + '"' : fo.s === 'iffy' ? ' class="iffy" aria-label="' + esc(shortDay(o.day) + ', iffy: ' + hers() + ' work day') + '"' : '') + '><b>' + esc(D.sayDay(o.day, { month: 'short', day: 'numeric' })) + '</b><span>' + say + '</span></button>'; }).join('') + '</div></div>';
+  h += dsec('sec-when', 'calendar', 'When', esc(ahead ? f.head : dd < 0 ? 'This one has happened' : 'Today'), wb);
+  // WHERE: the place (a tap: directions), getting there, and the place's own story, folded away
+  const addr = kn ? kn.addr.replace(/,?\s*KY,?\s*\d{5}(-\d{4})?$/i, '').replace(/,\s*Lexington$/i, '') + (kn.where.includes(',') ? ', at the' + kn.where.slice(kn.where.indexOf(',') + 1).replace(/^\s*/, ' ') : '')
+    : r.src === 'L' ? [a?.room, 'Lexington Public Library'].filter(Boolean).join(' · ') : a?.addr && a.addr !== r.place ? a.addr.replace(r.place + ', ', '').replace(/,?\s*KY,?\s*\d{5}(-\d{4})?$/i, '').replace(/,\s*Lexington$/i, '') : r.town ? 'Day trip from Lexington' : 'Lexington, KY';
+  let pb = '<button class="dwrow" data-act="dir" data-id="' + esc(r.id) + '" aria-label="' + esc('Directions to ' + there + ', ' + addr) + '">' + ic('pin') + '<span><b>' + esc(addr) + '</b><i>Get directions</i></span>' + ic('right', 'chev') + '</button>';
+  pb += kList(by('go'), 'kbar');
+  if (pl?.text) pb += dfold('place:' + D.placeOf(r), 'About ' + (pl.title || there), '<div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button>');
+  h += dsec('sec-where', 'pin', 'Where', esc(there + (far ? ' · ' + far : '')), pb);
+  // WHAT TO EXPECT: who it's for, the crowd, how active, the weather, what to bring, little ones
+  const dry = risk ? others.find(o => !D.riskOf(o, S.wx, a) && D.wxDay(S.wx, o.day)) : null, aw = ['', 'low', 'medium', 'high'][ac.n];
+  const io = r.drive || D.driveThru(r) ? ['car', 'Drive-thru'] : out ? ['tree', 'Outdoors'] : ['house', 'Indoors'];
+  const agT = a?.agesLong && a.agesLong.length <= 26 ? a.agesLong : a?.ages;   // one ages tag, the fuller wording when it fits
+  let xb = '<div class="xfor">' + (agT ? '<span class="tag">' + ic('smile') + esc(agT) + '</span>' : r.tots ? '<span class="tag">' + ic('smile') + 'Little ones</span>' : '') + '<span class="tag">' + ic(io[0]) + io[1] + '</span></div>' + (a?.agesLong && a.agesLong !== agT ? '<p class="dsec-p">Ages: ' + esc(a.agesLong) + '</p>' : '');
+  xb += crowdRow(c, 'An estimate for when it’s on', '', 'crowd:' + r.id, 'No attendance numbers are published for these events, so this adds up what usually moves crowds: the day and hour, the school calendar, holidays, weather, price and how often it repeats.');
+  xb += actRowX(ac.n, ac.why, hard, 'An estimate from the event’s title, kind and place.');
+  xb += w ? wxRowX(I.sky(w.sky, '', r.start >= 0 && w.set > 0 && r.start > w.set), deg(w.t), '', esc(D.SKYWORD[w.sky] + ' · feels ' + deg(w.a) + (w.p >= 10 ? ' · ' + w.p + '% chance of ' + (w.sky === 'snow' ? 'snow' : 'rain') : '')), risk ? '<span class="no">' + esc(riskWords(risk)) + '</span>' + (dry ? ' <span class="ok">' + esc(shortDay(dry.day) + ' looks drier') + '</span>' : '') : out ? '<span class="ok">Fine for outside</span>' : '<span>Indoors: the weather won’t matter much</span>')
+    : wxRowX(I.sky('partly'), '–', '', esc(r.day - t > 15 ? 'The forecast reaches 16 days ahead.' : 'No forecast yet.'), '');
+  xb += kGroup('wear', 'bag', 'Bring', kTiles(by('wear'))) + kGroup('kids', 'smile', 'For little ones', kList(by('kids'))) + kGroup('rules', 'alert', 'Rules', kRules(by('rules')));
+  h += dsec('sec-expect', 'sparkle', 'What to expect', esc(c.word + ' · ' + aw + ' activity' + (w ? ' · ' + deg(w.t) + (risk ? ', ' + (risk.k === 'k' ? 'frigid' : risk.k === 'h' ? 'very hot' : D.WET[risk.k].toLowerCase()) : '') : '')), xb);
+  // ABOUT: its own words (the first sentence as the heading), what's there, and where it's listed
+  const txt = a?.text ?? '', lead = (/^[^.!?\n]{12,140}[.!?](\s|$)/.exec(txt)?.[0] ?? '').trim(), rest = lead ? txt.slice(lead.length).trim() : txt;
+  let ab = '';
+  if (txt) { const long = rest.length > 360 && !S.more[r.id]; ab += rest ? '<div class="about' + (long ? ' cut' : '') + '">' + esc(rest) + '</div>' + (long ? '<button class="linkbtn" data-act="moretext" data-id="' + esc(r.id) + '">Read more' + ic('down') + '</button>' : '') : ''; }
+  else if (r.src === 'K' && !WEB) ab += S.failed[r.id] ? '<p class="dsec-p">The details didn’t load.</p><button class="linkbtn" data-act="retry" data-id="' + esc(r.id) + '">' + ic('refresh') + 'Try again</button>' : '<div class="skel thin"></div><div class="skel thin" style="width:85%"></div><div class="skel thin" style="width:60%"></div>';
+  const saysIt = /times (can|may) change|subject to change|check with the organi[sz]er|confirm (the )?(times|details)/i.test(txt);   // its own words already carry the caveat: no second one
+  ab += kGroup('more', 'sparkle', 'What’s there', kList(by('more'))) + srcRow(r) + kFine(by('fine').filter(x => !(saysIt && /times can change|check the event/i.test(x.s))));
+  h += dsec('sec-about', 'info', 'About', esc(lead || (txt ? '' : k.name + ', from ' + srcName(r))), ab) + '</div>';
   return h + evBar(r, plan, ahead, paired) + sendSheet();
 };
 // MOVE IT, NOT CANCEL (idea 3): other good nights of its run, one tap moves the plan (and its calendar entry); paired, her app has it at once
