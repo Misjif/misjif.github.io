@@ -1,6 +1,7 @@
-**Lexington Family Events 2.7.1: fixes, no new features.** It installs over 2.7 and keeps everything.
+**Lexington Family Events 2.7.2: a "?" at the top of every screen.** It installs over 2.7.1 and keeps everything.
 
-- **No more line across the sky** on rainy and overcast days. The drifting clouds were picking up the rain's settings, which cut them off in a straight line under the date. They drift sideways now, like on the other skies.
-- **Tapping days quickly** no longer flashes an older sky: the fade starts from the sky you were just on.
-- **With big text:** on Now's main card, "Leave 9 AM · there by 9:30 AM" takes two lines instead of running out of the card, and the big widget keeps the day's words ("Winter break") by showing just the high and low.
-- **Under the hood:** the big-text check now looks for words running out of their box, not only the page running off the screen, and a new check makes sure the clouds keep their own settings.
+- **The "?" lives at the top of each screen now:** beside Now's buttons, at the end of the title on Find, Our week and Ideas, in the bar over an event or a place, and at the end of every page's top bar. It's small and quiet, a gold mark, and it's always there, even with tips turned off.
+- **Tap it for a short tour of that screen.** While it plays, the "?" stays lit: tap it again, or Skip these, to stop at any point.
+- **The first tip on a new install points at the "?"**, so it's the first thing anyone learns. If tips are on, an updated app shows that one tip once.
+- **It no longer floats over the cards** at the bottom left, where it covered the start of whatever was under it.
+- **With big text on a narrow phone**, Now's date takes the short month ("Dec 22") instead of breaking onto two lines, and "Leave 9 AM · there by 9:30 AM" moves under the countdown when there's no room beside it.

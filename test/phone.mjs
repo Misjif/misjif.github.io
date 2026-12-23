@@ -36,7 +36,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.7.1');
+  is('version', await js('FamilyAndroid.version()'), '2.7.2');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -47,6 +47,9 @@ await step('first start', async () => {
   is('fetched only its own sites, through the stand-in', hosts, ['api.open-meteo.com', 'en.wikipedia.org', 'lexfun4kids.com', 'lexpublib.libnet.info']);
   // 1.15: the guided tour starts by itself on Today; it's turned off here so the steps below can tap the page (its own step is at the end)
   yes('the guided tour starts on Today: ' + await text('#tour .tbub b'), await until('!!document.querySelector("#tour .tbub")', 8000)); await shot('00-tour');
+  // 2.7.2: the very first tip is the "?" at the top of the screen, and it points at it
+  const q0 = await js('(() => { const s = document.querySelector("#tour .tspot")?.getBoundingClientRect(), b = document.querySelector(".hero .qbtn")?.getBoundingClientRect(); return !!s && !!b && s.left <= b.left && s.right >= b.right && s.top <= b.top && s.bottom >= b.bottom; })()');
+  yes('2.7.2: the first tip is the “?” at the top, pointed at: ' + await text('#tour .tbub b'), await text('#tour .tbub b') === 'Tips for any screen' && q0 === true);
   await tap('#tour [data-act=toff]', .5, .5, 900); yes('…and “Turn off tips” turns it off', await js('!document.querySelector("#tour") && FE.S.tips.on === false'));
 }, true);
 
@@ -672,8 +675,13 @@ await step('the guided tour', async () => {
   yes('Next: ' + second, !!second && second !== first); await shot('21b-tour-next');
   await tap('#tour [data-act=tback]', .5, .5, 900); is('Back', await text('#tour .tbub b'), first);
   await key('BACK', 1200); yes('Android’s Back closes the tip and stays in the app', top() === MAIN && await js('!document.querySelector("#tour")'));
-  yes('the round “?” is there while tips are on', await js('!!document.getElementById("tipq") && !document.getElementById("tipq").hidden'));
-  await tap('#tipq', .5, .5, 1500); yes('…and plays this screen’s tips again', await until('!!document.querySelector("#tour .tbub")', 5000));
+  // 2.7.2: the "?" sits at the top of the screen, tips on or off; it plays this screen's tips and stays lit over the shade: a second tap stops them
+  const qp = await js('(() => { const b = document.querySelector(".hero .qbtn"); if (!b) return "none"; return Math.round(b.getBoundingClientRect().top) + " of " + innerHeight; })()');
+  yes('the “?” is at the top of Now: ' + qp, /^\d+ of \d+$/.test(qp) && +qp.split(' ')[0] < +qp.split(' ')[2] * .2);
+  await tap('.hero .qbtn', .5, .5, 1500); yes('…and plays this screen’s tips: ' + await text('#tour .tbub b'), await until('!!document.querySelector("#tour .tbub")', 5000) && await text('#tour .tbub b') !== 'Tips for any screen');
+  yes('…with the “?” lit over the shade', await js('!!document.querySelector("#tour .tq")')); await shot('21c-tips-from-the-q');
+  await tap('#tour .tq', .5, .5, 900); yes('a second tap on the “?” stops them', await js('!document.querySelector("#tour")'));
+  await tap('.hero .qbtn', .5, .5, 1500); await until('!!document.querySelector("#tour .tbub")', 5000);
   await tap('#tour [data-act=tskip]', .5, .5, 900); yes('Skip these', await js('!document.querySelector("#tour")'));
 });
 
@@ -683,8 +691,8 @@ await step('big text', async () => {
   sh('settings put system font_scale 1.3'); await wait(1500); sh(`am force-stop ${PKG}`); await start(); await attach();
   yes('2.7, big text: the app starts and loads', await loaded());
   // 2.7.1: and no words run out of their own box (the page's width alone missed "there by 9:30 AM" running past Now's card)
-  const SPILL = '[...document.querySelectorAll("body *")].filter(e => { if (!e.offsetParent || !e.clientWidth) return false; const s = getComputedStyle(e); return s.display !== "inline" && s.overflowX === "visible" && [...e.childNodes].some(t => t.nodeType === 3 && t.textContent.trim()) && e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent.trim().slice(0, 30)).slice(0, 4).join(" | ")';
-  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); const sp = await js(SPILL); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); await shot('29-big-' + where.replace(/\W+/g, '-')); };
+  const SPILL = '(() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { if (!t.textContent.trim()) continue; let e = t.parentElement; while (e && getComputedStyle(e).display === "inline") e = e.parentElement; if (!e || !e.offsetParent || !e.clientWidth || getComputedStyle(e).overflowX !== "visible") continue; const b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(t); for (const q of r.getClientRects()) if (q.width && (q.right > b.right + 1 || q.left < b.left - 1)) { out.push(t.textContent.trim().slice(0, 30)); break; } } return out.slice(0, 4).join(" | "); })()';   // 2.7.2: the words themselves, measured against their box (an invisible tap area around the "?" is no spill)
+  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); const sp = await js(SPILL); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); const qq = await js('(() => { const sh = document.getElementById("sheet"), b = sh && !sh.hidden ? sh.querySelector(".qbtn") : document.querySelector(".qbtn"); if (!b || !b.getBoundingClientRect().width) return "none"; const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * .25 && r.right <= innerWidth ? "ok" : Math.round(r.left) + "," + Math.round(r.top); })()'); yes('2.7.2, big text: on ' + where + ' the “?” is at the top: ' + qq, qq === 'ok'); await shot('29-big-' + where.replace(/\W+/g, '-')); };
   await fits('Now', 'scrollTo(0, 0)');
   await fits('Find', 'FE.ACTS.tab({ dataset: { tab: "explore" } })');
   await fits('Our week', 'FE.ACTS.tab({ dataset: { tab: "plan" } })');

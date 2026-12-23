@@ -20,7 +20,7 @@ const settingsView = () => {
     (WEB ? '<p class="snote">The big clock on your Lock Screen is the iPhone’s own: press and hold the Lock Screen, then Customize. The app’s times follow the choice above.</p>'
       : srow('wallset', 'sun', 'Moving wallpaper', 'The farm sky, for the lock screen', 'Set it') + srow('lockclock', 'clock', 'Lock screen clock', '', 'Set on your phone') + '<p class="snote">The big lock screen clock is the phone’s own. One line or two: Wallpaper &amp; style, Lock screen, Clock, Size. 24-hour: Settings, System, Date &amp; time. The app’s own times follow the choice above.</p>');
   h += slabel('Units') + '<div class="opts two">' + [['F', '°F', 'Fahrenheit'], ['C', '°C', 'Celsius']].map(([u, l, n]) => '<button class="opt' + (S.prefs.unit === u ? ' on' : '') + '" data-act="unit" data-u="' + u + '" aria-pressed="' + (S.prefs.unit === u) + '"><b>' + l + '</b><small>' + n + '</small></button>').join('') + '</div>';
-  h += slabel('Switches') + '<div class="sgroup">' + swrow('tips', 'Tips when something is new', 'The first time a feature matters, its tip shows once.', S.tips.on, 'tipsbox') +
+  h += slabel('Switches') + '<div class="sgroup">' + swrow('tips', 'Tips when something is new', 'The first time a feature matters, its tip shows once. The ? at the top of a screen plays its tips any time.', S.tips.on, 'tipsbox') +
     (WEB ? '' : swrow('offnudge', 'Nothing planned nudge', 'On Now and on the widget, while ' + hers() + ' days off have nothing planned.', S.prefs.offNudge !== false) + swrow('wsky', 'Painted sky on the widget', 'The farm sky behind it, for the hour and the weather. It holds still: widgets can’t move.', S.prefs.wsky !== false)) + '</div>';
   const seen = tipCount();
   h += slabel('Help and family') + '<div class="sgroup">' + srow('learn', 'book', 'Learn the app', '', seen.seen + ' of ' + seen.all) +
@@ -60,7 +60,7 @@ const learnView = () => {
   h += '<div class="row two"><button class="btn gold" data-act="lresume">' + (c.seen ? 'Resume the tour' : 'Start the tour') + '</button><button class="btn glass" data-act="lstart">Start over</button></div>';
   h += '<div class="sgroup parts">' + PARTS.map(p => { const L = partTips(p), n = L.filter(t => S.tips.seen[t.id]).length, done = L.length && n === L.length;
     return '<button class="lpart" data-act="lpart" data-k="' + p[0] + '">' + ic(p[2]) + '<span class="sx"><b>' + esc(p[1]) + '</b><i class="lbar"><i style="width:' + (L.length ? Math.round(n / L.length * 100) : 0) + '%"></i></i></span><span class="sv">' + (done ? ic('check', 'ok') : n + ' of ' + L.length) + '</span></button>'; }).join('') + '</div>';
-  h += '<div class="sgroup">' + swrow('tips', 'Tips when something is new', 'The first time a feature matters, its tip shows once.', S.tips.on) + '</div></div>';
+  h += '<div class="sgroup">' + swrow('tips', 'Tips when something is new', 'The first time a feature matters, its tip shows once. The ? at the top of a screen plays its tips any time.', S.tips.on) + '</div></div>';
   return h;
 };
 // a part's screen: go there and let the tour show what's on it (Resume keeps what's been seen; a part's own row shows its tips again)
