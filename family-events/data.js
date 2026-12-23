@@ -77,6 +77,13 @@ const icalOf = text => {
   return { text: get('DESCRIPTION').split(/\n+/).map(plain).filter(Boolean).join('\n'), ages: ages.length > 4 ? 'Babies to teens' : ages.join(', '), addr: plain(get('LOCATION')).replace(/,\s*(United States|USA)$/i, ''),
     img: /^https:\/\/lexfun4kids\.com\/[\w./%-]+\.(jpe?g|png|webp)$/i.test(pic) ? pic : '', geo: geo ? [+geo[1], +geo[2]] : null, inside: cats.some(c => /indoor/i.test(c)) ? 1 : cats.some(c => /outdoor/i.test(c)) ? -1 : 0, cats };
 };
+// 2.9: the organizer's own page, where its tickets or sign-up are ("Event Website" on the event's page), and only that: not a page of this site
+const siteOf = html => {
+  const h = String(html ?? ''), i = h.search(/Event Website/i); if (i < 0) return '';
+  const near = h.slice(i, i + 900), m = /href=["'](https:\/\/[^"'\s<>]{4,400})["']/i.exec(near) ?? /Event Website\s*:?\s*(?:<[^>]*>\s*)*(https:\/\/[^\s"'<>]{4,400})/i.exec(near);
+  const u = m ? m[1].replace(/&amp;/g, '&') : '';
+  return u && !/^https:\/\/(www\.)?lexfun4kids\.com\//i.test(u) && !/\.ics(\?|$)|\/ical\/?$/i.test(u) ? u : '';
+};
 // the cost, from the event's page, when the calendar does not say free
 const costOf = html => { const text = plain(String(html).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')), c = /\bCost\b:?\s*(.{1,160}?)\s*\b(?:Location|Categor(?:y|ies)|Event Website|Map)\b/.exec(text.slice(Math.max(0, text.search(/Date\/Time/))))?.[1] ?? ''; return /not provided|^tba/i.test(c) ? '' : c.length <= 64 ? c : c.split(/[,;(]|\. /)[0].trim().slice(0, 64); };
 
@@ -191,8 +198,9 @@ const fitOf = (ev, cal) => {
 
 // BOOKING AHEAD: what needs a sign-up or tickets, and by when. The library posts when sign-up opens, and whether an event is full,
 // on the event's own page; the other site says neither, so for its events the day to book by is an estimate, with its reason
-const NEEDS = /\btickets?\b|\bregist(er|ration)\b|\bsign[- ]?up\b|\breserv(e|ation|ations)\b|\brsvp\b|\bsold[- ]out\b|\bsells? out\b|limited (space|spots|seats|seating|tickets|capacity)|space is limited|advance (purchase|tickets)|purchase (your )?tickets/i;
-const NOT_NEEDED = /no (registration|tickets?|sign[- ]?ups?|rsvp)( is| are)? (needed|required|necessary)|(registration|sign[- ]?up) (is )?not (required|needed)|recommended but not required|drop[- ]in|just show up|no need to (register|sign up)/i;
+const NEEDS = /\btickets?\b|\bregist(er|ration)\b|\bsign[- ]?up\b|\breserv(e|ation|ations)\b|\brsvp\b|\bsold[- ]out\b|\bsells? out\b|limited (space|spots|seats|seating|tickets|capacity)|space is limited|advance (purchase|tickets)|purchase (your )?tickets|\bbought online\b|\bbuy (them |your |car )?(passes |tickets )?online\b|no (gate|door) sales|\bpasses? (are|must be) (bought|purchased) (online|in advance|ahead|before)|\bonline only\b/i;   // 2.9: and passes bought online, with no gate sales
+const NOT_NEEDED = /no (registration|tickets?|sign[- ]?ups?|rsvp)( is| are)? (needed|required|necessary)|(registration|sign[- ]?up) (is )?not (required|needed)|recommended but not required|drop[- ]in|just show up|no need to (register|sign up)|\b(tickets?|passes?) (are )?(sold |available |bought |purchased )?at the (door|gate)\b|\bpay at the (door|gate)\b/i;   // 2.9: and pay at the door
+const noSignOf = (r, a) => NOT_NEEDED.test([r.title, a?.text ?? '', r.text ?? ''].join('\n'));   // 2.9: the listing says outright no sign-up or tickets
 const RUSH = /santa|claus|breakfast|brunch|tea party|train\b|nutcracker|polar express|ballet|theat(er|re)|musical|on ice|circus|concert|\bshow\b|princess|character|camp\b|workshop/i;
 const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const regOf = (html, now) => {   // the library event's own page, before its list of other events
@@ -203,7 +211,8 @@ const regOf = (html, now) => {   // the library event's own page, before its lis
 const bookOf = (r, a, reg, today, now) => {
   if (r.deal) return null;
   const text = [r.title, a?.text ?? '', a?.cost ?? '', r.cost ?? ''].join('\n'), paid = !r.free && !!(r.cost || a?.cost || /\$\s?\d/.test(text)), rush = RUSH.test(r.title);
-  if (!((r.src === 'L' && a?.signup) || (NEEDS.test(text) && !NOT_NEEDED.test(text)) || (paid && rush))) return null;
+  const listed = (a?.cats ?? []).some(c => /advance registration|registration required|tickets? required|reservations? required/i.test(c));   // 2.9: the listing's own category
+  if (!((r.src === 'L' && a?.signup) || listed || (NEEDS.test(text) && !NOT_NEEDED.test(text)) || (paid && rush))) return null;
   const how = r.src === 'L' || !paid ? 'Sign-up' : 'Tickets', full = !!reg?.full || /\bsold[- ]out\b/i.test(text), opens = reg?.opens > now ? reg.opens : null;
   if (full) return { how, state: 'full', by: today, risk: 3, why: r.src === 'L' ? 'The library says it’s full' : 'It says it’s sold out' };
   if (reg?.closed) return { how, state: 'closed', by: today, risk: 3, why: 'The library says sign-up has closed' };
@@ -522,6 +531,6 @@ const finder = (query, today) => {
 };
 
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
-  dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, setClock, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
+  dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, setClock, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, siteOf, noSignOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
   skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, knownOf, closedOn, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

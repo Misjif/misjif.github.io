@@ -36,7 +36,8 @@ const skyAt = ms => {   // az from the south, west positive; alt above the horiz
 };
 // on the painting: as Now shows it (cover, 26% down), the far ridge is row 740 of 1164; 130 degrees each way spans the width, 60 up the height
 const skyBox = el => { const r = el.getBoundingClientRect(), s = Math.max(r.width / 1080, r.height / 1164); return { w: r.width, h: r.height, hy: (r.height - 1164 * s) * .26 + 740 * s }; };
-const skyXY = (b, o) => ({ x: b.w * (.5 + Math.max(-1, Math.min(1, o.az / (130 * RAD))) * .46), y: b.hy - Math.max(-.05, Math.min(1, o.alt / (60 * RAD))) * (b.hy - b.h * .06) });
+// 2.9: never higher than just under the status bar (a high moon slid up behind the clock)
+const skyXY = (b, o, top = 0) => ({ x: b.w * (.5 + Math.max(-1, Math.min(1, o.az / (130 * RAD))) * .46), y: Math.max(top, b.hy - Math.max(-.05, Math.min(1, o.alt / (60 * RAD))) * (b.hy - b.h * .06)) });
 // the moon in its phase: the lit part of its disc (radius 38.4 of the painting's 192), turned toward the sun; the rest faint
 const moonLit = k => { const r = 39.4, rx = (r * Math.abs(1 - 2 * k)).toFixed(2); return 'M96 ' + (96 - r) + 'A' + r + ' ' + r + ' 0 0 1 96 ' + (96 + r) + 'A' + rx + ' ' + r + ' 0 0 ' + (k < .5 ? 0 : 1) + ' 96 ' + (96 - r) + 'Z'; };
 let moonN = 0;
@@ -47,7 +48,8 @@ const skyTick = (snap = false) => {
   const p = BG ? null : VIEW.querySelector('.psky'); if (!p) return;
   const day = +p.dataset.day, isNow = day === today(), o = skyAt(isNow ? now() : D.msOf(day, 780)), b = skyBox(p), cel = p.querySelector('.celest');
   if (cel) cel.style.height = Math.max(0, b.hy).toFixed(1) + 'px';
-  const put = (el, q) => { if (!el) return; const { x, y } = skyXY(b, q); if (snap) el.style.transition = 'none'; el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; el.hidden = q.alt < -3 * RAD; if (snap) { void el.offsetWidth; el.style.transition = ''; } };
+  const top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0) + 22;
+  const put = (el, q) => { if (!el) return; const { x, y } = skyXY(b, q, top); if (snap) el.style.transition = 'none'; el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; el.hidden = q.alt < -3 * RAD; if (snap) { void el.offsetWidth; el.style.transition = ''; } };
   put(p.querySelector('.sun'), o.sun);
   const mo = p.querySelector('.moon'); put(mo, o.moon);
   const lit = mo?.querySelector('.lit'); if (lit) { lit.setAttribute('d', moonLit(o.moon.k)); lit.setAttribute('transform', 'rotate(' + (-o.moon.tilt / RAD - 90).toFixed(1) + ' 96 96)'); }

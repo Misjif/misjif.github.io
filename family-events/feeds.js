@@ -210,6 +210,7 @@ const ldCost = e => {
   const p = Number(o.price ?? o.lowPrice); if (o.price === 0 || p === 0) return 'Free';
   return isFinite(p) && p > 0 ? '$' + (p % 1 ? p.toFixed(2) : p) + (Number(o.highPrice) > p ? '–' + Number(o.highPrice) : '') : '';
 };
+const ldTix = (e, base) => { const o = [].concat(e.offers ?? [])[0], u = o && typeof o === 'object' ? https(o.url, base) : ''; return u && u !== https(e.url, base) ? u : ''; };   // 2.9: where its tickets are
 const ldAges = e => { const r = clean(e.typicalAgeRange ?? ''), a = [].concat(e.audience ?? [])[0]; if (r) return r.replace(/^(\d+)-$/, '$1 and up'); if (a && typeof a === 'object') { const lo = a.suggestedMinAge, hi = a.suggestedMaxAge; if (lo != null || hi != null) return lo != null && hi != null ? lo + '–' + hi : lo != null ? lo + ' and up' : 'Up to ' + hi; return clean(a.audienceType ?? ''); } return ''; };
 const ldItems = (html, base) => {
   const out = [];
@@ -219,7 +220,7 @@ const ldItems = (html, base) => {
     if (/cancel|postpone|movedonline/i.test(status)) continue;
     const sp = spanOf(isoWhen(e.startDate), isoWhen(e.endDate)); if (!sp) continue;
     out.push({ uid: String(e['@id'] ?? '') || https(e.url, base) || clean(e.name) + sp.day, title: clean(e.name).slice(0, 140), text: textOf(e.description), url: https(e.url, base), place: L.place, addr: L.addr, town: L.town, geo: L.geo,
-      cost: ldCost(e), ages: ldAges(e), cats: [].concat(e.keywords ?? []).flatMap(k => String(k).split(',')).map(clean).filter(Boolean).slice(0, 12), online: (L.online || /OnlineEventAttendanceMode/i.test(mode)) && !L.real, starts: [sp] });
+      cost: ldCost(e), tix: ldTix(e, base), ages: ldAges(e), cats: [].concat(e.keywords ?? []).flatMap(k => String(k).split(',')).map(clean).filter(Boolean).slice(0, 12), online: (L.online || /OnlineEventAttendanceMode/i.test(mode)) && !L.real, starts: [sp] });
   }
   return out;
 };
@@ -243,7 +244,7 @@ const tecItems = j => (Array.isArray(j?.events) ? j.events : []).filter(e => e &
   const sp = all ? spanOf(localWhen(String(e.start_date).slice(0, 10), z), localWhen(String(e.end_date ?? e.start_date).slice(0, 10), z)) : spanOf(utcWhen(e.utc_start_date) ?? localWhen(e.start_date, z), utcWhen(e.utc_end_date) ?? localWhen(e.end_date, z));
   const city = clean(v?.city);
   return sp && { uid: String(e.id ?? e.url ?? ''), title: clean(e.title).slice(0, 140), text: textOf(e.description), url: https(e.url), place: clean(v?.venue).slice(0, 80), addr: [clean(v?.address), city, [clean(v?.stateprovince || v?.state || v?.province), clean(v?.zip)].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-    town: city, geo: geoPt(v?.geo_lat, v?.geo_lng), cost: clean(e.cost), cats: (Array.isArray(e.categories) ? e.categories : []).map(c => clean(c?.name)).filter(Boolean), online: /virtual|online/i.test(clean(v?.venue)) && !v?.address, starts: [sp] };
+    town: city, geo: geoPt(v?.geo_lat, v?.geo_lng), cost: clean(e.cost), tix: https(e.website), cats: (Array.isArray(e.categories) ? e.categories : []).map(c => clean(c?.name)).filter(Boolean), online: /virtual|online/i.test(clean(v?.venue)) && !v?.address, starts: [sp] };
 }).filter(Boolean);
 const sqsItems = (j, base) => (Array.isArray(j?.upcoming) ? j.upcoming : Array.isArray(j?.items) ? j.items : []).filter(x => x && typeof x.startDate === 'number' && x.title).map(x => {
   const l = x.location ?? {}, line2 = clean(l.addressLine2), sp = spanOf(at(x.startDate), typeof x.endDate === 'number' ? at(x.endDate) : null);
@@ -253,7 +254,7 @@ const sqsItems = (j, base) => (Array.isArray(j?.upcoming) ? j.upcoming : Array.i
 const localistItems = j => (Array.isArray(j?.events) ? j.events : []).map(w => w?.event).filter(e => e && e.title).map(e => {
   const g = e.geo ?? {}, starts = (Array.isArray(e.event_instances) ? e.event_instances : []).map(x => x?.event_instance).filter(Boolean).map(x => x.all_day ? spanOf(isoWhen(String(x.start).slice(0, 10)), x.end ? isoWhen(String(x.end).slice(0, 10)) : null) : spanOf(isoWhen(x.start), isoWhen(x.end))).filter(Boolean);
   return { uid: String(e.id ?? e.urlname ?? ''), title: clean(e.title).slice(0, 140), text: textOf(e.description_text || e.description || ''), url: https(e.localist_url || e.url), place: clean(e.location_name || e.location).slice(0, 80), addr: clean(e.address) || [clean(g.street), clean(g.city), [clean(g.state), clean(g.zip)].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-    town: clean(g.city), geo: geoPt(g.latitude, g.longitude), cost: e.free ? 'Free' : clean(e.ticket_cost), cats: [...(e.filters?.event_types ?? []), ...(e.filters?.event_target_audience ?? [])].map(x => clean(x?.name)).filter(Boolean), online: e.experience === 'virtual', starts };
+    town: clean(g.city), geo: geoPt(g.latitude, g.longitude), cost: e.free ? 'Free' : clean(e.ticket_cost), tix: https(e.ticket_url), cats: [...(e.filters?.event_types ?? []), ...(e.filters?.event_target_audience ?? [])].map(x => clean(x?.name)).filter(Boolean), online: e.experience === 'virtual', starts };
 });
 const withQ = (u, q) => u + (u.includes('?') ? '&' : '?') + q;
 const tecRoot = r => /rest_route=/.test(r) ? r.replace(/rest_route=.*$/, 'rest_route=/tribe/events/v1/events') : r.replace(/\/?$/, '/') + 'tribe/events/v1/events';
@@ -357,7 +358,7 @@ const sourceRows = (s, items, today) => {
     if (s.kids && !FAMILY.test([it.title, it.ages, ...(it.cats ?? []), String(it.text ?? '').slice(0, 500)].join(' '))) continue;
     const key = hash36(it.uid || it.url || it.title + '|' + it.place), title = it.title.slice(0, 140), place = (it.place || (it.addr ?? '').split(',')[0] || '').slice(0, 80), town = it.town && !/^lexington$/i.test(it.town) ? it.town.slice(0, 40) : '';
     const cost = it.cost ?? '', free = freeOf(cost, title, it.text), cats = (it.cats ?? []).join(' ');
-    const about = { text: it.text ?? '', ages: it.ages ?? '', addr: it.addr ?? '', img: '', geo: it.geo ?? null, inside: /\bindoors?\b/i.test(cats) ? 1 : /\boutdoors?\b/i.test(cats) ? -1 : 0, cats: (it.cats ?? []).slice(0, 12), cost: free ? 'Free' : cost };
+    const about = { text: it.text ?? '', ages: it.ages ?? '', addr: it.addr ?? '', img: '', geo: it.geo ?? null, inside: /\bindoors?\b/i.test(cats) ? 1 : /\boutdoors?\b/i.test(cats) ? -1 : 0, cats: (it.cats ?? []).slice(0, 12), cost: free ? 'Free' : cost, tix: it.tix ?? '' };
     for (const st of it.starts ?? []) {
       if (!st) continue;
       const last = Math.min(st.last ?? st.day, st.day + 180, to);
