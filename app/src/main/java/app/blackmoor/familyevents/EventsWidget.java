@@ -206,17 +206,20 @@ public class EventsWidget extends AppWidgetProvider {
             if (slot == null || !slot.matches("book|kid|fam") || key == null || !key.matches("[\\w|: .'’&-]{1,200}")) return;
             SharedPreferences p = prefs(c);
             long now = SystemClock.elapsedRealtime(), last = p.getLong("tap." + slot, 0);
-            if (now - last <= 1000 && key.equals(p.getString("tapk." + slot, ""))) {
+            android.util.Log.i("FEWidget", "tap " + slot + ": " + (now - last) + " ms since the last, " + swapBusy + " ms of it redrawing");
+            // the second tap within a second of the first, less the time the widget spent redrawing in between (Android hands the
+            // app its broadcasts one at a time, so a redraw holds the second tap back; the phone test found that)
+            if (now - last - swapBusy <= 1000 && key.equals(p.getString("tapk." + slot, ""))) {
                 String was = p.getString("wk." + slot, "");
                 p.edit().remove("tap." + slot).remove("tapk." + slot).putString("wk." + slot, was.isEmpty() ? key : was + "\n" + key).apply();
                 updateAll(c);
             } else {
                 p.edit().putLong("tap." + slot, now).putString("tapk." + slot, key).apply();
-                updateAll(c);
-                // "Again" goes after its second, if no second tap came. Not by holding this receiver (goAsync): Android hands the app its
-                // broadcasts one at a time, so the second tap would wait for it, past its second (the phone test found that)
+                swapBusy = 0;
                 Context app = c.getApplicationContext();
-                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (SystemClock.elapsedRealtime() - prefs(app).getLong("tap." + slot, 0) >= 1000) updateAll(app); }, 1100);
+                android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+                h.postDelayed(() -> redrawTimed(app), 150);   // "Again", unless the second tap came first
+                h.postDelayed(() -> { if (SystemClock.elapsedRealtime() - prefs(app).getLong("tap." + slot, 0) >= 1000) redrawTimed(app); }, 1150);   // and gone after its second
             }
         }
         else if (WEEK.equals(a)) {
@@ -446,6 +449,10 @@ public class EventsWidget extends AppWidgetProvider {
         float box = h > 0 ? (h - 112) * 2f / 3f : (size == STRIP ? 60 : 110);
         return Math.max(52, Math.min(240, box + 14));
     }
+
+    /** 2.12: how long the widget spent redrawing since a pick's first tap (taken off the time to its second) */
+    private static volatile long swapBusy;
+    private static void redrawTimed(Context c) { long t = SystemClock.elapsedRealtime(); updateAll(c); swapBusy += SystemClock.elapsedRealtime() - t; }
 
     /** 2.12: a tap at a pick's right (two within a second swap it) */
     private static PendingIntent swapTap(Context c, int id, String slot, String key) {

@@ -550,6 +550,7 @@ await step('the Home screen widget', async () => {
     sh(`input tap ${nxt.x} ${nxt.y}`); await wait(1800); xml = ui();
     yes('…one tap alone keeps it: ' + findAll(xml, /^Family day out: /)[0]?.t, findAll(xml, /^Family day out: /)[0]?.t === before);
     const t0 = Date.now(); sh(`input tap ${nxt.x} ${nxt.y}; input tap ${nxt.x} ${nxt.y}`); const ms = Date.now() - t0; await wait(2000); xml = ui();
+    console.log(sh('logcat -d -s FEWidget:I | tail -4 || true'));   // what the widget measured
     const after = findAll(xml, /^Family day out: /)[0]?.t;
     if (ms > 1300 && after === before) { skipped++; console.log('SKIPPED two quick taps: the test phone took ' + ms + ' ms for two taps'); }
     else yes('…two within a second show another idea (' + ms + ' ms): ' + before + ' → ' + after, !!after && after !== before);
