@@ -165,7 +165,10 @@ await step('explore', async () => {
   await tap('.tab[data-tab=explore]', .5, .5, 1000); is('the Find tab', await js('location.hash'), '#explore');
   const all = await js('document.querySelectorAll("#results .ev").length'); await shot('08-explore');
   await tap('[data-act=when][data-w=all]', .5, .5, 700); const every = await js('document.querySelectorAll("#results .ev").length');
-  await tap('[data-act=flag][data-k=free]', .5, .5, 700); const free = await js('document.querySelectorAll("#results .ev").length');
+  await js('document.querySelector("[data-act=flag][data-k=free]").scrollIntoView({ inline: "center", block: "center" })'); await wait(400);
+  await tap('[data-act=flag][data-k=free]', .5, .5, 700); let free = await js('document.querySelectorAll("#results .ev").length');
+  if (free === every && !(await js('document.querySelector("[data-act=flag][data-k=free]").getAttribute("aria-pressed") === "true"'))) {   // 2.10: once, the tap didn't land (Free stayed off): try once more, and say so
+    console.log('note: the first tap on Free didn’t turn it on'); await tap('[data-act=flag][data-k=free]', .5, .5, 900); free = await js('document.querySelectorAll("#results .ev").length'); }
   console.log('7 days', all, '| all', every, '| free', free); yes('Free narrows the list', free > 0 && free < every);
   await tap('[data-act=flag][data-k=free]', .5, .5, 500);
   await tap('#q', .5, .5, 900); sh('input text puppet'); await wait(1200); await shot('09-search');
