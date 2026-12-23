@@ -36,7 +36,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.7');
+  is('version', await js('FamilyAndroid.version()'), '2.7.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -78,6 +78,7 @@ await step('the calendar', async () => {
   console.log('calendar entries read: ' + await js('FE.S.cal && FE.S.cal.n'));
   yes('the card is gone', await js('!document.querySelector("[data-act=askcal]")'));
   await tap('.tile:nth-child(2)', .5, .5, 1200); await shot('03-tomorrow');
+  yes('2.7.1: tomorrow’s clouds drift as clouds, not with the rain’s settings (that drew a line across the sky)', await js('(() => { const d = document.querySelector(".psky .drift"), s = d && getComputedStyle(d); return !!s && s.animationName === "skyDrift" && s.backgroundRepeat === "repeat-x" && s.backgroundSize === "711px 150px"; })()') === true);
   if (made) {
     yes('tomorrow, the appointment moves events into their own section', await js('!!document.querySelector(".sec.fold.clash")'));
     await tap('.sec.fold.clash', .5, .5, 900); await shot('04-clashes');
@@ -678,7 +679,9 @@ await step('the guided tour', async () => {
 await step('big text', async () => {
   sh('settings put system font_scale 1.3'); await wait(1500); sh(`am force-stop ${PKG}`); await start(); await attach();
   yes('2.7, big text: the app starts and loads', await loaded());
-  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); await shot('29-big-' + where.replace(/\W+/g, '-')); };
+  // 2.7.1: and no words run out of their own box (the page's width alone missed "there by 9:30 AM" running past Now's card)
+  const SPILL = '[...document.querySelectorAll("body *")].filter(e => { if (!e.offsetParent || !e.clientWidth) return false; const s = getComputedStyle(e); return s.display !== "inline" && s.overflowX === "visible" && [...e.childNodes].some(t => t.nodeType === 3 && t.textContent.trim()) && e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent.trim().slice(0, 30)).slice(0, 4).join(" | ")';
+  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); const sp = await js(SPILL); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); await shot('29-big-' + where.replace(/\W+/g, '-')); };
   await fits('Now', 'scrollTo(0, 0)');
   await fits('Find', 'FE.ACTS.tab({ dataset: { tab: "explore" } })');
   await fits('Our week', 'FE.ACTS.tab({ dataset: { tab: "plan" } })');

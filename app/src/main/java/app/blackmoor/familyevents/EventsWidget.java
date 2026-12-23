@@ -472,7 +472,8 @@ public class EventsWidget extends AppWidgetProvider {
             v.setImageViewResource(R.id.sky, hasNow ? sky(now.optString("g", x.optString("g", "cloud")), !now.optBoolean("light", true)) : sky(x.optString("g", "cloud"), false));
             v.setViewVisibility(R.id.sky, View.VISIBLE);
             temp = deg(hasNow ? now.optDouble("t") : x.optDouble("hi"), f);
-            v.setTextViewText(R.id.cond, x.optString("short") + " · " + deg(x.optDouble("hi"), f) + " / " + deg(x.optDouble("lo"), f));
+            boolean bigText = c.getResources().getConfiguration().fontScale >= 1.15f;   // 2.7.1: with big text the weather keeps its high and low, and the day's line keeps its words ("Winter break" was cut to "Wi…")
+            v.setTextViewText(R.id.cond, (bigText ? "" : x.optString("short") + " · ") + deg(x.optDouble("hi"), f) + " / " + deg(x.optDouble("lo"), f));
             said = (hasNow ? "Now " : "High ") + temp + ", " + x.optString("long") + ", high " + deg(x.optDouble("hi"), f) + ", low " + deg(x.optDouble("lo"), f) + ". ";
         } else {
             v.setViewVisibility(R.id.sky, View.GONE);

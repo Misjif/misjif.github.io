@@ -718,7 +718,8 @@ html[data-look=dark] .nx { background: radial-gradient(100% 70% at 0% 0%, rgba(2
 .nx-leave .big { display: block; font-family: var(--display); font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .nx-leave .big i { font-style: normal; font-size: 26px; margin-left: 2px; }
 .nx-way { flex: 1; min-width: 0; padding-bottom: 4px; } .nx-curve { display: block; width: 100%; height: 40px; }
-.nx-way span { display: block; margin-top: 2px; font-size: 13px; color: var(--soft); text-align: right; white-space: nowrap; font-feature-settings: "tnum"; }
+.nx-way span { display: block; margin-top: 2px; font-size: 13px; color: var(--soft); text-align: right; font-feature-settings: "tnum"; }
+.nx-way span i { font-style: normal; white-space: nowrap; }   /* 2.7.1: with big text "Leave 9 AM ·" and "there by 9:30 AM" take two lines (it ran out of the card) */
 .nx-why { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px; }
 .nx-b { margin-top: 14px; flex-wrap: nowrap; } .nx-b .grow { flex: 1; height: 54px; font-size: 17px; border-radius: 20px; } .nx-b .sq { width: 54px; height: 54px; padding: 0; border-radius: 18px; flex: none; }
 .nx-c { margin-top: 10px; flex-wrap: nowrap; } .nx-c .btn { flex: 1; height: 48px; }
