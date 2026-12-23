@@ -45,10 +45,17 @@ const hero = day => {
   const top = (isToday || day === t + 1 ? dayWord(day) + ' · ' : '') + D.sayDay(day, { weekday: 'long' }), big = D.sayDay(day, { month: 'long', day: 'numeric' });   // 1.18: the weekday up top, so the date fits on one line
   let wx = '';
   if (x) {
-    const stats = [nowWx ? ic('temp') + 'Feels ' + deg(nowWx.a) : '', ic('up', 'sm') + deg(x.hi) + ' ' + ic('down', 'sm') + deg(x.lo), x.p >= 10 ? ic('drop') + x.p + '%' : '', x.set > 0 ? ic('sunset') + D.hm(x.set) : ''].filter(Boolean);
-    const said = ['Feels like ' + deg(nowWx?.a), 'High ' + deg(x.hi) + ', low ' + deg(x.lo), x.p + ' percent chance of rain or snow', 'Sunset at ' + D.hm(x.set)].filter((_, i) => (i !== 0 || nowWx) && (i !== 2 || x.p >= 10) && (i !== 3 || x.set > 0));
-    wx = '<div class="hero-wx"><button class="temp" data-act="unit" aria-label="' + (nowWx ? 'Now ' : 'High ') + deg(nowWx ? nowWx.t : x.hi) + '. Show in ' + (S.prefs.unit === 'C' ? 'Fahrenheit' : 'Celsius') + '">' + deg(nowWx ? nowWx.t : x.hi) + (nowWx ? '' : '<small>high</small>') + '</button>' + I.sky(kind, 'big', phase === 'night') +
-      '<div class="wxw"><b>' + esc(story?.long ?? D.SKYWORD[kind]) + '</b></div></div><div class="stats" role="group" aria-label="' + esc(said.join('. ')) + '">' + stats.map(s => '<span aria-hidden="true">' + s + '</span>').join('') + '</div>';
+    // 2.12.2 (Brian, 23 Dec: "what's the point of having a lil house with Christmas lights if data just covers it?"): the weather sits
+    // right under the date and the painted scene below it is left clear. The four chips along the bottom (feels, high and low, rain,
+    // sunset) covered the lit house; now the high and low sit under the temperature, as weather apps do, and the rest is one quiet line
+    // under the sky's words: how it feels (when that differs), the chance of rain (when the words don't already say it) and sunset
+    const words = story?.long ?? D.SKYWORD[kind], feels = nowWx && deg(nowWx.a) !== deg(nowWx.t), rainy = x.p >= 10 && !/%/.test(words);
+    const more = [feels ? ic('temp') + 'Feels ' + deg(nowWx.a) : '', rainy ? ic('drop') + x.p + '%' : '', x.set > 0 ? ic('sunset') + 'Sunset ' + D.hm(x.set) : ''].filter(Boolean);
+    const said = [feels ? 'Feels like ' + deg(nowWx.a) : '', rainy ? x.p + ' percent chance of rain or snow' : '', x.set > 0 ? 'Sunset at ' + D.hm(x.set) : ''].filter(Boolean);
+    const hilo = nowWx ? '<div class="hilo" aria-label="High ' + deg(x.hi) + ', low ' + deg(x.lo) + '"><span aria-hidden="true">' + ic('up', 'sm') + deg(x.hi) + '</span><span aria-hidden="true">' + ic('down', 'sm') + deg(x.lo) + '</span></div>'
+      : '<div class="hilo" aria-label="Low ' + deg(x.lo) + '"><span aria-hidden="true">' + ic('down', 'sm') + deg(x.lo) + '</span></div>';   // another day: the big number is its high
+    wx = '<div class="hero-wx"><div class="tcol"><button class="temp" data-act="unit" aria-label="' + (nowWx ? 'Now ' : 'High ') + deg(nowWx ? nowWx.t : x.hi) + '. Show in ' + (S.prefs.unit === 'C' ? 'Fahrenheit' : 'Celsius') + '">' + deg(nowWx ? nowWx.t : x.hi) + (nowWx ? '' : '<small>high</small>') + '</button>' + hilo + '</div>' + I.sky(kind, 'big', phase === 'night') +
+      '<div class="wxw"><b>' + esc(words) + '</b>' + (more.length ? '<div class="wxmore" role="group" aria-label="' + esc(said.join('. ')) + '">' + more.map(m => '<span aria-hidden="true">' + m + '</span>').join('') + '</div>' : '') + '</div></div>';
   } else wx = '<div class="hero-wx"><div class="wxw"><b>' + (S.wx ? 'No forecast this far ahead yet' : S.loading ? 'Getting the forecast…' : 'No forecast yet') + '</b></div></div>';
   return '<header class="hero painted" data-tone="' + skyTone(skyFile(phase, kind)) + '">' + paintedSky({ phase, kind, day }) + '<div class="hero-top"><div class="when"><div class="dow">' + esc(top) + '</div><div class="date">' + esc(big) + '</div>' + (note ? '<div class="note">' + ic(hol ? 'sparkle' : 'school') + esc(note) + '</div>' : '') + '</div>' +
     '<div class="hero-acts"><button class="round" data-act="refresh" aria-label="Get the newest events">' + ic('refresh', S.loading ? 'spin' : '') + '</button><button class="round avatar" data-act="info" aria-label="Settings, Learn the app, and about">' + (initial() ? '<b>' + esc(initial()) + '</b>' : ic('users')) + '</button></div></div>' + wx + '</header>';
