@@ -461,8 +461,8 @@ public class EventsWidget extends AppWidgetProvider {
         if (going) {
             long leave = trip.optLong("leave"), start = trip.optLong("start");
             String when = leave == 0 && start == 0 ? "Today" : leave > ms + 30_000 ? "Leave in " + inWords(leave - ms) : start > ms ? "Time to leave" : "On now";
-            String day = LocalDate.ofEpochDay(sel).format(wide ? TITLE : SHORTDATE);
-            v.setTextViewText(R.id.title2, day);
+            String dateWords = LocalDate.ofEpochDay(sel).format(wide ? TITLE : SHORTDATE);
+            v.setTextViewText(R.id.title2, dateWords);
             v.setOnClickPendingIntent(R.id.title2, nori(c));
             v.setContentDescription(R.id.title2, LocalDate.ofEpochDay(sel).format(TITLE) + ". Opens " + (to != null ? to : "your family calendar") + ".");
             v.setTextViewText(R.id.trip, wide ? when + " · " + trip.optString("t") : when);
