@@ -863,16 +863,23 @@ await step('the widget’s email', async () => {
   yes('…a tap shows them, the newest first', !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Ann Smith: Lunch on Friday\?\. Opens it\.$/)[0]); await shot('32c-widget-email-shown');
   const eye = findAll(xml, /^Cover the emails$/)[0]; if (eye) { sh(`input tap ${eye.x} ${eye.y}`); await wait(2000); xml = ui(); }
   yes('…and the corner button covers them again', !!eye && !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0]);
-  // 2.12.1: the swipe shutter: two cards in a stack (the cover, the emails); a swipe flips them and they snap, sized by the stack
-  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "swipe" }))'); await wait(500); await key('HOME', 800); await lab('374x204', 2200); xml = ui();
-  fs.writeFileSync(`${OUT}/ui-widget-mail-swipe.xml`, xml);
-  const card = findAll(xml, /^Emails, covered\. Swipe to show them\.$/)[0];
-  yes('swipe: the cover, as a card', !!card && !findAll(xml, /^Email from Ann Smith/)[0]); await shot('32d-widget-email-swipe-covered');
-  if (card) { sh(`input swipe ${card.x} ${card.y - 20} ${card.x} ${card.y + 120} 250`); await wait(1800); xml = ui(); }
-  yes('…a swipe flips it to the emails', !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0]); await shot('32e-widget-email-swipe-shown');
-  const shown = findAll(xml, /^Email from Library: /)[0];
-  if (shown) { sh(`input swipe ${shown.x} ${shown.y - 10} ${shown.x} ${shown.y + 120} 250`); await wait(1800); xml = ui(); }
-  yes('…and another covers them again', !!findAll(xml, /^Emails, covered\. Swipe to show them\.$/)[0] && !findAll(xml, /^Email from Ann Smith/)[0]);
+  // 2.12.1: the swipe shutter: a list of two pages (the cover, the emails), each exactly as tall as the list, inside the box: a swipe
+  // up slides the cover away, down slides it back, and nothing of the emails is there while it's covered
+  const boxOf = (x, id) => { const m = new RegExp('resource-id="[^"]*:id/' + id + '"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"').exec(x); return m ? m.slice(1).map(Number) : null; };
+  for (const size of ['374x204', '374x326']) {
+    await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "swipe" }))'); await wait(500); await key('HOME', 800); await lab(size, 2200); xml = ui();
+    fs.writeFileSync(`${OUT}/ui-widget-mail-swipe-${size}.xml`, xml);
+    const list = boxOf(xml, 'mlist'), area = boxOf(xml, 'mail'), cov = boxOf(xml, 'mcrow');
+    yes(`swipe at ${size}: the cover fills the list, and the list sits inside the box: ` + JSON.stringify({ list, cov, area }), !!list && !!cov && !!area && Math.abs(cov[1] - list[1]) <= 2 && Math.abs(cov[3] - list[3]) <= 2 && list[1] >= area[1] - 1 && list[3] <= area[3] + 1 && list[3] - list[1] >= (area[3] - area[1]) * .8);
+    yes('…covered: nothing of the emails is there', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]);
+    if (size === '374x204') await shot('32d-widget-email-swipe-covered');
+    if (list) { const x = (list[0] + list[2]) >> 1, h = list[3] - list[1]; sh(`input swipe ${x} ${list[3] - 8} ${x} ${list[1] - h} 150`); await wait(1800); xml = ui(); }
+    const card = boxOf(xml, 'mcard'), list2 = boxOf(xml, 'mlist');
+    yes('…a swipe up slides it to the emails, a whole page: ' + JSON.stringify({ card, list2 }), !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!card && !!list2 && Math.abs(card[1] - list2[1]) <= 2 && Math.abs(card[3] - list2[3]) <= 2);
+    if (size === '374x204') await shot('32e-widget-email-swipe-shown');
+    if (list2) { const x = (list2[0] + list2[2]) >> 1, h = list2[3] - list2[1]; sh(`input swipe ${x} ${list2[1] + 8} ${x} ${list2[3] + h} 150`); await wait(1800); xml = ui(); }
+    yes('…and a swipe down slides the cover back', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]);
+  }
   await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ on: false }))'); await wait(600);
   const st2 = JSON.parse(await js('FamilyAndroid.mailState()'));
   yes('off: the widget’s emails are forgotten', st2.on === false && st2.count === 0);

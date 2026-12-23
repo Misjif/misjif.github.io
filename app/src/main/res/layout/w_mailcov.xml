@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2.12.1: the stack's first card: the cover, an envelope and "Swipe to show" -->
+<!-- 2.12.1: the swipe list's first page: the cover, an envelope and "Swipe up to show" (its height set to the list's) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mcrow"
     android:layout_width="match_parent"

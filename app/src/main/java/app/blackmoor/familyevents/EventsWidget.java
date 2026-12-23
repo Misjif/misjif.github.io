@@ -373,7 +373,7 @@ public class EventsWidget extends AppWidgetProvider {
 
     /** 2.12: THE EMAILS beside the picks: the newest one to three (his pick), under a cover that opens his way (a tap on it, the corner
      *  button, or a swipe up in a list) and comes back by itself. Short widgets give each email one line; taller ones two. */
-    private static void drawMail(Context c, RemoteViews v, int id, int size, boolean show) {
+    private static void drawMail(Context c, RemoteViews v, int id, int size, boolean show, boolean bar) {
         v.setViewVisibility(R.id.mail, show ? View.VISIBLE : View.GONE);
         if (!show) return;
         SharedPreferences mp = MailListener.prefs(c);
@@ -383,25 +383,29 @@ public class EventsWidget extends AppWidgetProvider {
         boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), access = MailListener.allowed(c), one = size == STRIP || size == TALL;
         JSONArray items = access ? MailListener.state(c).optJSONArray("items") : null;
         int count = items == null ? 0 : Math.min(n, items.length());
-        if ("swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31) {   // two cards in a stack, the cover first: a swipe flips them (Android 12 on; before, a tap)
+        if ("swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31 && size != FULL) {   // a list of two pages, the cover first (Android 12 on, below the tallest size; else a tap)
+            float hp = swipeHeight(c, id, size, bar);
             v.setViewVisibility(R.id.mrows, View.GONE); v.setViewVisibility(R.id.mcover, View.GONE); v.setViewVisibility(R.id.meye, View.GONE);
             v.setViewVisibility(R.id.mlist, View.VISIBLE);
+            v.setViewLayoutHeight(R.id.mlist, hp, TypedValue.COMPLEX_UNIT_DIP);
             String pkg = c.getPackageName();
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
             RemoteViews cov = new RemoteViews(pkg, R.layout.w_mailcov);
-            cov.setTextViewText(R.id.mcrowt, count > 0 ? "Swipe to show" : "No new email yet");
-            cov.setContentDescription(R.id.mcrow, count > 0 ? "Emails, covered. Swipe to show them." : "No new email yet.");
+            cov.setViewLayoutHeight(R.id.mcrow, hp, TypedValue.COMPLEX_UNIT_DIP);
+            cov.setTextViewText(R.id.mcrowt, count > 0 ? "Swipe up to show" : "No new email yet");
+            cov.setContentDescription(R.id.mcrow, count > 0 ? "Emails, covered. Swipe up to show them." : "No new email yet.");
             b.addItem(1L, cov);
             if (count > 0) {
                 RemoteViews card = new RemoteViews(pkg, R.layout.w_mailcard);
+                card.setViewLayoutHeight(R.id.mcard, hp, TypedValue.COMPLEX_UNIT_DIP);
                 for (int k = 0; k < 3; k++) {
                     JSONObject o = k < count ? items.optJSONObject(k) : null;
                     card.setViewVisibility(MCROW[k], o == null ? View.GONE : View.VISIBLE);
                     if (o == null) continue;
                     String from = o.optString("f"), subj = o.optString("s");
-                    card.setTextViewText(MCFROM[k], one ? from + " · " + subj : from);
+                    card.setTextViewText(MCFROM[k], one || hp < 84 ? from + " · " + subj : from);
                     card.setTextViewText(MCSUBJ[k], subj);
-                    card.setViewVisibility(MCSUBJ[k], one ? View.GONE : View.VISIBLE);
+                    card.setViewVisibility(MCSUBJ[k], one || hp < 84 ? View.GONE : View.VISIBLE);
                     card.setOnClickFillInIntent(MCROW[k], new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k")));
                     card.setContentDescription(MCROW[k], "Email from " + from + ": " + subj + ". Opens it.");
                 }
@@ -409,9 +413,9 @@ public class EventsWidget extends AppWidgetProvider {
             }
             v.setRemoteAdapter(R.id.mlist, b.build());
             v.setPendingIntentTemplate(R.id.mlist, PendingIntent.getActivity(c, 3, new Intent(c, MailOpen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-            // the widget can't tell when he swiped, so with "covers again" set it goes back to the cover at every redraw, and redraws
+            // the widget can't tell when he swiped, so with "covers again" set it slides back to the cover at every redraw, and redraws
             // after his minutes while the phone is in use (an alarm that never wakes it)
-            if (auto > 0) { v.setDisplayedChild(R.id.mlist, 0); if (count > 0) recoverLater(c, auto); }
+            if (auto > 0) { v.setScrollPosition(R.id.mlist, 0); if (count > 0) recoverLater(c, auto); }
             return;
         }
         v.setViewVisibility(R.id.mlist, View.GONE);
@@ -475,7 +479,24 @@ public class EventsWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    /** 2.12.1: the swipe stack goes back to its cover at the next redraw: one, his minutes from now, while the phone is in use */
+    /** 2.12.1: how tall the swipe list's pages are, so each is exactly one page of the list: the box beside the second and third picks,
+     *  worked out from the widget's height (its exact size on Android 12 on) as the layout stacks it (12 + 8 dp of padding, the time
+     *  and title, 68 dp at his text size, 6 dp, the striped bar if it shows, then the picks: the box is two thirds of them, less its
+     *  3 + 3 dp), less 4 dp to sit inside the box whatever rounds. Measured on the test phone at 4 × 2 and 4 × 3. */
+    private static float swipeHeight(Context c, int id, int size, boolean bar) {
+        Bundle op = AppWidgetManager.getInstance(c).getAppWidgetOptions(id);
+        float h = op == null ? 0 : op.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        if (op != null && Build.VERSION.SDK_INT >= 31) {   // the one of its sizes (upright, on its side) that this layout is for
+            java.util.ArrayList<SizeF> L = op.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class);
+            if (L != null) for (SizeF z : L) { int k = z.getWidth() >= 250 && z.getHeight() >= 560 ? FULL : z.getWidth() >= 250 && z.getHeight() >= 300 ? CARDS : z.getWidth() >= 250 && z.getHeight() >= 180 ? STRIP : -1; if (k == size) { h = z.getHeight(); break; } }
+        }
+        float lo = size == CARDS ? 300 : 180, hi = size == CARDS ? 560 : 300;
+        h = h <= 0 ? lo : Math.max(lo, Math.min(hi, h));
+        float fs = c.getResources().getConfiguration().fontScale, picks = h - 26 - 68.3f * fs - (bar ? 32 : 0);
+        return Math.max(40, (float) Math.floor(picks * 2 / 3 - 6 - 4));
+    }
+
+    /** 2.12.1: the swipe list goes back to its cover at the next redraw: one, his minutes from now, while the phone is in use */
     static void recoverLater(Context c, int auto) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         if (am == null) return;
@@ -712,9 +733,9 @@ public class EventsWidget extends AppWidgetProvider {
         }
         v.setViewVisibility(R.id.prow, mail ? View.VISIBLE : View.GONE);   // the three picks always come (widgetmodel.js): one above, two beside the emails, evenly
         // 1.16: her days off in the next 10 days with nothing planned: a nudge beside the picks, until he plans one or keeps time free
-        drawMail(c, v, id, size, mail);
         JSONObject off = model.optJSONObject("off");
-        boolean nudge = off != null && picks && wk != null && wide && !mail, chip = off != null && !nudge && size == COMPACT, bar = off != null && !nudge && !chip;   // 2.5: on every other size, a striped bar along the bottom, or on a 4 × 1 or 2 × 1 a chip by the time
+        boolean nudge = off != null && picks && wk != null && wide && !mail, chip = off != null && !nudge && size == COMPACT, bar = off != null && !nudge && !chip;
+        drawMail(c, v, id, size, mail, bar);   // 2.5: on every other size, a striped bar along the bottom, or on a 4 × 1 or 2 × 1 a chip by the time
         v.setViewVisibility(R.id.offn, nudge ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.offbar, bar ? View.VISIBLE : View.GONE);
         if (bar) {

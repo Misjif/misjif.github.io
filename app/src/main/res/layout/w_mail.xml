@@ -115,14 +115,18 @@
                 android:textSize="11.5sp" />
         </LinearLayout>
     </LinearLayout>
-    <!-- swipe (2.12.1): two cards, the cover and the emails, in a stack: a swipe up or down flips from one to the other and snaps.
-         The stack sizes its cards to the box itself (2.12's list had to guess the box's height, and slid a little when it guessed
-         wrong) -->
-    <StackView
+    <!-- swipe (2.12.1): a list of two pages, the cover and the emails, each exactly as tall as the list (worked out from the widget's
+         size, a little inside the box, centered): a swipe up slides the cover away, down slides it back. 2.12's cover was 14 dp
+         taller than its box, so it slid a little; 2.12.1's first try, a stack of cards, showed the emails' card peeking out -->
+    <ListView
         android:id="@+id/mlist"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:loopViews="true"
+        android:layout_gravity="center_vertical"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:overScrollMode="never"
+        android:scrollbars="none"
         android:visibility="gone" />
     <!-- the cover: an envelope, and how it opens -->
     <LinearLayout
