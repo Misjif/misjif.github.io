@@ -213,8 +213,10 @@ public class EventsWidget extends AppWidgetProvider {
             } else {
                 p.edit().putLong("tap." + slot, now).putString("tapk." + slot, key).apply();
                 updateAll(c);
-                PendingResult pr = goAsync();   // "Again" goes after its second, if no second tap came
-                new Thread(() -> { try { Thread.sleep(1100); } catch (InterruptedException ignored) { } if (SystemClock.elapsedRealtime() - prefs(c).getLong("tap." + slot, 0) >= 1000) updateAll(c); pr.finish(); }).start();
+                // "Again" goes after its second, if no second tap came. Not by holding this receiver (goAsync): Android hands the app its
+                // broadcasts one at a time, so the second tap would wait for it, past its second (the phone test found that)
+                Context app = c.getApplicationContext();
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (SystemClock.elapsedRealtime() - prefs(app).getLong("tap." + slot, 0) >= 1000) updateAll(app); }, 1100);
             }
         }
         else if (WEEK.equals(a)) {
@@ -419,6 +421,7 @@ public class EventsWidget extends AppWidgetProvider {
         }
         boolean covered = !open && count > 0;   // nothing to hide: no cover
         v.setViewVisibility(R.id.mcover, covered ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.mrows, covered ? View.INVISIBLE : View.VISIBLE);   // under the cover, not there at all: TalkBack can't read them either (the phone test found them in the screen's tree)
         if (covered) {
             v.setTextViewText(R.id.mcovt, "corner".equals(how) ? "" : "Tap to show");
             v.setViewVisibility(R.id.mcovt, "corner".equals(how) ? View.GONE : View.VISIBLE);

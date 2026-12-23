@@ -36,7 +36,7 @@ const seenSrc = async () => (await (await fetch(BASE + '/_seen')).json()).filter
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A24 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state and the alarms Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.POST_PROMOTED_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
+is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, and seeing whether calendar sync is on, which Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.POST_PROMOTED_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.READ_SYNC_SETTINGS', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -749,11 +749,13 @@ await step('tickets, parking and the walk in', async () => {
   await js('FE.ACTS.tab({ dataset: { tab: "plans" } })'); await wait(1100);
   yes('Plans says it needs tickets: ' + await text(box), /none saved yet/.test(await text(box) ?? '')); await shot('31-plans-tickets-needed');
   await tap(box, .5, .5, 1100); yes('…a tap opens Tickets and booking', await js('FE.S.info === "tix" && !!document.querySelector(".tixadd")'));
-  await tap('[data-act=tixw][data-w=res]', .5, .5, 500); await tap('[data-act=tixadd][data-k=code]', .5, .5, 900);
-  await tap('#tixc', .5, .5, 500); sh('input text ABC12345'); await wait(500); await js('document.activeElement?.blur()'); await wait(600);   // the keyboard down
+  // the field takes the keyboard by itself (a tap on it as the keyboard comes up would land on a key)
+  const typeIn = async (id, words) => { if (!await until(`document.activeElement?.id === ${JSON.stringify(id)}`, 3000)) await tap('#' + id, .5, .5, 800); await wait(500); sh('input text ' + words); };
+  await tap('[data-act=tixw][data-w=res]', .5, .5, 500); await tap('[data-act=tixadd][data-k=code]', .5, .5, 1200);
+  await typeIn('tixc', 'ABC12345'); await wait(500); await js('document.activeElement?.blur()'); await wait(600);   // the keyboard down
   await tap('[data-act=tixsave][data-k=code]', .5, .5, 1000);
-  await tap('[data-act=tixw][data-w=ticket]', .5, .5, 500); await tap('[data-act=tixadd][data-k=link]', .5, .5, 900);
-  await tap('#tixu', .5, .5, 500); sh("input text 'https://example.com/tickets/42'"); await wait(500); await js('document.activeElement?.blur()'); await wait(600);
+  await tap('[data-act=tixw][data-w=ticket]', .5, .5, 500); await tap('[data-act=tixadd][data-k=link]', .5, .5, 1200);
+  await typeIn('tixu', "'https://example.com/tickets/42'"); await wait(500); await js('document.activeElement?.blur()'); await wait(600);
   await tap('[data-act=tixsave][data-k=link]', .5, .5, 1000);
   const sealed = await js('FamilyAndroid.sealRead("tix")') ?? '', loose = await js('Object.keys(localStorage).some(k => (localStorage.getItem(k) || "").includes("ABC12345"))');
   yes('a confirmation number and a link, sealed on the phone (none in the page’s storage): ' + await js(`(FE.S.tix[${P}]?.L ?? []).map(t => t.k + '/' + t.w).join(', ')`), /ABC12345/.test(sealed) && /example\.com\/tickets\/42/.test(sealed) && !loose);
