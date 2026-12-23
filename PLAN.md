@@ -45,6 +45,7 @@ This repository is public. Never write a family member's name, an address, a bir
 | 2.12 | Tickets and booking with each plan (sealed on his phone; the box on every plan; the viewer at full brightness), the steps past leaving (parked, then in, the tickets coming up), parking from OpenStreetMap and downtown's meters, Your apps (directions in Waze and the rest), the widget's email under a cover, two quick taps to swap a pick, calendar adds and removals sent to Google at once (Brian, 23 Dec 08:29, 08:52) | Released 23 Dec 2026 (370 of 370 with 1 skipped: the test phone wouldn't hand a shared picture to the app, so that path is for his phone; release check 8 of 8; her web app updated). The first two phone runs found the two quick taps arriving too late (see 2.12), covered emails still readable by TalkBack, the test's own typing, and the new permission missing from the checks | [family-events-v2.12](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.12) |
 | 2.12.1 | The widget's email, fixed (Brian, 23 Dec 12:22 and 12:47): its switch also on The widget page and the email app's page; the swipe cover as a list of two pages each exactly the list's height, the list sized from the widget's own size inside the box (2.12's cover was 14 dp taller than its box, so it slid; a first try with a stack of cards showed the emails' card peeking out behind the cover); which emails show, said in Settings; each email's own link from its alert after the app was closed | Released 23 Dec 2026 (378 of 378 with 1 skipped; release check 8 of 8; the swipe checked at 4 × 2 and 4 × 3: inside the box, a whole page each way, nothing of the emails there while covered) | [family-events-v2.12.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.12.1) |
 | 2.12.2 | The Today scene left clear, and the widget's email cover on its own (Brian, 23 Dec 14:32): the weather under the date, the high and low under the temperature, how it feels, the rain chance and sunset in one quiet line (four chips covered the painted house); the email cover there with no email too (2.12.1 drew it only over emails: no swipe, no tap, no eye), clear like the widget's background | Released 23 Dec 2026 (393 of 393 with 1 skipped; release check 8 of 8; the cover opened and closed twice each way with no email; the Today hero checked locally from 320 to 533 px wide, nothing on the house) | [family-events-v2.12.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.12.2) |
+| 2.12.3 | The widget's email, checked step by step (Brian, 23 Dec 15:44: emails never showed): Settings, The widget's email, Check it (listening and since when, alerts from any app since, his email app's alerts now and the last ones' shapes and fates, kept, saving, a test email end to end); Android asked to listen again when the app opens; more alert shapes; kept in memory if saving fails; StrongBox fallback | Released 23 Dec 2026 (400 of 400 with 1 skipped; release check 8 of 8; on the test phone: the check read listening, alerts seen and kept, saving works; a long-text alert kept; the test email reached the widget and came off; the listener stopped with `requestUnbind` and started again with Restart) | [family-events-v2.12.3](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.12.3) |
 
 **Next:** the art from Gemini. Batch 1 (the farm painting at four times of day, then each split into sky and land, and the night's lit windows: 13 requests) is written as a page in Brian's chat, with a layout sketch (`01-the-farm-layout.png`, drawn by a script) and a Copy button per prompt; it waits for his pictures. Later batches: sky parts, seasons, 14 pictures for the kinds, the app icon, moments, frames and lettering. Together (batch 5) waits for Brian's Firebase setup (section 9) and comes after the art.
 
@@ -331,6 +332,46 @@ Checked locally with `fe-local/hero-check.mjs`, which works out the house's box 
 
 The phone test opens and closes it twice each way with no email. What the phone test found: on a 4 × 2 the box has only about 70 dp for its words beside the eye, so "No new email yet" was cut short. It now wraps onto two lines, with no second line under it (`setMaxLines`, set on every draw because the host reuses a row's views). Also, the first run failed a place's check because it ran late in the day: when no visit fits before closing, the page offers "Plan it for tomorrow" instead of the plan group. The check now takes either.
 
+**2.12.3** (released the same day): Brian (15:44): "the email on the widget STILL does not work, I've gotten multiple emails and they never show despite all options being enabled ... Usually when apps sync email accounts they ask you to sign in". The phone test had always passed because its alerts were the test phone's own (`cmd notification post`), never Gmail's, on a phone with no StrongBox, the listener granted by `cmd` and never updated over.
+
+What the trace found:
+
+1. Every step could fail without a word: not listening, Gmail not alerting, the alert's shape, the account, saving. Nothing on the phone could tell which.
+2. Gmail alerts only for the Primary inbox out of the box (Google's help: with notifications on, "you only get notifications about messages in the Primary category"). Promotions, Social and Updates arrive silently and can never reach the widget.
+3. Android can stop a notification listener (an update installed over it, the app stopped) and not start it again. Nothing asked it to.
+4. Saving used a StrongBox key whenever the phone has the chip. Only `StrongBoxUnavailableException` fell back, so any other failure to make or use the key meant nothing was ever saved, silently.
+
+A sign-in instead (the Gmail API) would need Google's restricted-scope review with a security assessment, or, in Testing, a new sign-in every 7 days, so the alerts stay the way in.
+
+Now:
+
+- **The check** (`MailListener.check`, `mailCheckView`, Settings, The widget's email, Check it) shows:
+  - on, Android's OK, listening (since `onListenerConnected`, or stopped since `onListenerDisconnected`)
+  - alerts from any app since then (a count in memory, nothing else about them)
+  - his email app's alerts showing now (read again, so any missed are taken)
+  - the last 10 of his email app's alerts, each with its shape (`shapeOf`: style, which parts it has, summary or group, category) and what became of it (`note`: kept, summary, another account, no sender, ongoing, a call, not saved). Never who it's from, the subject or the words. The same alert read again moves up instead of adding a line.
+  - how many are kept
+  - saving, from a sealed probe file written and read back, with `Sealed.lastError()` if it fails
+  - a verdict at the top that names the step where it stops and what to do there, with buttons: Restart listening, Notification access, and Gmail's own notification page in Android (`mailAppAlerts`)
+- **The test email** (`MailListener.test`): an alert from this app on its own channel ("Email check"), shaped like Gmail's (sender, subject, account line, long text) and marked `MAILTEST`. It's the one alert of its own the listener takes, and it goes on the widget marked `t` until a real email takes its place or Remove the test (`testClear`). If this app can't post alerts, it's put in directly and the check says that tested only saving and the widget.
+- **Listening again** (`relisten`): `requestRebind` when the app opens and it isn't listening. The check's Restart then turns the listener component off and on if asking didn't start it within 2.5 s. Notification access stays on.
+- **More shapes**: the sender from the title, else the big title or the conversation's; the subject from the text, else the long text's first line, a list's first line or the last message. A group's summary is taken only when it has no list and no other alerts of its group showing. Calls are skipped. The same sender and subject replaces the older item.
+- **Kept in memory too** (`mem`): `state` reads it first, so the widget shows the emails while the app runs even if sealing fails.
+- **Sealed**: any StrongBox failure falls back to the ordinary hardware. A key that can't seal is made again without StrongBox while nothing is sealed under it yet, and the error is kept for the check.
+
+The phone test now:
+- reads the check (listening, seen, kept, saving)
+- posts a long-text alert (the shape Gmail's take)
+- sends the test email and removes it
+- stops the listener with `requestUnbind` (`mailUnbind`, there only for the test) and starts it again with Restart
+- opens the check page
+
+What the phone test found:
+
+1. Reading the alerts again (the check does, and so does Android starting the listener) took the test off the widget, because "a real email takes the test's place". It also moved re-read alerts to the top of the log. Now only a newly posted email replaces the test, and a re-read adds nothing to the log.
+2. The emulator once took a tap on Allow calendar as a long press. That selected the button's words and no question came. Buttons no longer select their words on a long press (`user-select: none`), and the calendar step taps again if Android hasn't asked.
+3. The newest alert in the log can be Android's own summary of an app's alerts. Android groups them from two on; this one was skipped, as a summary should be. The test had expected the newest to be kept.
+
 Local checks: `fe-local/tix-check.mjs` (a phone stand-in with the sealed store, the pickers, brightness, the calendar's states and a made-up Overpass reply) runs the tickets page, the viewer, the outing's three phases, parking, Settings and the calendar line, at 533 and 360 px wide with no spill. The sweep (13 moments) finds no problems.
 
 ### After 2.0 (Brian's questions, 22 Dec)
@@ -375,7 +416,7 @@ The page's script is in parts (batch 1). They're classic scripts that share one 
 | `after.js` | plans into his calendar, her days off, How was it |
 | `feed.js` | what his phone hands her app, and her app's side |
 | `widgetmodel.js` | what the widget shows |
-| `tix.js` | 2.12: tickets and booking (`S.tix`, sealed: `tixView`, the viewer `tixShowView`, the plan box `tixBox`), parking (`parkBox`, Overpass, `meterNote`), directions in his app (`navTo`), Settings' Your apps (`appsRows`), the widget's email (`mailSetView`), which calendar (`calPickView`), `TIX_ACTS` |
+| `tix.js` | 2.12: tickets and booking (`S.tix`, sealed: `tixView`, the viewer `tixShowView`, the plan box `tixBox`), parking (`parkBox`, Overpass, `meterNote`), directions in his app (`navTo`), Settings' Your apps (`appsRows`), the widget's email (`mailSetView`), which calendar (`calPickView`), `TIX_ACTS`; the email check (2.12.3: `mailCheckView`, `MAILWHY`) |
 | `settings.js` | Settings and Learn the app (`PARTS`, `SET_ACTS`) |
 | `shell.js` | painting, the tabs (`TABS`), Back, taps (`ACTS`), the start |
 
