@@ -2,11 +2,14 @@
 // Lexington Family Events 2.4: THE WIDGET, explained (his phone): what each spot on the Home screen widget does, and his pick of
 // what the date, the time and the weather open. The picks live on the phone (Taps.java); the widget uses them at once.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
-const WSPOT = [
-  ['date', 'The date', 'calendar', 'Your family calendar: Nori, or else Google Calendar', 'Calendars on your phone'],
-  ['clock', 'The time', 'clock', 'The Clock app’s alarms', 'Clocks on your phone'],
-  ['wx', 'The weather', 'sun', 'Pixel Weather, or else a search for the weather', 'Weather apps on your phone'],
+const WSPOT = [   // key, what, icon, the usual, the list's heading, the usual in a word, the page's title (2.12)
+  ['date', 'The date', 'calendar', 'Your family calendar: Nori, or else Google Calendar', 'Calendars on your phone', 'Nori or Google Calendar', 'The date opens'],
+  ['clock', 'The time', 'clock', 'The Clock app’s alarms', 'Clocks on your phone', 'The Clock app', 'The time opens'],
+  ['wx', 'The weather', 'sun', 'Pixel Weather, or else a search for the weather', 'Weather apps on your phone', 'Pixel Weather', 'The weather opens'],
+  ['gps', 'Directions', 'go', 'Google Maps', 'Maps apps on your phone', 'Google Maps', 'Directions open in'],   // 2.12: Settings, Your apps
+  ['mail', 'Email', 'mail', 'Gmail', 'Email apps on your phone', 'Gmail', 'Email opens in'],
 ];
+const WIDGET_SPOTS = WSPOT.slice(0, 3);   // the widget's own numbered spots
 const wtapsNow = () => { try { return JSON.parse(A?.widgetTaps?.() ?? '{}'); } catch { return {}; } };
 const wtapWord = (t, k) => { const x = t[k] ?? {}; return !x.p ? 'The usual' : x.p === 'app' ? 'This app' : x.n || 'An app'; };
 // the widget, drawn small, with its spots numbered: the same numbers as the list under it
@@ -21,7 +24,7 @@ const wtapsView = () => {
   const t = wtapsNow();
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>The widget</h1></div><div class="info-body set">';
   h += '<p class="snote">Put it on your Home screen: touch and hold an empty spot, Widgets, then Family Events. Each spot does something:</p>' + widgetDiagram();
-  h += slabel('What the spots open') + '<div class="sgroup">' + WSPOT.map(([k, title, icon], i) => srow('wtapfor', icon, (i + 1) + '. ' + title, 'Tap to change what it opens', wtapWord(t, k), ' data-k="' + k + '"')).join('') + '</div>';
+  h += slabel('What the spots open') + '<div class="sgroup">' + WIDGET_SPOTS.map(([k, title, icon], i) => srow('wtapfor', icon, (i + 1) + '. ' + title, 'Tap to change what it opens', wtapWord(t, k), ' data-k="' + k + '"')).join('') + '</div>';
   h += slabel('And the rest') + '<div class="box wlist">' + [
     ['4', 'The filter', 'Shows only what matches: Free, Ages 0 to 3, fits your calendar and more. Tap it, then pick.'],
     ['5', 'Each event', 'Opens that event in the app.'],
@@ -36,8 +39,8 @@ const wtapForView = () => {
   const opt = (p, title, sub, pic) => '<button class="wapp' + (cur === p ? ' on' : '') + '" data-act="wtapset" data-p="' + esc(p) + '" data-n="' + esc(title) + '" aria-pressed="' + (cur === p) + '">' + pic + '<span class="sx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (cur === p ? ic('check') : '') + '</button>';
   const appPic = p => '<span class="wico"><img src="appicon/' + encodeURIComponent(p) + '.png" alt="" loading="lazy" width="40" height="40"></span>';   // the tile shows even if an icon doesn't
   const fit = list.filter(a => a.fit), rest = list.filter(a => !a.fit);
-  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>' + esc(sp[1]) + ' opens</h1></div><div class="info-body set">';
-  h += '<div class="sgroup">' + opt('', 'The usual', sp[3], '<span class="wico g">' + ic(sp[2]) + '</span>') + opt('app', 'This app', 'Family Events', '<span class="wico g">' + ic('house') + '</span>') + '</div>';
+  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>' + esc(sp[6] ?? sp[1] + ' opens') + '</h1></div><div class="info-body set">';
+  h += '<div class="sgroup">' + opt('', 'The usual', sp[3], '<span class="wico g">' + ic(sp[2]) + '</span>') + (k === 'gps' || k === 'mail' ? '' : opt('app', 'This app', 'Family Events', '<span class="wico g">' + ic('house') + '</span>')) + '</div>';
   if (fit.length) h += slabel(sp[4]) + '<div class="sgroup">' + fit.map(a => opt(a.p, a.n, '', appPic(a.p))).join('') + '</div>';
   if (rest.length) h += slabel('Every other app') + (S.wall ? '<div class="sgroup">' + rest.map(a => opt(a.p, a.n, '', appPic(a.p))).join('') + '</div>' : '<button class="btn glass wide" data-act="wtapall">' + ic('list') + 'Show them all (' + rest.length + ')</button>');
   return h + '</div>';
@@ -49,7 +52,8 @@ const WTAP_ACTS = {
   wtapset: b => {
     const sp = WSPOT.find(x => x[0] === S.wspot); if (!sp) return;
     const ok = A?.widgetTap?.(S.wspot, b.dataset.p) === true;
-    toast(ok ? (b.dataset.p ? sp[1] + ' now opens ' + b.dataset.n : sp[1] + ' is back to the usual') : 'Couldn’t change it: that app may be gone');
+    const k = sp[0], on = k === 'gps' ? 'Directions now open in ' : k === 'mail' ? 'Emails now open in ' : sp[1] + ' now opens ', usual = (k === 'gps' ? 'Directions are back to ' : sp[1] + ' is back to ') + sp[5];
+    toast(ok ? (b.dataset.p ? on + b.dataset.n : usual) : 'Couldn’t change it: that app may be gone');
     if (ok) back();
   },
 };

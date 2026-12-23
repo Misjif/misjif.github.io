@@ -92,7 +92,7 @@ const NEXT_ACTS = {
   nxmore: () => { S.nxMore = !S.nxMore; paint(); },
   nxanother: () => { S.nxI = undefined; S.nextI = (S.nextI ?? 0) + 1; if (S.nextI >= nextList().length) S.nextI = 0; S.nxMore = false; paint(); },
   nxask: b => { openSheet(b.dataset.id); setTimeout(() => $('#askbox')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350); },
-  nxdir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, pl.day)?.a || o.p.addr || '') : (pl.place || ''); if (where) { const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where); A ? A.open(u) : window.open(u); } },
+  nxdir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, pl.day)?.a || o.p.addr || '') : (pl.place || ''); if (pl.lot?.at && pl.gone && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },   // 2.12: in his maps app
   lowday: () => { S.low = lowOn() ? 0 : today(); store.set('low', S.low); S.nextI = 0; paint(); toast(lowOn() ? 'Low-energy day: only easy ideas today' : 'Everything’s back'); },
   mkyes: b => { const p = S.plans[b.dataset.p]; if (!p) return; delete p.maybe; savePlans(); toCal(p); toast('It’s a yes: planned'); paint(); },
   pencil: b => { const r = find(b.dataset.id), d = +b.dataset.d; const p = r ? planOfEvent(r) : (() => { const x = ideaById(b.dataset.id); return x ? planOfPlace(x, d, +b.dataset.s, +b.dataset.e) : null; })(); if (!p) return; addPlan({ ...p, maybe: true }); S.nxMore = false; toast('Penciled in: a maybe, not in your calendar'); paint(); },

@@ -6,16 +6,68 @@
 let askedWrite = false;
 const calWrite = () => !WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'granted';
 const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.calWrite?.() === 'blocked') return; askedWrite = true; A.askCalWrite(); };
+// 2.12 (Brian, 23 Dec 08:52: adding and taking off "should be immediate"): the app always wrote to the phone's calendar the moment he
+// tapped; what lagged was the phone sending it on to Google (and so to Google Calendar and Nori). Every change now asks the phone to
+// send it at once (CalWrite.sendSoon), removals too; a moved plan changes its own entry instead of a removal and a new one; and Your
+// plan says where the entry is: in Google, or on the phone on its way
+const calJson = p => { const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || ''); return JSON.stringify({ title: p.title, where, url: o.r?.url || o.p?.url || '', day: p.day, start: p.start >= 0 ? D.msOf(p.day, p.start) : 0, end: p.start >= 0 ? D.msOf(p.day, endOf(p)) : 0, plan: p.id }); };
 const toCal = p => {
   if (!p || p.cal || p.maybe || WEB || BG || !A?.calAdd || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes
   if (!calWrite()) { askCalWrite(); return; }
-  try {
-    const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || '');
-    const id = A.calAdd(JSON.stringify({ title: p.title, where, url: o.r?.url || o.p?.url || '', day: p.day, start: p.start >= 0 ? D.msOf(p.day, p.start) : 0, end: p.start >= 0 ? D.msOf(p.day, endOf(p)) : 0, plan: p.id }));
-    if (id) { p.cal = id; store.set('plans', S.plans); }
-  } catch (e) { console.log('cal: ' + e.message); }
+  try { const id = A.calAdd(calJson(p)); if (id) { p.cal = id; store.set('plans', S.plans); calWatch(p); } } catch (e) { console.log('cal: ' + e.message); }
 };
-const fromCal = p => { if (!p?.cal || WEB || !A?.calDrop) return; try { A.calDrop(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } p.cal = null; };
+const fromCal = p => { if (!p?.cal || WEB || !A?.calDrop) return; try { A.calDrop(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } CALST.delete(String(p.cal)); p.cal = null; };
+// 2.12: a plan that moved keeps its entry, changed in place (one change to send; Nori never shows both). Gone from the calendar: a new one
+const reCal = p => {
+  if (!p || WEB || BG || p.maybe) return;
+  if (!p.cal) { toCal(p); return; }
+  let ok = false; try { ok = A?.calSet?.(String(p.cal), calJson(p)) === true; } catch (e) { console.log('cal: ' + e.message); }
+  if (ok) { CALST.delete(String(p.cal)); calWatch(p); store.set('plans', S.plans); return; }
+  p.cal = null; toCal(p);
+};
+// where each entry is: 'sent' (Google has it), 'waiting' (on the phone, on its way), 'gone' (taken out of the calendar), checked again
+// a few times after a change, so Your plan turns from "on its way" to "in your Google Calendar" by itself
+const CALST = new Map();
+const calStateOf = p => {
+  if (!p?.cal || WEB || !A?.calState) return '';
+  const k = String(p.cal), c = CALST.get(k);
+  if (c && now() - c.at < 4000) return c.s;
+  let s = ''; try { s = A.calState(k) || ''; } catch { }
+  CALST.set(k, { s, at: now() }); return s;
+};
+const calWatch = p => {
+  const k = String(p.cal);
+  for (const ms of [2500, 7000, 15000, 35000, 75000]) setTimeout(() => {
+    const was = CALST.get(k)?.s; CALST.delete(k);
+    const pl = Object.values(S.plans).find(q => String(q.cal) === k); if (!pl) return;
+    const s = calStateOf(pl);
+    if (s !== was && (S.open || S.idea) && $('#sec-plan')) paintSheet();
+  }, ms);
+};
+// Your plan's first line: where it shows, and where its calendar entry is
+const planLine = p => {
+  let s = 'It’s on Now, in Our week', more = '';
+  const st = calStateOf(p);
+  if (p.cal && st === 'sent') s += ' and in your Google Calendar.';
+  else if (p.cal && st === 'local') s += ' and in your calendar.';
+  else if (p.cal && st === 'waiting') { let off = false; try { off = A?.calSyncOff?.() === true; } catch { } s += ' and in your calendar on this phone. ' + (off ? 'Auto-sync is off for it, so Google (and Nori) get it once that’s on.' : 'It’s on its way to Google now.'); }
+  else if (p.cal && st === 'gone') { s += '. It was taken out of your calendar.'; more = '<button class="btn glass sm" data-act="calback" data-p="' + esc(p.id) + '">' + ic('calendar') + 'Put it back in</button>'; }
+  else if (p.cal) s += ' and in your calendar.';
+  else if (!WEB && A?.calAdd && p.day >= today()) { s += '. It isn’t in your calendar'; if (A.calWrite?.() !== 'granted') { s += ': the app needs your OK to add to it.'; more = '<button class="btn glass sm" data-act="calask">' + ic('calendar') + 'Allow it</button>'; } else { s += ' yet.'; more = '<button class="btn glass sm" data-act="calback" data-p="' + esc(p.id) + '">' + ic('calendar') + 'Add it now</button>'; } }
+  else s += '.';
+  return '<p class="dsec-p calline">' + esc(s) + '</p>' + more;
+};
+// a plan swapped for another (Plan B, the rain backup, another day of it): its entry and its tickets go with it
+const swapPlan = (pl, np, extra = {}) => {
+  const had = S.plans[np.id], keep = { own: pl.own, pack: pl.pack, ...extra };
+  if (had?.cal || np.maybe) fromCal(pl); else keep.cal = pl.cal;   // the new one already has an entry: the old one comes out
+  delete S.plans[pl.id];
+  addPlan({ ...np, ...keep });
+  const n = S.plans[np.id]; if (n?.cal && !had?.cal) reCal(n);
+  if (S.out?.id === pl.id) S.out.id = np.id;
+  tixMove(pl.id, np.id);
+  return n;
+};
 const calTried = new Set();   // 1.18: a plan the calendar didn't take is tried once a session, and again when writing is allowed; not at every paint
 const calSync = () => { if (WEB || BG || !A?.calAdd || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
 const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });

@@ -61,7 +61,7 @@ const DECIDE_ACTS = {
   decback: () => { if (!S.dec) return; S.dec.skip = []; paintSheet(); },
   decask: () => { const o = decTwo().find(x => x.r); if (o) ACTS.ask({ dataset: { id: o.r.id } }); },
   decpencil: () => { const o = decTwo()[0]; if (!o) return; const np = decPlan(o, true); closeSheet(); toast('Penciled in: ' + np.title + ', a maybe'); },
-  move: b => { const pl = S.plans[b.dataset.p], r = find(b.dataset.id); if (!pl || !r) return; const keep = { own: pl.own, pack: pl.pack, conf: pl.conf }; fromCal(pl); delete S.plans[pl.id]; const np = planOfEvent(r); addPlan({ ...np, ...keep }); S.open = r.id; toast('Moved to ' + pickDay(r.day) + (P?.ready && P.paired() ? '. ' + cap(askName() || 'her') + ' app has it' : '')); paint(); },
+  move: b => { const pl = S.plans[b.dataset.p], r = find(b.dataset.id); if (!pl || !r) return; const np = planOfEvent(r); swapPlan(pl, np, { conf: pl.conf }); S.open = r.id; toast('Moved to ' + pickDay(r.day) + (P?.ready && P.paired() ? '. ' + cap(askName() || 'her') + ' app has it' : '')); paint(); },
   wday: b => { remember(); const d = +b.dataset.d; S.sel = d === today() ? null : d; go('today'); },
   decrest: () => { const d = S.dec?.day; if (d == null) return; S.off[d] = 1; store.set('off', S.off); closeSheet(); toast('Kept free, on purpose'); },
 };

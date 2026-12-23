@@ -114,7 +114,7 @@ const ideaSheet = id => {
   // YOUR PLAN, once planned (as an event's)
   if (!WEB && plan) h += plan.maybe
     ? dsec('sec-plan', 'adjust', 'Your plan', 'Penciled in: a maybe', '<p class="dsec-p">Not in your calendar yet. Make it a yes when you both say so.</p><button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Take it off</button>', 'dplan planbox')
-    : dsec('sec-plan', 'check', 'Your plan', esc('Planned: ' + pickDay(day) + ' at ' + D.hm(plan.start)), '<p class="dsec-p">It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + progLine(plan) + bookStep('idea', p.id, e, plan.id) + ownBox(plan) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button>', 'dplan planbox');
+    : dsec('sec-plan', 'check', 'Your plan', esc('Planned: ' + pickDay(day) + ' at ' + D.hm(plan.start)), '' + planLine(plan) + progLine(plan) + tixRow(plan) + bookStep('idea', p.id, e, plan.id) + ownBox(plan) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button>', 'dplan planbox');
   h += notesBox('i|' + p.id);   // 2.0: your own notes from last time, first
   // WHEN: a good time that day (around the nap, or the nap-smart drive), its hours, the quietest times, its seasons and closings
   let wb = '';

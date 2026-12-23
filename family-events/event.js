@@ -72,7 +72,7 @@ const sheetView = id => {
   const ask = paired && ahead && !askOf(r.id) ? '<button class="btn glass sm" data-act="ask" data-id="' + esc(r.id) + '">' + ic('chat') + 'Ask ' + esc(askName() || (WEB ? 'him' : 'her')) + '</button>' : '';
   if (!WEB && ahead && plan) h += plan.maybe
     ? dsec('sec-plan', 'adjust', 'Your plan', 'Penciled in: a maybe', '<p class="dsec-p">Not in your calendar yet. Make it a yes when you both say so.</p>' + ask + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Take it off</button>', 'dplan planbox')
-    : dsec('sec-plan', 'check', 'Your plan', esc('Planned: ' + pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')), '<p class="dsec-p">It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + progLine(plan) + bookStep('ev', r.id, e, plan.id) + ask + ownBox(plan) + moveBox(plan, others) + locAsk() +
+    : dsec('sec-plan', 'check', 'Your plan', esc('Planned: ' + pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')), '' + planLine(plan) + progLine(plan) + tixRow(plan) + bookStep('ev', r.id, e, plan.id) + ask + ownBox(plan) + moveBox(plan, others) + locAsk() +
       (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button>', 'dplan planbox');
   h += dayOfBox(r) + notesBox(rateKey({ src: 'ev', ref: r.id, title: r.title }));   // 2.0: your own notes from last time, first
   if (askOf(r.id)) h += askBox(r);
