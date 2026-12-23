@@ -25,11 +25,16 @@ const wtapsView = () => {
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>The widget</h1></div><div class="info-body set">';
   h += '<p class="snote">Put it on your Home screen: touch and hold an empty spot, Widgets, then Family Events. Each spot does something:</p>' + widgetDiagram();
   h += slabel('What the spots open') + '<div class="sgroup">' + WIDGET_SPOTS.map(([k, title, icon], i) => srow('wtapfor', icon, (i + 1) + '. ' + title, 'Tap to change what it opens', wtapWord(t, k), ' data-k="' + k + '"')).join('') + '</div>';
+  // 2.12.1 (Brian, 23 Dec: he looked for the widget's email here): its switch, and the rest of it, on the widget's own page too
+  const m = mailNow();
+  h += slabel('Your emails on it') + '<div class="sgroup">' + swrow('mailon', 'Newest emails on the widget', m.on ? 'On: beside the second and third picks, under a cover that you open.' : 'Off. On, your newest 1 to 3 emails show beside the picks, under a cover.', !!m.on, 'wmailbox') +
+    (m.on ? srow('mailset', 'mail', 'Which emails, and the cover', m.access ? 'How many, which account, how it opens' : 'One more step: Android’s OK', m.access ? '' : 'Needed') : '') + '</div>';
   h += slabel('And the rest') + '<div class="box wlist">' + [
     ['4', 'The filter', 'Shows only what matches: Free, Ages 0 to 3, fits your calendar and more. Tap it, then pick.'],
-    ['5', 'Each event', 'Opens that event in the app.'],
+    ['5', 'Each event', 'Opens that event in the app. On this week’s picks, two quick taps at the right (within a second) show another idea.'],
     ['6', 'The idea for an open stretch', 'Opens it; the arrow shows another.'],
     ['7', 'Her days off, nothing planned', 'Opens her days off, to plan one or keep it free. It shows while a day off has nothing planned (Settings, Switches).'],
+    ['8', 'Your newest emails', 'When they’re on (above): beside the second and third picks, under a cover. A tap on one opens it in your email app.'],
   ].map(([k, b, s]) => '<div class="kv"><span class="wn">' + k + '</span><div><b>' + esc(b) + '</b><small>' + esc(s) + '</small></div></div>').join('') + '</div>';
   return h + '</div>';
 };
@@ -40,6 +45,7 @@ const wtapForView = () => {
   const appPic = p => '<span class="wico"><img src="appicon/' + encodeURIComponent(p) + '.png" alt="" loading="lazy" width="40" height="40"></span>';   // the tile shows even if an icon doesn't
   const fit = list.filter(a => a.fit), rest = list.filter(a => !a.fit);
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>' + esc(sp[6] ?? sp[1] + ' opens') + '</h1></div><div class="info-body set">';
+  if (k === 'mail') { const m = mailNow(); h += '<div class="sgroup">' + swrow('mailon', 'Newest emails on the widget', m.on ? 'On. The app below is the one they come from and open in.' : 'Off: picking the app alone doesn’t show them. Turn this on too.', !!m.on, 'amailbox') + '</div>'; }   // 2.12.1
   h += '<div class="sgroup">' + opt('', 'The usual', sp[3], '<span class="wico g">' + ic(sp[2]) + '</span>') + (k === 'gps' || k === 'mail' ? '' : opt('app', 'This app', 'Family Events', '<span class="wico g">' + ic('house') + '</span>')) + '</div>';
   if (fit.length) h += slabel(sp[4]) + '<div class="sgroup">' + fit.map(a => opt(a.p, a.n, '', appPic(a.p))).join('') + '</div>';
   if (rest.length) h += slabel('Every other app') + (S.wall ? '<div class="sgroup">' + rest.map(a => opt(a.p, a.n, '', appPic(a.p))).join('') + '</div>' : '<button class="btn glass wide" data-act="wtapall">' + ic('list') + 'Show them all (' + rest.length + ')</button>');
