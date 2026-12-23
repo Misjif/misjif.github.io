@@ -78,7 +78,10 @@ await step('the calendar', async () => {
   console.log('calendar entries read: ' + await js('FE.S.cal && FE.S.cal.n'));
   yes('the card is gone', await js('!document.querySelector("[data-act=askcal]")'));
   await tap('.tile:nth-child(2)', .5, .5, 1200); await shot('03-tomorrow');
-  yes('2.7.1: tomorrow’s clouds drift as clouds, not with the rain’s settings (that drew a line across the sky)', await js('(() => { const d = document.querySelector(".psky .drift"), s = d && getComputedStyle(d); return !!s && s.animationName === "skyDrift" && s.backgroundRepeat === "repeat-x" && s.backgroundSize === "711px 150px"; })()') === true);
+  // 2.7.1: the clouds keep their own place and size, not the rain's (that cut them off in a line under the date). Not their motion:
+  // this phone has Android's animations off, so the app stops all motion here (as it should)
+  const cl = await js('(() => { const d = document.querySelector(".psky .drift"), s = d && getComputedStyle(d); return d ? [d.className, s.top, s.backgroundSize, s.backgroundRepeat].join(" | ") : "no clouds"; })()');
+  yes('2.7.1: tomorrow’s clouds keep their own place and size, not the rain’s: ' + cl, /^drift overcast \| [1-9][\d.]*px \| 711px 150px \|/.test(cl));
   if (made) {
     yes('tomorrow, the appointment moves events into their own section', await js('!!document.querySelector(".sec.fold.clash")'));
     await tap('.sec.fold.clash', .5, .5, 900); await shot('04-clashes');
