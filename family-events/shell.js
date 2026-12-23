@@ -113,8 +113,8 @@ const ACTS = {
   tnext: () => { if (!tour) return; if (tour.i < tour.L.length - 1) { tour.i++; showTip(); } else endTour(); },
   tback: () => { if (!tour || !tour.i) return; tour.i--; showTip(); },
   tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; saveTips(); endTour(); },
-  toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Tips are off. About turns them back on'); if (!SHEET.hidden) paintSheet(); },
-  tipq: () => { const L = tipsHere(true); if (L.length) startTour(L); else toast('No tips for this screen'); },
+  toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Tips won’t pop up on their own now. Tap ? at the top of a screen for its tips'); if (!SHEET.hidden) paintSheet(); },
+  tipq: () => { if (tour) { endTour(); return; } const L = tipsHere(true).filter(t => t.id !== 'q-help'); if (L.length) startTour(L); else toast('No tips for this screen'); },   // 2.7.2: the "?": a second tap stops them
   tips: () => { S.tips.on = !S.tips.on; saveTips(); paintSheet(); tipQ(); },
   treplay: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); if (S.tab !== 'today') go('today'); scrollTo(0, 0); maybeTour(); },
   offdays: () => openOffdays(),

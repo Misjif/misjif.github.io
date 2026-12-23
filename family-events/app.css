@@ -522,8 +522,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .tnav { display: flex; align-items: center; gap: 8px; } .tnav span { flex: 1; font-size: 13px; color: var(--soft2); } .tnav .btn.sm { margin: 0; }
 .tmore { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(var(--w), .1); }
 .tmore button { min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--sky); font: inherit; font-size: 13.5px; font-weight: 600; }
-#tipq { position: fixed; z-index: 35; left: 14px; bottom: calc(var(--safe-b) + 92px); width: 40px; height: 40px; border-radius: 20px; border: 1px solid rgba(255, 210, 122, .5); background: rgba(20, 31, 70, .9); color: #FFD27A; font: 700 18px/1 system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
-#tipq[hidden] { display: none; }
+/* 2.7.2: the "?" at the top of each screen (tour.js): that screen's tips, any time. Small and quiet, a gold mark on glass; lit while its tips play */
+.qbtn { flex: none; align-self: center; margin-left: auto; position: relative; width: 32px; height: 32px; padding: 0; border-radius: 16px; display: grid; place-items: center; background: rgba(10, 18, 45, .34); border: 1px solid rgba(255, 210, 122, .42); color: #FFD27A; font: 700 16px/1 Roboto, "Noto Sans", system-ui, sans-serif; letter-spacing: 0; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.qbtn::after { content: ""; position: absolute; inset: -6px; }   /* a finger-sized target around the small mark */
+.qbtn.on { background: #FFD27A; border-color: #FFD27A; color: #1A2142; box-shadow: 0 0 0 4px rgba(255, 210, 122, .25); }
+#tour .tq { position: fixed; z-index: 2; margin: 0; }
+.page-top h1 { display: flex; align-items: center; gap: 10px; }
+html:not([data-look=dark]) .top .qbtn, html:not([data-look=dark]) .page-top .qbtn, html:not([data-look=dark]) .info-top .qbtn { background: rgba(var(--w), .06); border-color: rgba(var(--w), .16); color: var(--gold); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hero[data-tone=light] .qbtn { background: rgba(255, 255, 255, .55); border-color: rgba(255, 255, 255, .8); color: #8A5300; }
 .switch { position: relative; flex: none; width: 52px; height: 32px; border: 0; border-radius: 16px; background: rgba(var(--w), .2); } .switch i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 12px; background: #fff; transition: left .18s; }
 .switch.on { background: var(--mint); } .switch.on i { left: 24px; } #tipsbox .kv { align-items: center; }
 
@@ -713,11 +719,11 @@ html[data-look=dark] .nx { background: radial-gradient(100% 70% at 0% 0%, rgba(2
 .nx-open { display: block; width: 100%; text-align: left; margin-top: 10px; }
 .nx-t { margin: 0; font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.04; letter-spacing: -.02em; }
 .nx-s { margin-top: 6px; font-size: 15.5px; color: var(--soft); }
-.nx-leave { display: flex; align-items: flex-end; gap: 12px; margin-top: 12px; }
+.nx-leave { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; margin-top: 12px; }   /* 2.7.2: wraps: see .nx-way */
 .nx-leave .k { display: block; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
 .nx-leave .big { display: block; font-family: var(--display); font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .nx-leave .big i { font-style: normal; font-size: 26px; margin-left: 2px; }
-.nx-way { flex: 1; min-width: 0; padding-bottom: 4px; } .nx-curve { display: block; width: 100%; height: 40px; }
+.nx-way { flex: 1; min-width: min-content; padding-bottom: 4px; }   /* 2.7.2: never narrower than "there by 9:30 AM": with big text on a narrow phone it goes under the countdown */ .nx-curve { display: block; width: 100%; height: 40px; }
 .nx-way span { display: block; margin-top: 2px; font-size: 13px; color: var(--soft); text-align: right; font-feature-settings: "tnum"; }
 .nx-way span i { font-style: normal; white-space: nowrap; }   /* 2.7.1: with big text "Leave 9 AM ·" and "there by 9:30 AM" take two lines (it ran out of the card) */
 .nx-why { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px; }

@@ -2,9 +2,11 @@
 // Lexington Family Events 2.0: The guided tour.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // GUIDED TOUR (1.15): floating bubbles that point at each feature (the page dims, the feature stays lit), the first time each screen
-// opens. On by default. About turns them off or plays them again; the round "?" shows a screen's tips again. Each tip has its own id,
+// opens. On by default. Settings turns them off; the "?" at the top of each screen plays its tips any time (2.7.2). Each tip has its own id,
 // so a new feature's tip shows once after an update. To add one: a row here (screen, what it points at, title, words)
 const TIPS = [
+  // 2.7.2: the very first tip, on a first start: the "?" itself
+  { id: 'q-help', s: 'today', q: '.hero .qbtn', t: 'Tips for any screen', x: 'Tap ? at the top of any screen for a short tour of it. Tap it again, or Skip these, to stop at any point.' },
   // his phone
   { id: 't-strip', s: 'today', q: '.strip', t: 'Two weeks at a glance', x: 'Each day shows its weather. Tap a day to see what’s on then.' },
   // her app (the iPhone web app): his plans and his week, near the top of her Today
@@ -56,7 +58,7 @@ const TIPS = [
   { id: 'r-ten', s: 'rate', q: '.ten', w: 'his', t: 'How was it?', x: '1 to 10, then three quick questions. What you liked comes up more, “busier” or “quieter” moves its crowd estimate, and “not yet for them” keeps it out of the picks for now.' },
   { id: 'a-look', s: 'settings', q: '.looks', t: 'Three looks', x: 'Dark, Light, or your phone’s own colors. The time can follow your phone, or be 12-hour or 24-hour.' },
   { id: 'a-wall', s: 'settings', q: '[data-act=wallset]', w: 'his', t: 'A moving wallpaper', x: 'The farm sky for your lock screen, with the hour and the weather: clouds drift, stars twinkle, and the moon crosses the night.' },
-  { id: 'a-tips2', s: 'settings', q: '#tipsbox', t: 'These tips', x: 'Turn them off here. Learn the app, just below, plays any part again.' },
+  { id: 'a-tips2', s: 'settings', q: '#tipsbox', t: 'These tips', x: 'Turn off the tips that pop up on their own. The ? at the top of each screen still plays them, and Learn the app plays any part.' },
   { id: 'a-srcs', s: 'settings', q: '[data-act=srcs]', w: 'his', t: 'Event sources', x: 'Where the events come from and how each one is doing. Add a place’s own calendar or events page here.' },
   { id: 's-add', s: 'srcs', q: '.srcadd', w: 'his', t: 'Add your own', x: 'Paste a place’s calendar link or events page. It’s read every few hours with the rest, and an event two sources list shows once.' },
   { id: 'a-widget', s: 'settings', q: '[data-act=wtaps]', w: 'his', t: 'Your widget, explained', x: 'What each spot on the Home screen widget does, and your pick of what the date, the time and the weather open.' },
@@ -91,17 +93,33 @@ const drawTip = (t, e) => {
   let el = $('#tour');
   if (!el) { el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
   el.setAttribute('aria-label', 'Tip: ' + t.t);
-  const n = tour.L.length, i = tour.i;
+  const n = tour.L.length, i = tour.i, qb = qBtn(), qr = qb && qb.getBoundingClientRect(), t0 = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 24) + 6;
   el.innerHTML = '<div class="tspot" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px"></div>' +
     '<div class="tbub ' + (below ? 'below' : 'above') + '" style="' + (below ? 'top:' + Math.min(H0 - 230, y + h + 14) : 'bottom:' + Math.max(12, H0 - y + 14)) + 'px;--ax:' + ax + 'px">' +
     '<b>' + esc(t.t) + '</b><p>' + esc(t.x) + '</p><div class="tnav"><span>' + (n > 1 ? (i + 1) + ' of ' + n : '') + '</span>' + (i > 0 ? '<button class="btn glass sm" data-act="tback">Back</button>' : '') + '<button class="btn gold sm" data-act="tnext">' + (i < n - 1 ? 'Next' : 'Got it') + '</button></div>' +
-    '<div class="tmore"><button data-act="tskip">Skip these</button><button data-act="toff">Turn off tips</button></div></div>';
+    '<div class="tmore"><button data-act="tskip">Skip these</button><button data-act="toff">Turn off tips</button></div></div>' +
+    // 2.7.2: the "?" stays lit above the shade while its tips play (at the top, if its bar has scrolled away): a second tap stops them
+    (qr && qr.width ? '<button class="qbtn on tq" data-act="tipq" aria-label="Stop the tips" style="left:' + Math.round(qr.left) + 'px;top:' + Math.round(Math.max(t0, qr.top)) + 'px">?</button>' : '');
 };
-// the round "?" (while tips are on): this screen's tips again
+// 2.7.2: the "?" at the top of each screen that has tips, tips on or off (Brian, 22 Dec 19:54: "at the top of each screen, as a static
+// tutorial/tips enabler"). It plays that screen's tips; a second tap, or Skip these, stops them. Small and quiet: a gold mark on glass.
+// Where it sits: with Now's round buttons, at the end of the title on Find, Our week and Ideas, in the bar over an event or a place,
+// and at the end of every other page's top bar (it was a round button floating over the cards, bottom left)
+const QAT = { today: ['.hero-acts', 'prepend'], explore: ['.top h1', 'append'], plan: ['.page-top h1', 'append'], ideas: ['.page-top h1', 'append'], event: ['#panel .bar2 .grow', 'after'], idea: ['#panel .bar2 .grow', 'after'] };
+const qAt = () => { const s = tipsAllowed() ? screenNow() : null; if (!s || !TIPS.some(t => t.s === s && tipOK(t))) return null; const [q, how] = QAT[s] ?? ['#panel .info-top', 'append'], el = document.querySelector(q); return el ? { el, how } : null; };
+const qBtn = () => { const a = qAt(), b = a && (a.how === 'after' ? a.el.nextElementSibling : a.el.querySelector(':scope > .qbtn')); return b?.classList.contains('qbtn') ? b : null; };
 const tipQ = () => {
-  const show = S.tips.on && !tour && tipsAllowed() && !!screenNow();
-  let b = $('#tipq');
-  if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'tipq'; b.dataset.act = 'tipq'; b.setAttribute('aria-label', 'Tips for this screen'); b.textContent = '?'; document.body.appendChild(b); }
-  b.hidden = !show;
+  const a = qAt(); if (!a) return;
+  let b = qBtn();
+  if (!b) { b = document.createElement('button'); b.className = 'qbtn'; b.dataset.act = 'tipq'; b.textContent = '?'; a.el[a.how](b); }
+  const on = !!tour; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Stop the tips' : 'Tips for this screen');
+  fitDate();
+};
+// with big text on a narrow phone the "?" beside Now's buttons leaves too little room for "December 22": rather than break onto
+// two lines, the date takes the short month ("Dec 22"). Measured again on every paint and turn of the phone
+const fitDate = () => {
+  const d = document.querySelector('.hero .date'); if (!d) return;
+  const full = d.dataset.full ?? (d.dataset.full = d.textContent); d.textContent = full;
+  if (d.getBoundingClientRect().height > parseFloat(getComputedStyle(d).lineHeight) * 1.5) d.textContent = full.replace(/^([A-Z][a-z]{2})[a-z]+ (\d{1,2})$/, '$1 $2');
 };
 
