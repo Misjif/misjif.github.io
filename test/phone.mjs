@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.8');
+  is('version', await js('FamilyAndroid.version()'), '2.9');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -208,9 +208,9 @@ await step('ideas: places to go any day', async () => {
   await tap('[data-act=icat][data-k=library]', .5, .5, 900); is('Libraries: the six branches', await js('document.querySelectorAll("#view .ev.idea").length'), 6);
   const id = await js('document.querySelector(".ev.idea .ev-hit").dataset.id'), name = await js('document.querySelector(".ev.idea .t").textContent');
   await tap('.ev.idea .ev-hit', .4, .5, 1400); yes('a place in full: ' + await text('.sheet-body h1'), await js(`FE.S.idea === ${JSON.stringify(id)}`));
-  const hours = await text('.fact b.st'); yes('its hours today: ' + hours, /open|closed|opens/i.test(hours) && /library|branch/i.test(await text('.sheet-body h1')));
-  yes('directions to it', await js('!!document.querySelector(".actions [data-act=idir]")')); await shot('08c-idea');
-  await tap('.actions [data-act=isave]', .5, .5, 900); yes('saved', await js(`!!FE.S.ideas[${JSON.stringify(id)}]`));
+  const hours = await text('.ev-when.st'); yes('its hours today: ' + hours, /open|closed|opens/i.test(hours) && /library|branch/i.test(await text('.sheet-body h1')));
+  yes('directions to it, beside Entry (2.9: as on an event)', await js('!!document.querySelector(".actrow [data-act=idir]") && !!document.querySelector(".actrow .entry")')); await shot('08c-idea');
+  await tap('.bar2 [data-act=isave]', .5, .5, 900); yes('saved', await js(`!!FE.S.ideas[${JSON.stringify(id)}]`));
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
   await js('document.querySelector("[data-act=icat][data-k=all]").scrollIntoView({ inline: "center", block: "center" })'); await wait(400);
   await tap('[data-act=icat][data-k=all]', .5, .5, 600);
@@ -218,6 +218,45 @@ await step('ideas: places to go any day', async () => {
   await tap('.ev.idea .star', .5, .5, 900); yes('and leaves it with its star', await js(`!FE.S.ideas[${JSON.stringify(id)}]`));
   await back(); is('Back goes to the page before: Ideas', await js('location.hash'), '#ideas');
   await back(); is('…then to Today', await js('location.hash'), '#today');
+});
+
+// 2.9: every detail page has the same build: Entry | Directions under the title, Going?, Weather and Where, Plan it and Invite at the bottom.
+// Entry opens the page to book (the organizer's own, when the listing gives it); back from it, "Did you get tickets?"; planning adds the step
+await step('entry and directions, on every page', async () => {
+  yes('the library’s sign-up pages were read', await until('Object.keys(FE.S.reg).length >= 2', 30000));
+  const open = async q => { await js(`(() => { for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); ${q} })()`); await wait(900); await until('!document.querySelector(".actrow .e-wait")', 8000); };   // an event's listing read first
+  const tile = () => js('(() => { const e = document.querySelector(".actrow .entry"), d = document.querySelector(".actrow .dirt"); return e && d ? [e.tagName, e.className.replace("etile entry ", ""), e.querySelector("b").textContent, e.querySelector("i").textContent, d.tagName].join(" | ") : "no row"; })()');
+  const sid = await js('FE.S.events.find(r => /^Santa Breakfast/.test(r.title))?.id'), S1 = JSON.stringify(sid);
+  await open(`FE.openSheet(${S1})`);
+  yes('its page was read: the organizer’s own page', await until(`!!FE.S.about[D.seriesOf(FE.S.events.find(r => r.id === ${S1}))]?.tix`, 12000)); await js('FE.paint()'); await wait(500);
+  let t = await tile(); yes('2.9: tickets: Get tickets, left of Directions: ' + t, /^BUTTON \| e-book \| Get tickets \| Book (now|by \w+)/.test(t) && /\| BUTTON$/.test(t)); await shot('31-entry-tickets');
+  is('…opening the organizer’s own page, not the listing', await js('document.querySelector(".actrow .entry").dataset.u'), 'https://santa-tickets.test/breakfast');
+  yes('…with why to book under it: ' + await text('.entry-why'), /sell out/i.test(await text('.entry-why') ?? ''));
+  await tap('.actrow .entry', .5, .5, 3000); console.log('tickets open: ' + top()); await home();
+  yes('back from the page: “Did you get tickets?”', await until('!!document.querySelector(".bookask [data-act=bkyes]")', 6000)); await shot('32-did-you-get-tickets');
+  await tap('.bookask [data-act=bkyes]', .5, .5, 1300);
+  yes('…yes marks it booked and plans it too', await js(`(() => { const r = FE.S.events.find(x => x.id === ${S1}); return FE.S.book[D.seriesOf(r)]?.s === "booked" && Object.values(FE.S.plans).some(p => p.ref === r.id && p.st?.booked); })()`) && /^BUTTON \| e-booked \| Booked/.test(await tile()));
+  const undo = `(() => { const r = FE.S.events.find(x => x.id === ${S1}); delete FE.S.book[D.seriesOf(r)]; FE.S.bookTry = null; for (const [k, p] of Object.entries(FE.S.plans)) if (p.ref === r.id) FE.ACTS.unplan({ dataset: { p: k } }); FE.paint(); })()`;
+  await js(undo); await wait(700);   // as it was, for the book-ahead step
+  if (await js('!!document.querySelector(".actions.ev [data-act=plan]")')) await tap('.actions.ev [data-act=plan]', .5, .5, 1300);
+  yes('planned first: its next step, “get the tickets”, with the button', await js('/get the tickets/.test(document.querySelector(".pstep b")?.textContent ?? "") && !!document.querySelector(".pstep [data-act=entry]")'));
+  await js(undo); await wait(500);
+  // a sign-up that opens later, and nothing to book: each says so in the same place (that one not a button)
+  const lego = await js('(() => { const t = D.dayOf(Date.now()); return FE.S.events.find(r => /^LEGO/.test(r.title) && r.day === t + 4)?.id ?? null; })()');
+  if (lego) { await open(`FE.openSheet(${JSON.stringify(lego)})`); t = await tile(); yes('a sign-up that opens later: ' + t, /\| e-soon \| Sign-up opens \| .+ 9 AM/.test(t)); }
+  await open(`FE.openSheet(FE.S.events.find(r => /^Test Storytime/.test(r.title)).id)`); t = await tile();
+  yes('nothing to book says so, in the same place, not a button: ' + t, /^DIV \| e-none \| (Just show up|No sign-up needed)/.test(t));
+  // a place: the same row, the same Weather and Where, Plan it and Invite at the bottom
+  await open('FE.openIdea("lib-central")'); t = await tile();
+  yes('a place has the same row: ' + t, /^DIV \| e-none \| Free entry/.test(t) && /\| BUTTON$/.test(t));
+  yes('…the same weather and where', await js('document.querySelectorAll(".pair .box").length === 2'));
+  yes('…and Plan it and Invite at the bottom, as on an event', await js('!!document.querySelector(".actions.ev .planit") && !!document.querySelector(".actions.ev [data-act=sendopen]") && !document.querySelector(".actions [data-act=idir]")')); await shot('33-place-same-build');
+  // Good to know in kinds: the light drive's times on a timeline, with when it starts
+  await open(`FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title) && r.day === D.dayOf(Date.now())).id)`);
+  await js('document.querySelector(".box.know")?.scrollIntoView({ block: "center" })'); await wait(500);
+  const kt = await js('[...document.querySelectorAll(".box.know .ktime li")].map(l => l.textContent).join(" · ")');
+  yes('Good to know in kinds, the times on a timeline: ' + kt, (kt.match(/ · /g) ?? []).length >= 2 && /It starts/.test(kt)); await shot('34-good-to-know');
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(500);
 });
 
 await step('plan: her work days’ family time', async () => {
@@ -252,7 +291,8 @@ await step('plan: book ahead', async () => {
   is('a same-day drop-in is no rush; a series that sold out a month ahead last year is red', u, 'blue,red');
   yes('the LEGO club: its full date passed over for the one whose sign-up opens at 9 AM', c.some(x => /^LEGO Build Club \| Sign-up: Opens .+ 9 AM$/.test(x)) && !c.some(x => /LEGO.*Full/.test(x)));
   yes('…with Remind me', await js('!!document.querySelector(".ev.bk [data-act=remind]")')); await shot('12d-book-ahead');
-  await tap('.ev.bk [data-act=bskip]', .5, .5, 800); yes('Skip takes it off the list', !(await cards()).some(x => /Santa/.test(x)));
+  const santaK = await js('D.seriesOf(FE.S.events.find(r => /^Santa Breakfast/.test(r.title)))');   // 2.9: its own card (paid light shows that sell passes online are on the list too now)
+  await tap('.ev.bk [data-act=bskip][data-k=' + JSON.stringify(santaK) + ']', .5, .5, 800); yes('Skip takes it off the list', !(await cards()).some(x => /Santa/.test(x)));
   await tap('[data-act=bunskip]', .5, .5, 800); yes('…and it can come back', (await cards()).some(x => /Santa/.test(x)));
   await tap('.ev.bk [data-act=booked]', .5, .5, 2500); console.log('Booked opens: ' + top()); await home();
   yes('Booked moves it to its own list', await js('document.querySelectorAll(".ev.bk.done").length === 1'));
@@ -381,7 +421,7 @@ await step('share, the calendar app, directions', async () => {
   if (await js('!!document.querySelector(".planit [data-act=evmore]")')) { await tap('.planit [data-act=evmore]', .5, .5, 800); await tap('.evmenu [data-act=addcal]', .5, .5, 3000); console.log('add to calendar opens: ' + top()); await shot('11-add-to-calendar'); await home(); }
   else console.log('add to calendar: this event is planned already, so its bar has the calendar');
   if (await js('document.getElementById("sheet").hidden')) await tap('.ev .ev-hit', .4, .5, 1500);
-  await tap('.ev-row [data-act=dir]', .5, .5, 3000); console.log('directions open: ' + top()); await shot('12-directions'); await home();
+  await tap('.actrow [data-act=dir]', .5, .5, 3000); console.log('directions open: ' + top()); await shot('12-directions'); await home();
   if (!(await js('document.getElementById("sheet").hidden'))) await back();
 });
 
@@ -738,12 +778,17 @@ await step('big text', async () => {
   yes('2.7, big text: the app starts and loads', await loaded());
   // 2.7.1: and no words run out of their own box (the page's width alone missed "there by 9:30 AM" running past Now's card)
   const SPILL = '(() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { if (!t.textContent.trim()) continue; let e = t.parentElement; while (e && getComputedStyle(e).display === "inline") e = e.parentElement; if (!e || !e.offsetParent || !e.clientWidth || getComputedStyle(e).overflowX !== "visible") continue; const b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(t); for (const q of r.getClientRects()) if (q.width && (q.right > b.right + 1 || q.left < b.left - 1)) { out.push(t.textContent.trim().slice(0, 30)); break; } } return out.slice(0, 4).join(" | "); })()';   // 2.7.2: the words themselves, measured against their box (an invisible tap area around the "?" is no spill)
-  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); const sp = await js(SPILL); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); const qq = await js('(() => { const sh = document.getElementById("sheet"), b = sh && !sh.hidden ? sh.querySelector(".qbtn") : document.querySelector(".qbtn"); if (!b || !b.getBoundingClientRect().width) return "none"; const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * .25 && r.right <= innerWidth ? "ok" : Math.round(r.left) + "," + Math.round(r.top); })()'); yes('2.7.2, big text: on ' + where + ' the “?” is at the top: ' + qq, qq === 'ok'); await shot('29-big-' + where.replace(/\W+/g, '-')); };
+  // 2.9: and no box sticks out past the screen's edge (a tile pushed off by a long word is clipped by the page, not widening it, so the width check missed it)
+  const OFF = `(() => { const W = innerWidth, out = []; for (const e of document.querySelectorAll('#panel *, #view *')) { if (e.closest('.banner, .psky, svg, .evmenu')) continue; const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.right <= W + 1 && r.left >= -1)) continue; let p = e.parentElement, sc = false; while (p && p !== document.body) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll' || o === 'hidden') && p.id !== 'panel' && p.id !== 'sheet') { const pr = p.getBoundingClientRect(); if (pr.right <= W + 1 && pr.left >= -1) { sc = true; break; } } p = p.parentElement; } if (sc) continue; out.push((typeof e.className === 'string' && e.className ? e.className : e.tagName) + ' ' + Math.round(r.left) + '..' + Math.round(r.right) + ' of ' + W); if (out.length > 3) break; } return out.join('; '); })()`;
+  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); const sp = await js(SPILL); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); const qq = await js('(() => { const sh = document.getElementById("sheet"), b = sh && !sh.hidden ? sh.querySelector(".qbtn") : document.querySelector(".qbtn"); if (!b || !b.getBoundingClientRect().width) return "none"; const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * .25 && r.right <= innerWidth ? "ok" : Math.round(r.left) + "," + Math.round(r.top); })()'); yes('2.7.2, big text: on ' + where + ' the “?” is at the top: ' + qq, qq === 'ok'); const of = await js(OFF); yes('2.9, big text: on ' + where + ' nothing sticks out past the screen’s edge' + (of ? ': ' + of : ''), !of); await shot('29-big-' + where.replace(/\W+/g, '-')); };
   await fits('Now', 'scrollTo(0, 0)');
   await fits('Find', 'FE.ACTS.tab({ dataset: { tab: "explore" } })');
   await fits('Our week', 'FE.ACTS.tab({ dataset: { tab: "plan" } })');
   await fits('Ideas', 'FE.ACTS.tab({ dataset: { tab: "ideas" } })');
   await fits('an event', 'FE.ACTS.tab({ dataset: { tab: "today" } }); FE.ACTS.open({ dataset: { id: FE.S.events.find(r => !r.deal && r.day > FE.today()).id } })');
+  await fits('tickets', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Santa Breakfast/.test(r.title)).id)');   // 2.9: Entry and Directions
+  await fits('a place', 'FE.back(); FE.openIdea("aviation")');
+  await fits('Good to know', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title)).id); setTimeout(() => document.querySelector(".box.know")?.scrollIntoView({ block: "start" }), 300)');
   await fits('Event sources', 'FE.back(); FE.ACTS.info(); FE.ACTS.srcs()');
   await fits('Your plans', 'FE.back(); FE.back(); FE.ACTS.plans()');
   await js('FE.back()');

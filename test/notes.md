@@ -1,7 +1,16 @@
-**Lexington Family Events 2.8: Your plans, and a sky that really moves.** It installs over 2.7.2 and keeps everything.
+**Lexington Family Events 2.9: every page built the same way.** It installs over 2.8 and keeps everything.
 
-- **Your plans:** every planned event and place from today on, by month, as cards with the day, the time and place, that day's weather, and whether it's penciled in, booked or handed off. Tap one for its page. A maybe becomes a yes right there, Get ready is there in its last week, and Not going asks for a second tap. It opens from the bar at the top of Our week, and from the same bar on Now, under Next up.
-- **The sun and the moon where they really are** over Lexington, moving as slowly as the real ones. The sun rises in the east-southeast, crosses low in winter and high in summer, and sets behind the hills. The moon shows its real phase and tilt, pale by day. Another day's sky shows the sun where it will be at 1 PM.
-- **Clouds in two layers**, a high thin one and a nearer one, drifting on the westerly wind at their own speeds (faster under a cloud deck).
-- **The lock screen wallpaper** gets the same sun, moon and clouds.
-- Battery Saver, or "Remove animations" in the phone's Accessibility settings, keeps the clouds still on purpose. The sun and the moon still move on.
+- **One layout everywhere.** Event pages, place pages and the deals page now share the same build, in the same order: the title, then **Entry and Directions side by side**, then Going?, the weather and where, the small facts, Good to know, how busy, how active, the details, and where it's from. Plan it and Invite are always at the bottom, and Save is always the star at the top.
+- **Entry, always left of Directions.** It says how you get in: Get tickets, Sign up, Book ahead, Sign-up opens (with the day), Booked, Full, Pay at the door, or Just show up / Free entry when there's nothing to book. If there's booking, a tap opens the page where you book, and that's the organizer's own ticket page when the listing gives it. A line under it says why to book early.
+- **Booking and planning work together.** After you open the booking page and come back: "Did you get tickets?" Yes marks it booked and plans it, in one tap. Plan it on something that needs booking adds the next step to the plan ("Next: get the tickets", with the button) until it's booked.
+- **Good to know, easier to take in.** Everything is still there, sorted into kinds that each look different:
+  - Timing, as a timeline with when it starts and ends: get there early, when it gets dark, when the lights look best
+  - Bring, as tiles
+  - Getting there
+  - For little ones
+  - Rules, each with its mark (not allowed, welcome, required)
+  - What's there
+  - The fine print, below a line
+- **Places got everything events have:** the weather and where boxes on every place (indoors it says the weather won't matter much), their hours in a box of their own, and when it's too late to go today, Plan it for tomorrow.
+- Lights Under Louisville now says to get passes ahead (they're sold online only).
+- The moon and sun stay below the status bar.

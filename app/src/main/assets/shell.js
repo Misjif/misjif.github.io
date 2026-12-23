@@ -77,6 +77,7 @@ const ACTS = {
   ...WTAP_ACTS,   // 2.4: the widget, explained, and what its spots open (widgettaps.js)
   ...YEAR_ACTS,   // 2.5: Our year (year.js)
   ...SRC_ACTS,   // 2.6: Event sources, and adding his own (sources.js)
+  ...DETAIL_ACTS,   // 2.9: Entry (tickets, sign-up), Did you book it?, I booked it (detail.js)
   tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
   day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },

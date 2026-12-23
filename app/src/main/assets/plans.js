@@ -95,12 +95,24 @@ const tripSlots = (p, d) => {
   const thereA = n0 + dr; if (thereA > c + 30) L.push({ k: 'there', a: thereA, e: Math.min(thereA + 150, 1110), w: 'The nap on the way there', x: 'Leave at ' + D.hm(n0) + ', there at ' + D.hm(thereA) + ': about ' + dr + ' min asleep in the car' });
   return L.length ? L : null;
 };
-const placePlanBox = (p, d) => {
-  const pl = S.plans[planIdOf('idea', p.id, d)], slot = SLOTS().find(([a]) => d > today() || a > clock() + 30), trip = pl ? null : tripSlots(p, d);
-  if (!pl && !slot && !trip) return '';
-  if (trip) return '<div class="box planbox trip"><h3>Going? Time it with the nap</h3>' + trip.map((o, i) => '<div class="trow"><span><b>' + esc(o.w) + '</b><i>' + esc(o.x) + '</i></span><button class="btn ' + (i ? 'glass' : 'gold') + ' sm" data-act="plantrip" data-id="' + esc(p.id) + '" data-d="' + d + '" data-a="' + o.a + '" data-e="' + o.e + '">' + ic('calplus') + 'Plan it</button></div>').join('') + '</div>';
-  return '<div class="box planbox">' + (pl ? '<div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(d) + ' at ' + D.hm(pl.start)) + '.' + (pl.cal && !WEB ? ' It’s in your calendar.' : '') + '</p>' + ownBox(pl) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Not going after all</button>'
-    : '<h3>Going?</h3><p>Plan it for ' + esc(pickDay(d).toLowerCase() === 'today' ? 'today' : pickDay(d)) + ', ' + esc(D.span(slot[0], slot[1])) + (napClash(slot[0], slot[1]) ? '' : ', around the nap') + '.</p><button class="btn gold" data-act="planidea" data-id="' + esc(p.id) + '" data-d="' + d + '">' + ic('calplus') + 'Plan it</button>') + '</div>';
+// 2.9: a place's Going?, the same box as an event's: the answer (open then?), when to leave, and the plan, with its next step if it books ahead.
+// Plan it itself is at the bottom, as on an event; a long drive keeps its two nap-smart times here, each with its own Plan this
+const placePlanBox = (p, d, e) => {
+  const pl = S.plans[planIdOf('idea', p.id, d)], slot = SLOTS().find(([a]) => d > today() || a > clock() + 30), trip = pl ? null : tripSlots(p, d), sw = statusWords(p, d);
+  const chip = sw.k === 'open' || sw.k === 'later' ? ['check', 'Open then', 'g'] : sw.k === 'shut' ? ['alert', 'Closed', 'r'] : ['clock', 'Check hours', 'z'];
+  if (!pl && !slot && !trip) {   // too late in the day to plan it for today: the box still answers, and the bar plans tomorrow
+    const nx = SLOTS().find(() => true);
+    return '<section class="ans placeans" aria-label="Going?"><div class="ans-h"><span class="chip2 ' + chip[2] + '">' + ic(chip[0]) + chip[1].replace(' then', ' now') + '</span><b>' + esc(sw.t) + '</b></div><div class="ans-help"><p>Too late to go today. Plan it for tomorrow, ' + esc(D.span(nx[0], nx[1])) + (napClash(nx[0], nx[1]) ? '' : ', around the nap') + ', and it shows on Now and in Our week.</p></div></section>';
+  }
+  const at = pl ? [pl.start, pl.end] : trip ? [trip[0].a, trip[0].e] : slot, day = pickDay(d).toLowerCase() === 'today' ? 'Today' : pickDay(d);
+  let h = '<section class="ans placeans" aria-label="Going?"><div class="ans-h"><span class="chip2 ' + chip[2] + '">' + ic(chip[0]) + chip[1] + '</span><b>' + esc(sw.k === 'shut' ? sw.t : day + ', ' + D.span(at[0], at[1]) + (pl || trip || napClash(at[0], at[1]) ? '' : ', around the nap')) + '</b></div>';
+  const lv = at[0] >= 0 && !(d === today() && at[0] <= clock()) ? leaveOf(pl ?? { src: 'idea', ref: p.id, day: d, start: at[0] }) : null;
+  if (lv != null && !trip) h += '<div class="ans-leave"><span class="k">Leave</span><b class="num">' + esc(D.hm(lv)) + '</b><span>there by ' + esc(D.hm(at[0])) + '</span></div>';
+  if (pl && !pl.maybe) h += '<div class="planbox ans-plan"><div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(d) + ' at ' + D.hm(pl.start)) + '. It’s on Now, in Our week' + (pl.cal && !WEB ? ' and in your calendar.' : '.') + '</p>' + (e ? bookStep('idea', p.id, e, pl.id) : '') + ownBox(pl) + '<button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Not going after all</button></div>';
+  else if (pl) h += '<div class="planbox ans-plan"><div class="big-line">' + ic('adjust') + '<b>Penciled in</b></div><p>A maybe, not in your calendar yet. Make it a yes when you both say so.</p><button class="linkbtn" data-act="unplan" data-p="' + esc(pl.id) + '">Take it off</button></div>';
+  else if (trip) h += '<div class="planbox trip ans-plan"><p>A longer drive: time it so the nap happens in the car.</p>' + trip.map(o => '<div class="trow"><span><b>' + esc(o.w) + '</b><i>' + esc(o.x) + '</i></span><button class="btn glass sm" data-act="plantrip" data-id="' + esc(p.id) + '" data-d="' + d + '" data-a="' + o.a + '" data-e="' + o.e + '">' + ic('calplus') + 'Plan this</button></div>').join('') + '</div>';
+  else h += '<div class="ans-help"><p>Plan it, and it shows on Now, in Our week' + (calWill() ? ' and in your calendar' : '') + '.' + (e && e.st === 'book' ? ' Then the next step: book ahead.' : '') + '</p></div>';
+  return h + '</section>';
 };
 const weekNote = () => '<section class="wkend planned weeknote" aria-label="The week ahead"><div class="wkend-h">' + ic('calendar') + '<h2>The week ahead</h2><span>' + esc(partner() ? 'From ' + partner() : '') + '</span></div><pre class="ci-sum">' + esc(String(S.week.text).replace(/^The week ahead\n/, '')) + '</pre></section>';
 const ciLink = () => { const done = S.checkin.last === ciWeek(); return '<button class="cibar' + (done ? ' done' : '') + '" data-act="checkin">' + ic(done ? 'check' : 'calendar') + '<span><b>Plan the week</b><i>' + (done ? 'Done for this week' + (winsLine() ? ' · ' + winsLine() : '') : '5 minutes, one step at a time') + '</i></span>' + ic('right') + '</button>'; };

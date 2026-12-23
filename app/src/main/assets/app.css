@@ -1051,3 +1051,77 @@ body:has(#q:focus) .fm-tog.float { display: none; }   /* 2.4: not over the resul
 .ptile-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 14px 12px 86px; }
 .ptile-acts .btn.sm { margin: 0; } .ptile-acts .linkbtn { margin: 0 0 0 auto; min-height: 40px; } .ptile-acts .linkbtn.warn { color: var(--rose); }
 .plist-empty { text-align: center; padding: 40px 16px; } .plist-empty > .ic { width: 44px; height: 44px; color: var(--soft2); } .plist-empty p { color: var(--soft); line-height: 1.45; }
+
+/* 2.9: ONE BUILD FOR EVERY DETAIL PAGE. Entry | Directions, right under the title, the same size, on events, places and deals */
+.actrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 14px; }   /* minmax(0): a long word can't push a tile off the screen */
+.actrow > * { min-width: 0; container-type: inline-size; }
+.etile { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 10px 10px 10px 11px; border-radius: 20px; background: var(--card2); border: 1px solid var(--line2); color: var(--ink); font: inherit; text-align: left; box-sizing: border-box; }
+.etile .eic { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--w), .07); color: var(--soft); }
+.etile .eic .ic { width: 20px; height: 20px; }
+.etile .et { flex: 1; min-width: 0; }
+.etile .et b { display: block; font-size: 15px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+@container (max-width: 172px) { .etile .chev { display: none; } .etile .eic { width: 28px; height: 28px; border-radius: 10px; } .etile .eic .ic { width: 16px; height: 16px; } }   /* a narrow tile (a small phone, big text): no arrow, a smaller icon */
+@container (max-width: 132px) { .etile .eic { display: none; } }
+.etile .et i { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-style: normal; font-size: 12.5px; line-height: 1.3; color: var(--soft); margin-top: 2px; }
+.etile .chev { flex: none; width: 16px; height: 16px; opacity: .5; }
+.etile.dirt .eic { color: var(--sky); background: rgba(120, 150, 255, .14); }
+.etile.dirt.off { opacity: .55; }
+div.etile { background: transparent; border-style: dashed; }
+.etile.e-book { border-color: rgba(255, 199, 90, .6); background: linear-gradient(180deg, rgba(255, 199, 90, .16), rgba(255, 199, 90, .05)), var(--card2); }
+.etile.e-book .eic { background: linear-gradient(180deg, var(--main1), var(--main2)); color: var(--onMain); }
+.etile.e-book b { color: var(--gold); }
+.etile.e-soon { border-color: rgba(255, 180, 92, .55); } .etile.e-soon .eic { color: var(--iffy); background: rgba(255, 180, 92, .16); }
+.etile.e-booked { border-color: rgba(80, 220, 170, .5); } .etile.e-booked .eic { color: var(--mint); background: rgba(80, 220, 170, .14); }
+.etile.e-shut { border-color: rgba(255, 130, 110, .45); } .etile.e-shut .eic { color: var(--rose); background: rgba(255, 130, 110, .12); }
+.etile.e-none .eic { color: var(--mint); } .etile.e-pay .eic, .etile.e-page .eic { color: var(--gold); }
+.etile.e-wait i { animation: ewait 1.4s ease-in-out infinite alternate; }
+@keyframes ewait { from { opacity: .45; } }
+.entry-why { display: flex; align-items: flex-start; gap: 8px; margin: 9px 4px 0; font-size: 13px; line-height: 1.4; color: var(--soft); }
+.entry-why .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--soft2); }
+.entry-why span { flex: 1; } .entry-why .linkbtn { flex: none; margin: -6px 0 0; }
+/* booking, tied to planning: "Did you get tickets?" after the page, and the next step inside the plan */
+.bookask { margin-top: 12px; padding: 14px; border-radius: 20px; border: 1px solid rgba(255, 199, 90, .55); background: rgba(255, 199, 90, .08); }
+.bookask b { display: block; font-size: 15.5px; } .bookask .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .bookask .btn.sm { margin: 0; }
+.pstep { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 6px; padding: 11px 12px; border-radius: 16px; background: rgba(255, 199, 90, .08); border: 1px solid rgba(255, 199, 90, .45); }
+.pstep .pst-n { flex: none; width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(180deg, var(--main1), var(--main2)); color: var(--onMain); }
+.pstep .pst-n .ic { width: 18px; height: 18px; }
+.pstep .pst-t { flex: 1 1 calc(100% - 50px); min-width: 0; } .pstep .pst-t b { display: block; font-size: 14.5px; } .pstep .pst-t i { display: block; font-style: normal; font-size: 12.5px; color: var(--soft); margin-top: 1px; }
+.pstep .btn.sm { margin: 0 0 0 42px; } .pstep .linkbtn { margin: 0; }
+.ans-help p { margin: 0; font-size: 13.5px; color: var(--soft); line-height: 1.45; } .ans-help .btn.sm { margin: 10px 0 0; }
+/* a place's date line: open or not, colored like its status */
+.ev-when.st { font-size: 16px; margin-bottom: 14px; } .ev-when.st.open { color: var(--mint); } .ev-when.st.later { color: var(--sky); } .ev-when.st.shut, .ev-when.st.unk { color: var(--soft2); }
+.sheet-body > .ev-when + .lead { margin-top: -4px; }
+.box.hrs .hl { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; font-size: 14px; border-top: 1px solid var(--line); font-feature-settings: "tnum"; }
+.box.hrs .hl:first-of-type { border-top: 0; padding-top: 0; } .box.hrs .hl b { font-weight: 650; } .box.hrs .hl span { color: var(--soft); text-align: right; }
+/* GOOD TO KNOW, in kinds, each drawn its own way: a timeline, tiles, a bar list, rules with their marks, and the fine print */
+.box.know .kg { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.box.know h3 + .kg { margin-top: 0; padding-top: 0; border-top: 0; }
+.kg-h { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: 12.5px; font-weight: 800; letter-spacing: .03em; color: var(--soft); }
+.kg-h .ic { width: 15px; height: 15px; }
+.k-when .kg-h { color: var(--sky); } .k-wear .kg-h { color: var(--gold); } .k-go .kg-h { color: #A9A0FF; } .k-kids .kg-h { color: var(--mint); } .k-rules .kg-h { color: var(--rose); } .k-more .kg-h { color: var(--soft); }
+.ktime { list-style: none; margin: 0; padding: 0; }
+.ktime li { display: grid; grid-template-columns: 5.6em 1fr; gap: 12px; position: relative; }   /* in em: it grows with big text, so "8:45 AM" stays on one line */
+.ktime li b { position: relative; white-space: nowrap; padding: 5px 14px 5px 0; text-align: right; font-size: 14px; font-weight: 700; font-feature-settings: "tnum"; border-right: 2px solid rgba(120, 150, 255, .35); }
+.ktime li b::after { content: ""; position: absolute; right: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 0 3px var(--card); }
+.ktime li span { padding: 5px 0; font-size: 14.5px; line-height: 1.35; }
+.ktime li.anc b { color: var(--soft2); font-weight: 600; } .ktime li.anc b::after { background: var(--soft2); width: 8px; height: 8px; right: -5px; top: 11px; } .ktime li.anc span { color: var(--soft); }
+.ktime li:first-child b { border-image: linear-gradient(180deg, transparent 12px, rgba(120, 150, 255, .35) 12px) 1; }
+.ktime li:last-child b { border-image: linear-gradient(180deg, rgba(120, 150, 255, .35) 14px, transparent 14px) 1; }
+.ktime li:only-child b { border-right-color: transparent; border-image: none; }
+.ktime + .klist { margin-top: 6px; }
+.ktiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ktile { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border-radius: 14px; background: rgba(255, 199, 90, .08); border: 1px solid rgba(255, 199, 90, .22); font-size: 13.5px; line-height: 1.35; }
+.ktile:only-child { grid-column: span 2; } .ktile .ic { flex: none; width: 20px; height: 20px; color: var(--gold); }
+.klist { list-style: none; margin: 0; padding: 0; } .klist li { display: flex; gap: 10px; padding: 5px 0; font-size: 14.5px; line-height: 1.4; }
+.klist .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--soft2); }
+.k-when .klist .ic { color: var(--sky); } .k-kids .klist .ic { color: var(--mint); } .k-go .klist .ic { color: #A9A0FF; }
+.klist.kbar { padding-left: 11px; border-left: 3px solid rgba(169, 160, 255, .45); }
+.krules { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.krules li { display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: 12px; background: rgba(var(--w), .04); font-size: 13.5px; line-height: 1.35; }
+.krules .ic { flex: none; width: 17px; height: 17px; margin-top: 1px; } .krules .no .ic { color: var(--rose); } .krules .ok .ic { color: var(--mint); } .krules .must .ic { color: var(--iffy); }
+.kfine { display: flex; gap: 8px; margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed var(--line2); font-size: 12.5px; line-height: 1.4; color: var(--soft2); }
+.kfine .ic { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+html:not([data-look=dark]) .etile.e-book b, html:not([data-look=dark]) .k-wear .kg-h, html:not([data-look=dark]) .ktile .ic { color: #8A5A00; }
+html:not([data-look=dark]) .etile.e-pay .eic, html:not([data-look=dark]) .etile.e-page .eic { color: #8A5A00; }
+html:not([data-look=dark]) .k-go .kg-h, html:not([data-look=dark]) .k-go .klist .ic { color: #5B4FD0; }
+.kfine.solo { margin: 14px 4px 0; padding: 0; border-top: 0; }

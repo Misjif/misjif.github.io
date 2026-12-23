@@ -9,21 +9,23 @@ const gauge = c => {
   const [nx, ny] = pt(c.s / 100);
   return '<svg viewBox="0 0 200 112" aria-hidden="true"><g fill="none" stroke-width="15" stroke-linecap="round">' + arcs + '</g><path d="M100 96L' + (100 + (nx - 100) * 0.62).toFixed(1) + ' ' + (96 + (ny - 96) * 0.62).toFixed(1) + '" stroke="' + cols[c.level] + '" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="96" r="8" fill="' + cols[c.level] + '"/><circle cx="' + nx.toFixed(1) + '" cy="' + ny.toFixed(1) + '" r="10" fill="#0E1633" stroke="' + cols[c.level] + '" stroke-width="5"/></svg>';
 };
-const tipsFor = (r, a, w, risk, c, out, others) => {
-  const t = [], x = D.wxDay(S.wx, r.day);
-  if (r.drive || D.driveThru(r)) t.push(['car', 'You stay in your car. The line is longest right after dark on weekends.']);
-  if (c.level === 3) t.push(['clock', 'Very busy is likely: arrive 30 minutes early, or come late.']); else if (c.level === 2) t.push(['clock', 'Busy is likely: arriving 15 minutes early helps.']);
-  const bk = D.bookOf(r, a, r.src === 'L' ? S.reg[r.lid] : null, today(), now());
-  if (bk) t.push(['signup', bk.how + ': ' + bookWords(bk).toLowerCase() + '. ' + bk.why + '.']);
-  if (risk) { const dry = others.find(o => !D.riskOf(o, S.wx, a) && D.wxDay(S.wx, o.day)); t.push(['alert', riskWords(risk) + (dry ? '. ' + shortDay(dry.day) + ' looks drier.' : '.')]); }
-  else if (out && w && w.a <= 5) t.push(['shirt', 'Dress warm: it should feel like ' + deg(w.a) + '.']);
-  else if (out && w && w.a >= 30) t.push(['drop', 'Bring water: it should feel like ' + deg(w.a) + '.']);
-  if (out && x?.set > 0 && r.start >= 0 && (r.end > r.start ? r.end : r.start + 60) > x.set + 20 && !r.drive && !D.driveThru(r)) t.push(['sunset', 'It gets dark at ' + D.hm(x.set + 25) + ': a flashlight helps on the way out.']);
-  if (/\blights?\b/i.test(r.title) && x?.set > 0) t.push(['sunset', 'Lights look best after ' + D.hm(x.set + 30) + '.']);
-  if (r.tots || (String(a?.ages ?? '').split(/,\s*/).every(x => /bab|toddler|infant/i.test(x)) && /bab|toddler|infant/i.test(a?.ages ?? ''))) t.push(['smile', 'Made with babies and toddlers in mind.']);
-  if (r.src === 'K' || r.src === 'H') t.push(['info', 'Times can change: check the event’s page before you go.']);
+// 2.9: Good to know, each tip with its kind (detail.js draws them): the times on a timeline, what to bring, getting there, little ones, the fine print.
+// Booking is in Entry now, and the weather's warning in Weather then: each said once
+const evKnow = (r, a, w, risk, c, out, others, kn) => {
+  const t = [], x = D.wxDay(S.wx, r.day), car = r.drive || D.driveThru(r), st = r.start;
+  if (car) t.push({ g: 'go', i: 'car', s: 'You stay in your car. The line is longest right after dark on weekends.' });
+  for (const [i, s] of kn?.tips ?? []) t.push({ g: i === 'calx' ? 'when' : i === 'pin' || i === 'car' || i === 'parking' ? 'go' : 'more', i, s });
+  if (c.level >= 2) t.push(st >= 0 ? { g: 'when', i: 'clock', at: st - (c.level === 3 ? 30 : 15), s: c.level === 3 ? 'Get there early: very busy is likely (or come late)' : 'Get there early: busy is likely' } : { g: 'when', i: 'clock', s: c.level === 3 ? 'Very busy is likely: arrive early, or come late.' : 'Busy is likely: arriving early helps.' });
+  if (!risk && out && w && w.a <= 5) t.push({ g: 'wear', i: 'shirt', s: 'Dress warm: it should feel like ' + deg(w.a) });
+  else if (!risk && out && w && w.a >= 30) t.push({ g: 'wear', i: 'drop', s: 'Bring water: it should feel like ' + deg(w.a) });
+  if (out && x?.set > 0 && st >= 0 && (r.end > st ? r.end : st + 60) > x.set + 20 && !car) t.push({ g: 'when', i: 'sunset', at: x.set + 25, s: 'Dark: a flashlight helps on the way out' });
+  if (/\blights?\b/i.test(r.title) && x?.set > 0) t.push(st >= 0 ? { g: 'when', i: 'sunset', at: Math.max(x.set + 30, st), s: 'The lights look best from here' } : { g: 'when', i: 'sunset', s: 'The lights look best after ' + D.hm(x.set + 30) + '.' });
+  if (r.tots || (String(a?.ages ?? '').split(/,\s*/).every(y => /bab|toddler|infant/i.test(y)) && /bab|toddler|infant/i.test(a?.ages ?? ''))) t.push({ g: 'kids', i: 'smile', s: 'Made with babies and toddlers in mind.' });
+  if (r.src === 'K' || r.src === 'H') t.push({ g: 'fine', i: 'info', s: 'Times can change: check the event’s page before you go.' });
   return t;
 };
+// the timeline's frame: when it starts and ends
+const evAnchors = r => r.start < 0 ? [] : [{ at: r.start, s: 'It starts', anchor: true }, ...(r.end > r.start ? [{ at: r.end, s: 'It ends', anchor: true }] : [])];
 // where it's listed: its source, and (2.6) the other sources that list it too
 const srcRow = r => '<div class="srcrow"><span>From <b>' + esc(srcName(r)) + '</b>' + (r.also?.length ? '<small>Also on ' + r.also.map(x => x.u ? '<button class="linkbtn" data-act="url" data-url="' + esc(x.u) + '">' + esc(x.n) + '</button>' : esc(x.n)).join(', ') + '</small>' : '') + '</span>' + (r.url ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'Page</button>' : '') + '</div>';
 // 2.0: the event page as drawn. The answer first (does it fit, when to leave, is it planned), then the facts, then the details.
@@ -50,35 +52,38 @@ const sheetView = id => {
     '<div class="bar2"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><span class="grow"></span><button class="round" data-act="sendopen" data-k="ev" data-id="' + esc(r.id) + '" data-m="share" aria-label="Share">' + ic('share') + '</button><button class="round' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved' : 'Save') + '">' + ic('star') + '</button></div></div>';
   h += '<div class="sheet-body ev2" style="' + ks + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span>' + (isNew(r) ? ' <span class="tag new" style="height:30px;border-radius:15px">New this week</span>' : '') + '<h1>' + esc(r.title) + '</h1>' +
     '<div class="ev-when">' + esc((rel ? rel + ', ' : '') + D.sayDay(r.day, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + when(r)) + (r.end > r.start && r.start >= 0 ? '<span>' + esc(length(r.end - r.start)) + '</span>' : '') + '</div>';
+  // 2.9: how you get in, then Directions: always side by side, right under the title, on every page
+  const e = entryOfEv(r, plan), ed = 'data-k="ev" data-id="' + esc(r.id) + '"', there = kn ? kn.where.split(',')[0] : r.place || 'Lexington';
+  h += actRow(e, ed, r.deal ? dirTile('', 'At each restaurant') : dirTile('data-act="dir" data-id="' + esc(r.id) + '"', there + (r.town ? ' · ' + (TOWNMIN[r.town] ?? 45) + ' min away' : '')));
+  h += bookAsk('ev', r.id, e, !!plan);
   if (r.deal) return h + '<div class="box"><h3>Kids eat free or cheap</h3><p style="margin-top:0">Lex Fun 4 Kids keeps a list of the restaurants with kids’ meal deals, day by day. Their page has today’s.</p></div>' + srcRow(r) + '</div>' + evBar(r, plan, ahead, paired) + sendSheet();   // 2.7
-  // the answer: does it fit, when to leave, and whether it's planned
-  h += '<section class="ans" aria-label="Does it fit">' + fitAnswer(r, fit);
+  // Going?: does it fit, when to leave, and whether it's planned (with the next step, if it needs booking)
+  const ask = paired && ahead && !askOf(r.id) ? '<button class="btn glass sm" data-act="ask" data-id="' + esc(r.id) + '">' + ic('chat') + 'Ask ' + esc(askName() || (WEB ? 'him' : 'her')) + '</button>' : '';
+  h += '<section class="ans" aria-label="Going?">' + fitAnswer(r, fit);
   if (ahead && r.start >= 0 && !(dd === 0 && r.start <= clock())) { const lv = leaveOf(plan ?? { src: 'ev', ref: r.id, day: r.day, start: r.start }) + (plan?.late ?? 0); h += '<div class="ans-leave"><span class="k">Leave</span><b class="num">' + esc(D.hm(lv)) + '</b><span>there by ' + esc(D.hm(r.start + (plan?.late ?? 0))) + '</span></div>'; }
-  if (!WEB && ahead) h += plan && !plan.maybe ? '<div class="planbox ans-plan"><div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + ownBox(plan) + moveBox(plan, others) + locAsk() + (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button></div>'
-    : plan ? '<div class="planbox ans-plan"><div class="big-line">' + ic('adjust') + '<b>Penciled in</b></div><p>A maybe, not in your calendar yet. Make it a yes when you both say so.</p><button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Take it off</button></div>'
-    : '<p class="ans-help">Plan it, and it shows on Now, in Our week' + (calWill() ? ' and in your calendar' : '') + '.</p>';
+  if (!WEB && ahead) h += plan && !plan.maybe ? '<div class="planbox ans-plan"><div class="big-line ok">' + ic('check') + '<b>Planned</b></div><p>' + esc(pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')) + '. It’s on Now, in Our week' + (plan.cal ? ' and in your calendar.' : '.') + '</p>' + bookStep('ev', r.id, e, plan.id) + ask + ownBox(plan) + moveBox(plan, others) + locAsk() + (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button></div>'
+    : plan ? '<div class="planbox ans-plan"><div class="big-line">' + ic('adjust') + '<b>Penciled in</b></div><p>A maybe, not in your calendar yet. Make it a yes when you both say so.</p>' + ask + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Take it off</button></div>'
+    : '<div class="ans-help"><p>Plan it, and it shows on Now, in Our week' + (calWill() ? ' and in your calendar' : '') + '.' + (e.st === 'book' || e.st === 'soon' ? ' Then the next step: ' + (e.st === 'soon' ? 'sign up when it opens.' : e.h === 'Get tickets' ? 'the tickets.' : 'sign up.') : '') + '</p>' + ask + '</div>';
+  else if (WEB && ask) h += '<div class="ans-help">' + ask + '</div>';
   h += '</section>' + dayOfBox(r) + notesBox(rateKey({ src: 'ev', ref: r.id, title: r.title }));   // 2.0: your own notes from last time, first
-  h += '<div class="row two ev-row">' + (paired && ahead && !askOf(r.id) ? '<button class="btn glass" data-act="ask" data-id="' + esc(r.id) + '">' + ic('chat') + 'Ask ' + esc(askName() || (WEB ? 'him' : 'her')) + '</button>' : '') + '<button class="btn glass" data-act="dir" data-id="' + esc(r.id) + '">' + ic('go') + 'Directions</button></div>';
   if (askOf(r.id)) h += askBox(r);
-  // the facts
-  const chips = [], cost = r.free ? '' : (r.cost || a?.cost || '');
-  if (r.free) chips.push('<span class="tag free">' + ic('tag') + 'Free</span>'); else if (cost) chips.push('<span class="tag">' + ic('tag') + esc(cost) + '</span>');
-  if (a?.ages) chips.push('<span class="tag">' + ic('smile') + esc(a.ages) + '</span>'); else if (r.tots) chips.push('<span class="tag">' + ic('smile') + 'Little ones</span>');
-  chips.push(r.drive || D.driveThru(r) ? '<span class="tag">' + ic('car') + 'Drive-thru</span>' : out ? '<span class="tag">' + ic('tree') + 'Outdoors</span>' : '<span class="tag">' + ic('house') + 'Indoors</span>');
-  if (a?.signup) chips.push('<span class="tag">' + ic('signup') + 'Sign-up needed</span>');
-  if (others.length >= 2) chips.push('<span class="tag">' + ic('repeat') + esc('On ' + (others.length + 1) + ' days, through ' + D.sayDay(others[others.length - 1].day, { month: 'short', day: 'numeric' }) + (kn?.closed?.length ? ', closed Christmas Day' : '')) + '</span>');
-  h += '<div class="chiprow">' + chips.join('') + '</div>';
-  // the weather then, and where
-  const wxBox = w ? '<div class="big-line">' + I.sky(w.sky, '', r.start >= 0 && w.set > 0 && r.start > w.set) + '<b>' + deg(w.t) + '</b></div><p>' + esc(D.SKYWORD[w.sky]) + ' · feels ' + deg(w.a) + (w.p >= 10 ? ' · ' + w.p + '% chance of ' + (w.sky === 'snow' ? 'snow' : 'rain') : '') + (risk ? '' : out ? '<br><span class="ok">Fine for outside</span>' : '') + (risk ? '<br><span class="no">' + esc(riskWords(risk)) + '</span>' : '') + '</p>' : '<div class="big-line">' + I.sky('partly') + '<b>–</b></div><p>' + (r.day - t > 15 ? 'The forecast reaches 16 days ahead.' : 'No forecast yet.') + '</p>';
+  // the weather then, and where (Where opens directions too)
+  const dry = risk ? others.find(o => !D.riskOf(o, S.wx, a) && D.wxDay(S.wx, o.day)) : null;
+  const wxBox = w ? '<div class="big-line">' + I.sky(w.sky, '', r.start >= 0 && w.set > 0 && r.start > w.set) + '<b>' + deg(w.t) + '</b></div><p>' + esc(D.SKYWORD[w.sky]) + ' · feels ' + deg(w.a) + (w.p >= 10 ? ' · ' + w.p + '% chance of ' + (w.sky === 'snow' ? 'snow' : 'rain') : '') + (risk ? '<br><span class="no">' + esc(riskWords(risk)) + '</span>' + (dry ? '<br><span class="ok">' + esc(shortDay(dry.day) + ' looks drier') + '</span>' : '') : out ? '<br><span class="ok">Fine for outside</span>' : '<br><span>Indoors: the weather won’t matter much</span>') + '</p>' : '<div class="big-line">' + I.sky('partly') + '<b>–</b></div><p>' + (r.day - t > 15 ? 'The forecast reaches 16 days ahead.' : 'No forecast yet.') + '</p>';
   const whereB = kn ? '<b>' + esc(kn.where.split(',')[0]) + '</b><p>' + esc(kn.addr.replace(/, Lexington, KY \d{5}$/, '') + (kn.where.includes(',') ? ', at the' + kn.where.slice(kn.where.indexOf(',') + 1).replace(/^\s*/, ' ') : '')) + '</p>'
     : '<b>' + esc((r.place || 'Lexington') + (r.town ? ', ' + r.town : '')) + '</b><p>' + esc(r.src === 'L' ? [a?.room, 'Lexington Public Library'].filter(Boolean).join(' · ') : a?.addr && a.addr !== r.place ? a.addr.replace(r.place + ', ', '') : r.town ? 'Day trip from Lexington' : 'Lexington, KY') + '</p>';
   h += '<div class="pair"><div class="box"><h3>Weather then</h3>' + wxBox + '</div><button class="box where" data-act="dir" data-id="' + esc(r.id) + '" aria-label="Directions"><h3>Where</h3>' + whereB + '</button></div>';
-  // how busy
+  // the small facts, in the same order on every page: ages, inside or out, then its own (its other days). Cost and sign-up are in Entry; how long, in its date line
+  const chips = [];
+  if (a?.ages) chips.push('<span class="tag">' + ic('smile') + esc(a.ages) + '</span>'); else if (r.tots) chips.push('<span class="tag">' + ic('smile') + 'Little ones</span>');
+  chips.push(r.drive || D.driveThru(r) ? '<span class="tag">' + ic('car') + 'Drive-thru</span>' : out ? '<span class="tag">' + ic('tree') + 'Outdoors</span>' : '<span class="tag">' + ic('house') + 'Indoors</span>');
+  if (others.length >= 2) chips.push('<span class="tag">' + ic('repeat') + esc('On ' + (others.length + 1) + ' days, through ' + D.sayDay(others[others.length - 1].day, { month: 'short', day: 'numeric' }) + (kn?.closed?.length ? ', closed Christmas Day' : '')) + '</span>');
+  h += '<div class="chiprow">' + chips.join('') + '</div>';
+  h += knowBox(evKnow(r, a, w, risk, c, out, others, kn), evAnchors(r));
+  // how busy, how active
   h += '<div class="box"><h3>How busy</h3><div class="gauge">' + gauge(c) + '<div class="lv"><b class="c' + c.level + '">' + esc(c.word) + '</b><span>Estimate</span></div></div><ul class="reasons">' +
     c.reasons.map(x => '<li>' + (x.n > 0 ? ic('up2', 'u') : x.n < 0 ? ic('down2', 'd') : ic('dot', 'z')) + '<span>' + esc(x.why) + '</span></li>').join('') + '</ul><div class="fine">No attendance numbers are published for these events, so this adds up what usually moves crowds: the day and hour, the school calendar, holidays, weather, price and how often it repeats.</div></div>';
   const ac = D.actOf(r, a); h += actBox(ac.n, ac.why, hardFor(r), 'An estimate from the event’s title, kind and place.');
-  const tips = [...(kn?.tips ?? []), ...tipsFor(r, a, w, risk, c, out, others)];
-  if (tips.length) h += '<div class="box"><h3>Good to know</h3><ul class="tiplist">' + tips.map(([i, s]) => '<li>' + ic(i) + '<span>' + esc(s) + '</span></li>').join('') + '</ul></div>';
   // the details: the event's own words, its other dates, the place
   if (a?.text) { const long = a.text.length > 420 && !S.more[r.id]; h += '<div class="box"><h3>About</h3><div class="about' + (long ? ' cut' : '') + '">' + esc(a.text) + '</div>' + (long ? '<button class="linkbtn" data-act="moretext" data-id="' + esc(r.id) + '">Read more' + ic('down') + '</button>' : '') + (a.agesLong && a.agesLong !== a.ages ? '<p>Ages: ' + esc(a.agesLong) + '</p>' : '') + '</div>'; }
   else if (r.src === 'K' && !r.deal && !WEB) h += '<div class="box"><h3>About</h3>' + (S.failed[r.id] ? '<p>The details didn’t load.</p><button class="linkbtn" data-act="retry" data-id="' + esc(r.id) + '">' + ic('refresh') + 'Try again</button>' : '<div class="skel thin"></div><div class="skel thin" style="width:85%"></div><div class="skel thin" style="width:60%"></div>') + '</div>';

@@ -42,7 +42,7 @@ const S = {
   hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rplans: null, tips: store.get('tips', { on: true, seen: {} }), off: store.get('off', {}), oplan: null, rate: null, rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
   prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true, care: true, kbed: true, kclash: true, big: true },
   wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),
-  book: store.get('book', {}), reg: store.get('reg', {}),   // what he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
+  book: store.get('book', {}), reg: store.get('reg', {}), bookTry: store.get('bookTry', null),   // 2.9: and the page he opened to book, to ask after. What he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
 };
 const now = () => Date.now(), today = () => D.dayOf(now()), clock = () => D.clockOf(now());
 const deg = c => (c == null ? '–' : Math.round(S.prefs.unit === 'C' ? c : c * 1.8 + 32) + '°');
@@ -181,7 +181,9 @@ const detailsFor = async r => {
   const [ics, page] = await Promise.allSettled([get(D.PAGE + r.slug + '/ical/'), r.free ? Promise.resolve('') : get(D.PAGE + r.slug + '/')]);
   if (ics.status !== 'fulfilled') throw ics.reason;
   const a = D.icalOf(ics.value);
-  a.cost = page.status === 'fulfilled' && page.value ? D.costOf(page.value) : ''; a.at = now();
+  let html = page.status === 'fulfilled' ? page.value : '';
+  if (r.free && D.bookOf(r, a, null, today(), now())) html = await get(D.PAGE + r.slug + '/').catch(() => '');   // 2.9: free, with a sign-up: its page says where
+  a.cost = html && !r.free ? D.costOf(html) : ''; a.tix = html ? D.siteOf(html) : ''; a.at = now();   // 2.9: and the organizer's own page, for its tickets
   S.about[k] = a; fresh();
   return a;
 };

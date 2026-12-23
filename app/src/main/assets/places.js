@@ -91,31 +91,52 @@ const ideaSheet = id => {
   const p = ideaById(id); if (!p) return '';
   const t = today(), day = ideaDay(), k = p.cat, on = !!S.ideas[p.id], sw = statusWords(p, day), where = IDS.whereOf(p, day), pl = p.wiki ? S.places.map?.[p.wiki] ?? null : null;
   const c = ideaCrowd(p, day) ?? IDS.crowdOf(p, day, 660, S.wx), wk = IDS.weekCrowd(p, t, S.wx), dayName = day === t ? 'today' : day === t + 1 ? 'tomorrow' : D.sayDay(day, { weekday: 'long' });
+  const plan = WEB ? null : S.plans[planIdOf('idea', p.id, day)] ?? null;
   let h = '<div class="banner" style="' + kStyle(k) + '"><div class="orb" style="width:240px;height:240px;left:-60px;top:-40px"></div><div class="orb" style="width:140px;height:140px;left:44%;top:30%"></div><div class="art">' + ic(k.icon) + '</div>' + (pl?.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer">' : '') +
     '<div class="bar2"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><span class="grow"></span><button class="round" data-act="sendopen" data-k="idea" data-id="' + p.id + '" data-d="' + day + '" data-m="share" aria-label="Share">' + ic('share') + '</button><button class="round' + (on ? ' on' : '') + '" data-act="isave" data-id="' + p.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved' : 'Save') + '">' + ic('star') + '</button></div></div>';
-  h += '<div class="sheet-body" style="' + kStyle(k) + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span><h1>' + esc(p.n) + '</h1><p class="lead">' + esc(p.what) + '</p>';
-  if (!WEB) h += placePlanBox(p, day);
+  // 2.9: the same build as an event's page. Its date line is whether it's open on the day you're looking at
+  h += '<div class="sheet-body" style="' + kStyle(k) + '"><span class="kindpill">' + ic(k.icon) + esc(k.name) + '</span><h1>' + esc(p.n) + '</h1><div class="ev-when st ' + sw.k + '">' + esc(day === t ? sw.t : dayName.replace(/^./, m => m.toUpperCase()) + ': ' + sw.t.replace(/^Open /, 'open ').replace(/^Closed /, 'closed ')) + '</div><p class="lead">' + esc(p.what) + '</p>';
+  const tipsK = placeKnow(p), e = entryOfPlace(p, plan), more = tipsK.filter(x => x.g === 'entry' && x.s !== e.why).map(x => x.s);
+  if (more.length) e.why = [e.why, ...more].filter(Boolean).join(' ');
+  h += actRow(e, 'data-k="idea" data-id="' + p.id + '"', dirTile('data-act="idir" data-id="' + p.id + '"', (where.where || p.area) + (p.drive ? ' · ' + p.drive.toLowerCase() : '')));
+  h += bookAsk('idea', p.id, e, !!plan);
+  if (!WEB) h += placePlanBox(p, day, e);
   h += notesBox('i|' + p.id);   // 2.0: your own notes from last time, first
-  h += '<div class="facts"><div class="fact">' + ic('clock') + '<div><b class="st ' + sw.k + '">' + esc(day === t ? sw.t : dayName.replace(/^./, m => m.toUpperCase()) + ': ' + sw.t.replace(/^Open /, 'open ').replace(/^Closed /, 'closed ')) + '</b>' + (IDS.weekText(p, day) === sw.t ? '' : '<span class="hours">' + esc(IDS.weekText(p, day)) + '</span>') + '</div></div>' +
-    '<div class="fact">' + ic('pin') + '<div><b>' + esc(where.where || p.area) + '</b><span>' + esc(where.a.replace(/, (Lexington, )?KY \d{5}$/, '') + (p.drive ? ' · ' + p.drive.toLowerCase() + ' from Lexington' : '')) + '</span></div><button class="btn glass" data-act="idir" data-id="' + p.id + '">' + ic('go') + 'Directions</button></div>' +
-    '<div class="fact">' + ic('tag') + '<div><b>' + (p.cost === 0 ? 'Free' : p.cost === 1 ? 'Low cost' : 'Paid entry') + '</b>' + (p.costNote ? '<span>' + esc(p.costNote) + '</span>' : '') + '</div></div></div>';
+  // the weather that day, and where (on every page, inside or out: inside, it says it won't matter much)
+  const x = D.wxDay(S.wx, day), st = x ? D.dayStory(S.wx, day, t, clock()) : null, bad = st?.wet || x?.hi <= 0, good = x && !bad && x.hi >= 13 && x.p < 40, inside = p.io === 'in';
+  const wxBox = x ? '<div class="big-line">' + I.sky(st?.glyph ?? D.skyOf(x.code)) + '<b>' + deg(x.hi) + '</b><span class="lo">' + deg(x.lo) + '</span></div><p>' + esc(st?.long ?? D.SKYWORD[D.skyOf(x.code)]) + (x.set > 0 ? ' · sunset ' + D.hm(x.set) : '') + '<br>' +
+      (inside ? '<span>Indoors: the weather won’t matter much</span>' : '<span class="' + (bad ? 'no' : good ? 'ok' : '') + '">' + (bad ? (st?.wet ? 'Wet out: pick an indoor idea, or another day.' : 'Freezing out: dress warm, or pick an indoor idea.') : good ? 'A good day to be outside.' : 'Dress for the cold.') + '</span>') + '</p>'
+    : '<div class="big-line">' + I.sky('partly') + '<b>–</b></div><p>' + (day - t > 15 ? 'The forecast reaches 16 days ahead.' : 'No forecast yet.') + '</p>';
+  h += '<div class="pair"><div class="box"><h3>Weather ' + esc(dayName) + '</h3>' + wxBox + '</div><button class="box where" data-act="idir" data-id="' + p.id + '" aria-label="Directions"><h3>Where</h3><b>' + esc(where.where || p.area) + '</b><p>' + esc(where.a.replace(/, (Lexington, )?KY \d{5}$/, '') + (p.drive ? ' · ' + p.drive.toLowerCase() + ' from Lexington' : '')) + '</p></button></div>';
+  // its hours, a line a stretch of days
+  const wt = IDS.weekText(p, day).split('\n').filter(Boolean);
+  h += '<div class="box hrs"><h3>Hours</h3>' + wt.map(l => { const m = /^((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:–(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun))?|Every day|Closed|In season:)\s*,?\s*(.*)$/.exec(l); return '<div class="hl">' + (m ? '<b>' + esc(m[1]) + '</b><span>' + esc(m[2]) + '</span>' : '<span>' + esc(l) + '</span>') + '</div>'; }).join('') + '</div>';
+  // the small facts, in the same order as an event's: ages, inside or out, then its own (how long to plan for, little ones)
   h += '<div class="chiprow"><span class="tag">' + ic('smile') + esc(p.ages) + '</span><span class="tag">' + ic(p.io === 'in' ? 'house' : 'tree') + ioWord(p) + '</span><span class="tag">' + ic('clock') + esc(p.time) + '</span>' + (p.tots ? '<span class="tag">' + ic('sparkle') + 'Good for little ones</span>' : '') + '</div>';
-  const x = D.wxDay(S.wx, day), shut = sw.k === 'shut';
-  if (x && p.io !== 'in' && !shut) {
-    const st = D.dayStory(S.wx, day, t, clock()), bad = st?.wet || x.hi <= 0, good = !bad && x.hi >= 13 && x.p < 40;
-    h += '<div class="box"><h3>Weather ' + esc(dayName) + '</h3><div class="big-line">' + I.sky(st?.glyph ?? D.skyOf(x.code)) + '<b>' + deg(x.hi) + '</b><span class="lo">' + deg(x.lo) + '</span></div><p>' + esc(st?.long ?? D.SKYWORD[D.skyOf(x.code)]) + (x.set > 0 ? ' · sunset ' + D.hm(x.set) : '') + '<br><span class="' + (bad ? 'no' : good ? 'ok' : '') + '">' + (bad ? (st?.wet ? 'Wet out: pick an indoor idea, or another day.' : 'Freezing out: dress warm, or pick an indoor idea.') : good ? 'A good day to be outside.' : 'Dress for the cold.') + '</span></p></div>';
-  }
-  const wkLine = wk.lo && wk.hi && wk.lo.c.s < wk.hi.c.s ? '<p class="quiet">' + ic('down2') + '<span>Quietest this week: <b>' + esc(D.sayDay(wk.lo.d, { weekday: 'long' }) + ' ' + PART[wk.lo.m]) + '</b>. Busiest: ' + esc(D.sayDay(wk.hi.d, { weekday: 'long' }) + ' ' + PART[wk.hi.m]) + '.</span></p>' : '';
+  h += knowBox(tipsK.filter(y => y.g !== 'entry'));
+  const shut = sw.k === 'shut', wkLine = wk.lo && wk.hi && wk.lo.c.s < wk.hi.c.s ? '<p class="quiet">' + ic('down2') + '<span>Quietest this week: <b>' + esc(D.sayDay(wk.lo.d, { weekday: 'long' }) + ' ' + PART[wk.lo.m]) + '</b>. Busiest: ' + esc(D.sayDay(wk.hi.d, { weekday: 'long' }) + ' ' + PART[wk.hi.m]) + '.</span></p>' : '';
   if (!shut) h += '<div class="box"><h3>How busy</h3><div class="gauge">' + gauge(c) + '<div class="lv"><b class="c' + c.level + '">' + esc(c.word) + '</b><span>' + (day === t && sw.k === 'open' ? 'Now · estimate' : 'Estimate') + '</span></div></div>' + busyBars(p, day) + wkLine +
     '<ul class="reasons">' + c.reasons.map(r => '<li>' + (r.n > 0 ? ic('up2', 'u') : r.n < 0 ? ic('down2', 'd') : ic('dot', 'z')) + '<span>' + esc(r.why) + '</span></li>').join('') + '</ul><div class="fine">No place publishes its visitor counts, so this adds up what usually moves crowds: the day and hour, school breaks, holidays, the weather and the season.</div></div>';
   else if (wkLine) h += '<div class="box"><h3>When to go</h3>' + wkLine.replace('class="quiet"', 'class="quiet" style="margin:0"') + '</div>';
   h += actBox(...(p.act ?? [2, 'On your feet']), little() ? p.hard : '', 'From what the place is like: an estimate.');
-  if (p.tips?.length) h += '<div class="box"><h3>Good to know</h3><ul class="tiplist">' + p.tips.map(s => '<li>' + ic('info') + '<span>' + esc(s) + '</span></li>').join('') + '</ul></div>';
   const re = new RegExp(p.match, 'i'), evs = live().filter(r => !r.deal && re.test((r.place || '') + ' ' + (r.town || ''))).sort(byTime);
   if (evs.length) h += '<div class="box"><h3>Events here soon · ' + evs.length + '</h3><div class="erows">' + evs.slice(0, 5).map(r => '<button class="erow" data-act="iev" data-id="' + esc(r.id) + '"><span class="leaf" style="' + kStyle(D.KINDS[r.kind]) + '"><span>' + esc(D.sayDay(r.day, { month: 'short' })) + '</span><b>' + D.partsOf(r.day).n + '</b></span><span class="et"><b>' + esc(r.title) + '</b><span>' + esc(D.sayDay(r.day, { weekday: 'short' }) + ' · ' + when(r)) + '</span></span>' + ic('right', 'sm') + '</button>').join('') + '</div>' + (evs.length > 5 ? '<p>And ' + (evs.length - 5) + ' more in Find.</p>' : '') + '</div>';
   if (pl?.text) h += '<div class="box"><h3>About the place</h3><div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button></div>';
-  h += '<div class="src">Checked December 2026. Hours and prices can change.</div></div>';
-  h += '<div class="actions"><button class="act' + (on ? ' on' : '') + '" data-act="isave" data-id="' + p.id + '" aria-pressed="' + on + '">' + ic('star') + (on ? 'Saved' : 'Save') + '</button><button class="act main" data-act="idir" data-id="' + p.id + '">' + ic('go') + 'Directions</button><button class="act" data-act="sendopen" data-k="idea" data-id="' + p.id + '" data-d="' + day + '" data-m="invite">' + ic('userplus') + 'Invite</button>' + (p.url ? '<button class="act" data-act="url" data-url="' + esc(p.url) + '">' + ic('web') + 'Website</button>' : '') + '</div>';
-  return h + sendSheet();
+  // where it's from, like an event's: the app's own guide, and the place's website
+  h += '<div class="srcrow"><span>From <b>the app’s own guide</b><small>Checked December 2026. Hours and prices can change.</small></span>' + (p.url ? '<button class="btn glass sm" data-act="url" data-url="' + esc(p.url) + '">' + ic('web') + 'Website</button>' : '') + '</div></div>';
+  return h + placeBar(p, day, plan) + sendSheet();
+};
+// the bar at the bottom, as an event's: Plan it (its arrow: Pencil it in) and Invite; planned, it's the calendar and Invite
+const placeBar = (p, day, plan) => {
+  const inv = main => '<button class="act ' + (main ? 'main' : 'wide') + '" data-act="sendopen" data-k="idea" data-id="' + p.id + '" data-d="' + day + '" data-m="invite">' + ic('userplus') + 'Invite</button>';
+  if (WEB) return '<div class="actions ev">' + inv(true) + '</div>';
+  if (plan && !plan.maybe) return '<div class="actions ev">' + (plan.cal ? '<button class="act wide" data-act="calopen" data-c="' + esc(plan.cal) + '">' + ic('check') + 'On your calendar</button>' : '<span class="act wide off">' + ic('check') + 'Planned</span>') + inv(true) + '</div>';
+  if (plan) return '<div class="actions ev"><button class="act main" data-act="mkyes" data-p="' + esc(plan.id) + '">' + ic('check') + 'Make it a yes</button>' + inv() + '</div>';
+  const slot = SLOTS().find(([a]) => day > today() || a > clock() + 30), trip = tripSlots(p, day);
+  if (!slot && !trip && day === today()) return '<div class="actions ev"><button class="act main" data-act="planidea" data-id="' + p.id + '" data-d="' + (day + 1) + '">' + ic('calplus') + 'Plan it for tomorrow</button>' + inv() + '</div>';   // too late for today
+  if (!slot && !trip) return '<div class="actions ev">' + inv(true) + '</div>';
+  const [a, e] = trip ? [trip[0].a, trip[0].e] : slot, mid = 'idea:' + p.id;
+  const menu = S.evMore === mid ? '<div class="evmenu" role="menu"><button role="menuitem" data-act="pencil" data-id="' + p.id + '" data-d="' + day + '" data-s="' + a + '" data-e="' + e + '">' + ic('adjust') + '<span><b>Pencil it in</b><i>A maybe, until you both say yes</i></span></button></div>' : '';
+  return menu + '<div class="actions ev"><div class="planit" role="group" aria-label="Plan it"><button class="act main" data-act="' + (trip ? 'plantrip' : 'planidea') + '" data-id="' + p.id + '" data-d="' + day + '" data-a="' + a + '" data-e="' + e + '">' + ic('calplus') + 'Plan it</button><button class="act main sq" data-act="evmore" data-id="' + mid + '" aria-label="More ways to plan it" aria-expanded="' + (S.evMore === mid) + '">' + ic('down') + '</button></div>' + inv() + '</div>';
 };
 
