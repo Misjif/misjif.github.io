@@ -55,6 +55,15 @@ public class MailListener extends NotificationListenerService {
         EventsWidget.updateAll(this);
     }
 
+    /** 2.12.1: an email's own link, from its alert while the phone still shows it (the kept links go when the app is closed) */
+    static android.app.PendingIntent linkOf(String key) {
+        MailListener m = live; if (m == null) return null;
+        try {
+            StatusBarNotification[] a = m.getActiveNotifications(new String[]{ key });
+            return a != null && a.length > 0 && a[0] != null && a[0].getNotification() != null ? a[0].getNotification().contentIntent : null;
+        } catch (RuntimeException e) { return null; }
+    }
+
     /** Settings changed the account or the app: start over from the alerts showing now */
     static void reseed() { MailListener m = live; if (m != null) m.seed(); }
 

@@ -368,7 +368,8 @@ public class EventsWidget extends AppWidgetProvider {
 
     /** Another idea for one of the week's picks: this one is turned down. */
 
-    private static final int[] MROW = { R.id.mr1, R.id.mr2, R.id.mr3 }, MFROM = { R.id.mf1, R.id.mf2, R.id.mf3 }, MSUBJ = { R.id.ms1, R.id.ms2, R.id.ms3 };
+    private static final int[] MROW = { R.id.mr1, R.id.mr2, R.id.mr3 }, MFROM = { R.id.mf1, R.id.mf2, R.id.mf3 }, MSUBJ = { R.id.ms1, R.id.ms2, R.id.ms3 },
+            MCROW = { R.id.mc1, R.id.mc2, R.id.mc3 }, MCFROM = { R.id.mcf1, R.id.mcf2, R.id.mcf3 }, MCSUBJ = { R.id.mcs1, R.id.mcs2, R.id.mcs3 };
 
     /** 2.12: THE EMAILS beside the picks: the newest one to three (his pick), under a cover that opens his way (a tap on it, the corner
      *  button, or a swipe up in a list) and comes back by itself. Short widgets give each email one line; taller ones two. */
@@ -382,25 +383,35 @@ public class EventsWidget extends AppWidgetProvider {
         boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), access = MailListener.allowed(c), one = size == STRIP || size == TALL;
         JSONArray items = access ? MailListener.state(c).optJSONArray("items") : null;
         int count = items == null ? 0 : Math.min(n, items.length());
-        if ("swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31) {   // a list: its first row is the cover; a swipe up shows the emails, a swipe down covers them (Android 12 on; before, a tap)
+        if ("swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31) {   // two cards in a stack, the cover first: a swipe flips them (Android 12 on; before, a tap)
             v.setViewVisibility(R.id.mrows, View.GONE); v.setViewVisibility(R.id.mcover, View.GONE); v.setViewVisibility(R.id.meye, View.GONE);
             v.setViewVisibility(R.id.mlist, View.VISIBLE);
             String pkg = c.getPackageName();
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
             RemoteViews cov = new RemoteViews(pkg, R.layout.w_mailcov);
-            cov.setTextViewText(R.id.mcrowt, count > 0 ? "Swipe up" : "No new email");
-            cov.setViewLayoutHeight(R.id.mcrow, coverHeight(c, id, size), TypedValue.COMPLEX_UNIT_DIP);
+            cov.setTextViewText(R.id.mcrowt, count > 0 ? "Swipe to show" : "No new email yet");
+            cov.setContentDescription(R.id.mcrow, count > 0 ? "Emails, covered. Swipe to show them." : "No new email yet.");
             b.addItem(1L, cov);
-            for (int k = 0; k < count; k++) {
-                JSONObject o = items.optJSONObject(k); if (o == null) continue;
-                RemoteViews r = new RemoteViews(pkg, R.layout.w_mailrow);
-                r.setTextViewText(R.id.mf, o.optString("f")); r.setTextViewText(R.id.ms, o.optString("s"));
-                r.setOnClickFillInIntent(R.id.mrow, new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k")));
-                r.setContentDescription(R.id.mrow, "Email from " + o.optString("f") + ": " + o.optString("s") + ". Opens it.");
-                b.addItem(2L + (o.optString("k").hashCode() & 0xFFFFFFFL), r);
+            if (count > 0) {
+                RemoteViews card = new RemoteViews(pkg, R.layout.w_mailcard);
+                for (int k = 0; k < 3; k++) {
+                    JSONObject o = k < count ? items.optJSONObject(k) : null;
+                    card.setViewVisibility(MCROW[k], o == null ? View.GONE : View.VISIBLE);
+                    if (o == null) continue;
+                    String from = o.optString("f"), subj = o.optString("s");
+                    card.setTextViewText(MCFROM[k], one ? from + " · " + subj : from);
+                    card.setTextViewText(MCSUBJ[k], subj);
+                    card.setViewVisibility(MCSUBJ[k], one ? View.GONE : View.VISIBLE);
+                    card.setOnClickFillInIntent(MCROW[k], new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k")));
+                    card.setContentDescription(MCROW[k], "Email from " + from + ": " + subj + ". Opens it.");
+                }
+                b.addItem(2L, card);
             }
             v.setRemoteAdapter(R.id.mlist, b.build());
             v.setPendingIntentTemplate(R.id.mlist, PendingIntent.getActivity(c, 3, new Intent(c, MailOpen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            // the widget can't tell when he swiped, so with "covers again" set it goes back to the cover at every redraw, and redraws
+            // after his minutes while the phone is in use (an alarm that never wakes it)
+            if (auto > 0) { v.setDisplayedChild(R.id.mlist, 0); if (count > 0) recoverLater(c, auto); }
             return;
         }
         v.setViewVisibility(R.id.mlist, View.GONE);
@@ -440,15 +451,6 @@ public class EventsWidget extends AppWidgetProvider {
         }
     }
 
-    /** 2.12: the swipe list's cover row is as tall as the email box (worked out from the widget's height), and a little more, so no
-     *  email peeks out under it */
-    private static float coverHeight(Context c, int id, int size) {
-        Bundle op = AppWidgetManager.getInstance(c).getAppWidgetOptions(id);
-        int h = op == null ? 0 : op.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
-        if (size == FULL) return 118;
-        float box = h > 0 ? (h - 112) * 2f / 3f : (size == STRIP ? 60 : 110);
-        return Math.max(52, Math.min(240, box + 14));
-    }
 
     /** 2.12: how long the widget spent redrawing since a pick's first tap (taken off the time to its second) */
     private static volatile long swapBusy;
@@ -471,6 +473,14 @@ public class EventsWidget extends AppWidgetProvider {
     private static PendingIntent mailOpen(Context c, String key, int k) {
         Intent i = new Intent(c, MailOpen.class).setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(key))).putExtra("k", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** 2.12.1: the swipe stack goes back to its cover at the next redraw: one, his minutes from now, while the phone is in use */
+    static void recoverLater(Context c, int auto) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (am == null) return;
+        PendingIntent pi = PendingIntent.getBroadcast(c, 9, new Intent(c, EventsWidget.class).setAction(TICK).setData(Uri.parse("fe-widget://mailswipe")), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        am.setWindow(AlarmManager.RTC, System.currentTimeMillis() + auto * 60_000L, 30_000, pi);
     }
 
     /** 2.12: the cover comes back by itself, about when his setting says (1, 5 or 15 minutes after it was opened) */

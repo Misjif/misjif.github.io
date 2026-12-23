@@ -115,14 +115,14 @@
                 android:textSize="11.5sp" />
         </LinearLayout>
     </LinearLayout>
-    <!-- swipe: the same emails in a list whose first row is the cover; a swipe up shows them, a swipe down covers them again -->
-    <ListView
+    <!-- swipe (2.12.1): two cards, the cover and the emails, in a stack: a swipe up or down flips from one to the other and snaps.
+         The stack sizes its cards to the box itself (2.12's list had to guess the box's height, and slid a little when it guessed
+         wrong) -->
+    <StackView
         android:id="@+id/mlist"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/w_mailbg"
-        android:divider="@null"
-        android:scrollbars="none"
+        android:loopViews="true"
         android:visibility="gone" />
     <!-- the cover: an envelope, and how it opens -->
     <LinearLayout

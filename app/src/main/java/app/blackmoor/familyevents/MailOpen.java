@@ -18,6 +18,7 @@ public class MailOpen extends Activity {
         String key = getIntent().getStringExtra("k");
         PendingIntent pi;
         synchronized (MailListener.LINKS) { pi = key == null ? null : MailListener.LINKS.get(key); }
+        if (pi == null && key != null) pi = MailListener.linkOf(key);   // 2.12.1: after the app was closed, from the alert if it's still showing
         boolean done = false;
         if (pi != null) {
             try {
