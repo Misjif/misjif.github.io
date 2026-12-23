@@ -135,15 +135,16 @@ await step('an event in full', async () => {
   yes('2.10: the answers first, six of them: ' + atg, (atg.match(/=/g) ?? []).length === 6 && /^Fits\?=/.test(atg) && /Crowd=.+ · Activity=.+ · Weather=/.test(atg));
   const secs = await js('[...document.querySelectorAll("#panel .dsec")].map(s => s.id + ":" + s.querySelector(".dsec-q").textContent).join(" · ")');
   yes('…then the same sections, in order: ' + secs, /sec-when:When · sec-where:Where · sec-expect:What to expect · sec-about:About$/.test(secs));
-  yes('the crowd gauge, its reasons folded away', await js('!!document.querySelector("#sec-expect .xg svg") && document.querySelectorAll("#sec-expect details.fold .reasons li").length >= 2 && !document.querySelector("#sec-expect details.fold").open'));
+  yes('the crowd gauge, its reasons folded away', await js('!!document.querySelector("#sec-expect .xg svg") && document.querySelectorAll("#sec-expect details.dfold .reasons li").length >= 2 && !document.querySelector("#sec-expect details.dfold").open'));
   yes('…and Plan it with its arrow at the bottom', await js('!!document.querySelector(".actions.ev .planit [data-act=evmore]") || !!document.querySelector(".actions.ev [data-act=sendopen]")'));
+  await until('!document.querySelector(".skel.thin")', 8000); await wait(600);   // its page's details first: they add lines above What to expect
   await tap('.atg-t[data-to=sec-expect]', .5, .5, 1200);
-  const top = await js('Math.round(document.getElementById("sec-expect").getBoundingClientRect().top - document.getElementById("panel").getBoundingClientRect().top)');
-  yes('a tap on Crowd goes to What to expect (its top at ' + top + ' px)', top >= 0 && top <= 60);
-  await tap('#sec-expect details.fold summary', .3, .5, 800);
-  yes('…the why opens', await js('document.querySelector("#sec-expect details.fold").open && document.querySelector("#sec-expect details.fold .reasons").getBoundingClientRect().height > 20')); await shot('05b-event-why', 300);
+  const [top, end, tall] = await js('(() => { const P = document.getElementById("panel"); return [Math.round(document.getElementById("sec-expect").getBoundingClientRect().top - P.getBoundingClientRect().top), P.scrollTop >= P.scrollHeight - P.clientHeight - 2, P.clientHeight]; })()');
+  yes('a tap on Crowd goes to What to expect (its top at ' + top + ' px' + (end ? ', the page at its end' : '') + ')', (top >= 0 && top <= 60) || (end && top >= 0 && top < tall * .6));   // near the end the page can't scroll it all the way up
+  await tap('#sec-expect details.dfold summary', .3, .5, 800);
+  yes('…the why opens', await js('document.querySelector("#sec-expect details.dfold").open && document.querySelector("#sec-expect details.dfold .reasons").getBoundingClientRect().height > 20')); await shot('05b-event-why', 300);
   await js('FE.paint()'); await wait(400);
-  yes('…and stays open after a repaint', await js('!!document.querySelector("#sec-expect details.fold")?.open'));
+  yes('…and stays open after a repaint', await js('!!document.querySelector("#sec-expect details.dfold")?.open'));
   await until('!document.querySelector(".skel.thin")', 8000);
   await js('document.getElementById("panel").scrollTop = 900'); await shot('06-event-lower', 600);
   await back(); yes('Back closes it', await js('document.getElementById("sheet").hidden'));
@@ -265,7 +266,7 @@ await step('entry and directions, on every page', async () => {
   yes('…and Plan it and Invite at the bottom, as on an event', await js('!!document.querySelector(".actions.ev .planit") && !!document.querySelector(".actions.ev [data-act=sendopen]") && !document.querySelector(".actions [data-act=idir]")')); await shot('33-place-same-build');
   // When: the light drive's times on a timeline, with when it starts
   await open(`FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title) && r.day === D.dayOf(Date.now())).id)`);
-  await js('document.querySelector("#sec-when")?.scrollIntoView({ block: "start" })'); await wait(500);
+  await js('{ const P = document.getElementById("panel"), e = document.getElementById("sec-when"); if (e) P.scrollTop += e.getBoundingClientRect().top - P.getBoundingClientRect().top - 12; }'); await wait(500);
   const kt = await js('[...document.querySelectorAll("#sec-when .ktime li")].map(l => l.textContent).join(" · ")');
   yes('When has the times on a timeline: ' + kt, (kt.match(/ · /g) ?? []).length >= 2 && /It starts/.test(kt)); await shot('34-when-timeline');
   await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(500);
@@ -792,7 +793,7 @@ await step('big text', async () => {
   const SPILL = '(() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { if (!t.textContent.trim()) continue; let e = t.parentElement; while (e && getComputedStyle(e).display === "inline") e = e.parentElement; if (!e || !e.offsetParent || !e.clientWidth || getComputedStyle(e).overflowX !== "visible") continue; const b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(t); for (const q of r.getClientRects()) if (q.width && (q.right > b.right + 1 || q.left < b.left - 1)) { out.push(t.textContent.trim().slice(0, 30)); break; } } return out.slice(0, 4).join(" | "); })()';   // 2.7.2: the words themselves, measured against their box (an invisible tap area around the "?" is no spill)
   // 2.9: and no box sticks out past the screen's edge (a tile pushed off by a long word is clipped by the page, not widening it, so the width check missed it)
   const OFF = `(() => { const W = innerWidth, out = []; for (const e of document.querySelectorAll('#panel *, #view *')) { if (e.closest('.banner, .psky, svg, .evmenu')) continue; const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.right <= W + 1 && r.left >= -1)) continue; let p = e.parentElement, sc = false; while (p && p !== document.body) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll' || o === 'hidden') && p.id !== 'panel' && p.id !== 'sheet') { const pr = p.getBoundingClientRect(); if (pr.right <= W + 1 && pr.left >= -1) { sc = true; break; } } p = p.parentElement; } if (sc) continue; out.push((typeof e.className === 'string' && e.className ? e.className : e.tagName) + ' ' + Math.round(r.left) + '..' + Math.round(r.right) + ' of ' + W); if (out.length > 3) break; } return out.join('; '); })()`;
-  const fits = async (where, how) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); const sp = await js(SPILL); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); const qq = await js('(() => { const sh = document.getElementById("sheet"), b = sh && !sh.hidden ? sh.querySelector(".qbtn") : document.querySelector(".qbtn"); if (!b || !b.getBoundingClientRect().width) return "none"; const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * .25 && r.right <= innerWidth ? "ok" : Math.round(r.left) + "," + Math.round(r.top); })()'); yes('2.7.2, big text: on ' + where + ' the “?” is at the top: ' + qq, qq === 'ok'); const of = await js(OFF); yes('2.9, big text: on ' + where + ' nothing sticks out past the screen’s edge' + (of ? ': ' + of : ''), !of); await shot('29-big-' + where.replace(/\W+/g, '-')); };
+  const fits = async (where, how, top = true) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("panel").scrollWidth) - innerWidth'); is('big text: ' + where + ' fits the screen’s width', over <= 1, true); const sp = await js(SPILL); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); const qq = await js('(() => { const sh = document.getElementById("sheet"), b = sh && !sh.hidden ? sh.querySelector(".qbtn") : document.querySelector(".qbtn"); if (!b || !b.getBoundingClientRect().width) return "none"; const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * .25 && r.right <= innerWidth ? "ok" : Math.round(r.left) + "," + Math.round(r.top); })()'); if (top) yes('2.7.2, big text: on ' + where + ' the “?” is at the top: ' + qq, qq === 'ok'); const of = await js(OFF); yes('2.9, big text: on ' + where + ' nothing sticks out past the screen’s edge' + (of ? ': ' + of : ''), !of); await shot('29-big-' + where.replace(/\W+/g, '-')); };
   await fits('Now', 'scrollTo(0, 0)');
   await fits('Find', 'FE.ACTS.tab({ dataset: { tab: "explore" } })');
   await fits('Our week', 'FE.ACTS.tab({ dataset: { tab: "plan" } })');
@@ -800,8 +801,9 @@ await step('big text', async () => {
   await fits('an event', 'FE.ACTS.tab({ dataset: { tab: "today" } }); FE.ACTS.open({ dataset: { id: FE.S.events.find(r => !r.deal && r.day > FE.today()).id } })');
   await fits('tickets', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Santa Breakfast/.test(r.title)).id)');   // 2.9: Entry and Directions
   await fits('a place', 'FE.back(); FE.openIdea("aviation")');
-  await fits('When', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title)).id); setTimeout(() => document.querySelector("#sec-when")?.scrollIntoView({ block: "start" }), 300)');
-  await fits('What to expect', 'document.querySelector("#sec-expect details.fold")?.setAttribute("open", ""); document.querySelector("#sec-expect")?.scrollIntoView({ block: "start" })');   // 2.10, with the why open
+  const toSec = id => `{ const P = document.getElementById("panel"), e = document.getElementById("${id}"); if (e) P.scrollTop += e.getBoundingClientRect().top - P.getBoundingClientRect().top - 12; }`;
+  await fits('When', 'FE.back(); FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title)).id); setTimeout(() => ' + toSec('sec-when') + ', 300)', false);   // scrolled down: the "?" is up in the picture
+  await fits('What to expect', 'document.querySelector("#sec-expect details.dfold")?.setAttribute("open", ""); ' + toSec('sec-expect'), false);   // 2.10, with the why open
   await fits('Event sources', 'FE.back(); FE.ACTS.info(); FE.ACTS.srcs()');
   await fits('Your plans', 'FE.back(); FE.back(); FE.ACTS.plans()');
   await js('FE.back()');

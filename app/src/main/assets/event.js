@@ -87,7 +87,7 @@ const sheetView = id => {
   // WHERE: the place (a tap: directions), getting there, and the place's own story, folded away
   const addr = kn ? kn.addr.replace(/,?\s*KY,?\s*\d{5}(-\d{4})?$/i, '').replace(/,\s*Lexington$/i, '') + (kn.where.includes(',') ? ', at the' + kn.where.slice(kn.where.indexOf(',') + 1).replace(/^\s*/, ' ') : '')
     : r.src === 'L' ? [a?.room, 'Lexington Public Library'].filter(Boolean).join(' · ') : a?.addr && a.addr !== r.place ? a.addr.replace(r.place + ', ', '').replace(/,?\s*KY,?\s*\d{5}(-\d{4})?$/i, '').replace(/,\s*Lexington$/i, '') : r.town ? 'Day trip from Lexington' : 'Lexington, KY';
-  let pb = '<button class="wrow" data-act="dir" data-id="' + esc(r.id) + '" aria-label="' + esc('Directions to ' + there + ', ' + addr) + '">' + ic('pin') + '<span><b>' + esc(addr) + '</b><i>Get directions</i></span>' + ic('right', 'chev') + '</button>';
+  let pb = '<button class="dwrow" data-act="dir" data-id="' + esc(r.id) + '" aria-label="' + esc('Directions to ' + there + ', ' + addr) + '">' + ic('pin') + '<span><b>' + esc(addr) + '</b><i>Get directions</i></span>' + ic('right', 'chev') + '</button>';
   pb += kList(by('go'), 'kbar');
   if (pl?.text) pb += dfold('place:' + D.placeOf(r), 'About ' + (pl.title || there), '<div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button>');
   h += dsec('sec-where', 'pin', 'Where', esc(there + (far ? ' · ' + far : '')), pb);

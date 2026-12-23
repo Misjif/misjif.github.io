@@ -43,7 +43,7 @@ const TIPS = [
   { id: 'l-plans', s: 'plans', q: '.ptile', t: 'Every plan, by month', x: 'Tap one for its page: move it, hand it off, or take it off. A maybe becomes a yes right here.' },
   { id: 'v-entry', s: 'event', q: '.actrow', t: 'Getting in, and getting there', x: 'Left: how you get in. Tickets or a sign-up open the page where you book; if there’s nothing to book, it says so. Right: directions. Every page has them here.' },
   { id: 'v-ans', s: 'event', q: '.atg', t: 'The answers first', x: 'Does it fit, when to leave, ages, the crowd, how active, the weather. Tap one for the rest, below: When, Where, What to expect, About.' },
-  { id: 'v-fold', s: 'event', q: '.fold', t: 'The why, folded away', x: 'A line like this opens the reasons behind an estimate, or a place’s story. It stays the way you left it.' },
+  { id: 'v-fold', s: 'event', q: '.dfold', t: 'The why, folded away', x: 'A line like this opens the reasons behind an estimate, or a place’s story. It stays the way you left it.' },
   { id: 'v-planit', s: 'event', q: '.planit', w: 'his', t: 'Plan it', x: 'It goes on Now, in Our week and in your calendar. The arrow has Calendar only, and Pencil it in for a maybe.' },
   { id: 'v-dayof', s: 'event', q: '.dayof', w: 'his', t: 'Checked this morning', x: 'On a plan’s day the app reads the event’s page again and says what changed: closed, sold out, a different entrance.' },
   { id: 'v-move', s: 'event', q: '.movebox', w: 'his', t: 'Move it, not cancel', x: 'Another good night of its run, in one tap. The plan and its calendar entry move together.' },

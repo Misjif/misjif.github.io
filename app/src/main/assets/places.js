@@ -129,7 +129,7 @@ const ideaSheet = id => {
   h += dsec('sec-when', 'calendar', 'When', esc(plan ? (plan.maybe ? 'Penciled in for ' : 'Planned for ') + pickDay(day) + ', ' + D.hm(plan.start) : trip ? 'Time it with the nap' : slot && sw.k === 'shut' ? 'Closed ' + dayName : slot ? (dayCap + ', ' + D.span(slot[0], slot[1])) : 'Too late for today'), wb);
   // WHERE: the place (a tap: directions), getting there, its own story folded away
   const pAddr = where.a.replace(/,?\s*KY,?\s*\d{5}(-\d{4})?$/i, '').replace(/,\s*Lexington$/i, '');
-  let pb = '<button class="wrow" data-act="idir" data-id="' + p.id + '" aria-label="' + esc('Directions to ' + p.n + ', ' + pAddr) + '">' + ic('pin') + '<span><b>' + esc(pAddr) + '</b><i>Get directions</i></span>' + ic('right', 'chev') + '</button>';
+  let pb = '<button class="dwrow" data-act="idir" data-id="' + p.id + '" aria-label="' + esc('Directions to ' + p.n + ', ' + pAddr) + '">' + ic('pin') + '<span><b>' + esc(pAddr) + '</b><i>Get directions</i></span>' + ic('right', 'chev') + '</button>';
   pb += kList(by('go'), 'kbar');
   if (pl?.text) pb += dfold('place:' + p.id, 'About ' + (pl.title || p.n), '<div class="place">' + (pl.img ? '<img src="' + esc(pl.img) + '" alt="" referrerpolicy="no-referrer">' : '') + '<p class="about" style="font-size:14px">' + esc(pl.text.length > 320 ? pl.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : pl.text) + '</p></div><button class="linkbtn" data-act="url" data-url="' + esc(pl.url) + '">' + ic('web') + 'Read on Wikipedia</button>');
   h += dsec('sec-where', 'pin', 'Where', esc((where.where || p.area) + (p.drive ? ' · ' + p.drive.toLowerCase() : '')), pb);
