@@ -27,7 +27,7 @@ const STARS = Array.from({ length: 16 }, (_, i) => { const r = n => ((Math.sin((
 const paintedSky = ({ phase, kind, c, x }) => {
   const f = skyFile(phase, kind), night = phase === 'night', wet = WET.includes(kind);
   let fx = '';
-  if (kind !== 'clear' && kind !== 'snow' && kind !== 'fog') fx += '<i class="drift ' + (night ? 'night' : wet || kind === 'cloud' ? 'rain' : phase === 'day' ? 'day' : 'dusk') + '"></i>';
+  if (kind !== 'clear' && kind !== 'snow' && kind !== 'fog') fx += '<i class="drift ' + (night ? 'night' : wet || kind === 'cloud' ? 'overcast' : phase === 'day' ? 'day' : 'dusk') + '"></i>';   // not "rain": that's the falling rain's class
   if (night && (kind === 'clear' || kind === 'partly')) {
     fx += STARS.map(s => '<i class="tw" style="left:' + s.x.toFixed(1) + '%;top:' + s.y.toFixed(1) + '%;width:' + s.s.toFixed(1) + 'px;height:' + s.s.toFixed(1) + 'px;animation-duration:' + s.d.toFixed(1) + 's;animation-delay:-' + s.o.toFixed(1) + 's"></i>').join('');
     const m = moonAt(c, x); if (m) fx += '<img class="moon" src="sky/moon.webp" alt="" style="left:' + m.x.toFixed(1) + '%;top:' + m.y.toFixed(1) + '%">';
@@ -46,6 +46,6 @@ const keepSky = old => {
     if (m && om) om.style.cssText = m.style.cssText;
     ph.replaceWith(old); return;
   }
-  const under = old.querySelector('.sky-img');
+  const under = old.querySelector('.sky-img:not(.was)');   // the picture on top now, not one still fading out from a tap before
   if (under) { under.classList.add('was'); ph.prepend(under); ph.classList.add('fresh'); setTimeout(() => under.remove(), 3200); }
 };
