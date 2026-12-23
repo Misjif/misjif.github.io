@@ -82,6 +82,8 @@ await step('the calendar', async () => {
   } catch (e) { console.log('(could not add a calendar entry from the shell: ' + String(e.message).split('\n')[0] + ')'); }
   yes('a made-up calendar entry on the phone (the clash checks need it)', made);
   await tap('[data-act=askcal]', .5, .5, 1500); await shot('02-calendar-question');
+  // (2.12.3's first run: the emulator took the tap as a long press, so no question came; once more if Android hasn't asked)
+  if (!find(ui(), /^(Allow|ALLOW)$/)) { await js('getSelection()?.removeAllRanges()'); await tap('[data-act=askcal]', .5, .5, 1500); }
   await tapWords(/^(Allow|ALLOW)$/, 2500);
   is('Android said yes', await js('FamilyAndroid.calendarState()'), 'granted');
   is('…to read it, and to add the plans he commits to (1.16)', await js('FamilyAndroid.calWrite()'), 'granted');

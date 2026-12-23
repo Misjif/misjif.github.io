@@ -117,18 +117,18 @@ public class MailListener extends NotificationListenerService {
         boolean test = c.getPackageName().equals(n.getPackageName()) && e != null && e.getBoolean(TEST, false);
         if (!test && !app(c).equals(n.getPackageName())) return false;
         String h = Integer.toHexString(n.getKey().hashCode());
-        if (x == null || e == null) { note(c, h, "nothing in it", "empty"); return false; }
+        if (x == null || e == null) { note(c, h, "nothing in it", "empty", fresh); return false; }
         String shape = shapeOf(x, e);
-        if ((x.flags & Notification.FLAG_ONGOING_EVENT) != 0) { note(c, h, shape, "ongoing"); return false; }
-        if (Notification.CATEGORY_CALL.equals(x.category)) { note(c, h, shape, "call"); return false; }   // a call (Gmail has Meet in it)
+        if ((x.flags & Notification.FLAG_ONGOING_EVENT) != 0) { note(c, h, shape, "ongoing", fresh); return false; }
+        if (Notification.CATEGORY_CALL.equals(x.category)) { note(c, h, shape, "call", fresh); return false; }   // a call (Gmail has Meet in it)
         CharSequence[] lines = e.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
-        if ((x.flags & Notification.FLAG_GROUP_SUMMARY) != 0 && (lines != null || others(n))) { note(c, h, shape, "summary"); return false; }   // its emails come one by one too
+        if ((x.flags & Notification.FLAG_GROUP_SUMMARY) != 0 && (lines != null || others(n))) { note(c, h, shape, "summary", fresh); return false; }   // its emails come one by one too
         CharSequence from = first(e, Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_CONVERSATION_TITLE), subj = textOf(e, lines);
-        if (from == null || from.toString().trim().isEmpty()) { note(c, h, shape, "nosender"); return false; }
+        if (from == null || from.toString().trim().isEmpty()) { note(c, h, shape, "nosender", fresh); return false; }
         String s = subj == null ? "" : firstLine(subj.toString());
         CharSequence sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT);
         String acct = sub == null || test ? "" : clip(sub.toString(), 80), want = prefs(c).getString("acct", "");
-        if (!test && !want.isEmpty() && !want.equalsIgnoreCase(acct)) { seen(c, acct); note(c, h, shape, "account"); return false; }
+        if (!test && !want.isEmpty() && !want.equalsIgnoreCase(acct)) { seen(c, acct); note(c, h, shape, "account", fresh); return false; }
         if (x.contentIntent != null) synchronized (LINKS) { LINKS.put(n.getKey(), x.contentIntent); }
         try {
             JSONObject st = state(c);
@@ -141,7 +141,7 @@ public class MailListener extends NotificationListenerService {
                 JSONObject o = was.optJSONObject(i);
                 if (o == null || n.getKey().equals(o.optString("k"))) continue;
                 if (f.equals(o.optString("f")) && sj.equals(o.optString("s"))) continue;   // the same email again (a lone summary, then its own alert)
-                if (!test && o.optBoolean("t")) continue;   // a real email takes the test's place
+                if (!test && fresh && o.optBoolean("t")) continue;   // a new real email takes the test's place (reading them again doesn't)
                 now.put(o);
             }
             boolean changed = was == null || !now.toString().equals(was.toString());
@@ -155,9 +155,9 @@ public class MailListener extends NotificationListenerService {
             st.put("items", now);
             if (!acct.isEmpty()) addAcct(st, acct);
             boolean saved = save(c, st);
-            note(c, h, shape, test ? (saved ? "test" : "test-nosave") : saved ? "kept" : "nosave");
+            note(c, h, shape, test ? (saved ? "test" : "test-nosave") : saved ? "kept" : "nosave", fresh);
             return changed;
-        } catch (JSONException ex) { note(c, h, shape, "error"); return false; }
+        } catch (JSONException ex) { note(c, h, shape, "error", fresh); return false; }
     }
 
     /** 2.12.3: whether a summary has its own alerts showing beside it (when it can't tell, it says yes: a summary stays one) */
@@ -202,15 +202,18 @@ public class MailListener extends NotificationListenerService {
         return b.toString();
     }
 
-    /** 2.12.3: one of his email app's alerts, for the check: when, its shape, and what became of it. The same alert read again (the
-     *  check reads those showing) moves to the top with the new time instead of adding a line; h is a short hash of its key. */
-    private static void note(Context c, String h, String shape, String why) {
+    /** 2.12.3: one of his email app's alerts, for the check: when, its shape, and what became of it; h is a short hash of its key.
+     *  Newest first. An alert read again (the check reads those showing; Android starting the listener reads them all) adds nothing
+     *  if it's there already with the same fate; one posted again (fresh: the app updated it, or a new test) moves to the top. */
+    private static void note(Context c, String h, String shape, String why, boolean fresh) {
         SharedPreferences d = diag(c);
         try {
             JSONArray was = new JSONArray(d.getString("log", "[]")), now = new JSONArray().put(new JSONObject().put("at", System.currentTimeMillis()).put("why", why).put("shape", shape).put("h", h));
-            boolean again = false;
-            for (int i = 0; i < was.length() && now.length() < LOG; i++) { JSONObject o = was.optJSONObject(i); if (o == null) continue; if (h.equals(o.optString("h")) && why.equals(o.optString("why"))) { again = true; continue; } now.put(o); }
-            d.edit().putString("log", now.toString()).putInt("mine", d.getInt("mine", 0) + (again ? 0 : 1)).apply();
+            boolean there = false;
+            for (int i = 0; i < was.length(); i++) { JSONObject o = was.optJSONObject(i); if (o != null && h.equals(o.optString("h")) && why.equals(o.optString("why"))) there = true; }
+            if (there && !fresh) return;
+            for (int i = 0; i < was.length() && now.length() < LOG; i++) { JSONObject o = was.optJSONObject(i); if (o == null || h.equals(o.optString("h")) && why.equals(o.optString("why"))) continue; now.put(o); }
+            d.edit().putString("log", now.toString()).putInt("mine", d.getInt("mine", 0) + (there ? 0 : 1)).apply();
         } catch (JSONException ignored) { }
     }
 
@@ -285,7 +288,7 @@ public class MailListener extends NotificationListenerService {
                 JSONArray was = st.optJSONArray("items"), now = new JSONArray().put(new JSONObject().put("k", "fe-test").put("f", "Test email").put("s", "If you see this on the widget, it can show your emails").put("a", "").put("at", System.currentTimeMillis()).put("t", true));
                 for (int i = 0; was != null && i < was.length() && now.length() < KEEP; i++) { JSONObject o = was.optJSONObject(i); if (o != null && !o.optBoolean("t")) now.put(o); }
                 st.put("items", now);
-                note(c, "fe-test", "put in by the check", save(c, st) ? "test" : "test-nosave");
+                note(c, "fe-test", "put in by the check", save(c, st) ? "test" : "test-nosave", true);
             } catch (JSONException ignored) { }
             EventsWidget.updateAll(c);
             return "direct";
