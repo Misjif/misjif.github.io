@@ -19,7 +19,8 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp">
         <include layout="@layout/w_head" />
-        <!-- the picks, and at their right (1.16) the days-off nudge when there's one -->
+        <!-- the picks: the first across the whole width; under it the other two, and at their right (2.12) the newest emails when
+             they're on. At the right of them all (1.16), the days-off nudge when there's one and the emails are off -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -27,11 +28,31 @@
             android:layout_weight="1"
             android:orientation="horizontal">
         <LinearLayout
-            android:id="@+id/picks"
+            android:id="@+id/pcol"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical" />
+            android:orientation="vertical">
+            <LinearLayout
+                android:id="@+id/picks1"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="2"
+                android:orientation="horizontal">
+                <LinearLayout
+                    android:id="@+id/picks"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical" />
+                <include layout="@layout/w_mail" />
+            </LinearLayout>
+        </LinearLayout>
         <TextView
             android:id="@+id/pempty"
             android:layout_width="0dp"

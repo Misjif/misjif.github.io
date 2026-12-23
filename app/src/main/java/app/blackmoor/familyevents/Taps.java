@@ -27,13 +27,16 @@ import java.util.regex.Pattern;
  *  (Nori or Google Calendar; the Clock's alarms; Pixel Weather), "app" is this app, anything else is an app's package. An app he
  *  picked and later removed falls back to the usual. The list he picks from is the phone's own launcher apps. */
 final class Taps {
-    static final String[] SPOTS = { "date", "clock", "wx" };
+    static final String[] SPOTS = { "date", "clock", "wx", "gps", "mail", "tix" };   // 2.12: directions, the widget's email, ticket apps
     private static final Pattern PKG = Pattern.compile("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
     // the kind of app that fits each spot, by its name on the phone (so a calendar or weather app needn't be known ahead)
     private static final Pattern[] FITS = {
             Pattern.compile("calendar|cozi|skylight|nori|timetree|familywall|outlook|planner|agenda", Pattern.CASE_INSENSITIVE),
             Pattern.compile("clock|alarm|timer", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("weather|radar|forecast|accuweather|weatherbug|wunderground|storm", Pattern.CASE_INSENSITIVE) };
+            Pattern.compile("weather|radar|forecast|accuweather|weatherbug|wunderground|storm", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("maps|waze|navigat|gps|osmand|sygic|magic earth|here we go|organic maps|copilot", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("mail|outlook|inbox|proton|yahoo|aol|spark|blue ?mail|thunderbird|k-9|fastmail|hey", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("ticket|wallet|seat|stubhub|eventbrite|axs|fandango|dice|tixr|etix|ballpark|live ?nation|resy|opentable|tock|universe|showclix|ludus|vivid|gametime|amc|regal|cinemark|disney|parkmobile|paybyphone|spothero|parkwhiz", Pattern.CASE_INSENSITIVE) };
 
     private Taps() { }
 
@@ -42,7 +45,7 @@ final class Taps {
     static String get(Context c, String spot) { return prefs(c).getString(spot, ""); }
 
     static boolean set(Context c, String spot, String pick) {
-        if (index(spot) < 0 || pick == null || !(pick.isEmpty() || "app".equals(pick) || PKG.matcher(pick).matches() && launchable(c, pick))) return false;
+        if (index(spot) < 0 || pick == null || !(pick.isEmpty() || "app".equals(pick) || PKG.matcher(pick).matches() && (launchable(c, pick) || "mail".equals(spot) && installed(c, pick)))) return false;
         prefs(c).edit().putString(spot, pick).apply();
         EventsWidget.updateAll(c);
         return true;
@@ -74,6 +77,8 @@ final class Taps {
         Set<String> fit = new HashSet<>();
         if (k == 0) for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), 0)) fit.add(r.activityInfo.packageName);
         if (k == 1) for (ResolveInfo r : pm.queryIntentActivities(new Intent(AlarmClock.ACTION_SHOW_ALARMS), 0)) fit.add(r.activityInfo.packageName);
+        if (k == 3) for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=Lexington")), 0)) fit.add(r.activityInfo.packageName);
+        if (k == 4) for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:")), 0)) fit.add(r.activityInfo.packageName);
         List<JSONObject> top = new ArrayList<>(), rest = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
@@ -91,7 +96,7 @@ final class Taps {
         return out.toString();
     }
 
-    /** The three picks with their names: {date: {p, n}, ...}. */
+    /** The picks with their names: {date: {p, n}, ...}. */
     static String all(Context c) {
         JSONObject o = new JSONObject();
         try { for (String s : SPOTS) { String p = get(c, s); o.put(s, new JSONObject().put("p", p).put("n", p.isEmpty() ? "" : String.valueOf(label(c, s)))); } }
@@ -113,6 +118,7 @@ final class Taps {
     }
 
     private static boolean launchable(Context c, String p) { return c.getPackageManager().getLaunchIntentForPackage(p) != null; }
+    private static boolean installed(Context c, String p) { try { c.getPackageManager().getPackageInfo(p, 0); return true; } catch (PackageManager.NameNotFoundException e) { return false; } }
 
     private static String nameOf(Context c, String p) {
         try { PackageManager pm = c.getPackageManager(); ApplicationInfo a = pm.getApplicationInfo(p, 0); return String.valueOf(pm.getApplicationLabel(a)); }

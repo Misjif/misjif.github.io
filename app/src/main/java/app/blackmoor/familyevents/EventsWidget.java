@@ -15,6 +15,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.AlarmClock;
 import android.text.format.DateFormat;
 import android.util.ArrayMap;
@@ -46,6 +47,7 @@ public class EventsWidget extends AppWidgetProvider {
     static final String OPEN = "app.blackmoor.familyevents.OPEN";
     static final String TICK = "app.blackmoor.familyevents.TICK";   // 1.13: a redraw on an outing's day
     private static final String TAG = "EventsWidget", DAY = "app.blackmoor.familyevents.W_DAY", REFRESH = "app.blackmoor.familyevents.W_REFRESH", WEEK = "app.blackmoor.familyevents.W_WEEK", FILTER = "app.blackmoor.familyevents.W_FILTER", PICK = "app.blackmoor.familyevents.W_PICK", PREFS = "widget";
+    private static final String MAIL = "app.blackmoor.familyevents.W_MAIL", SWAP = "app.blackmoor.familyevents.W_SWAP";   // 2.12: the emails' cover; two taps for another idea
     private static String filt = "all";   // the filter of the widget being drawn (FKEY); "all" is the day view
     // FILTERS: each lists what matches in the next 3 weeks, by date
     private static final String[] FKEY = {"all", "free", "tots", "saved", "away", "weekend", "k0", "k1", "k2", "k3", "k4", "k5"};
@@ -192,6 +194,29 @@ public class EventsWidget extends AppWidgetProvider {
         if (TICK.equals(a)) { updateAll(c); return; }
         int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).putString("filt." + id, "all").putBoolean("pick." + id, false).apply(); update(c, AppWidgetManager.getInstance(c), id); }   // a day: its full list
+        else if (MAIL.equals(a)) {   // 2.12: the emails' cover: opened (a tap on it, or the corner button) or closed again (the corner)
+            if (!i.hasExtra("open")) return;   // a tap on the cover that only keeps it closed (the corner opens it)
+            boolean open = i.getBooleanExtra("open", false);
+            MailListener.prefs(c).edit().putLong("openAt", open ? System.currentTimeMillis() : 0).apply();
+            if (open) coverLater(c);
+            updateAll(c);
+        }
+        else if (SWAP.equals(a)) {   // 2.12: two taps within a second at a pick's right: another idea; one tap only says "Again"
+            String slot = i.getStringExtra("slot"), key = i.getStringExtra("key");
+            if (slot == null || !slot.matches("book|kid|fam") || key == null || !key.matches("[\\w|: .'’&-]{1,200}")) return;
+            SharedPreferences p = prefs(c);
+            long now = SystemClock.elapsedRealtime(), last = p.getLong("tap." + slot, 0);
+            if (now - last <= 1000 && key.equals(p.getString("tapk." + slot, ""))) {
+                String was = p.getString("wk." + slot, "");
+                p.edit().remove("tap." + slot).remove("tapk." + slot).putString("wk." + slot, was.isEmpty() ? key : was + "\n" + key).apply();
+                updateAll(c);
+            } else {
+                p.edit().putLong("tap." + slot, now).putString("tapk." + slot, key).apply();
+                updateAll(c);
+                PendingResult pr = goAsync();   // "Again" goes after its second, if no second tap came
+                new Thread(() -> { try { Thread.sleep(1100); } catch (InterruptedException ignored) { } if (SystemClock.elapsedRealtime() - prefs(c).getLong("tap." + slot, 0) >= 1000) updateAll(c); pr.finish(); }).start();
+            }
+        }
         else if (WEEK.equals(a)) {
             String slot = i.getStringExtra("slot"), key = i.getStringExtra("key");
             if (slot != null && slot.matches("book|kid|fam") && key != null && key.matches("[\\w|: .'’&-]{1,200}")) { String was = prefs(c).getString("wk." + slot, ""); prefs(c).edit().putString("wk." + slot, was.isEmpty() ? key : was + "\n" + key).apply(); }
@@ -337,9 +362,114 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** Another idea for one of the week's picks: this one is turned down. */
-    private static PendingIntent nextPick(Context c, int id, String slot, String key) {
-        Intent i = new Intent(c, EventsWidget.class).setAction(WEEK).setData(Uri.parse("fe-widget://" + id + "/week/" + slot + "/" + Uri.encode(key))).putExtra("slot", slot).putExtra("key", key);
+
+    private static final int[] MROW = { R.id.mr1, R.id.mr2, R.id.mr3 }, MFROM = { R.id.mf1, R.id.mf2, R.id.mf3 }, MSUBJ = { R.id.ms1, R.id.ms2, R.id.ms3 };
+
+    /** 2.12: THE EMAILS beside the picks: the newest one to three (his pick), under a cover that opens his way (a tap on it, the corner
+     *  button, or a swipe up in a list) and comes back by itself. Short widgets give each email one line; taller ones two. */
+    private static void drawMail(Context c, RemoteViews v, int id, int size, boolean show) {
+        v.setViewVisibility(R.id.mail, show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        SharedPreferences mp = MailListener.prefs(c);
+        String how = mp.getString("how", "tap");
+        int n = Math.max(1, Math.min(3, mp.getInt("n", 3))), auto = mp.getInt("auto", 1);
+        long at = mp.getLong("openAt", 0), now = System.currentTimeMillis();
+        boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), access = MailListener.allowed(c), one = size == STRIP || size == TALL;
+        JSONArray items = access ? MailListener.state(c).optJSONArray("items") : null;
+        int count = items == null ? 0 : Math.min(n, items.length());
+        if ("swipe".equals(how) && access) {   // a list: its first row is the cover; a swipe up shows the emails, a swipe down covers them
+            v.setViewVisibility(R.id.mrows, View.GONE); v.setViewVisibility(R.id.mcover, View.GONE); v.setViewVisibility(R.id.meye, View.GONE);
+            v.setViewVisibility(R.id.mlist, View.VISIBLE);
+            String pkg = c.getPackageName();
+            RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
+            RemoteViews cov = new RemoteViews(pkg, R.layout.w_mailcov);
+            cov.setTextViewText(R.id.mcrowt, count > 0 ? "Swipe up" : "No new email");
+            cov.setViewLayoutHeight(R.id.mcrow, coverHeight(c, id, size), TypedValue.COMPLEX_UNIT_DIP);
+            b.addItem(1L, cov);
+            for (int k = 0; k < count; k++) {
+                JSONObject o = items.optJSONObject(k); if (o == null) continue;
+                RemoteViews r = new RemoteViews(pkg, R.layout.w_mailrow);
+                r.setTextViewText(R.id.mf, o.optString("f")); r.setTextViewText(R.id.ms, o.optString("s"));
+                r.setOnClickFillInIntent(R.id.mrow, new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k")));
+                r.setContentDescription(R.id.mrow, "Email from " + o.optString("f") + ": " + o.optString("s") + ". Opens it.");
+                b.addItem(2L + (o.optString("k").hashCode() & 0xFFFFFFFL), r);
+            }
+            v.setRemoteAdapter(R.id.mlist, b.build());
+            v.setPendingIntentTemplate(R.id.mlist, PendingIntent.getActivity(c, 3, new Intent(c, MailOpen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            return;
+        }
+        v.setViewVisibility(R.id.mlist, View.GONE);
+        v.setViewVisibility(R.id.mrows, View.VISIBLE);
+        for (int k = 0; k < 3; k++) {
+            v.setViewVisibility(MROW[k], k < Math.max(1, count) ? View.VISIBLE : View.GONE);
+            JSONObject o = k < count ? items.optJSONObject(k) : null;
+            if (o == null) continue;
+            String from = o.optString("f"), subj = o.optString("s");
+            v.setTextViewText(MFROM[k], one ? from + " · " + subj : from);
+            v.setTextViewText(MSUBJ[k], subj);
+            v.setViewVisibility(MSUBJ[k], one ? View.GONE : View.VISIBLE);
+            v.setOnClickPendingIntent(MROW[k], mailOpen(c, o.optString("k"), k));
+            v.setContentDescription(MROW[k], "Email from " + from + ": " + subj + ". Opens it.");
+        }
+        if (count == 0) {   // nothing yet, or Android's switch for it isn't on: says so, and a tap opens the app's Settings for it
+            v.setTextViewText(R.id.mf1, access ? "No new email yet" : "Email is off");
+            v.setTextViewText(R.id.ms1, access ? "The newest show here" : "Tap to turn it on");
+            v.setViewVisibility(R.id.ms1, View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.mr1, openPage(c, "mail"));
+        }
+        boolean covered = !open && count > 0;   // nothing to hide: no cover
+        v.setViewVisibility(R.id.mcover, covered ? View.VISIBLE : View.GONE);
+        if (covered) {
+            v.setTextViewText(R.id.mcovt, "corner".equals(how) ? "" : "Tap to show");
+            v.setViewVisibility(R.id.mcovt, "corner".equals(how) ? View.GONE : View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.mcover, mailCover(c, "corner".equals(how) ? null : Boolean.TRUE));   // the cover takes the tap, so nothing under it opens
+            v.setContentDescription(R.id.mcover, "corner".equals(how) ? "Emails, covered. The corner button shows them." : "Emails, covered. Tap to show them.");
+        }
+        boolean eye = count > 0 && (open || "corner".equals(how));
+        v.setViewVisibility(R.id.meye, eye ? View.VISIBLE : View.GONE);
+        if (eye) {
+            v.setImageViewResource(R.id.meye, open ? R.drawable.wi_eyeoff : R.drawable.wi_eye);
+            v.setOnClickPendingIntent(R.id.meye, mailCover(c, !open));
+            v.setContentDescription(R.id.meye, open ? "Cover the emails" : "Show the emails");
+        }
+    }
+
+    /** 2.12: the swipe list's cover row is as tall as the email box (worked out from the widget's height), and a little more, so no
+     *  email peeks out under it */
+    private static float coverHeight(Context c, int id, int size) {
+        Bundle op = AppWidgetManager.getInstance(c).getAppWidgetOptions(id);
+        int h = op == null ? 0 : op.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        if (size == FULL) return 118;
+        float box = h > 0 ? (h - 112) * 2f / 3f : (size == STRIP ? 60 : 110);
+        return Math.max(52, Math.min(240, box + 14));
+    }
+
+    /** 2.12: a tap at a pick's right (two within a second swap it) */
+    private static PendingIntent swapTap(Context c, int id, String slot, String key) {
+        Intent i = new Intent(c, EventsWidget.class).setAction(SWAP).setData(Uri.parse("fe-widget://" + id + "/swap/" + slot)).putExtra("slot", slot).putExtra("key", key);
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** 2.12: open (or close) the emails' cover; with neither, a tap that only keeps it closed */
+    private static PendingIntent mailCover(Context c, Boolean open) {
+        Intent i = new Intent(c, EventsWidget.class).setAction(MAIL).setData(Uri.parse("fe-widget://mail/" + (open == null ? "stay" : open ? "open" : "close")));
+        if (open != null) i.putExtra("open", (boolean) open);
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** 2.12: one email on the widget: opens that email (MailOpen) */
+    private static PendingIntent mailOpen(Context c, String key, int k) {
+        Intent i = new Intent(c, MailOpen.class).setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(key))).putExtra("k", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** 2.12: the cover comes back by itself, about when his setting says (1, 5 or 15 minutes after it was opened) */
+    static void coverLater(Context c) {
+        int auto = MailListener.prefs(c).getInt("auto", 1);
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (auto <= 0 || am == null) return;
+        PendingIntent pi = PendingIntent.getBroadcast(c, 8, new Intent(c, EventsWidget.class).setAction(TICK).setData(Uri.parse("fe-widget://mailcover")), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        am.setWindow(AlarmManager.RTC, System.currentTimeMillis() + auto * 60_000L, 20_000, pi);
     }
 
     /** The app, at a place from Ideas, on a day. */
@@ -510,8 +640,9 @@ public class EventsWidget extends AppWidgetProvider {
         // and a quiet refresh that turns that one down. Short widgets show one line each; the smallest, none
         JSONObject wk = model.optJSONObject("week");
         boolean picks = size != COMPACT, one = size == STRIP || size == TALL;
-        v.removeAllViews(R.id.picks);
-        v.setViewVisibility(R.id.picks, picks && wk != null ? View.VISIBLE : View.GONE);
+        v.removeAllViews(R.id.picks1); v.removeAllViews(R.id.picks);   // 2.12: the first pick across the width, the others beside the emails
+        v.setViewVisibility(R.id.pcol, picks && wk != null ? View.VISIBLE : View.GONE);
+        int added = 0;
         v.setViewVisibility(R.id.pempty, picks && wk == null ? View.VISIBLE : View.GONE);
         if (picks && wk != null) {
             SharedPreferences p = prefs(c);
@@ -531,7 +662,8 @@ public class EventsWidget extends AppWidgetProvider {
                     String none = cands == null || cands.length() == 0 ? ("book".equals(slot) ? "Nothing to book this week" : "Nothing fits this week") : "No more ideas this week";
                     r.setTextViewText(R.id.ptitle, none);
                     r.setTextColor(R.id.ptitle, SOFT);
-                    if (!one) { r.setTextViewText(R.id.plabel, label); r.setTextColor(R.id.plabel, tint); r.setViewVisibility(R.id.pnext, View.GONE); }
+                    if (!one) { r.setTextViewText(R.id.plabel, label); r.setTextColor(R.id.plabel, tint); }
+                    r.setViewVisibility(R.id.pnext, View.GONE);
                     r.setContentDescription(R.id.pick, label + ": " + none);
                     r.setOnClickPendingIntent(R.id.pick, openApp(c, "wk/" + slot, null, today, null));
                 } else {
@@ -540,18 +672,26 @@ public class EventsWidget extends AppWidgetProvider {
                     if (!one) r.setTextColor(R.id.plabel, tint);
                     r.setContentDescription(R.id.pick, label + ": " + o.optString("t") + ", " + o.optString("m"));
                     r.setOnClickPendingIntent(R.id.pick, o.has("o") ? openApp(c, "wk/" + slot + "/" + o.optString("o"), o.optString("o"), o.optLong("d", today), null) : openPlace(c, "wk/" + slot + "/" + o.optString("p"), o.optString("p"), o.optLong("d", today)));
-                    if (!one) {
-                        boolean more = left > 1 && wide;   // narrow ones keep their width for the name
-                        r.setViewVisibility(R.id.pnext, more ? View.VISIBLE : View.GONE);
-                        if (more) { r.setOnClickPendingIntent(R.id.pnext, nextPick(c, id, slot, o.optString("k"))); r.setContentDescription(R.id.pnext, "Another idea: " + label); }
+                    // 2.12: no round arrow: two taps within a second at its right swap it (the first says "Again")
+                    boolean more = left > 1 && wide;   // narrow ones keep their width for the name
+                    r.setViewVisibility(R.id.pnext, more ? View.VISIBLE : View.GONE);
+                    if (more) {
+                        String key = o.optString("k");
+                        boolean again = SystemClock.elapsedRealtime() - p.getLong("tap." + slot, 0) < 1000 && key.equals(p.getString("tapk." + slot, ""));
+                        r.setViewVisibility(R.id.phint, again ? View.VISIBLE : View.GONE);
+                        r.setOnClickPendingIntent(R.id.pnext, swapTap(c, id, slot, key));
+                        r.setContentDescription(R.id.pnext, (again ? "Tap again for another idea: " : "Another idea, with two quick taps: ") + label);
                     }
                 }
-                v.addView(R.id.picks, r);
+                v.addView(added++ == 0 ? R.id.picks1 : R.id.picks, r);
             }
         }
         // 1.16: her days off in the next 10 days with nothing planned: a nudge beside the picks, until he plans one or keeps time free
+        // 2.12: the newest emails, beside the second and third picks, when they're on (Settings, The widget's email)
+        boolean mail = picks && wk != null && wide && MailListener.on(c);
+        drawMail(c, v, id, size, mail);
         JSONObject off = model.optJSONObject("off");
-        boolean nudge = off != null && picks && wk != null && wide, chip = off != null && !nudge && size == COMPACT, bar = off != null && !nudge && !chip;   // 2.5: on every other size, a striped bar along the bottom, or on a 4 × 1 or 2 × 1 a chip by the time
+        boolean nudge = off != null && picks && wk != null && wide && !mail, chip = off != null && !nudge && size == COMPACT, bar = off != null && !nudge && !chip;   // 2.5: on every other size, a striped bar along the bottom, or on a 4 × 1 or 2 × 1 a chip by the time
         v.setViewVisibility(R.id.offn, nudge ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.offbar, bar ? View.VISIBLE : View.GONE);
         if (bar) {

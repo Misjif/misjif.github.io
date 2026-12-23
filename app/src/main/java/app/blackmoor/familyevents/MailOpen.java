@@ -1,0 +1,37 @@
+package app.blackmoor.familyevents;
+
+import android.app.Activity;
+import android.app.ActivityOptions;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+
+/**
+ * 2.12: a tap on an email on the widget. Shows nothing: it opens that email in the email app through the alert's own link while the
+ * phone still has it, else the email app itself, and closes.
+ */
+public class MailOpen extends Activity {
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        String key = getIntent().getStringExtra("k");
+        PendingIntent pi;
+        synchronized (MailListener.LINKS) { pi = key == null ? null : MailListener.LINKS.get(key); }
+        boolean done = false;
+        if (pi != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    ActivityOptions o = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                    pi.send(this, 0, null, null, null, null, o.toBundle());
+                } else pi.send();
+                done = true;
+            } catch (PendingIntent.CanceledException ignored) { }
+        }
+        if (!done) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(MailListener.app(this));
+            if (i != null) try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+        }
+        finish();
+    }
+}

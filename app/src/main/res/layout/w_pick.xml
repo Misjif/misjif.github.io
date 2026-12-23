@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One of the week's three picks (1.11, calm): a small tinted mark, the name, and one colored line that says what kind and when
-     (Book ahead's line wears its urgency color). Its refresh, a quiet glyph, turns this one down for another idea. -->
+     (Book ahead's line wears its urgency color). Two quick taps at its right turn this one down for another idea (2.12). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/pick"
@@ -46,13 +46,26 @@
             android:textColor="@color/w_soft2"
             android:textSize="12.5sp" />
     </LinearLayout>
-    <ImageView
+    <!-- 2.12: no round arrow. Its place at the right is a quiet spot to tap twice within a second for another idea (Brian, 23 Dec:
+         "two taps within 1 second ... less forgiving time window = intentional"); after the first tap it says "Again". -->
+    <FrameLayout
         android:id="@+id/pnext"
-        tools:ignore="ContentDescription"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="4dp"
-        android:alpha="0.6"
-        android:padding="13dp"
-        android:src="@drawable/wi_refresh" />
+        android:layout_width="48dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="2dp">
+        <TextView
+            android:id="@+id/phint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/w_chip"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:text="@string/widget_again"
+            android:textColor="#FFFFD27A"
+            android:textSize="11.5sp"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>

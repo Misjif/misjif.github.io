@@ -45,6 +45,17 @@
         <intent>
             <action android:name="android.intent.action.SHOW_ALARMS" />
         </intent>
+        <!-- 2.12: Settings, Your apps: the maps apps (directions, Waze for him) and the email apps (the widget's email) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <package android:name="com.waze" />
+        <package android:name="com.google.android.gm" />
     </queries>
 
     <application
@@ -83,8 +94,36 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- 2.12: a ticket in the Share menu too: a screenshot, a photo or a PDF goes into a plan's tickets -->
+            <intent-filter android:label="@string/share_ticket">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />   <!-- 2.4: long-press the app icon -->
         </activity>
+
+        <!-- 2.12: an email on the widget, opened in the email app (MailOpen.java) -->
+        <activity
+            android:name=".MailOpen"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- 2.12: the widget's email: the new-mail alerts of the one email app he picks, read on the phone (MailListener.java).
+             Android asks him to turn on Notification access for it, in its own Settings. -->
+        <service
+            android:name=".MailListener"
+            android:exported="true"
+            android:label="@string/mail_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- the widget's list: a star is saved without opening the app; everything else opens it (TapActivity.java) -->
         <activity

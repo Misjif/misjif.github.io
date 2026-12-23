@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
  */
 final class Sites {
     static final String HOST = "appassets.androidplatform.net", PAGE = "https://" + HOST + "/index.html";
-    static final Set<String> SITES = Set.of("lexfun4kids.com", "lexpublib.libnet.info", "api.open-meteo.com", "en.wikipedia.org");
+    static final Set<String> SITES = Set.of("lexfun4kids.com", "lexpublib.libnet.info", "api.open-meteo.com", "en.wikipedia.org", "overpass-api.de");   // 2.12: parking near a plan, from OpenStreetMap
     static final ExecutorService NET = Executors.newFixedThreadPool(8);   // 2.7: eight, so his own slow sites can't hold up the built-in ones
     private static final int MOST = 3 << 20;   // 3 MB a reply at most
     /** Test builds only: a stand-in for the sites on the test machine (http://127.0.0.1:port), from the test's start. */
@@ -219,6 +219,11 @@ final class Sites {
             File f = Photos.file(c, p.substring(7, p.length() - 4));
             if (f == null || !f.isFile()) return gone();
             try { return new WebResourceResponse("image/jpeg", null, 200, "OK", Collections.singletonMap("Cache-Control", "max-age=31536000"), new FileInputStream(f)); } catch (IOException e) { return gone(); }
+        }
+        if (p != null && p.startsWith("/tix/")) {   // 2.12: a saved ticket's picture, opened from its sealed file; never kept by the page's cache
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("/tix/([0-9a-f]{16})-(\\d)").matcher(p);
+            byte[] b = m.matches() ? Tix.page(c, m.group(1), Integer.parseInt(m.group(2))) : null;
+            return b == null ? gone() : new WebResourceResponse(Tix.typeOf(b), null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(b));
         }
         if (p != null && p.startsWith("/appicon/") && p.endsWith(".png")) {   // 2.4: an app's icon, for Settings' list of what the widget opens
             byte[] b = Taps.icon(c, p.substring(9, p.length() - 4));

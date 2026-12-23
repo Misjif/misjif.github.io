@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         boolean test = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         if (test && getIntent() != null && getIntent().hasExtra("testBase")) { Sites.testBase = getIntent().getStringExtra("testBase"); prefs.edit().putString("testBase", Sites.testBase).apply(); }
         if (saved == null) target = targetOf(getIntent());
+        if (saved == null) sharedTicket(getIntent());   // 2.12: a ticket shared to the app while it was closed
         if (saved == null) Sites.NET.execute(() -> Sites.pruneTiles(getApplicationContext()));   // 2.3: the map's old pictures out
         if (saved != null) tab = saved.getString("tab", "today");
 
@@ -167,6 +168,7 @@ public class MainActivity extends Activity {
 
     /** A tap on the Home screen widget: one event, a place, or a day (with a section to open). Nothing else comes in this way. */
     private static String targetOf(Intent i) {
+        if (i != null && Intent.ACTION_SEND.equals(i.getAction()) && i.getType() != null && !i.getType().startsWith("text/")) return "";   // 2.12: a ticket (taken in onCreate and onNewIntent)
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) return linkOf(i);   // 2.3: a link shared to the app
         if (i != null && "app.blackmoor.familyevents.SHORTCUT".equals(i.getAction())) {   // 2.4: long-press the app icon
             String page = i.getStringExtra("page");
@@ -182,7 +184,7 @@ public class MainActivity extends Activity {
             if (fold != null && fold.matches("clash|trips|risk|out|big")) o.put("fold", fold);
             if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
             String page = i.getStringExtra("page");
-            if (page != null && page.matches("checkin|weekend|outing|rate|offdays|pick|search|map")) o.put("page", page);   // a nudge; 2.4: the small widgets
+            if (page != null && page.matches("checkin|weekend|outing|rate|offdays|pick|search|map|mail")) o.put("page", page);   // 2.12: mail, the widget's email settings   // a nudge; 2.4: the small widgets
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
     }
@@ -205,10 +207,25 @@ public class MainActivity extends Activity {
         } catch (JSONException e) { return ""; }
     }
 
+    /** 2.12: a ticket shared to the app (a screenshot, a photo, a PDF): kept sealed, then the page asks which plan it's for */
+    private void sharedTicket(Intent i) {
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction()) || i.getType() == null || i.getType().startsWith("text/")) return;
+        Uri u = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM);
+        String type = i.getType();
+        if (u == null || !(type.startsWith("image/") || "application/pdf".equals(type))) return;
+        Sites.NET.execute(() -> {
+            String got = Tix.keep(getApplicationContext(), u, "application/pdf".equals(type) ? type : null);
+            String call = "window.FEnative&&FEnative.tixShared(" + (got == null ? "null" : got) + ")";
+            if (ready) js(call); else pendingJs = call;
+        });
+    }
+    private volatile String pendingJs = null;
+
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
+        sharedTicket(i);
         String to = targetOf(i);
         if (to.isEmpty()) return;
         if (ready) js("window.FEnative&&FEnative.go(" + to + ")"); else target = to;
@@ -248,11 +265,19 @@ public class MainActivity extends Activity {
     private void js(String code) { web.post(() -> web.evaluateJavascript(code, null)); }
 
     // 2.5: Our year: a photo picked for an outing (Photos.java). The page hears back with FEnative.photo(key, id or null)
-    private static final int PHOTO = 41;
-    private String photoFor = null;
+    private static final int PHOTO = 41, TIX = 42;
+    private String photoFor = null, tixFor = null;
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == TIX && tixFor != null) {   // 2.12: a ticket picked for a plan: kept sealed; the page hears back with FEnative.tix(plan, it or null)
+            String plan = tixFor; tixFor = null;
+            Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+            if (u == null) { js("FEnative.tix(" + JSONObject.quote(plan) + ", null)"); return; }
+            String type = getContentResolver().getType(u);
+            Sites.NET.execute(() -> { String got = Tix.keep(getApplicationContext(), u, "application/pdf".equals(type) ? type : null); js("FEnative.tix(" + JSONObject.quote(plan) + ", " + (got == null ? "null" : got) + ")"); });
+            return;
+        }
         if (req != PHOTO || photoFor == null) return;
         String key = photoFor; photoFor = null;
         Uri u = res == RESULT_OK && data != null ? data.getData() : null;
@@ -315,7 +340,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean vaultSet(String json) { return Vault.write(getApplicationContext(), json); }
         @JavascriptInterface public void vaultForget() { Vault.forget(getApplicationContext()); }
         // 2.4: Settings, What the app knows, Clear everything: the sealed details and their key, then all the app's data (it closes, like Android's Clear storage)
-        @JavascriptInterface public void forgetAll() { Vault.forget(getApplicationContext()); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).clearApplicationUserData(); }
+        @JavascriptInterface public void forgetAll() { Vault.forget(getApplicationContext()); Sealed.forget(getApplicationContext()); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).clearApplicationUserData(); }
         // 2.4: what each spot on the widget opens (Taps.java): the apps to pick from, the picks, and a new pick
         @JavascriptInterface public String apps(String spot) { return Taps.apps(getApplicationContext(), spot); }
         @JavascriptInterface public String widgetTaps() { return Taps.all(getApplicationContext()); }
@@ -329,6 +354,82 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public boolean dropPhoto(String id) { return Photos.drop(getApplicationContext(), id); }
+        // 2.12: TICKETS AND RESERVATIONS, sealed on the phone (Sealed, Tix): their list, and their pictures
+        @JavascriptInterface public String sealRead(String name) { return "tix".equals(name) ? Sealed.read(getApplicationContext(), name) : ""; }
+        @JavascriptInterface public boolean sealWrite(String name, String text) { return "tix".equals(name) && Sealed.write(getApplicationContext(), name, text); }
+        @JavascriptInterface public void tixPick(String kind, String plan) {   // a screenshot or photo (the phone's own picker, no permission needed), or a file (a PDF)
+            if (plan == null || plan.length() > 300) return;
+            runOnUiThread(() -> {
+                tixFor = plan;
+                Intent i = "file".equals(kind) ? new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"})
+                        : Build.VERSION.SDK_INT >= 33 ? new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES) : new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+                try { startActivityForResult(i, TIX); } catch (ActivityNotFoundException e) { tixFor = null; js("FEnative.tix(" + JSONObject.quote(plan) + ", null)"); }
+            });
+        }
+        @JavascriptInterface public boolean tixDrop(String id) { return Tix.drop(getApplicationContext(), id); }
+        /** Full brightness and the screen kept on while a ticket shows (scanners read a bright screen better), and back after */
+        @JavascriptInterface public void bright(boolean on) {
+            runOnUiThread(() -> {
+                Window w = getWindow(); android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                lp.screenBrightness = on ? 1f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE; w.setAttributes(lp);
+                if (on) w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+        @JavascriptInterface public boolean isBright() { return getWindow().getAttributes().screenBrightness == 1f; }
+        /** A ticket that lives in its own app (Ticketmaster, a wallet): that app, opened */
+        @JavascriptInterface public boolean openApp(String pkg) {
+            if (pkg == null || !pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) return false;
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            runOnUiThread(() -> go(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+            return true;
+        }
+        /** 2.12: directions in his app (Settings, Your apps): {q, ll: [lat, lon] or null, label}. False with no pick (the page opens Google Maps) */
+        @JavascriptInterface public boolean nav(String json) {
+            try {
+                JSONObject o = new JSONObject(json); org.json.JSONArray ll = o.optJSONArray("ll");
+                boolean pt = ll != null && ll.length() == 2;
+                Intent i = Nav.intent(getApplicationContext(), o.optString("q"), pt ? ll.optDouble(0) : 0, pt ? ll.optDouble(1) : 0, pt, o.optString("label"));
+                if (i == null) return false;
+                runOnUiThread(() -> go(i));
+                return true;
+            } catch (JSONException e) { return false; }
+        }
+        // 2.12: THE WIDGET'S EMAIL (MailListener): its settings and state; what's kept stays sealed in Java, only a count comes here
+        @JavascriptInterface public String mailState() {
+            try {
+                android.content.SharedPreferences mp = MailListener.prefs(MainActivity.this);
+                JSONObject st = MailListener.state(MainActivity.this);
+                org.json.JSONArray items = st.optJSONArray("items");
+                return new JSONObject().put("on", mp.getBoolean("on", false)).put("access", MailListener.allowed(MainActivity.this)).put("app", MailListener.app(MainActivity.this))
+                        .put("appName", String.valueOf(Taps.label(MainActivity.this, "mail") == null ? "Gmail" : Taps.label(MainActivity.this, "mail")))
+                        .put("acct", mp.getString("acct", "")).put("n", mp.getInt("n", 3)).put("how", mp.getString("how", "tap")).put("auto", mp.getInt("auto", 1))
+                        .put("accts", st.optJSONArray("accts") == null ? new org.json.JSONArray() : st.optJSONArray("accts")).put("count", items == null ? 0 : items.length()).toString();
+            } catch (JSONException e) { return "{}"; }
+        }
+        @JavascriptInterface public void mailSet(String json) {
+            try {
+                JSONObject o = new JSONObject(json);
+                android.content.SharedPreferences mp = MailListener.prefs(MainActivity.this);
+                android.content.SharedPreferences.Editor e = mp.edit();
+                if (o.has("on")) { boolean on = o.optBoolean("on"); e.putBoolean("on", on); if (!on) MailListener.forget(MainActivity.this); }
+                if (o.has("acct")) { String a = o.optString("acct"); if (a.length() <= 80 && !a.equals(mp.getString("acct", ""))) { e.putString("acct", a); MailListener.forget(MainActivity.this); } }
+                if (o.has("n")) e.putInt("n", Math.max(1, Math.min(3, o.optInt("n", 3))));
+                if (o.has("how") && o.optString("how").matches("tap|corner|swipe")) e.putString("how", o.optString("how"));
+                if (o.has("auto") && o.optInt("auto", -1) >= 0 && o.optInt("auto") <= 60) e.putInt("auto", o.optInt("auto"));
+                e.putLong("openAt", 0).apply();
+                if (o.optBoolean("on", false) && MailListener.allowed(MainActivity.this)) android.service.notification.NotificationListenerService.requestRebind(new android.content.ComponentName(MainActivity.this, MailListener.class));
+                EventsWidget.updateAll(MainActivity.this);
+            } catch (JSONException ignored) { }
+        }
+        /** Android's Notification access page for this app (Android may first ask him to "Allow restricted settings" in App info) */
+        @JavascriptInterface public void mailAccess() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new android.content.ComponentName(MainActivity.this, MailListener.class).flattenToString());
+                try { startActivity(i); } catch (ActivityNotFoundException e) { go(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+            });
+        }
+        @JavascriptInterface public void appInfo() { runOnUiThread(() -> go(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())))); }
         @JavascriptInterface public void showKeys() {   // 2.4: the search bar widget opens Find with the keyboard up
             runOnUiThread(() -> { web.requestFocus(); android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(web, 0); });
         }
@@ -337,7 +438,7 @@ public class MainActivity extends Activity {
             android.content.ClipData d = cb == null ? null : cb.getPrimaryClip();
             return d == null || d.getItemCount() == 0 ? "" : String.valueOf(d.getItemAt(0).coerceToText(MainActivity.this));
         }
-        @JavascriptInterface public void ready() { ready = true; frame.postInvalidate(); }
+        @JavascriptInterface public void ready() { ready = true; frame.postInvalidate(); String p = pendingJs; pendingJs = null; if (p != null) js(p); }
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }

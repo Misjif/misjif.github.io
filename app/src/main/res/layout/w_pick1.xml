@@ -27,4 +27,24 @@
         android:shadowRadius="5"
         android:textColor="@color/w_ink"
         android:textSize="14sp" />
+    <!-- 2.12: two quick taps here (within a second) for another idea; after the first, "Again" -->
+    <FrameLayout
+        android:id="@+id/pnext"
+        android:layout_width="44dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="2dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/phint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/w_chip"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="@string/widget_again"
+            android:textColor="#FFFFD27A"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.12: the swipe list's first row: the cover, as tall as the box, with "Swipe up" -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mcrow"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/w_mailcover"
+    android:gravity="center"
+    android:orientation="vertical">
+    <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:alpha="0.85"
+        android:importantForAccessibility="no"
+        android:src="@drawable/wi_mail" />
+    <TextView
+        android:id="@+id/mcrowt"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="@color/w_soft2"
+        android:textSize="11.5sp" />
+</LinearLayout>
