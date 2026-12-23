@@ -404,6 +404,7 @@ public class EventsWidget extends AppWidgetProvider {
             for (int k = 0; k < 3; k++) {
                 JSONObject o = k < count ? items.optJSONObject(k) : null;
                 card.setViewVisibility(MCROW[k], o == null && k > 0 ? View.GONE : View.VISIBLE);
+                card.setInt(MCFROM[k], "setMaxLines", o == null ? 2 : 1);   // the host can reuse a page's views: set every time
                 if (o == null) continue;
                 String from = o.optString("f"), subj = o.optString("s");
                 card.setTextViewText(MCFROM[k], one || hp < 84 ? from + " · " + subj : from);
@@ -412,10 +413,9 @@ public class EventsWidget extends AppWidgetProvider {
                 card.setOnClickFillInIntent(MCROW[k], new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k")));
                 card.setContentDescription(MCROW[k], "Email from " + from + ": " + subj + ". Opens it.");
             }
-            if (count == 0) {   // none yet: says so, and a tap opens the email app
+            if (count == 0) {   // none yet: says so (on up to two lines, the box can be narrow), and a tap opens the email app
                 card.setTextViewText(MCFROM[0], "No new email yet");
-                card.setTextViewText(MCSUBJ[0], "The newest show here");
-                card.setViewVisibility(MCSUBJ[0], hp < 60 ? View.GONE : View.VISIBLE);
+                card.setViewVisibility(MCSUBJ[0], View.GONE);
                 card.setOnClickFillInIntent(MCROW[0], new Intent().setData(Uri.parse("fe-mail://app")));
                 card.setContentDescription(MCROW[0], "No new email yet. Opens your email app.");
             }
@@ -439,10 +439,11 @@ public class EventsWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(MROW[k], mailOpen(c, o.optString("k"), k));
             v.setContentDescription(MROW[k], "Email from " + from + ": " + subj + ". Opens it.");
         }
+        v.setInt(R.id.mf1, "setMaxLines", count == 0 ? 2 : 1); v.setInt(R.id.ms1, "setMaxLines", count == 0 ? 2 : 1);   // 2.12.2: on a 4 × 2 the box's words have about 70 dp
         if (count == 0) {   // none yet (a tap opens the email app), or Android's switch for it isn't on (a tap opens the app's Settings for it)
             v.setTextViewText(R.id.mf1, access ? "No new email yet" : "Email is off");
-            v.setTextViewText(R.id.ms1, access ? "The newest show here" : "Tap to turn it on");
-            v.setViewVisibility(R.id.ms1, View.VISIBLE);
+            v.setTextViewText(R.id.ms1, access ? "" : "Tap to turn it on");
+            v.setViewVisibility(R.id.ms1, access ? View.GONE : View.VISIBLE);
             v.setOnClickPendingIntent(R.id.mr1, access ? mailApp(c) : openPage(c, "mail"));
             v.setContentDescription(R.id.mr1, access ? "No new email yet. Opens your email app." : "Email is off. Opens the app to turn it on.");
         }

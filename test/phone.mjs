@@ -267,7 +267,8 @@ await step('entry and directions, on every page', async () => {
   yes('a place has the same row: ' + t, /^DIV \| e-none \| Free entry/.test(t) && /\| BUTTON$/.test(t));
   const psecs = await js('[...document.querySelectorAll("#panel .dsec")].map(s => s.id).join(",") + " | " + [...document.querySelectorAll("#panel .atg .atg-k")].map(k => k.textContent).join(",")');
   yes('…the same answers first and the same sections: ' + psecs, /sec-when,sec-where,sec-expect,sec-about \| Open\?,(Leave|Time there),Ages,Crowd,Activity,Weather$/.test(psecs));
-  yes('…and Plan it and Invite at the bottom, as on an event', await js('!!document.querySelector(".actions.ev .planit") && !!document.querySelector(".actions.ev [data-act=sendopen]") && !document.querySelector(".actions [data-act=idir]")')); await shot('33-place-same-build');
+  // (late in the day, when no visit fits before it closes, a place offers "Plan it for tomorrow" there instead: 2.12.2's first run was then)
+  yes('…and Plan it and Invite at the bottom, as on an event', await js('!!document.querySelector(".actions.ev .planit, .actions.ev [data-act=planidea]") && !!document.querySelector(".actions.ev [data-act=sendopen]") && !document.querySelector(".actions [data-act=idir]")')); await shot('33-place-same-build');
   // When: the light drive's times on a timeline, with when it starts
   await open(`FE.openSheet(FE.S.events.find(r => /^Winter Lights Drive/.test(r.title) && r.day === D.dayOf(Date.now())).id)`);
   await js('{ const P = document.getElementById("panel"), e = document.getElementById("sec-when"); if (e) P.scrollTop += e.getBoundingClientRect().top - P.getBoundingClientRect().top - 12; }'); await wait(500);
