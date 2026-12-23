@@ -690,8 +690,7 @@ public class EventsWidget extends AppWidgetProvider {
                 added++;
             }
         }
-        v.setViewVisibility(R.id.prow, mail ? View.VISIBLE : View.GONE);
-        if (mail && Build.VERSION.SDK_INT >= 31) v.setViewLayoutWeight(R.id.prow, Math.max(1, added - 1));   // the first pick and the rest share the height evenly
+        v.setViewVisibility(R.id.prow, mail ? View.VISIBLE : View.GONE);   // the three picks always come (widgetmodel.js): one above, two beside the emails, evenly
         // 1.16: her days off in the next 10 days with nothing planned: a nudge beside the picks, until he plans one or keeps time free
         drawMail(c, v, id, size, mail);
         JSONObject off = model.optJSONObject("off");
