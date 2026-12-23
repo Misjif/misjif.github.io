@@ -36,7 +36,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.7.2');
+  is('version', await js('FamilyAndroid.version()'), '2.8');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -433,6 +433,19 @@ await step('his own event sources', async () => {
   await back(); yes('Back: closed', await js('document.getElementById("sheet").hidden'));
 });
 
+// 2.8: the sun and the moon where they really are. The formulas give the solstice's noon sun (28.5 degrees up), sunrise in the
+// east-southeast, a nearly full moon on the 23rd; Now's sky puts them where they say (hidden when down) and the clouds in two layers
+await step('the sun and the moon', async () => {
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "today" } }); scrollTo(0, 0)'); await wait(1200);
+  const f = await js('(() => { const D2 = 180 / Math.PI, n = skyAt(Date.parse("2026-12-22T12:30:00-05:00")), r = skyAt(Date.parse("2026-12-22T07:55:00-05:00")), m = skyAt(Date.parse("2026-12-23T22:30:00-05:00")); return [n.sun.alt * D2, r.sun.alt * D2, r.sun.az * D2, m.moon.k * 100].map(v => +v.toFixed(1)); })()');
+  yes('2.8: the formulas: noon sun ' + f[0] + '°, sunrise ' + f[1] + '° at ' + f[2] + '° from south, moon ' + f[3] + '% lit', f[0] > 28 && f[0] < 29 && Math.abs(f[1]) < 1.2 && f[2] > -62 && f[2] < -57 && f[3] > 95);
+  const g = JSON.parse(await js('(() => { const p = document.querySelector(".psky"), o = skyAt(Date.now()), D2 = 180 / Math.PI, b = p.getBoundingClientRect(), c = p.querySelector(".celest"), q = e => e ? { hid: e.hidden, x: parseFloat(e.style.left), y: parseFloat(e.style.top) } : null; return JSON.stringify({ ph: p.dataset.ph, w: b.width, h: b.height, ridge: parseFloat(c.style.height), sunAlt: o.sun.alt * D2, moonAlt: o.moon.alt * D2, sun: q(p.querySelector(".sun")), moon: q(p.querySelector(".moon")), clouds: [...p.querySelectorAll(".drift")].map(d => getComputedStyle(d).backgroundSize) }); })()'));
+  const ok = e => !e || e.hid || (e.x >= 0 && e.x <= g.w && e.y >= 0 && e.y <= g.ridge + 60);
+  yes('…Now’s sky puts them where they are: ' + JSON.stringify(g), g.ridge > 0 && g.ridge < g.h && ok(g.sun) && ok(g.moon) && (!g.sun || g.sun.hid === g.sunAlt < -3) && (!g.moon || g.moon.hid === g.moonAlt < -3) && (g.ph === 'night' || !!g.sun));
+  yes('…and the clouds in two layers, a high one and a nearer one', g.clouds.length === 0 || (g.clouds.length === 2 && g.clouds.includes('494px 104px') && g.clouds.includes('711px 150px')));
+  await shot('03b-the-sky-now');
+});
+
 await step('Back leaves the app from Today', async () => {
   await back(); yes('out of the app: ' + top(), top() !== MAIN);
   await start(); await attach(); is('back on Today', await js('location.hash'), '#today'); yes('events kept', await js('FE.S.events.length > 10'));
@@ -541,6 +554,8 @@ await step('the moving wallpaper', async () => {
   sh(`am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT ${PKG}/.SkyWallpaper`); await wait(5000); await shot('24-wallpaper-preview');
   const svc = sh(`dumpsys activity services ${PKG}/.SkyWallpaper || true`);
   yes('2.2: the wallpaper preview runs the farm sky', /SkyWallpaper/.test(svc) && /app=ProcessRecord|bindings|ConnectionRecord/.test(svc));
+  const crash = sh('logcat -d -b crash 2>/dev/null | grep -c -i "SkyWallpaper\\|familyevents" || true').trim();
+  yes('2.8: …with the real sun and moon and two layers of cloud, and nothing crashes (' + crash + ' crash lines)', crash === '0' || crash === '');
   await key('BACK', 1500); await home();
 });
 
@@ -595,6 +610,28 @@ await step('plans go into his calendar', async () => {
   const left = cal ? sh(`content query --uri content://com.android.calendar/events --projection _id --where "_id=${cal} AND deleted=0"`) : '';
   yes('Not going after all takes it out again', !!cal && !/_id=/.test(left), left.trim().slice(0, 80));
   await back();
+});
+
+// 2.8: Your plans: every plan from today on, by month, from the bar at the top of Our week. A tap opens its page; a maybe becomes a yes;
+// Not going asks for a second tap
+await step('your plans', async () => {
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "plan" } }); scrollTo(0, 0)'); await wait(900);
+  // two of its own: one planned, one penciled in (both taken off again at the end)
+  const ids = JSON.parse(await js('(() => { const t = D.dayOf(Date.now()), free = FE.S.events.filter(x => !x.deal && x.start >= 0 && x.day > t + 2 && !Object.values(FE.S.plans).some(p => p.ref === x.id)), a = free[0], b = free[free.length - 1]; if (!a || !b || a === b) return "null"; FE.ACTS.plan({ dataset: { id: a.id } }); FE.ACTS.pencil({ dataset: { id: b.id, d: String(b.day) } }); const P = Object.values(FE.S.plans); return JSON.stringify({ a: a.id, pa: P.find(p => p.ref === a.id)?.id, pb: P.find(p => p.ref === b.id)?.id }); })()'));
+  await wait(700);
+  const bar = await text('.plansbar');
+  yes('2.8: Our week has “Your plans”: ' + bar, !!ids?.pa && !!ids?.pb && /Your plans · \d+/.test(bar ?? '') && /penciled in/.test(bar ?? ''));
+  await tap('.plansbar', .5, .5, 1300);
+  const L = JSON.parse(await js('JSON.stringify({ m: [...document.querySelectorAll(".plist-m")].map(e => e.textContent), n: document.querySelectorAll(".ptile").length, maybe: document.querySelectorAll(".ptile.maybe").length, q: !!document.querySelector("#panel .info-top .qbtn") })'));
+  yes('…every plan, by month, with the “?” at the top: ' + JSON.stringify(L), L.m.length >= 1 && L.n >= 2 && L.maybe >= 1 && L.q); await shot('30-your-plans');
+  await tap('.plist [data-act=open][data-id=' + JSON.stringify(ids.a) + ']', .5, .5, 1500); yes('…a tap opens its page', await js(`FE.S.open === ${JSON.stringify(ids.a)} && !!document.querySelector("#panel .ans")`));
+  await key('BACK', 1200); yes('…and Back returns to the list', await js('FE.S.info === "plans" && !!document.querySelector(".plist")'));
+  const P = JSON.stringify(ids.pb), yesSel = '[data-act=mkyes][data-p=' + P + ']', dropSel = '[data-act=pdrop][data-p=' + P + ']';
+  await tap(yesSel, .5, .5, 1200); yes('…a maybe becomes a yes, right there', await js(`!!FE.S.plans[${P}] && !FE.S.plans[${P}].maybe`));
+  await tap(dropSel, .5, .5, 700); yes('…Not going asks again first', await text(dropSel) === 'Tap again to take it off' && await js(`!!FE.S.plans[${P}]`));
+  await tap(dropSel, .5, .5, 1000); yes('…and the second tap takes it off', await js(`!FE.S.plans[${P}]`));
+  await js(`FE.ACTS.unplan({ dataset: { p: ${JSON.stringify(ids.pa)} } })`); await wait(500);
+  await key('BACK', 1000);
 });
 
 // 2.5: the small widgets beside the big one: Next up, the search bar (Find, ready to type) and Pick for me (Decide)
@@ -699,7 +736,8 @@ await step('big text', async () => {
   await fits('Ideas', 'FE.ACTS.tab({ dataset: { tab: "ideas" } })');
   await fits('an event', 'FE.ACTS.tab({ dataset: { tab: "today" } }); FE.ACTS.open({ dataset: { id: FE.S.events.find(r => !r.deal && r.day > FE.today()).id } })');
   await fits('Event sources', 'FE.back(); FE.ACTS.info(); FE.ACTS.srcs()');
-  await js('FE.back(); FE.back()');
+  await fits('Your plans', 'FE.back(); FE.back(); FE.ACTS.plans()');
+  await js('FE.back()');
   await key('HOME', 800); await lab('374x419,179x204', 2500); let xml = ui(); await shot('29-big-widgets');
   yes('big text: the big and the small widget still show the time and the weather', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, /Open the weather forecast$/).length >= 2);
   await lab('next:179x204,search:374x70,pick:179x70', 2000); xml = ui(); await shot('29-big-small-widgets');

@@ -1,7 +1,7 @@
-**Lexington Family Events 2.7.2: a "?" at the top of every screen.** It installs over 2.7.1 and keeps everything.
+**Lexington Family Events 2.8: Your plans, and a sky that really moves.** It installs over 2.7.2 and keeps everything.
 
-- **The "?" lives at the top of each screen now:** beside Now's buttons, at the end of the title on Find, Our week and Ideas, in the bar over an event or a place, and at the end of every page's top bar. It's small and quiet, a gold mark, and it's always there, even with tips turned off.
-- **Tap it for a short tour of that screen.** While it plays, the "?" stays lit: tap it again, or Skip these, to stop at any point.
-- **The first tip on a new install points at the "?"**, so it's the first thing anyone learns. If tips are on, an updated app shows that one tip once.
-- **It no longer floats over the cards** at the bottom left, where it covered the start of whatever was under it.
-- **With big text on a narrow phone**, Now's date takes the short month ("Dec 22") instead of breaking onto two lines, and "Leave 9 AM · there by 9:30 AM" moves under the countdown when there's no room beside it.
+- **Your plans:** every planned event and place from today on, by month, as cards with the day, the time and place, that day's weather, and whether it's penciled in, booked or handed off. Tap one for its page. A maybe becomes a yes right there, Get ready is there in its last week, and Not going asks for a second tap. It opens from the bar at the top of Our week, and from the same bar on Now, under Next up.
+- **The sun and the moon where they really are** over Lexington, moving as slowly as the real ones. The sun rises in the east-southeast, crosses low in winter and high in summer, and sets behind the hills. The moon shows its real phase and tilt, pale by day. Another day's sky shows the sun where it will be at 1 PM.
+- **Clouds in two layers**, a high thin one and a nearer one, drifting on the westerly wind at their own speeds (faster under a cloud deck).
+- **The lock screen wallpaper** gets the same sun, moon and clouds.
+- Battery Saver, or "Remove animations" in the phone's Accessibility settings, keeps the clouds still on purpose. The sun and the moon still move on.

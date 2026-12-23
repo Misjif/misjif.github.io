@@ -50,7 +50,7 @@ const hero = day => {
     wx = '<div class="hero-wx"><button class="temp" data-act="unit" aria-label="' + (nowWx ? 'Now ' : 'High ') + deg(nowWx ? nowWx.t : x.hi) + '. Show in ' + (S.prefs.unit === 'C' ? 'Fahrenheit' : 'Celsius') + '">' + deg(nowWx ? nowWx.t : x.hi) + (nowWx ? '' : '<small>high</small>') + '</button>' + I.sky(kind, 'big', phase === 'night') +
       '<div class="wxw"><b>' + esc(story?.long ?? D.SKYWORD[kind]) + '</b></div></div><div class="stats" role="group" aria-label="' + esc(said.join('. ')) + '">' + stats.map(s => '<span aria-hidden="true">' + s + '</span>').join('') + '</div>';
   } else wx = '<div class="hero-wx"><div class="wxw"><b>' + (S.wx ? 'No forecast this far ahead yet' : S.loading ? 'Getting the forecast…' : 'No forecast yet') + '</b></div></div>';
-  return '<header class="hero painted" data-tone="' + skyTone(skyFile(phase, kind)) + '">' + paintedSky({ phase, kind, c, x }) + '<div class="hero-top"><div class="when"><div class="dow">' + esc(top) + '</div><div class="date">' + esc(big) + '</div>' + (note ? '<div class="note">' + ic(hol ? 'sparkle' : 'school') + esc(note) + '</div>' : '') + '</div>' +
+  return '<header class="hero painted" data-tone="' + skyTone(skyFile(phase, kind)) + '">' + paintedSky({ phase, kind, day }) + '<div class="hero-top"><div class="when"><div class="dow">' + esc(top) + '</div><div class="date">' + esc(big) + '</div>' + (note ? '<div class="note">' + ic(hol ? 'sparkle' : 'school') + esc(note) + '</div>' : '') + '</div>' +
     '<div class="hero-acts"><button class="round" data-act="refresh" aria-label="Get the newest events">' + ic('refresh', S.loading ? 'spin' : '') + '</button><button class="round avatar" data-act="info" aria-label="Settings, Learn the app, and about">' + (initial() ? '<b>' + esc(initial()) + '</b>' : ic('users')) + '</button></div></div>' + wx + '</header>';
 };
 const strip = sel => {
@@ -162,7 +162,7 @@ const todayView = () => {
   const t = today(), sel = S.sel != null && S.sel >= t ? S.sel : t, m = dayModel(sel);
   let h = hero(sel) + strip(sel);
   if (S.err) h += '<div class="bar">' + ic('alert') + '<span>' + esc(S.err) + '</span><button data-act="refresh">Try again</button></div>';
-  if (sel === t) h += nextCard() + glance() + (WEB ? '' : tradCard());   // 2.0: Next up (a plan's day is its first case) and today at a glance
+  if (sel === t) h += nextCard() + plansBar(true) + glance() + (WEB ? '' : tradCard());   // 2.0: Next up (a plan's day is its first case) and today at a glance
   if (!WEB) { const q = sel === t && toRate(); if (q) h += rateCard(q); h += offCard(); }   // 1.17's How was it, once he has left an outing
   h += asksCard();
   if (sel === t && lowOn() && !WEB) return h + lowCard();   // 2.0: a low-energy day shows only the easy ideas

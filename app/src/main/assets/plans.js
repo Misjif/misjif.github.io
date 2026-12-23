@@ -203,3 +203,35 @@ const toNudges = () => { if (!A?.nudges) return; try { const j = JSON.stringify(
 // a "Keep it empty" tapped on a notification, with the app closed
 const takeRest = () => { try { const q = JSON.parse(A?.takeRest?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const sat of q) if (Number.isInteger(sat) && !plansOn(sat).length && !plansOn(sat + 1).length) S.rest[sat] = { at: now() }; savePlans(); } catch (e) { console.log('rest: ' + e.message); } };
 
+// 2.8: YOUR PLANS (Brian, 22 Dec 20:49: "a screen or section or tab that shows a list of bubbles or boxes, vertically by month of all
+// planned events, that you can easily click on and plan them, modify them, etc. as needed, and view the actual event page").
+// Every plan from today on, by month. A tap opens its page (the event's or the place's), where it moves, changes hands or comes off;
+// a maybe becomes a yes right here, Get ready is a tap away in its last week, and taking one off asks for a second tap.
+// It opens from the bar at the top of Our week, and the same bar on Now under Next up
+const upPlans = () => Object.values(S.plans).filter(p => p.day >= today()).sort((a, b) => a.day - b.day || a.start - b.start);
+const plansBar = (quiet = false) => {
+  const L = upPlans(); if (quiet && !L.length) return '';
+  const n = L.filter(p => !p.maybe).length, m = L.length - n;
+  return '<button class="cibar plansbar" data-act="plans">' + ic('list') + '<span><b>Your plans' + (L.length ? ' · ' + L.length : '') + '</b><i>' + esc(L.length ? [n ? n + ' planned' : '', m ? m + ' penciled in' : ''].filter(Boolean).join(', ') + ' · next ' + shortDay(L[0].day) : 'Nothing planned yet. Plan one from any event or place') + '</i></span>' + ic('right') + '</button>';
+};
+const planTile = p => {
+  const r = p.src === 'ev' ? find(p.ref) : null, pl = p.src === 'idea' ? ideaById(p.ref) : null, x = D.wxDay(S.wx, p.day), g = x ? D.dayStory(S.wx, p.day, today(), clock())?.glyph ?? D.skyOf(x.code) : null;
+  const hours = p.start >= 0 ? D.hm(p.start) + (p.end > p.start ? ' – ' + D.hm(p.end) : '') : 'Any time', drop = S.pDrop === p.id;
+  const tags = (p.maybe ? '<span class="pb maybe">' + ic('adjust') + 'Penciled in</span>' : '') + (p.own ? '<span class="pb">' + ic('users') + esc(ownWord(p)) + '</span>' : '') + (p.st?.booked ? '<span class="pb ok">' + ic('check') + 'Booked</span>' : '') + (p.cal && !p.maybe ? '<span class="pb">' + ic('calendar') + 'In your calendar</span>' : '');
+  const to = r ? ' data-act="open" data-id="' + esc(r.id) + '"' : pl ? ' data-act="pidea" data-id="' + esc(pl.id) + '" data-d="' + p.day + '"' : ' disabled';
+  return '<div class="ptile' + (p.maybe ? ' maybe' : '') + '"><button class="ptile-main"' + to + ' aria-label="' + esc(longDay(p.day) + ', ' + p.title + ', ' + hours + (p.maybe ? ', penciled in' : '') + (r || pl ? '. Opens its page' : '')) + '">' +
+    '<span class="pdate"><i>' + esc(D.sayDay(p.day, { weekday: 'short' })) + '</i><b>' + D.partsOf(p.day).n + '</b>' + (g ? '<em>' + I.sky(g) + esc(deg(x.hi)) + '</em>' : '') + '</span>' +
+    '<span class="pmid"><b>' + esc(p.title) + '</b><i>' + esc(hours + (p.place ? ' · ' + p.place : '')) + '</i>' + (tags ? '<span class="pbs">' + tags + '</span>' : '') + (r || pl ? '' : '<i class="pgone">Not in the listings anymore</i>') + '</span>' + (r || pl ? ic('right') : '') + '</button>' +
+    (WEB ? '' : '<div class="ptile-acts">' + (p.maybe ? '<button class="btn gold sm" data-act="mkyes" data-p="' + esc(p.id) + '">' + ic('check') + 'Make it a yes</button>' : p.day - today() <= 7 && (r || pl) ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Get ready</button>' : '') +
+      '<button class="linkbtn' + (drop ? ' warn' : '') + '" data-act="pdrop" data-p="' + esc(p.id) + '">' + (drop ? 'Tap again to take it off' : p.maybe ? 'Take it off' : 'Not going') + '</button></div>') + '</div>';
+};
+const plansView = () => {
+  const L = upPlans(), m = L.filter(p => p.maybe).length;
+  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>Your plans</h1></div><div class="info-body plist">';
+  if (!L.length) return h + '<div class="plist-empty">' + ic('list') + '<h2>Nothing planned yet</h2><p>Plan an event or a place from its page, and it shows up here, by month.</p><button class="btn gold" data-act="pfind">' + ic('search') + 'Find something</button></div></div>';
+  h += '<p class="plist-sum">' + esc(L.length + (L.length === 1 ? ' plan' : ' plans') + ' from today on' + (m ? ', ' + m + ' penciled in' : '') + '. Tap one for its page' + (WEB ? '.' : ': move it, hand it off, or take it off.')) + '</p>';
+  let mo = '';
+  for (const p of L) { const k = D.sayDay(p.day, { month: 'long', year: 'numeric' }); if (k !== mo) { h += '<h2 class="plist-m">' + esc(k) + '</h2>'; mo = k; } h += planTile(p); }
+  return h + '</div>';
+};
+const openPlans = () => { remember(); S.pDrop = null; S.info = 'plans'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = plansView(); PANEL.scrollTop = 0; deep(); };

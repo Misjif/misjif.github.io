@@ -34,11 +34,13 @@ const TIPS = [
   { id: 'e-pins', s: 'explore', q: '#fmap', w: 'his', t: 'One pin per place', x: 'A number means several events there. Tap a pin for the list; pinch or use + and − to zoom. Back returns to the list.' },
   { id: 'i-day', s: 'ideas', q: '.iseg', t: 'Pick a day', x: 'Places that are open and suit that day’s weather and time.' },
   { id: 'i-picks', s: 'ideas', q: '.picks', t: 'The best three', x: 'Ranked for the weather, the hour and a little one. Tap one for hours, prices and tips.' },
+  { id: 'p-plans', s: 'plan', q: '.plansbar', t: 'Your plans', x: 'Every planned event and place, by month. Tap it for the list.' },
   { id: 'p-days', s: 'plan', q: '.wdays', t: 'The week, day by day', x: 'Her shifts, daycare, your plans and the open stretches, from 8 AM to 8 PM. “2 ideas” on an open stretch shows two good ones.' },
   { id: 'p-ci', s: 'plan', q: '.cibar', w: 'his', t: 'The check-in, any time', x: 'It’s here too, even after it’s done for the week.' },
   { id: 'p-some', s: 'plan', q: '.srow2', t: 'Someday', x: 'Links with no date yet wait here. “Pick a day” brings one back once you know.' },
   { id: 'p-book', s: 'plan', q: '.sec.book', t: 'Book ahead', x: 'What needs tickets or a sign-up, by how soon spots run out: red first, then yellow, green and blue.' },
   { id: 's-saved2', s: 'plan', q: '.sec.saved', t: 'Saved', x: 'Everything you starred, on the app or the widget. Your questions to each other sit just above it.' },
+  { id: 'l-plans', s: 'plans', q: '.ptile', t: 'Every plan, by month', x: 'Tap one for its page: move it, hand it off, or take it off. A maybe becomes a yes right here.' },
   { id: 'v-ans', s: 'event', q: '.ans', t: 'The answer first', x: 'Whether it fits the family’s day, when to leave, and whether it’s planned. “I’ve got this” says who’s handling it. The facts come after.' },
   { id: 'v-planit', s: 'event', q: '.planit', w: 'his', t: 'Plan it', x: 'It goes on Now, in Our week and in your calendar. The arrow has Calendar only, and Pencil it in for a maybe.' },
   { id: 'v-dayof', s: 'event', q: '.dayof', w: 'his', t: 'Checked this morning', x: 'On a plan’s day the app reads the event’s page again and says what changed: closed, sold out, a different entrance.' },
@@ -69,7 +71,7 @@ const TIPS = [
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 const tipOK = t => !t.w || (t.w === 'web') === WEB;
-const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'link' ? 'link' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info === 'wtaps' ? 'wtaps' : S.info === 'year' ? 'year' : S.info === 'srcs' ? 'srcs' : S.info === 'wtapfor' || S.info === 'knows' || S.info === 'setup' || S.info === 'srcadd' ? null : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
+const screenNow = () => S.info === 'pair' ? null : S.info === 'checkin' ? 'checkin' : S.info === 'outing' ? 'outing' : S.info === 'decide' ? 'decide' : S.info === 'link' ? 'link' : S.info === 'offdays' ? 'offdays' : S.info === 'rate' ? 'rate' : S.info === 'learn' ? 'learn' : S.info === 'wtaps' ? 'wtaps' : S.info === 'year' ? 'year' : S.info === 'srcs' ? 'srcs' : S.info === 'plans' ? 'plans' : S.info === 'wtapfor' || S.info === 'knows' || S.info === 'setup' || S.info === 'srcadd' ? null : S.info ? 'settings' : S.idea ? 'idea' : S.open ? 'event' : S.tab;
 const shown = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? e : null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());

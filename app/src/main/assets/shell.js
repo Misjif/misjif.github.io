@@ -20,7 +20,7 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info === 'srcs' ? srcsView() : S.info === 'srcadd' ? srcAddView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info === 'srcs' ? srcsView() : S.info === 'srcadd' ? srcAddView() : S.info === 'plans' ? plansView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
 const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
@@ -95,6 +95,11 @@ const ACTS = {
   plan: b => { const r = find(b.dataset.id); if (!r) return; addPlan(planOfEvent(r)); toast('Planned for ' + pickDay(r.day)); paint(); },
   plantrip: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d; if (!p) return; addPlan(planOfPlace(p, d, +b.dataset.a, +b.dataset.e)); toast('Planned for ' + pickDay(d) + ', around the nap'); paint(); },   // 2.3: a nap-smart day trip
   planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, slot = SLOTS().find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; addPlan(planOfPlace(p, d, slot[0], slot[1])); toast('Planned for ' + pickDay(d)); paint(); },
+  // 2.8: Your plans: open it, a place's page on its day, Find from the empty list, and a second tap to take one off
+  plans: () => openPlans(),
+  pidea: b => { S.iday = +b.dataset.d; remember(); openIdea(b.dataset.id); },
+  pfind: () => { closeSheet(); go('explore'); },
+  pdrop: b => { const id = b.dataset.p; if (!S.plans[id]) return; if (S.pDrop !== id) { S.pDrop = id; paintSheet(); setTimeout(() => { if (S.pDrop === id) { S.pDrop = null; if (S.info === 'plans') paintSheet(); } }, 5000); return; } S.pDrop = null; fromCal(S.plans[id]); delete S.plans[id]; savePlans(); toast('Taken off the plan'); paint(); },
   unplan: b => { fromCal(S.plans[b.dataset.p]); delete S.plans[b.dataset.p]; savePlans(); toast('Taken off the plan'); paint(); },
   outing: b => openOuting(b.dataset.p),
   // 2.0: the outing on one screen: a step ticked, We're leaving (directions open), Running late (it all moves 10 min), Plan B's swap
