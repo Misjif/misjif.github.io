@@ -386,7 +386,12 @@ const TIX_ACTS = {
   oin: b => { const pl = S.plans[b.dataset.p ?? S.out?.id]; if (!pl) return; pl.inside = now(); if (!pl.parked) pl.parked = pl.inside; if (!pl.gone) pl.gone = pl.inside; savePlans(); toast('Have fun'); paint(); },
   // Settings: your apps, the widget's email, which calendar
   mailset: () => { remember(); S.info = 'mailset'; paintSheet(); PANEL.scrollTop = 0; },
-  mailon: () => { const m = mailNow(); try { A?.mailSet?.(JSON.stringify({ on: !m.on })); } catch { } if (!m.on && !m.access) toast('Next: Android’s OK, below'); paintSheet(); },
+  mailon: () => {   // 2.12.1: turned on anywhere (the widget's page, the email app's page), it goes on to Android's OK if that's still needed
+    const m = mailNow(); try { A?.mailSet?.(JSON.stringify({ on: !m.on })); } catch { }
+    if (!m.on && !m.access) { if (S.info !== 'mailset') { ACTS.mailset(); toast('One more step: Android’s OK'); return; } toast('Next: Android’s OK, below'); }
+    else toast(m.on ? 'Emails off the widget, and forgotten' : 'Your newest emails are on the widget, covered');
+    paintSheet();
+  },
   mailaccess: () => { try { A?.mailAccess?.(); } catch { } },
   mailinfo: () => { try { A?.appInfo?.(); } catch { } },
   mailacct: b => { try { A?.mailSet?.(JSON.stringify({ acct: b.dataset.a ?? '' })); } catch { } paintSheet(); },
