@@ -21,8 +21,8 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep();
 };
-const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info === 'srcs' ? srcsView() : S.info === 'srcadd' ? srcAddView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; };
-const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} };
+const paintSheet = () => { if (S.info === 'pair') return; const y = PANEL.scrollTop; PANEL.innerHTML = S.info === 'checkin' ? checkinView() : S.info === 'outing' ? outingView() : S.info === 'decide' ? decideView() : S.info === 'link' ? linkView() : S.info === 'offdays' ? offView() : S.info === 'rate' ? rateView() : S.info === 'learn' ? learnView() : S.info === 'wtaps' ? wtapsView() : S.info === 'wtapfor' ? wtapForView() : S.info === 'knows' ? knowsView() : S.info === 'setup' ? setupView() : S.info === 'year' ? yearView() : S.info === 'srcs' ? srcsView() : S.info === 'srcadd' ? srcAddView() : S.info === 'tix' ? tixView() : S.info === 'tixshow' ? tixShowView() : S.info === 'tixin' ? tixInView() : S.info === 'mailset' ? mailSetView() : S.info === 'calpick' ? calPickView() : S.info ? settingsView() : S.idea ? ideaSheet(S.idea) : sheetView(S.open); PANEL.scrollTop = y; tixAfter(); };
+const deep = () => { try { A?.deep(!!(tour || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} tixBright(); };   // 2.12: and the screen's brightness, back once a ticket isn't showing
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
 const H = [];
@@ -46,9 +46,9 @@ const openSheet = id => {
 };
 const openInfo = () => { S.info = true; S.open = null; S.idea = null; S.fromIdea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = settingsView(); PANEL.scrollTop = 0; deep(); };
 // 2.11: Not going, from anywhere (the bar's menu on its page, Your plan, the Plans tab): off the plans and off his calendar, and it says so
-const dropPlan = id => { const p = S.plans[id]; if (!p) return; const had = !!p.cal; fromCal(p); delete S.plans[id]; S.evMore = null; savePlans(); toast(had ? 'Taken off your plans and your calendar' : 'Taken off your plans'); paint(); };
+const dropPlan = id => { const p = S.plans[id]; if (!p) return; const had = !!p.cal, tx = TIXON && tixOf(id).length; fromCal(p); delete S.plans[id]; S.evMore = null; savePlans(); toast((had ? 'Taken off your plans and your calendar' : 'Taken off your plans') + (tx ? '. Its tickets stay, if you plan it again' : '')); paint(); };   // 2.12: a plan's tickets come back with it
 const closeSheet = () => {
-  const backTo = S.open && S.fromIdea; S.open = null; S.info = false; S.idea = null; S.fromIdea = null; S.send = null; S.evMore = null;
+  const backTo = S.open && S.fromIdea; S.open = null; S.info = false; S.idea = null; S.fromIdea = null; S.send = null; S.evMore = null; tixBright();
   if (backTo) { openIdea(backTo); return; }   // an event opened from a place goes back to the place
   SHEET.hidden = true; PANEL.innerHTML = ''; document.documentElement.classList.remove('locked'); paint();
 };
@@ -81,6 +81,7 @@ const ACTS = {
   ...YEAR_ACTS,   // 2.5: Our year (year.js)
   ...SRC_ACTS,   // 2.6: Event sources, and adding his own (sources.js)
   ...DETAIL_ACTS,   // 2.9: Entry (tickets, sign-up), Did you book it?, I booked it (detail.js)
+  ...TIX_ACTS,   // 2.12: tickets and bookings, parking, the steps after leaving, your apps, the widget's email (tix.js)
   tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
   day: b => { const d = +b.dataset.d === today() ? null : +b.dataset.d; if (d === S.sel) return; if (S.sel == null) remember(); S.sel = d; S.mode = null; settle(); paint(); $('.tile.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); },
@@ -105,19 +106,21 @@ const ACTS = {
   pfind: () => { closeSheet(); go('explore'); },
   pdrop: b => { const id = b.dataset.p; if (!S.plans[id]) return; if (S.pDrop !== id) { S.pDrop = id; paint(); setTimeout(() => { if (S.pDrop === id) { S.pDrop = null; if (S.tab === 'plans') paint(); } }, 5000); return; } S.pDrop = null; dropPlan(id); },
   unplan: b => dropPlan(b.dataset.p),
+  calback: b => { const p = S.plans[b.dataset.p]; if (!p) return; p.cal = null; toCal(p); store.set('plans', S.plans); toast(p.cal ? 'It’s in your calendar again' : 'Couldn’t add it to your calendar'); paintSheet(); },   // 2.12
+  calask: () => { askedWrite = false; askCalWrite(); },
   outing: b => openOuting(b.dataset.p),
   // 2.0: the outing on one screen: a step ticked, We're leaving (directions open), Running late (it all moves 10 min), Plan B's swap
-  ostep: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k; if (k === 'pack') { $('.opack')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } if (k === 'door') { ACTS.ogo({ dataset: { p: pl.id } }); return; } pl.steps = { ...pl.steps, [k]: !pl.steps?.[k] }; savePlans(); paintSheet(); },
-  ogo: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.gone = now(); savePlans(); const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (where) { const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where); A ? A.open(u) : window.open(u); } toast('Have fun'); paint(); },
-  olate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; if (pl.src === 'idea') { fromCal(pl); pl.start += 10; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + 10; toCal(pl); } else pl.late = (pl.late ?? 0) + 10; savePlans(); toast('Moved 10 min: leave at ' + D.hm(leaveAt(pl))); paint(); },
-  bswap: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const r = b.dataset.k === 'ev' ? find(b.dataset.id) : null, p = b.dataset.k === 'idea' ? ideaById(b.dataset.id) : null; if (!r && !p) return; const keep = { own: pl.own, pack: pl.pack }; fromCal(pl); delete S.plans[pl.id]; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start >= 0 ? pl.start : SLOTS()[0][0], pl.start >= 0 ? endOf(pl) : SLOTS()[0][1]); addPlan({ ...np, ...keep, swapped: pl.title }); if (S.out?.id === pl.id) S.out.id = np.id; toast('Swapped to ' + np.title); paint(); },
+  ostep: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k; if (k === 'pack') { $('.opack')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } if (k === 'door') { ACTS.ogo({ dataset: { p: pl.id } }); return; } if (k === 'park' || k === 'walk') { const f = k === 'park' ? 'parked' : 'inside'; if (pl[f]) { pl[f] = null; if (k === 'park') pl.inside = null; savePlans(); paintSheet(); } else ACTS[k === 'park' ? 'opark' : 'oin']({ dataset: { p: pl.id } }); return; } pl.steps = { ...pl.steps, [k]: !pl.steps?.[k] }; savePlans(); paintSheet(); },   // 2.12: parked and in, from the steps too
+  ogo: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.gone = now(); savePlans(); const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (pl.lot?.at) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); toast(pl.lot ? 'Off to ' + pl.lot.n : 'Have a good drive'); paint(); },   // 2.12: to the parking he picked, in his maps app
+  odir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (pl.lot?.at && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },
+  olate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; if (pl.src === 'idea') { pl.start += 10; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + 10; reCal(pl); } else pl.late = (pl.late ?? 0) + 10; savePlans(); toast('Moved 10 min: leave at ' + D.hm(leaveAt(pl))); paint(); },   // 2.12: its calendar entry moves too, in place
+  bswap: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const r = b.dataset.k === 'ev' ? find(b.dataset.id) : null, p = b.dataset.k === 'idea' ? ideaById(b.dataset.id) : null; if (!r && !p) return; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start >= 0 ? pl.start : SLOTS()[0][0], pl.start >= 0 ? endOf(pl) : SLOTS()[0][1]); swapPlan(pl, np, { swapped: pl.title }); toast('Swapped to ' + np.title); paint(); },
   opack: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k, got = pl.pack ?? []; pl.pack = got.includes(k) ? got.filter(x => x !== k) : [...got, k]; pl.st = { ...pl.st, packed: packOf(pl).every(i => pl.pack.includes(i.k)) }; savePlans(); paintSheet(); },
-  oconf: () => { const pl = S.plans[S.out?.id]; if (!pl) return; pl.conf = ($('#oconf')?.value ?? '').trim().slice(0, 120); savePlans(); toast('Saved'); },
   onote: () => { const pl = S.plans[S.out?.id], k = pl && rateKey(pl); if (!k) return; const v = ($('#onote')?.value ?? '').trim().slice(0, 500); if (v) S.notes[k] = v; else delete S.notes[k]; store.set('notes', S.notes); toast('Kept for next time'); },
   orate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; rate(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Glad it was good' : 'Noted'); paint(); },
   oagain: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; again(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'It’ll come back around' : 'Noted'); paint(); },
   odone: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; savePlans(); closeSheet(); },
-  oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } fromCal(pl); delete S.plans[pl.id]; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); addPlan(np); if (S.out?.id === pl.id) S.out.id = np.id; toast('Switched to ' + np.title); paint(); },
+  oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); swapPlan(pl, np, { own: undefined, pack: undefined }); toast('Switched to ' + np.title); paint(); },
   claim: b => { const id = b.dataset.p, pl = WEB ? S.rplans?.find(x => x.id === id) : S.plans[id]; if (!pl) return; const own = pl.own && mine(pl) ? null : meOwn(); pl.own = own; if (!WEB) store.set('plans', S.plans); if (P?.ready && P.paired()) P.claim(id, own).catch(e => toast('Couldn’t share it just now')); toast(own ? 'You’ve got this' : 'Handed back'); if (S.open || S.idea || S.info) paintSheet(); paint(); },
   tnext: () => { if (!tour) return; if (tour.i < tour.L.length - 1) { tour.i++; showTip(); } else endTour(); },
   tback: () => { if (!tour || !tour.i) return; tour.i--; showTip(); },
@@ -188,7 +191,7 @@ const ACTS = {
   shiftfind: async () => { delete S.prefs.shift; store.set('prefs', S.prefs); await readCalendar(); fresh(); if (S.cal?.guess) { H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); } else { S.prefs.shift = ''; store.set('prefs', S.prefs); toast('No repeating work entries in the next six weeks'); paint(); } },
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
-  dir: b => { const r = find(b.dataset.id); if (!r) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(whereTo(r)); A ? A.open(u) : window.open(u); },
+  dir: b => { const r = find(b.dataset.id); if (!r) return; navTo(whereTo(r)); },   // 2.12: in his maps app (Settings, Your apps)
   // 1.18: "On your calendar" opens its entry (2.10.1: or its day, until the entry has reached Google). One deleted in the calendar
   // app comes back "gone": a tap here means he wants it there, so it goes back in, and opens
   calopen: b => { let how = '';
@@ -212,7 +215,7 @@ const ACTS = {
   clearq: () => { S.q = ''; const q = $('#q'); q.value = ''; q.nextElementSibling.hidden = true; exploreParts(); },
   idea: b => { remember(); openIdea(b.dataset.id); },
   isave: b => { const id = b.dataset.id; if (S.ideas[id]) { delete S.ideas[id]; toast('Removed from Saved'); } else { S.ideas[id] = now(); toast('Saved'); } store.set('ideas', S.ideas); paint(); },
-  idir: b => { const p = ideaById(b.dataset.id); if (!p) return; const u = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(IDS.whereOf(p, ideaDay()).a); A ? A.open(u) : window.open(u); },
+  idir: b => { const p = ideaById(b.dataset.id); if (!p) return; navTo(IDS.whereOf(p, ideaDay()).a); },
   ishare: b => SEND_ACTS.sendopen({ dataset: { k: 'idea', id: b.dataset.id, d: String(ideaDay()), m: 'share' } }),
   icat: b => { S.icat = b.dataset.k; paint(); },
   iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); paint(); },
@@ -248,7 +251,7 @@ if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top a
 // once the page or an event's panel scrolls, the clock and icons get a backing
 addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
 PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
-takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); takeLate(); tidyPlans();
+takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); takeLate(); tidyPlans(); tixMigrate(); tixTidy();
 S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan', ...(WEB ? [] : ['plans'])].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
 addLights();
@@ -260,4 +263,4 @@ if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) re
 S.members = {}; S.asks = {};
 if (P?.ready && P.paired()) { watchMembers(); watchAsks(); watchPlans(); startFeed(); }
 }
-window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS, ACTS, today, dayOfRun };   // 2.0: ACTS, today and dayOfRun for the tests
+window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS, ACTS, today, dayOfRun, destOf };   // 2.0: ACTS, today and dayOfRun for the tests

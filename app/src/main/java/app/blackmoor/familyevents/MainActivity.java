@@ -413,12 +413,14 @@ public class MainActivity extends Activity {
                 android.content.SharedPreferences mp = MailListener.prefs(MainActivity.this);
                 android.content.SharedPreferences.Editor e = mp.edit();
                 if (o.has("on")) { boolean on = o.optBoolean("on"); e.putBoolean("on", on); if (!on) MailListener.forget(MainActivity.this); }
-                if (o.has("acct")) { String a = o.optString("acct"); if (a.length() <= 80 && !a.equals(mp.getString("acct", ""))) { e.putString("acct", a); MailListener.forget(MainActivity.this); } }
+                boolean again = false;
+                if (o.has("acct")) { String a = o.optString("acct"); if (a.length() <= 80 && !a.equals(mp.getString("acct", ""))) { e.putString("acct", a); again = true; } }
                 if (o.has("n")) e.putInt("n", Math.max(1, Math.min(3, o.optInt("n", 3))));
                 if (o.has("how") && o.optString("how").matches("tap|corner|swipe")) e.putString("how", o.optString("how"));
                 if (o.has("auto") && o.optInt("auto", -1) >= 0 && o.optInt("auto") <= 60) e.putInt("auto", o.optInt("auto"));
                 e.putLong("openAt", 0).apply();
-                if (o.optBoolean("on", false) && MailListener.allowed(MainActivity.this)) android.service.notification.NotificationListenerService.requestRebind(new android.content.ComponentName(MainActivity.this, MailListener.class));
+                if (again) MailListener.restart(MainActivity.this);   // another account: only its emails, from the alerts showing now
+                else if (o.optBoolean("on", false) && MailListener.allowed(MainActivity.this)) { MailListener.reseed(); android.service.notification.NotificationListenerService.requestRebind(new android.content.ComponentName(MainActivity.this, MailListener.class)); }
                 EventsWidget.updateAll(MainActivity.this);
             } catch (JSONException ignored) { }
         }
@@ -479,6 +481,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String calAdd(String json) { try { long id = CalWrite.add(getApplicationContext(), new JSONObject(json)); return id > 0 ? String.valueOf(id) : ""; } catch (JSONException e) { return ""; } }
         @JavascriptInterface public boolean calDrop(String id) { try { return CalWrite.drop(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return false; } }
         @JavascriptInterface public String calName() { return CalWrite.name(getApplicationContext()); }
+        // 2.12: a moved plan changes its own entry; where an entry is (sent to Google, or waiting on the phone); which calendar plans go into
+        @JavascriptInterface public boolean calSet(String id, String json) { try { return CalWrite.update(getApplicationContext(), Long.parseLong(id), new JSONObject(json)); } catch (NumberFormatException | JSONException e) { return false; } }
+        @JavascriptInterface public String calState(String id) { try { return CalWrite.state(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return ""; } }
+        @JavascriptInterface public String calList() { return CalWrite.allowed(MainActivity.this) ? CalWrite.list(getApplicationContext()) : "[]"; }
+        @JavascriptInterface public boolean calPick(String id) { try { return CalWrite.allowed(MainActivity.this) && CalWrite.pick(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return false; } }
+        @JavascriptInterface public boolean calSyncOff() { return CalWrite.allowed(MainActivity.this) && CalWrite.syncOff(getApplicationContext()); }
         /** 1.18: "On your calendar" opens the plan's entry in the calendar app. 2.10.1: or its day, until the entry has reached Google;
          *  says how ("event", "day", "gone" or ""), so the app can put back one that was deleted in the calendar */
         @JavascriptInterface public String calOpen(String id) {

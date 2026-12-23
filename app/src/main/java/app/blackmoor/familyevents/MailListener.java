@@ -42,12 +42,21 @@ public class MailListener extends NotificationListenerService {
         return nm != null && nm.isNotificationListenerAccessGranted(new ComponentName(c, MailListener.class));
     }
 
-    @Override public void onListenerConnected() {
+    /** The running listener, so a change in Settings (another account) can read what's showing again */
+    private static volatile MailListener live;
+
+    @Override public void onListenerConnected() { live = this; seed(); }
+    @Override public void onListenerDisconnected() { if (live == this) live = null; }
+
+    private void seed() {
         if (!on(this)) return;
         try { StatusBarNotification[] all = getActiveNotifications(); if (all != null) for (StatusBarNotification n : all) take(this, n, false); }
         catch (RuntimeException ignored) { }
         EventsWidget.updateAll(this);
     }
+
+    /** Settings changed the account or the app: start over from the alerts showing now */
+    static void reseed() { MailListener m = live; if (m != null) m.seed(); }
 
     @Override public void onNotificationPosted(StatusBarNotification n) {
         if (on(this) && take(this, n, true)) EventsWidget.updateAll(this);
@@ -64,7 +73,7 @@ public class MailListener extends NotificationListenerService {
         CharSequence sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT);
         String acct = sub == null ? "" : clip(sub.toString(), 80), want = prefs(c).getString("acct", "");
         if (!want.isEmpty() && !want.equalsIgnoreCase(acct)) { seen(c, acct); return false; }
-        if (x.contentIntent != null) LINKS.put(n.getKey(), x.contentIntent);
+        if (x.contentIntent != null) synchronized (LINKS) { LINKS.put(n.getKey(), x.contentIntent); }
         try {
             JSONObject st = state(c);
             JSONArray was = st.optJSONArray("items"), now = new JSONArray();
@@ -104,8 +113,14 @@ public class MailListener extends NotificationListenerService {
         try { return s.isEmpty() || "!".equals(s) ? new JSONObject() : new JSONObject(s); } catch (JSONException e) { return new JSONObject(); }
     }
 
-    /** Settings: off forgets everything kept; a new email app or account starts over */
+    /** Settings: off forgets everything kept; a new email app or account starts over (keeping the list of accounts to pick from) */
     static void forget(Context c) { Sealed.write(c, "mail", ""); synchronized (LINKS) { LINKS.clear(); } }
+    static void restart(Context c) {
+        JSONArray a = state(c).optJSONArray("accts");
+        try { Sealed.write(c, "mail", a == null ? "" : new JSONObject().put("accts", a).toString()); } catch (JSONException e) { Sealed.write(c, "mail", ""); }
+        synchronized (LINKS) { LINKS.clear(); }
+        reseed();
+    }
 
     private static String firstLine(String s) { int i = s.indexOf('\n'); return (i < 0 ? s : s.substring(0, i)).trim(); }
     private static String clip(String s, int n) { s = s.replaceAll("\\s+", " ").trim(); return s.length() > n ? s.substring(0, n - 1) + "…" : s; }

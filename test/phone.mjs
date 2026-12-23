@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.11');
+  is('version', await js('FamilyAndroid.version()'), '2.12');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -543,9 +543,18 @@ await step('the Home screen widget', async () => {
   const clock = findAll(xml, /^\d{1,2}:\d{2}$/)[0]; yes('the time at the top: ' + clock?.t, clock);
   const alarms = sh('cmd package query-activities --brief -a android.intent.action.SHOW_ALARMS 2>&1; true'); console.log('the phone’s alarms:', alarms.replace(/\s+/g, ' ').slice(0, 200));
   if (clock && /\//.test(alarms)) { sh(`input tap ${clock.x} ${clock.y}`); await wait(2500); const app = top(); is('a tap on the time opens the phone’s alarms: ' + app, !!app && !/familyevents|launcher/i.test(app), true); await shot('14b-widget-clock-opens-alarms'); await lab('374x600,374x204'); xml = ui(); }
-  const before = findAll(xml, /^Family day out: /)[0]?.t, nxt = findAll(xml, /^Another idea: Family day out$/)[0];
-  yes('this week’s picks, with their own refresh buttons', findAll(xml, /^Another idea: /).length >= 2);
-  if (nxt) { sh(`input tap ${nxt.x} ${nxt.y}`); await wait(1800); xml = ui(); const after = findAll(xml, /^Family day out: /)[0]?.t; yes('a refresh on the widget shows another idea: ' + before + ' → ' + after, !!after && after !== before); await shot('14d-widget-this-week'); }
+  // 2.12: no round arrows: two quick taps at a pick's right (within a second) show another idea; one tap alone only says "Again"
+  const before = findAll(xml, /^Family day out: /)[0]?.t, nxt = findAll(xml, /^Another idea, with two quick taps: Family day out$/)[0];
+  yes('2.12: this week’s picks, with no arrows: two quick taps at their right', findAll(xml, /^Another idea, with two quick taps: /).length >= 2 && !findAll(xml, /^Another idea: /).length);
+  if (nxt) {
+    sh(`input tap ${nxt.x} ${nxt.y}`); await wait(1800); xml = ui();
+    yes('…one tap alone keeps it: ' + findAll(xml, /^Family day out: /)[0]?.t, findAll(xml, /^Family day out: /)[0]?.t === before);
+    const t0 = Date.now(); sh(`input tap ${nxt.x} ${nxt.y}; input tap ${nxt.x} ${nxt.y}`); const ms = Date.now() - t0; await wait(2000); xml = ui();
+    const after = findAll(xml, /^Family day out: /)[0]?.t;
+    if (ms > 1300 && after === before) { skipped++; console.log('SKIPPED two quick taps: the test phone took ' + ms + ' ms for two taps'); }
+    else yes('…two within a second show another idea (' + ms + ' ms): ' + before + ' → ' + after, !!after && after !== before);
+    await shot('14d-widget-this-week');
+  }
   // its filters, as in the Claude widget: the chip opens all twelve; one lists the next 3 weeks by date; All (or a day) brings the day back
   const chip = async re => { const c = findAll(xml, re)[0]; if (c) { sh(`input tap ${c.x} ${c.y}`); await wait(1700); xml = ui(); } return c; };
   await chip(/^Showing .*Change the filter$/);
@@ -568,7 +577,7 @@ await step('the Home screen widget', async () => {
   await lab('374x419,374x326');
   xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-4x3.xml`, xml);
   yes('4 × 3: the time and the weather now', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, /Open the weather forecast$/).length >= 2);
-  yes('…this week’s picks, each with its refresh', findAll(xml, /^Book ahead: /).length >= 2 && findAll(xml, /^Family day out: /).length >= 2 && findAll(xml, /^Another idea: /).length >= 4);
+  yes('…this week’s picks, each with its two-tap swap', findAll(xml, /^Book ahead: /).length >= 2 && findAll(xml, /^Family day out: /).length >= 2 && findAll(xml, /^Another idea, with two quick taps: /).length >= 4);
   yes('…and no list or filter', findAll(xml, /^Showing .*Change the filter$/).length === 0 && findAll(xml, /^(Open for you|Today’s events|Coming up) /).length === 0);
   await shot('14c-widget-4x3');
   await lab('179x204,179x419');
@@ -671,6 +680,10 @@ await step('plans go into his calendar', async () => {
   const title = await js(`FE.S.events.find(r => r.id === ${JSON.stringify(id)}).title`);
   const row = cal ? sh(`content query --uri content://com.android.calendar/events --projection _id:title:deleted --where "_id=${cal}"`) : '';
   yes('Plan it puts it in his calendar: ' + row.trim().slice(0, 140), !!cal && row.includes('title=' + title) && /deleted=0/.test(row));
+  // 2.12: Your plan says where the entry is (this phone's test calendar is its own, with nothing to send; on his, "on its way" turns
+  // into "in your Google Calendar" once it's there)
+  is('2.12: where its entry is', await js(`FamilyAndroid.calState(${JSON.stringify(cal)})`), 'local');
+  yes('…and Your plan says it: ' + await text('#sec-plan .calline'), /and in your calendar\.$/.test(await text('#sec-plan .calline') ?? ''));
   // 2.10.1: Google's calendar app says "The requested event was not found" for an entry that hasn't reached Google yet, so On your
   // calendar opens its day until then (this phone's calendar never syncs: no sync id, so always its day)
   const reopen = async () => { await home(); if (await js('document.getElementById("sheet").hidden')) { await js(`FE.openSheet(${JSON.stringify(id)})`); await wait(900); } };
@@ -718,6 +731,73 @@ await step('your plans', async () => {
   await js('FE.ACTS.tab({ dataset: { tab: "today" } })'); await wait(600);
 });
 
+// 2.12: TICKETS AND BOOKING, sealed on the phone: a confirmation number and a link saved from Plans; the viewer at full brightness;
+// Running late moving the calendar entry in place; the outing's steps past leaving (parking from OpenStreetMap, the stand-in's here),
+// the tickets coming up once parked; a screenshot shared to the app
+await step('tickets, parking and the walk in', async () => {
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "today" } }); scrollTo(0, 0)'); await wait(800);
+  const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 90) / 15) * 15; if (s > 1380) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive && p.cost && !/^free/i.test(p.cost)); if (!p) return null; const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 90, title: p.n, place: p.area || '', cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
+  if (!plan) { skipped++; console.log('SKIPPED tickets: no time left today for an outing (after 11 PM)'); return; }
+  const P = JSON.stringify(plan), box = '.ptix[data-p=' + P + ']';
+  // the calendar entry moves in place with Running late
+  await js(`FE.ACTS.calback({ dataset: { p: ${P} } })`); await wait(700);
+  const c1 = await js(`String(FE.S.plans[${P}].cal || '')`), d1 = c1 ? sh(`content query --uri content://com.android.calendar/events --projection dtstart --where "_id=${c1}"`) : '';
+  await js(`FE.ACTS.olate({ dataset: { p: ${P} } })`); await wait(700);
+  const c2 = await js(`String(FE.S.plans[${P}].cal || '')`), d2 = c2 ? sh(`content query --uri content://com.android.calendar/events --projection dtstart --where "_id=${c2}"`) : '';
+  const n1 = +((d1.match(/dtstart=(\d+)/) ?? [])[1] ?? 0), n2 = +((d2.match(/dtstart=(\d+)/) ?? [])[1] ?? 0);
+  yes('2.12: Running late moves its calendar entry in place (the same one, 10 minutes later): ' + c1 + ' → ' + c2 + ', ' + (n2 - n1) / 60000 + ' min', !!c1 && c1 === c2 && n2 - n1 === 600000);
+  await js('FE.ACTS.tab({ dataset: { tab: "plans" } })'); await wait(1100);
+  yes('Plans says it needs tickets: ' + await text(box), /none saved yet/.test(await text(box) ?? '')); await shot('31-plans-tickets-needed');
+  await tap(box, .5, .5, 1100); yes('…a tap opens Tickets and booking', await js('FE.S.info === "tix" && !!document.querySelector(".tixadd")'));
+  await tap('[data-act=tixw][data-w=res]', .5, .5, 500); await tap('[data-act=tixadd][data-k=code]', .5, .5, 900);
+  await tap('#tixc', .5, .5, 500); sh('input text ABC12345'); await wait(500); await js('document.activeElement?.blur()'); await wait(600);   // the keyboard down
+  await tap('[data-act=tixsave][data-k=code]', .5, .5, 1000);
+  await tap('[data-act=tixw][data-w=ticket]', .5, .5, 500); await tap('[data-act=tixadd][data-k=link]', .5, .5, 900);
+  await tap('#tixu', .5, .5, 500); sh("input text 'https://example.com/tickets/42'"); await wait(500); await js('document.activeElement?.blur()'); await wait(600);
+  await tap('[data-act=tixsave][data-k=link]', .5, .5, 1000);
+  const sealed = await js('FamilyAndroid.sealRead("tix")') ?? '', loose = await js('Object.keys(localStorage).some(k => (localStorage.getItem(k) || "").includes("ABC12345"))');
+  yes('a confirmation number and a link, sealed on the phone (none in the page’s storage): ' + await js(`(FE.S.tix[${P}]?.L ?? []).map(t => t.k + '/' + t.w).join(', ')`), /ABC12345/.test(sealed) && /example\.com\/tickets\/42/.test(sealed) && !loose);
+  yes('…the first one marks it booked', await js(`!!FE.S.plans[${P}].st.booked`)); await shot('31b-tickets-saved');
+  await tap('.tixgo', .5, .5, 1300);
+  yes('the viewer: a ticket a screen, the screen all the way up: ' + await text('.tv-n'), await js('FE.S.info === "tixshow" && !!document.querySelector(".tstrip .tpage .tcode") && FamilyAndroid.isBright()')); await shot('31c-ticket-viewer');
+  await tap('[data-act=tixstep][data-d="1"]', .5, .5, 1000); yes('…Next goes to the next one: ' + await text('.tv-n'), /^2 of 2$/.test(await text('.tv-n') ?? ''));
+  await back(); yes('…and Back turns the screen down again', await js('!FamilyAndroid.isBright() && FE.S.info === "tix"'));
+  await back(); yes('Plans says they’re saved: ' + await text(box), /Saved: 1 reservation, 1 ticket/.test(await text(box) ?? ''));
+  // the outing: steps past leaving, parking near the place (asked by the place's point), the tickets once parked
+  await js(`FE.ACTS.outing({ dataset: { p: ${P} } })`); await wait(1500);
+  const steps = await js('[...document.querySelectorAll(".osteps li")].map(l => l.innerText.replace(/\\s+/g, " ")).join(" | ")');
+  yes('the outing’s steps go on past leaving: park, then walk in: ' + steps, /: park\b/.test(steps) && /walk in: your tickets come up/.test(steps));
+  yes('…with Parking: ' + await text('.opark2 .plots'), await until('document.querySelectorAll(".plots li").length >= 2', 15000)); await shot('31d-outing-parking');
+  is('…the closest anyone can use, the private lot left out', await js('[...document.querySelectorAll(".plots .pl-t b")].map(b => b.textContent).join(", ")'), 'Free Lot, Test Garage, Store Lot');
+  const asked = (await (await fetch(BASE + '/_seen')).json()).filter(x => x.startsWith('overpass-api.de/'));
+  yes('…asked of OpenStreetMap by the places’ points, once each: ' + asked.length, asked.length >= 1 && asked.length <= 2 && asked.every(x => /around%3A800%2C38\./.test(x)));
+  await tap('.plots li:first-child [data-act=parkpick]', .5, .5, 900);
+  yes('…pick one, and the steps go there: ' + await text('.osteps'), /to Free Lot/.test(await text('.osteps') ?? ''));
+  await js(`FE.S.plans[${P}].gone = Date.now(); FE.paint()`); await wait(1000);
+  yes('on the way: Parking first, and the bar says We’ve parked', await js('document.querySelector(".info-body.out > .box")?.classList.contains("opark2") && !!document.querySelector(".obar [data-act=opark]")')); await shot('31e-outing-driving');
+  await tap('.obar [data-act=opark]', .5, .5, 1600);
+  yes('parked: the tickets come up, the screen all the way up', await js('FE.S.info === "tixshow" && FamilyAndroid.isBright()')); await shot('31f-tickets-at-the-door');
+  await back(); yes('…Back is the outing, saying We’re in', await js('FE.S.info === "outing" && !!document.querySelector(".obar [data-act=oin]") && !FamilyAndroid.isBright()'));
+  await tap('.obar [data-act=oin]', .5, .5, 1000); yes('…and in', await js(`!!FE.S.plans[${P}].inside`));
+  // a screenshot shared to the app: kept sealed, then "Save to which plan?"
+  let shared = false;
+  try {
+    adb('push', new URL('../web/icon-192.png', import.meta.url).pathname, '/data/local/tmp/fe-ticket.png');
+    sh('content insert --uri content://media/external/images/media --bind _display_name:s:fe-ticket.png --bind mime_type:s:image/png --bind relative_path:s:Pictures/');
+    const id = (sh(`content query --uri content://media/external/images/media --projection _id --where "_display_name='fe-ticket.png'"`).match(/_id=(\d+)/) ?? [])[1];
+    if (id) { sh(`sh -c 'content write --uri content://media/external/images/media/${id} < /data/local/tmp/fe-ticket.png'`); sh(`am start -n ${MAIN} -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/${id} --grant-read-uri-permission`); shared = await until('FE.S.info === "tixin"', 8000); }
+  } catch (e) { console.log('share: ' + e.message); }
+  if (!shared) { skipped++; console.log('SKIPPED a shared screenshot: the test phone wouldn’t hand the picture over'); }
+  else {
+    await shot('31g-save-to-which-plan'); await tap('[data-act=tixinto][data-p=' + P + ']', .5, .5, 1300);
+    yes('a shared screenshot is saved to the plan, sealed: ' + await js(`(FE.S.tix[${P}]?.L ?? []).map(t => t.k).join(', ')`), await js(`(FE.S.tix[${P}]?.L ?? []).some(t => t.k === "pic" && /^[0-9a-f]{16}$/.test(t.id))`));
+    yes('…and shows', await js(`new Promise(ok => { const t = FE.S.tix[${P}].L.find(t => t.k === "pic"), i = new Image(); i.onload = () => ok(i.naturalWidth > 0); i.onerror = () => ok(false); i.src = "tix/" + t.id + "-0"; })`));
+  }
+  await js(`for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.unplan({ dataset: { p: ${P} } })`); await wait(800);
+  yes('taken off: its tickets stay, if it’s planned again: ' + await text('#toast'), /Its tickets stay/.test(await text('#toast') ?? '') && await js(`(FE.S.tix[${P}]?.L ?? []).length >= 2`));
+  await js('FE.ACTS.tab({ dataset: { tab: "today" } })'); await wait(600);
+});
+
 // 2.5: the small widgets beside the big one: Next up, the search bar (Find, ready to type) and Pick for me (Decide)
 await step('the small widgets', async () => {
   await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 2000);
@@ -757,6 +837,34 @@ await step('her days off, on the widget', async () => {
   await back(); await wait(1500); await key('HOME', 1000); await lab('374x204', 1500);
   yes('…and the widget’s space is blank again', findAll(ui(), /^Nothing planned on /).length === 0); await shot('22c-widget-blank');
   await key('HOME', 800);
+});
+
+// 2.12: THE WIDGET'S EMAIL: his email app's new-mail alerts, beside the picks, under a cover (the shell's own alerts stand in: the test
+// phone has no Gmail). Only who it's from and the subject, sealed; off forgets them
+await step('the widget’s email', async () => {
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "today" } })'); await wait(600);
+  sh(`cmd notification allow_listener ${PKG}/${PKG}.MailListener`); await wait(1000);
+  is('the email app: the shell, standing in for Gmail', await js('FamilyAndroid.widgetTap("mail", "com.android.shell")'), true);
+  await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(1000);
+  for (const [tag, from, subj] of [['fe1', 'Ann Smith', 'Lunch on Friday?'], ['fe2', 'Library', 'Your hold is ready']]) { sh(`cmd notification post -t '${from}' ${tag} '${subj}'`); await wait(900); }
+  const st = JSON.parse(await js('FamilyAndroid.mailState()'));
+  yes('Notification access on, and the alerts kept: ' + JSON.stringify({ access: st.access, count: st.count }), st.access === true && st.count >= 2);
+  yes('…none of it in the page’s storage', await js('!Object.keys(localStorage).some(k => (localStorage.getItem(k) || "").includes("Lunch on Friday"))'));
+  await js('document.querySelector("[data-act=info]")?.click()'); await wait(900); await js('FE.ACTS.mailset()'); await wait(900);
+  yes('Settings, The widget’s email: on, and allowed', await js('document.querySelector("#mailbox .switch")?.getAttribute("aria-checked") === "true"') && /Allowed/.test(await text('#panel') ?? '')); await shot('32-widget-email-settings');
+  await key('HOME', 800); await lab('374x326', 2200);
+  let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail.xml`, xml);
+  const cover = findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0];
+  yes('the widget: the emails beside the picks, covered', !!cover && !findAll(xml, /^Email from Ann Smith/)[0] && findAll(xml, /^Book ahead: /).length >= 1); await shot('32b-widget-email-covered');
+  if (cover) { sh(`input tap ${cover.x} ${cover.y}`); await wait(2000); xml = ui(); }
+  yes('…a tap shows them, the newest first', !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Ann Smith: Lunch on Friday\?\. Opens it\.$/)[0]); await shot('32c-widget-email-shown');
+  const eye = findAll(xml, /^Cover the emails$/)[0]; if (eye) { sh(`input tap ${eye.x} ${eye.y}`); await wait(2000); xml = ui(); }
+  yes('…and the corner button covers them again', !!eye && !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0]);
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ on: false }))'); await wait(600);
+  const st2 = JSON.parse(await js('FamilyAndroid.mailState()'));
+  yes('off: the widget’s emails are forgotten', st2.on === false && st2.count === 0);
+  sh(`cmd notification disallow_listener ${PKG}/${PKG}.MailListener`); await js('FamilyAndroid.widgetTap("mail", "")');
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(500);
 });
 
 // 1.17: "How was it?" only once he has left: at the place after it started, then away. The looks here are given places (the test

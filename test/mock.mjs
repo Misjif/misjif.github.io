@@ -77,6 +77,14 @@ const studio = () => { const d8 = x => x.iso.replace(/-/g, ''), sat = days.find(
   L.push('BEGIN:VEVENT', 'UID:dance@studio.test', 'DTSTART;TZID=America/New_York:' + d8(sat) + 'T090000', 'DTEND;TZID=America/New_York:' + d8(sat) + 'T094500', 'RRULE:FREQ=WEEKLY;COUNT=5', 'SUMMARY:Toddler Dance Party', 'LOCATION:Bluegrass Dance Studio\\, 55 W Main St\\, Lexington\\, KY 40507', 'DESCRIPTION:Music and movement for ages 1 to 4.', 'END:VEVENT');
   L.push('BEGIN:VEVENT', 'UID:trivia@studio.test', 'DTSTART;TZID=America/New_York:' + d8(days[2]) + 'T200000', 'SUMMARY:Adults Only Trivia Night', 'LOCATION:Bluegrass Dance Studio', 'END:VEVENT', 'END:VCALENDAR');
   return L.join('\r\n'); };
+// 2.12: OpenStreetMap's parking around a point: a private lot (the closest, left out), a free lot, a paid garage, a shop's lot, one too far
+const overpass = q => {
+  const m = /around:800,([-\d.]+),([-\d.]+)/.exec(q); if (!m) return JSON.stringify({ elements: [] });
+  const la = +m[1], lo = +m[2], n = (id, dla, dlo, tags) => ({ type: 'node', id, lat: +(la + dla).toFixed(6), lon: +(lo + dlo).toFixed(6), tags: { amenity: 'parking', ...tags } });
+  return JSON.stringify({ version: 0.6, elements: [n(1, .00005, 0, { access: 'private', name: 'Private Lot' }), n(2, .0011, 0, { name: 'Free Lot', fee: 'no', access: 'yes', opening_hours: '24/7' }),
+    { type: 'way', id: 3, center: { lat: la, lon: +(lo + .0034).toFixed(6) }, tags: { amenity: 'parking', parking: 'multi-storey', name: 'Test Garage', fee: 'yes', opening_hours: 'Mo-Su 06:00-23:30', capacity: '600' } },
+    n(4, -.0007, 0, { access: 'customers', name: 'Store Lot' }), n(5, .02, 0, { name: 'Too Far' })] });
+};
 const seen = [];
 http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'), [, host, ...rest] = u.pathname.split('/'), path = '/' + rest.join('/');
@@ -94,6 +102,7 @@ http.createServer((q, s) => {
   else if (host === 'bluegrass-studio.test' && path === '/calendar.ics') { body = studio(); type = 'text/calendar'; }
   else if (host === 'api.open-meteo.com') { body = JSON.stringify(weather()); type = 'application/json'; }
   else if (host === 'en.wikipedia.org') { body = JSON.stringify(WIKI); type = 'application/json'; }
+  else if (host === 'overpass-api.de' && path === '/api/interpreter') { body = overpass(u.searchParams.get('data') ?? ''); type = 'application/json'; }   // 2.12: parking
   else if (host === '_seen') { body = JSON.stringify(seen); type = 'application/json'; }
   else if (host === 'tile.openstreetmap.org' && /^\/\d+\/\d+\/\d+\.png$/.test(path)) { tileHeads.push({ ua: q.headers['user-agent'] ?? '', ref: q.headers.referer ?? '' }); const [, , x, y] = path.split(/[/.]/); body = tilePng(+x, +y); type = 'image/png'; }
   else if (host === 'geo') { const at = geoOf(u.searchParams.get('q')); if (at) { body = JSON.stringify(at); type = 'application/json'; } }

@@ -377,7 +377,7 @@ public class EventsWidget extends AppWidgetProvider {
         boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), access = MailListener.allowed(c), one = size == STRIP || size == TALL;
         JSONArray items = access ? MailListener.state(c).optJSONArray("items") : null;
         int count = items == null ? 0 : Math.min(n, items.length());
-        if ("swipe".equals(how) && access) {   // a list: its first row is the cover; a swipe up shows the emails, a swipe down covers them
+        if ("swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31) {   // a list: its first row is the cover; a swipe up shows the emails, a swipe down covers them (Android 12 on; before, a tap)
             v.setViewVisibility(R.id.mrows, View.GONE); v.setViewVisibility(R.id.mcover, View.GONE); v.setViewVisibility(R.id.meye, View.GONE);
             v.setViewVisibility(R.id.mlist, View.VISIBLE);
             String pkg = c.getPackageName();
@@ -642,6 +642,9 @@ public class EventsWidget extends AppWidgetProvider {
         boolean picks = size != COMPACT, one = size == STRIP || size == TALL;
         v.removeAllViews(R.id.picks1); v.removeAllViews(R.id.picks);   // 2.12: the first pick across the width, the others beside the emails
         v.setViewVisibility(R.id.pcol, picks && wk != null ? View.VISIBLE : View.GONE);
+        // 2.12: the newest emails, beside the second and third picks, when they're on (Settings, The widget's email). With them off,
+        // every pick goes in the first column, as before
+        boolean mail = picks && wk != null && wide && MailListener.on(c);
         int added = 0;
         v.setViewVisibility(R.id.pempty, picks && wk == null ? View.VISIBLE : View.GONE);
         if (picks && wk != null) {
@@ -683,12 +686,13 @@ public class EventsWidget extends AppWidgetProvider {
                         r.setContentDescription(R.id.pnext, (again ? "Tap again for another idea: " : "Another idea, with two quick taps: ") + label);
                     }
                 }
-                v.addView(added++ == 0 ? R.id.picks1 : R.id.picks, r);
+                v.addView(mail && added > 0 ? R.id.picks : R.id.picks1, r);
+                added++;
             }
         }
+        v.setViewVisibility(R.id.prow, mail ? View.VISIBLE : View.GONE);
+        if (mail && Build.VERSION.SDK_INT >= 31) v.setViewLayoutWeight(R.id.prow, Math.max(1, added - 1));   // the first pick and the rest share the height evenly
         // 1.16: her days off in the next 10 days with nothing planned: a nudge beside the picks, until he plans one or keeps time free
-        // 2.12: the newest emails, beside the second and third picks, when they're on (Settings, The widget's email)
-        boolean mail = picks && wk != null && wide && MailListener.on(c);
         drawMail(c, v, id, size, mail);
         JSONObject off = model.optJSONObject("off");
         boolean nudge = off != null && picks && wk != null && wide && !mail, chip = off != null && !nudge && size == COMPACT, bar = off != null && !nudge && !chip;   // 2.5: on every other size, a striped bar along the bottom, or on a 4 × 1 or 2 × 1 a chip by the time

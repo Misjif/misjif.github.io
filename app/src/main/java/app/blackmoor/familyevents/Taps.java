@@ -46,7 +46,9 @@ final class Taps {
 
     static boolean set(Context c, String spot, String pick) {
         if (index(spot) < 0 || pick == null || !(pick.isEmpty() || "app".equals(pick) || PKG.matcher(pick).matches() && (launchable(c, pick) || "mail".equals(spot) && installed(c, pick)))) return false;
+        boolean changed = !pick.equals(get(c, spot));
         prefs(c).edit().putString(spot, pick).apply();
+        if ("mail".equals(spot) && changed) MailListener.restart(c);   // 2.12: another email app: its emails, not the last one's
         EventsWidget.updateAll(c);
         return true;
     }
