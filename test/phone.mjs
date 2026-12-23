@@ -18,6 +18,14 @@ const start = async () => { const o = sh(`am start -W -n ${MAIN} --es testBase $
 const ensure = async () => { if (top() !== MAIN) { await start(); await attach(); return; } try { await Promise.race([js('1'), new Promise((y, z) => setTimeout(() => z(new Error('slow')), 3000))]); } catch { await attach(); } };
 const back = async () => { await key('BACK', 1200); };
 const home = async () => { for (let i = 0; i < 5 && top() !== MAIN; i++) { await key('BACK', 1000); if (/launcher/i.test(top())) break; } if (top() !== MAIN) { await start(); await attach(); } else await ensure(); };
+// Settings from Now. 2.8: a tap that lands just as the page repaints can come to nothing (the button under the finger is a new one when it
+// lifts); then one more try, with a note of what the first one met, so a real fault still shows in the log
+const openSettings = async () => {
+  await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 600);
+  if (await until('FE.S.info === true && !!document.querySelector("#tipsbox")', 2500)) return;
+  console.log('note: the first tap on Settings opened nothing: ' + await js('JSON.stringify({ info: FE.S.info, open: FE.S.open, idea: FE.S.idea, loading: FE.S.loading, tour: !!document.querySelector("#tour"), sheet: !document.getElementById("sheet").hidden, at: (() => { const b = document.querySelector(".hero [data-act=info]")?.getBoundingClientRect(); const e = b && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e ? e.tagName + "." + (e.getAttribute("class") ?? "") + (e.closest("[data-act]") ? " in " + e.closest("[data-act]").dataset.act : "") : "none"; })() })') + ' | top ' + top());
+  await tap('.hero [data-act=info]', .5, .5, 1000);
+};
 const step = async (name, f, first = false) => { try { if (!first) await ensure(); await f(); } catch (e) { bad++; console.log('FAIL', name, 'stopped:', String(e.message ?? e).slice(0, 500)); await shot('stopped-' + name.replace(/\W+/g, '-')).catch(() => {}); } };
 const ui = () => { try { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); } catch { return ''; } };
 const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) return { t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }; } } return null; };
@@ -83,8 +91,9 @@ await step('the calendar', async () => {
   await tap('.tile:nth-child(2)', .5, .5, 1200); await shot('03-tomorrow');
   // 2.7.1: the clouds keep their own place and size, not the rain's (that cut them off in a line under the date). Not their motion:
   // this phone has Android's animations off, so the app stops all motion here (as it should)
-  const cl = await js('(() => { const d = document.querySelector(".psky .drift"), s = d && getComputedStyle(d); return d ? [d.className, s.top, s.backgroundSize, s.backgroundRepeat].join(" | ") : "no clouds"; })()');
-  yes('2.7.1: tomorrow’s clouds keep their own place and size, not the rain’s: ' + cl, /^drift overcast \| [1-9][\d.]*px \| 711px 150px \|/.test(cl));
+  // 2.8: two layers now, a far thin one and a nearer one, each with its own place and size
+  const cl = await js('[...document.querySelectorAll(".psky .drift")].map(d => { const s = getComputedStyle(d); return [d.className, s.top, s.backgroundSize, s.backgroundRepeat].join(" | "); }).join(" / ") || "no clouds"');
+  yes('2.7.1: tomorrow’s clouds keep their own place and size, not the rain’s: ' + cl, /^drift far overcast \| [1-9][\d.]*px \| 494px 104px \|[^/]*\/ drift near overcast \| [1-9][\d.]*px \| 711px 150px \|/.test(cl));
   if (made) {
     yes('tomorrow, the appointment moves events into their own section', await js('!!document.querySelector(".sec.fold.clash")'));
     await tap('.sec.fold.clash', .5, .5, 900); await shot('04-clashes');
@@ -299,7 +308,7 @@ await step('the widget page, shortcuts, what the app knows', async () => {
   is('a pick sticks: the time opens Settings', await js('FamilyAndroid.widgetTap("clock", "com.android.settings") && JSON.parse(FamilyAndroid.widgetTaps()).clock.p'), 'com.android.settings');
   yes('…a made-up app is turned down', await js('FamilyAndroid.widgetTap("clock", "no.such.app") === false'));
   is('…and The usual puts it back', await js('FamilyAndroid.widgetTap("clock", "") && JSON.parse(FamilyAndroid.widgetTaps()).clock.p'), '');
-  await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000); await js('document.querySelector("[data-act=wtaps]").scrollIntoView({ block: "center" })'); await wait(300);
+  await openSettings(); await js('document.querySelector("[data-act=wtaps]").scrollIntoView({ block: "center" })'); await wait(300);
   await tap('[data-act=wtaps]', .5, .5, 1200);
   yes('2.4: the widget page: its drawing and the three spots', await js('!!document.querySelector(".wdia") && document.querySelectorAll("[data-act=wtapfor]").length === 3')); await shot('26a-widget-page');
   await tap('[data-act=wtapfor][data-k=wx]', .5, .5, 1200);
@@ -405,7 +414,7 @@ await step('refresh and the info page', async () => {
 // calendar; one of its events is Lex Fun 4 Kids' too, so it shows once, with "Also on"
 await step('his own event sources', async () => {
   await home(); if (await js('location.hash') !== '#today') await tap('.tab[data-tab=today]', .5, .5, 900);
-  await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000);
+  await openSettings();
   await js('document.querySelector("[data-act=srcs]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=srcs]', .5, .5, 1000);
   yes('2.6: Settings → Event sources: the two built in, working: ' + await text('.srcs .sgroup'), await js('document.querySelectorAll(".srcs .sgroup .srow").length === 2 && !document.querySelector(".srcs .sv.bad")'));
   await shot('28a-sources');
@@ -702,7 +711,7 @@ await step('how was it, once he has left', async () => {
 
 // 1.15: the guided tour, from Settings (2.0: Learn the app, Start over): play it again, Next, Back, Android's Back, the round "?", Skip these
 await step('the guided tour', async () => {
-  await js('scrollTo(0, 0)'); await tap('.hero [data-act=info]', .5, .5, 1000);
+  await openSettings();
   yes('Settings has the tips switch, off now', await js('document.querySelector("#tipsbox .switch")?.getAttribute("aria-checked") === "false"'));
   // 2.0: Learn the app, with a part for each screen; Start over plays the tour from the start
   await tap('[data-act=learn]', .5, .5, 1200); yes('Learn the app: ' + await text('.learnhead > div:last-child b'), /of \d+ tips seen/.test(await text('.learnhead > div:last-child b') ?? '') && await js('document.querySelectorAll(".lpart").length') >= 7); await shot('20b-learn');
