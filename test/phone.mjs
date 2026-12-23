@@ -154,8 +154,8 @@ await step('save one', async () => {
   await js('scrollTo(0, 0)'); const id = await js('document.querySelector(".ev .star").dataset.id');
   await tap(`.ev .star[data-id="${id}"]`, .5, .5, 900);
   yes('saved: ' + id, await js(`!!FE.S.saved[${JSON.stringify(id)}]`));
-  // 2.0: four tabs that never move; Saved is a part of Our week
-  is('four tabs', await js('[...document.querySelectorAll("#tabs .tab")].map(t => t.getAttribute("aria-label"))'), ['Now', 'Find', 'Our week', 'Ideas']);
+  // 2.0: tabs that never move; Saved is a part of Our week. 2.11: five, with Plans beside Our week
+  is('five tabs', await js('[...document.querySelectorAll("#tabs .tab")].map(t => t.getAttribute("aria-label"))'), ['Now', 'Find', 'Our week', 'Plans', 'Ideas']);
   await tap('.tab[data-tab=plan]', .5, .5, 1000); is('Our week', await js('location.hash'), '#plan'); await shot('07-saved');
   yes('it is there, under Saved', await js(`!!document.querySelector(".sec.saved") && !!document.querySelector('#view .ev .star[data-id="' + ${JSON.stringify(id)} + '"]')`));
   await back(); is('Back goes to Today', await js('location.hash'), '#today');

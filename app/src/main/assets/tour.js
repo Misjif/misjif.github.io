@@ -79,7 +79,7 @@ const shown = q => { const e = document.querySelector(q); if (!e) return null; c
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
 let tourNap = null;   // 2.1: Back on a tip rests the tour for that screen, so the next Back can leave the app
-const maybeTour = () => { if (tourNap && tourNap !== screenNow()) tourNap = null; if (!S.tips.on || tour || tourNap || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || !S.tips.on || !tipsAllowed()) return; const L = tipsHere(false); if (L.length) startTour(L); }, 800); };
+const maybeTour = () => { if (tourNap && tourNap !== screenNow()) tourNap = null; if (!S.tips.on || tour || tourNap || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || !S.tips.on || !tipsAllowed()) return; tipQ(); const L = tipsHere(false); if (L.length) startTour(L); }, 800); };   // 2.11: the "?" first (a redraw just before could have taken it), so its own tip isn't skipped
 const startTour = L => { tour = { L, i: 0 }; showTip(); tipQ(); deep(); };   // deep: Android's Back comes to the page while a tip is up
 const endTour = () => { tour = null; $('#tour')?.remove(); tipQ(); deep(); };
 const showTip = () => {
