@@ -668,13 +668,25 @@ html:not([data-look=dark]) .week .round, html:not([data-look=dark]) .info-top .r
 .psky.fresh .sky-img:not(.was) { animation: skyIn 2.6s ease both; }
 @keyframes skyIn { from { opacity: 0; } }
 /* what moves: clouds drifting, twinkling stars, the moon, rain, snow and fog */
-.psky .drift { position: absolute; left: 0; right: 0; top: 6%; height: 150px; background-repeat: repeat-x; background-size: 711px 150px; opacity: .5; animation: skyDrift 240s linear infinite; }
+.psky .drift { position: absolute; left: 0; right: 0; background-repeat: repeat-x; }
 .psky .drift.day { background-image: url(sky/clouds-day.webp); } .psky .drift.dusk { background-image: url(sky/clouds-dusk.webp); }
-.psky .drift.night { background-image: url(sky/clouds-night.webp); opacity: .42; } .psky .drift.overcast { background-image: url(sky/clouds-rain.webp); opacity: .62; animation-duration: 150s; }   /* 2.7.1: was "drift rain", which the rain's own rule (.psky .rain) also caught: the clouds were squashed into a band from the very top that ended in a hard line */
+.psky .drift.night { background-image: url(sky/clouds-night.webp); } .psky .drift.overcast { background-image: url(sky/clouds-rain.webp); }   /* 2.7.1: was "drift rain", which the rain's own rule (.psky .rain) also caught */
+/* 2.8: two layers, a high thin one and a nearer one, moving with the westerly wind (right to left as the view faces south): a cloud
+   crosses the screen in about two minutes, a high one in seven; under a cloud deck the wind is stronger */
+.psky .drift.far { top: 3%; height: 104px; background-size: 494px 104px; opacity: .36; animation: skyDriftFar 420s linear infinite; }
+.psky .drift.near { top: 12%; height: 150px; background-size: 711px 150px; opacity: .56; animation: skyDrift 150s linear infinite; }
+.psky .drift.night.near { opacity: .46; } .psky .drift.night.far { opacity: .3; }
+.psky .drift.overcast.near { opacity: .64; animation-duration: 95s; } .psky .drift.overcast.far { opacity: .46; animation-duration: 260s; }   /* 2.7.1: was "drift rain", which the rain's own rule (.psky .rain) also caught: the clouds were squashed into a band from the very top that ended in a hard line */
 @keyframes skyDrift { from { background-position-x: 0; } to { background-position-x: -711px; } }
+@keyframes skyDriftFar { from { background-position-x: -180px; } to { background-position-x: -674px; } }
 .psky .tw { position: absolute; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 6px rgba(255, 255, 255, .85); animation: skyTw 3s ease-in-out infinite; }
 @keyframes skyTw { 0%, 100% { opacity: .2; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
-.psky .moon { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; transition: left 2s, top 2s; }
+.psky .celest { position: absolute; left: 0; right: 0; top: 0; height: 70%; overflow: hidden; pointer-events: none; }   /* sky.js sets it to the far ridge: they set behind it */
+.psky .sun { position: absolute; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; background: radial-gradient(circle, #FFFDF2 0 8%, rgba(255, 244, 214, .95) 10%, rgba(255, 226, 160, .42) 17%, rgba(255, 214, 140, .16) 32%, rgba(255, 214, 140, 0) 60%); transition: left 15s linear, top 15s linear; }
+.psky[data-ph=dawn] .sun, .psky[data-ph=dusk] .sun { background: radial-gradient(circle, #FFF1D6 0 8%, rgba(255, 198, 132, .95) 10%, rgba(255, 162, 102, .46) 18%, rgba(255, 142, 92, .18) 34%, rgba(255, 142, 92, 0) 62%); }
+.psky .sun.veiled { opacity: .32; filter: blur(12px); }   /* behind a cloud deck: only where it is, a brighter patch */
+.psky .moon { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; transition: left 15s linear, top 15s linear; }
+.psky .moon svg { display: block; } .psky .moon .dim { opacity: .2; } .psky .moon.pale { opacity: .6; } .psky .moon.pale .dim { opacity: 0; }
 .psky .rain { position: absolute; inset: 0; background: url(sky/rain.webp) 0 0 / 320px 320px repeat; animation: skyRain .8s linear infinite; }
 .psky .rain.far { background-size: 180px 180px; opacity: .55; animation: skyRainFar 1.3s linear infinite; }
 @keyframes skyRain { to { background-position: -58px 320px; } }
@@ -1015,3 +1027,27 @@ body:has(#q:focus) .fm-tog.float { display: none; }   /* 2.4: not over the resul
 .sa-ev .tag { margin-top: 6px; display: inline-flex; } .sa-ev .tag .ic { width: 14px; height: 14px; color: var(--mint); }
 /* 2.7 polish */
 .linkform > .callout { margin: 4px 0 10px; }   /* as wide as the fields under it */
+
+/* ===== 2.8: YOUR PLANS (plans.js): the bar on Our week and Now, and every plan by month ===== */
+.plansbar { background: linear-gradient(135deg, rgba(142, 216, 255, .16), rgba(142, 216, 255, .05)); border-color: rgba(142, 216, 255, .3); } .plansbar > .ic:first-child { color: var(--sky); }
+.plist { padding-bottom: 32px; }
+.plist-sum { margin: 2px 4px 6px; color: var(--soft); font-size: 14px; line-height: 1.45; }
+.plist-m { margin: 18px 4px 8px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--soft2); }
+.ptile { margin: 0 0 10px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.ptile.maybe { border-style: dashed; border-color: rgba(var(--w), .3); }
+.ptile-main { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; text-align: left; border-radius: 18px; }
+.ptile-main > .ic { width: 18px; height: 18px; color: var(--soft2); flex: none; }
+.pdate { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0 7px; border-radius: 14px; background: rgba(var(--w), .07); }
+.pdate i { font-style: normal; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+.pdate b { font-family: var(--display); font-size: 24px; line-height: 1.05; }
+.pdate em { display: inline-flex; align-items: center; gap: 2px; margin-top: 2px; font-style: normal; font-size: 12px; color: var(--soft); } .pdate em .sky { width: 14px; height: 14px; }
+.pmid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pmid b { font-size: 16px; line-height: 1.3; }
+.pmid > i { font-style: normal; font-size: 13.5px; color: var(--soft); }
+.pbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pb { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 8px; border-radius: 12px; background: rgba(var(--w), .07); font-size: 12px; font-weight: 600; color: var(--soft); } .pb .ic { width: 14px; height: 14px; }
+.pb.maybe { color: var(--gold); } .pb.ok { color: var(--mint); }
+.pgone { font-style: normal; font-size: 12.5px; color: var(--iffy); }
+.ptile-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 14px 12px 86px; }
+.ptile-acts .btn.sm { margin: 0; } .ptile-acts .linkbtn { margin: 0 0 0 auto; min-height: 40px; } .ptile-acts .linkbtn.warn { color: var(--rose); }
+.plist-empty { text-align: center; padding: 40px 16px; } .plist-empty > .ic { width: 44px; height: 44px; color: var(--soft2); } .plist-empty p { color: var(--soft); line-height: 1.45; }

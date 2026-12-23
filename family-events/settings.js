@@ -45,7 +45,7 @@ const calBoxes = () => '<div class="box"><h3>Your calendar</h3><p style="margin-
 const PARTS = [
   ['now', 'Now', 'sun', ['today']],
   ['find', 'Find', 'search', ['explore']],
-  ['week', 'Our week and Plan the week', 'calendar', ['plan', 'checkin', 'offdays', 'decide']],
+  ['week', 'Our week and Plan the week', 'calendar', ['plan', 'plans', 'checkin', 'offdays', 'decide']],
   ['ideas', 'Ideas', 'ideas', ['ideas', 'idea']],
   ['event', 'An event page', 'star', ['event']],
   ['outing', 'Outing day and How was it', 'car', ['outing', 'rate']],
