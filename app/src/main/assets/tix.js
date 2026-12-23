@@ -294,7 +294,8 @@ const mailSetView = () => {
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>The widget’s email</h1></div><div class="info-body set">';
   h += '<div class="sgroup">' + swrow('mailon', 'Newest emails on the widget', 'Beside the second and third picks, under a cover that you open.', on, 'mailbox') + '</div>';
   if (on) {
-    h += slabel('Android’s OK') + (ok ? '<div class="box"><div class="big-line ok">' + ic('check') + '<b>Allowed</b></div><p>It reads only ' + esc(m.appName || 'Gmail') + '’s new-mail alerts. Every other app’s alerts are ignored.</p></div>'
+    h += slabel('Android’s OK') + (ok ? '<div class="box"><div class="big-line ok">' + ic('check') + '<b>Allowed</b></div><p>It reads only ' + esc(m.appName || 'Gmail') + '’s new-mail alerts. Every other app’s alerts are ignored.</p>' +
+        (m.listening === false ? '<p class="snote warn">' + ic('alert') + 'Android has it stopped right now, so no email can come in. Check it, below, starts it again.</p>' : '') + '</div>'
       : '<div class="box"><p style="margin-top:0">The widget shows your email app’s new-mail alerts, so Android asks you to turn on Notification access for Family Events. No sign-in, no password.</p><div class="row"><button class="btn gold" data-act="mailaccess">' + ic('check') + 'Turn it on</button></div>' +
         '<p class="snote">If Android says it’s a restricted setting (it does for apps not from the Play Store): tap App info, then ⋮ at the top right, then Allow restricted settings. Then Turn it on again.</p><div class="row"><button class="btn glass" data-act="mailinfo">' + ic('info') + 'App info</button></div></div>');
     h += slabel('Which emails') + '<div class="sgroup">' + srow('wtapfor', 'mail', 'Email app', 'Its new emails show, and a tap opens one in it', m.appName || 'Gmail', ' data-k="mail"') + '</div>' +
@@ -304,8 +305,59 @@ const mailSetView = () => {
     h += slabel('How many') + '<div class="opts">' + [1, 2, 3].map(n => mailOpt('mailn', 'n', String(n), String(m.n ?? 3), n === 1 ? 'The newest' : 'Newest ' + n)).join('') + '</div>';
     h += slabel('The cover') + '<div class="opts">' + mailOpt('mailhow', 'how', 'tap', m.how || 'tap', 'Tap it', 'A tap on the cover shows them') + mailOpt('mailhow', 'how', 'corner', m.how || 'tap', 'Corner button', 'A small eye at the bottom right') + mailOpt('mailhow', 'how', 'swipe', m.how || 'tap', 'Swipe it', 'Up slides the cover away, down slides it back') + '</div>';
     h += slabel('Covers them again') + '<div class="opts">' + [[1, 'After 1 min'], [5, 'After 5 min'], [15, 'After 15 min'], [0, 'Not by itself']].map(([v, b]) => mailOpt('mailauto', 'auto', String(v), String(m.auto ?? 1), b)).join('') + '</div>';
+    h += slabel('Not working?') + '<div class="sgroup">' + srow('mailcheck', 'search', 'Check it', 'What’s coming in, what isn’t and why, and a test email', '') + '</div>';   // 2.12.3
   }
   h += '<div class="box mailpriv"><h3>' + ic('eyeoff') + 'Private by design</h3><p style="margin-top:0">Read on this phone from the alerts your email app already shows: only who it’s from, the subject and when, for the newest three, locked with the phone’s security chip. Never the email itself, never sent anywhere. Turning it off forgets them.</p></div>';
+  return h + '</div>';
+};
+
+// 2.12.3: THE EMAIL CHECK (Settings, The widget's email, Check it). Brian, 23 Dec 15:44: "the email on the widget STILL does not
+// work ... I need you to do a real in depth investigation". Every step an email takes to the widget could fail without a word, so this
+// asks the phone, step by step: on, Android's OK, Android running the listener (and since when), alerts from any app since (a count),
+// his email app's alerts showing now and the last ones it saw (their shape and what became of each; never who from or what about),
+// how many are kept, whether saving works here, and a test alert from this app run through the same steps to the widget.
+const mailChk = () => { try { return JSON.parse(A?.mailCheck?.() ?? '{}'); } catch { return {}; } };
+const atWhen = ms => (D.dayOf(ms) === today() ? '' : D.sayDay(D.dayOf(ms), { weekday: 'short' }) + ' ') + D.hm(D.clockOf(ms));
+const MAILWHY = { kept: ['Kept on the widget', 'ok'], test: ['The test: on the widget', 'ok'], summary: ['Skipped: a summary of several (each comes on its own too)', ''], account: ['Skipped: from another account than the one picked', 'warn'],
+  nosender: ['Skipped: no sender in it', 'warn'], ongoing: ['Skipped: not an email (it stays on, like syncing)', ''], call: ['Skipped: a call', ''], empty: ['Skipped: nothing in it', 'warn'],
+  nosave: ['On the widget, but this phone wouldn’t save it', 'warn'], 'test-nosave': ['The test: on the widget, but not saved', 'warn'], error: ['Couldn’t be read', 'warn'] };
+const mailCheckView = () => {
+  if (!S.mailChk || Date.now() - (S.mailChkAt ?? 0) > 3000) { S.mailChk = mailChk(); S.mailChkAt = Date.now(); }
+  const k = S.mailChk, app = k.appName || 'Gmail', log = Array.isArray(k.log) ? k.log : [], real = log.filter(o => !/^test/.test(o.why)), kept = real.filter(o => o.why === 'kept' || o.why === 'nosave');
+  const verdict = (tone, title, text, acts = '') => '<div class="mchk ' + tone + '"><div class="mchk-h">' + ic(tone === 'ok' ? 'check' : 'alert') + '<b>' + esc(title) + '</b></div>' + text + (acts ? '<div class="row">' + acts + '</div>' : '') + '</div>';
+  const btn = (act, icon, label, gold) => '<button class="btn ' + (gold ? 'gold' : 'glass') + '" data-act="' + act + '">' + ic(icon) + esc(label) + '</button>';
+  const p = t => '<p>' + t + '</p>', gmailHelp = p(esc(app + ' doesn’t alert for every email. Out of the box it alerts only for your Primary inbox, so emails sorted into Promotions, Social or Updates never alert, and can’t reach the widget.')) +
+    p(esc('In ' + app + ': ☰ Menu, Settings, your account, Notifications: All. Then Inbox notifications (and each category you want), Notify for every message. Android’s own notification page for ' + app + ' must let it alert too.'));
+  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>Check the widget’s email</h1></div><div class="info-body set">';
+  if (!k.on) h += verdict('bad', 'It’s turned off', p('Turn on Newest emails on the widget first, on the page before this one.'));
+  else if (!k.access) h += verdict('bad', 'Android’s OK is missing', p(esc('Notification access for Family Events is off, so no alert can reach it.')), btn('mailaccess', 'check', 'Turn it on', true) + btn('mailinfo', 'info', 'App info'));
+  else if (!k.installed) h += verdict('bad', 'Can’t find ' + app, p(esc('The email app it watches isn’t on this phone. Pick yours under Email app, on the page before this one.')));
+  else if (!k.listening) h += verdict('bad', 'Android has it stopped', p(esc('Notification access is on, but Android isn’t running the part of Family Events that reads alerts, so nothing comes in. An update or the app being stopped can do this.')) +
+    (k.bgLimited ? p(esc('Battery use for Family Events is set to Restricted, which can stop it: App info, Battery, Unrestricted.')) : '') + p(esc('Tap Restart listening. If it still says stopped, turn Notification access for Family Events off and on.')),
+    btn('mailrelisten', 'refresh', 'Restart listening', true) + btn('mailaccess', 'check', 'Notification access'));
+  else if (!k.saveOk) h += verdict('warn', 'This phone won’t save them', p(esc('Emails still show on the widget while the app is running, but they’re lost when it stops. What Android said: ' + (k.saveErr || 'no reason given') + '.')));
+  else if (k.count > 0) h += verdict('ok', 'Working: ' + k.count + ' email' + (k.count === 1 ? '' : 's') + ' on the widget', p(esc('Under the cover, newest first. New ones come in as ' + app + ' alerts you to them.')));
+  else if (real.length && !kept.length) h += verdict('warn', app + '’s alerts come in, but none were emails it could use', p(esc('What became of each is under Last ' + app + ' alerts, below.')) + gmailHelp, btn('mailappalerts', 'mail', app + '’s alerts in Android'));
+  else h += verdict('warn', 'Listening, but ' + app + ' hasn’t alerted since ' + atWhen(k.conn || Date.now()), (k.any ? p(esc('Other apps’ alerts are coming in (' + k.any + ' since then), so it’s listening. ' + app + ' just hasn’t sent one.')) : p(esc('No alert from any app has come in since then, which is normal if it’s been quiet. A test, below, shows whether one would.'))) + gmailHelp, btn('mailappalerts', 'mail', app + '’s alerts in Android'));
+  // the test, end to end
+  const res = S.mailTestRes, how = S.mailTestHow;
+  h += slabel('A test email') + '<div class="box"><p style="margin-top:0">' + esc('Sends an alert from Family Events shaped like ' + app + '’s (a sender, a subject, an account line) and checks that it reaches the widget the way an email would.') + '</p>' +
+    (res === 'wait' ? '<p class="snote">' + ic('clock') + 'Sending… checking in a few seconds.</p>' : '') +
+    (res === 'ok' ? '<p class="snote ok">' + ic('check') + esc(how === 'direct' ? 'Saved and put on the widget. Family Events can’t send alerts on this phone, so this tested the widget, not the listening: allow its notifications to test that too.' : 'It reached the widget: look for “Test email” under the cover. So the widget can show emails. If ' + app + '’s don’t, it’s not alerting for them (see above).') + '</p>' : '') +
+    (res === 'nosave' ? '<p class="snote warn">' + ic('alert') + esc('It reached the widget, but this phone wouldn’t save it: ' + (k.saveErr || 'no reason given') + '.') + '</p>' : '') +
+    (res === 'missed' ? '<p class="snote warn">' + ic('alert') + esc('It didn’t reach the widget: Android isn’t passing alerts to Family Events. Tap Restart listening, then test again. If it still doesn’t arrive, turn Notification access for Family Events off and on.') + '</p>' : '') +
+    '<div class="row">' + (k.on && k.access ? btn('mailtest', 'send', res && res !== 'wait' ? 'Test again' : 'Send a test email', true) : '') + (k.testIn ? btn('mailtestclear', 'x', 'Remove the test') : '') + '</div></div>';
+  // the facts, step by step
+  const row = (label, val, tone = '') => '<div class="mrow"><span>' + esc(label) + '</span><b class="' + tone + '">' + esc(val) + '</b></div>';
+  h += slabel('Step by step') + '<div class="box mrows">' + row('Turned on', k.on ? 'Yes' : 'No', k.on ? 'ok' : 'bad') + row('Android’s OK (Notification access)', k.access ? 'Allowed' : 'Off', k.access ? 'ok' : 'bad') +
+    row('Listening', k.listening ? 'Since ' + atWhen(k.conn || Date.now()) : 'Stopped' + (k.disc ? ' since ' + atWhen(k.disc) : ''), k.listening ? 'ok' : 'bad') +
+    (k.listening ? row('Alerts from any app since then', String(k.any ?? 0) + (k.anyAt ? ', the last at ' + atWhen(k.anyAt) : '')) : '') +
+    row(app + ' alerts showing now', k.shown >= 0 ? String(k.shown) : 'Can’t tell (not listening)') + row(app + ' alerts it has seen', String(k.mine ?? 0)) +
+    row('Emails on the widget', String(k.count ?? 0) + (k.testIn ? ' and the test' : '')) + row('Saving on this phone', k.saveOk ? 'Works' : 'Fails', k.saveOk ? 'ok' : 'bad') +
+    (k.bgLimited ? row('Battery use', 'Restricted', 'bad') : '') + '</div>';
+  h += slabel('Last ' + app + ' alerts') + (log.length ? '<div class="box mlog">' + log.map(o => { const w = MAILWHY[o.why] ?? [o.why, '']; return '<div class="mlg"><div><span>' + esc(atWhen(o.at)) + '</span><b class="' + w[1] + '">' + esc(w[0]) + '</b></div><small>' + esc(o.shape || '') + '</small></div>'; }).join('') + '</div>'
+    : '<p class="snote">' + esc('None yet. Only its shape and what became of it show here, never who it’s from or what it says.') + '</p>');
+  h += '<div class="row mchk-acts">' + btn('mailrecheck', 'refresh', 'Check again') + (k.on && k.access ? btn('mailrelisten', 'refresh', 'Restart listening') : '') + btn('mailappalerts', 'mail', app + '’s alerts in Android') + '</div>';
   return h + '</div>';
 };
 
@@ -394,6 +446,17 @@ const TIX_ACTS = {
     paintSheet();
   },
   mailaccess: () => { try { A?.mailAccess?.(); } catch { } },
+  // 2.12.3: the check
+  mailcheck: () => { remember(); S.info = 'mailcheck'; S.mailChk = null; S.mailTestRes = null; paintSheet(); PANEL.scrollTop = 0; },
+  mailrecheck: () => { S.mailChk = mailChk(); S.mailChkAt = Date.now(); paintSheet(); toast('Checked again'); },
+  mailrelisten: () => { try { A?.mailRelisten?.(); } catch { } toast('Asking Android to start it again…'); setTimeout(() => { S.mailChk = mailChk(); S.mailChkAt = Date.now(); if (S.info === 'mailcheck' || S.info === 'mailset') paintSheet(); toast(S.mailChk.listening ? 'Listening again' : 'Still stopped: turn Notification access off and on'); }, 6000); },
+  mailappalerts: () => { try { A?.mailAppAlerts?.(); } catch { } },
+  mailtest: () => {
+    const t0 = Date.now(); let how = ''; try { how = A?.mailTest?.() ?? ''; } catch { }
+    S.mailTestHow = how; S.mailTestRes = 'wait'; paintSheet();
+    setTimeout(() => { S.mailChk = mailChk(); S.mailChkAt = Date.now(); const top = (S.mailChk.log ?? []).find(o => /^test/.test(o.why) && o.at >= t0 - 1500); S.mailTestRes = !top ? 'missed' : top.why === 'test' ? 'ok' : 'nosave'; if (S.info === 'mailcheck') paintSheet(); }, how === 'direct' ? 700 : 3500);
+  },
+  mailtestclear: () => { try { A?.mailTestClear?.(); } catch { } S.mailChk = mailChk(); S.mailChkAt = Date.now(); S.mailTestRes = null; paintSheet(); toast('Test removed'); },
   mailinfo: () => { try { A?.appInfo?.(); } catch { } },
   mailacct: b => { try { A?.mailSet?.(JSON.stringify({ acct: b.dataset.a ?? '' })); } catch { } paintSheet(); },
   mailn: b => { try { A?.mailSet?.(JSON.stringify({ n: +b.dataset.n })); } catch { } paintSheet(); },

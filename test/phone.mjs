@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.12.2');
+  is('version', await js('FamilyAndroid.version()'), '2.12.3');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -909,6 +909,26 @@ await step('the widget’s email', async () => {
     if (list2) { const x = (list2[0] + list2[2]) >> 1, h = list2[3] - list2[1]; sh(`input swipe ${x} ${list2[1] + 8} ${x} ${list2[3] + h} 150`); await wait(1800); xml = ui(); }
     yes('…and a swipe down slides the cover back', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]);
   }
+  // 2.12.3: THE CHECK (Brian, 23 Dec 15:44: emails never showed on his phone): what the phone says, step by step; a long-text alert
+  // (the shape Gmail's take); the test email end to end; and Android stopping the listener, which the check shows and Restart undoes
+  await ensure();
+  let chk = JSON.parse(await js('FamilyAndroid.mailCheck()'));
+  yes('the check: on, allowed, listening, saving works, alerts seen and kept: ' + JSON.stringify({ l: chk.listening, any: chk.any, mine: chk.mine, count: chk.count, shown: chk.shown, save: chk.saveOk, why: chk.log?.[0]?.why }), chk.on && chk.access && chk.listening && chk.saveOk && chk.mine >= 2 && chk.count >= 2 && chk.log?.[0]?.why === 'kept');
+  sh(`cmd notification post -S bigtext -t 'School office' fe3 'Early pickup Friday'`); await wait(1500);
+  chk = JSON.parse(await js('FamilyAndroid.mailCheck()'));
+  yes('…a long-text alert (the shape Gmail’s take) is kept too: ' + (chk.log?.[0]?.shape ?? '-'), chk.log?.[0]?.why === 'kept' && /BigText/.test(chk.log?.[0]?.shape ?? ''));
+  const how = await js('FamilyAndroid.mailTest()'); await wait(3500);
+  chk = JSON.parse(await js('FamilyAndroid.mailCheck()'));
+  yes('…the test email (' + how + ') reaches the widget', /^(posted|direct)$/.test(how) && chk.testIn === true && (chk.log ?? []).some(o => o.why === 'test'));
+  await js('FamilyAndroid.mailTestClear()'); await wait(800);
+  yes('…and Remove the test takes it off', JSON.parse(await js('FamilyAndroid.mailCheck()')).testIn === false);
+  await js('FamilyAndroid.mailUnbind()'); await wait(2500);
+  yes('Android stopping the listener shows in the check', JSON.parse(await js('FamilyAndroid.mailCheck()')).listening === false);
+  await js('FamilyAndroid.mailRelisten()'); await wait(7000);
+  yes('…and Restart listening starts it again', JSON.parse(await js('FamilyAndroid.mailCheck()')).listening === true);
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); document.querySelector("[data-act=info]")?.click()'); await wait(800); await js('FE.ACTS.mailset(); FE.ACTS.mailcheck()'); await wait(1500);
+  const ptxt = await text('#panel') ?? '';
+  yes('the check page says it’s working: ' + (ptxt.match(/Working: \d+ emails? on the widget/) ?? ['-'])[0], /Working: \d+ emails? on the widget/.test(ptxt) && /Listening\s*Since/.test(ptxt)); await shot('32f-email-check');
   await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ on: false }))'); await wait(600);
   const st2 = JSON.parse(await js('FamilyAndroid.mailState()'));
   yes('off: the widget’s emails are forgotten', st2.on === false && st2.count === 0);

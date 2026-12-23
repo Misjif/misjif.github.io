@@ -1,11 +1,17 @@
 package app.blackmoor.familyevents;
 
+import android.Manifest;
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Parcelable;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
@@ -23,30 +29,60 @@ import java.util.Map;
  * newest three, sealed on the phone (Sealed, "mail"); never the email's words, never sent anywhere. Every other app's alerts are
  * ignored. A tap on an email on the widget opens that email through the alert's own link while the phone still has it (MailOpen),
  * else the email app. Turning it off in Settings forgets what was kept.
+ *
+ * 2.12.3 (Brian, 23 Dec 15:44: "the email on the widget STILL does not work, I've gotten multiple emails and they never show"):
+ * every step that could fail did so without a word, so there was no way to tell from his phone which one did. Now:
+ * - THE CHECK (Settings, The widget's email, Check it; `check`): whether Android has it listening and since when, how many alerts
+ *   from any app it has seen since (a count only), and for each of his email app's alerts its shape and what became of it (kept, or
+ *   why not). Never who an email is from, its subject or its words. With a test alert from this app (`test`) shaped like an email
+ *   app's, run through the same steps to the widget.
+ * - LISTENING AGAIN (`relisten`): Android can stop a listener (an update, the app stopped) and not start it again; the app asks it to
+ *   when it opens and finds it not listening, and the check's Restart turns it off and on if asking isn't enough.
+ * - MORE SHAPES: the sender from the title, else the big title or the conversation's; the subject from the text, else the long
+ *   text's first line, a list's first line or the last message; a group's summary taken only when it stands alone.
+ * - KEPT IN MEMORY TOO (`mem`): if this phone can't save them sealed, the widget still shows them while the app runs, and the check
+ *   says saving failed and why.
  */
 public class MailListener extends NotificationListenerService {
     static final String GMAIL = "com.google.android.gm";
-    private static final int KEEP = 3;
+    private static final int KEEP = 3, LOG = 10, TESTID = 7731;
+    /** 2.12.3: marks the check's test alert, the one alert of this app's own it takes */
+    static final String TEST = "app.blackmoor.familyevents.MAILTEST", TESTCH = "mailcheck";
     /** The alerts' own links (opening that one email), while the app is running; never written anywhere */
     static final Map<String, PendingIntent> LINKS = new LinkedHashMap<String, PendingIntent>(16, .75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, PendingIntent> e) { return size() > 12; }
     };
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("mail", Context.MODE_PRIVATE); }
+    /** 2.12.3: what the check shows of the past: when it began and stopped listening, and the last alerts of his email app (their
+     *  shape and what became of them, never their words) */
+    static SharedPreferences diag(Context c) { return c.getSharedPreferences("maildiag", Context.MODE_PRIVATE); }
     static boolean on(Context c) { return prefs(c).getBoolean("on", false); }
     static String app(Context c) { String p = Taps.get(c, "mail"); return p.isEmpty() || "app".equals(p) ? GMAIL : p; }
 
     /** Whether Android lets this app read alerts (Settings, Notification access) */
     static boolean allowed(Context c) {
-        android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
         return nm != null && nm.isNotificationListenerAccessGranted(new ComponentName(c, MailListener.class));
     }
 
-    /** The running listener, so a change in Settings (another account) can read what's showing again */
+    /** The running listener, so a change in Settings (another account) can read what's showing again; null while Android has it
+     *  stopped, which the check shows */
     private static volatile MailListener live;
+    static boolean listening() { return live != null; }
+    /** 2.12.3: alerts from every app since it began listening, and the last one's time: counts only, for the check */
+    private static volatile int any;
+    private static volatile long anyAt;
+    /** 2.12.3: the newest three as last kept, in memory too (see above) */
+    private static volatile String mem;
 
-    @Override public void onListenerConnected() { live = this; seed(); }
-    @Override public void onListenerDisconnected() { if (live == this) live = null; }
+    @Override public void onListenerConnected() {
+        live = this; any = 0; anyAt = 0;
+        diag(this).edit().putLong("conn", System.currentTimeMillis()).apply();
+        seed();
+    }
+    @Override public void onListenerDisconnected() { if (live == this) live = null; diag(this).edit().putLong("disc", System.currentTimeMillis()).apply(); }
+    @Override public void onDestroy() { if (live == this) live = null; super.onDestroy(); }
 
     private void seed() {
         if (!on(this)) return;
@@ -56,7 +92,7 @@ public class MailListener extends NotificationListenerService {
     }
 
     /** 2.12.1: an email's own link, from its alert while the phone still shows it (the kept links go when the app is closed) */
-    static android.app.PendingIntent linkOf(String key) {
+    static PendingIntent linkOf(String key) {
         MailListener m = live; if (m == null) return null;
         try {
             StatusBarNotification[] a = m.getActiveNotifications(new String[]{ key });
@@ -68,27 +104,46 @@ public class MailListener extends NotificationListenerService {
     static void reseed() { MailListener m = live; if (m != null) m.seed(); }
 
     @Override public void onNotificationPosted(StatusBarNotification n) {
+        any++; anyAt = System.currentTimeMillis();
         if (on(this) && take(this, n, true)) EventsWidget.updateAll(this);
     }
 
-    /** One alert: kept when it's a new email from his email app (and his account). True when the newest three changed. */
+    /** One alert: kept when it's a new email from his email app (and his account), or the check's test. True when the newest three
+     *  changed. 2.12.3: each alert of his email app is noted for the check, with what became of it. */
     static synchronized boolean take(Context c, StatusBarNotification n, boolean fresh) {
-        if (n == null || !app(c).equals(n.getPackageName())) return false;
+        if (n == null) return false;
         Notification x = n.getNotification();
-        if (x == null || (x.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || (x.flags & Notification.FLAG_ONGOING_EVENT) != 0) return false;
-        Bundle e = x.extras; if (e == null) return false;
-        CharSequence from = e.getCharSequence(Notification.EXTRA_TITLE), subj = e.getCharSequence(Notification.EXTRA_TEXT);
-        if (from == null || subj == null || from.length() == 0) return false;
+        Bundle e = x == null ? null : x.extras;
+        boolean test = c.getPackageName().equals(n.getPackageName()) && e != null && e.getBoolean(TEST, false);
+        if (!test && !app(c).equals(n.getPackageName())) return false;
+        String h = Integer.toHexString(n.getKey().hashCode());
+        if (x == null || e == null) { note(c, h, "nothing in it", "empty"); return false; }
+        String shape = shapeOf(x, e);
+        if ((x.flags & Notification.FLAG_ONGOING_EVENT) != 0) { note(c, h, shape, "ongoing"); return false; }
+        if (Notification.CATEGORY_CALL.equals(x.category)) { note(c, h, shape, "call"); return false; }   // a call (Gmail has Meet in it)
+        CharSequence[] lines = e.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+        if ((x.flags & Notification.FLAG_GROUP_SUMMARY) != 0 && (lines != null || others(n))) { note(c, h, shape, "summary"); return false; }   // its emails come one by one too
+        CharSequence from = first(e, Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_CONVERSATION_TITLE), subj = textOf(e, lines);
+        if (from == null || from.toString().trim().isEmpty()) { note(c, h, shape, "nosender"); return false; }
+        String s = subj == null ? "" : firstLine(subj.toString());
         CharSequence sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT);
-        String acct = sub == null ? "" : clip(sub.toString(), 80), want = prefs(c).getString("acct", "");
-        if (!want.isEmpty() && !want.equalsIgnoreCase(acct)) { seen(c, acct); return false; }
+        String acct = sub == null || test ? "" : clip(sub.toString(), 80), want = prefs(c).getString("acct", "");
+        if (!test && !want.isEmpty() && !want.equalsIgnoreCase(acct)) { seen(c, acct); note(c, h, shape, "account"); return false; }
         if (x.contentIntent != null) synchronized (LINKS) { LINKS.put(n.getKey(), x.contentIntent); }
         try {
             JSONObject st = state(c);
             JSONArray was = st.optJSONArray("items"), now = new JSONArray();
-            JSONObject it = new JSONObject().put("k", n.getKey()).put("f", clip(from.toString(), 60)).put("s", clip(firstLine(subj.toString()), 120)).put("a", acct).put("at", n.getPostTime());
+            String f = clip(from.toString(), 60), sj = s.isEmpty() ? "(no subject)" : clip(s, 120);
+            JSONObject it = new JSONObject().put("k", n.getKey()).put("f", f).put("s", sj).put("a", acct).put("at", n.getPostTime());
+            if (test) it.put("t", true);
             now.put(it);
-            for (int i = 0; was != null && i < was.length() && now.length() < KEEP; i++) { JSONObject o = was.optJSONObject(i); if (o != null && !n.getKey().equals(o.optString("k"))) now.put(o); }
+            for (int i = 0; was != null && i < was.length() && now.length() < KEEP; i++) {
+                JSONObject o = was.optJSONObject(i);
+                if (o == null || n.getKey().equals(o.optString("k"))) continue;
+                if (f.equals(o.optString("f")) && sj.equals(o.optString("s"))) continue;   // the same email again (a lone summary, then its own alert)
+                if (!test && o.optBoolean("t")) continue;   // a real email takes the test's place
+                now.put(o);
+            }
             boolean changed = was == null || !now.toString().equals(was.toString());
             if (!fresh && was != null) {   // already showing when the app started listening: keep the order by when each came
                 java.util.List<JSONObject> L = new java.util.ArrayList<>();
@@ -99,14 +154,69 @@ public class MailListener extends NotificationListenerService {
             }
             st.put("items", now);
             if (!acct.isEmpty()) addAcct(st, acct);
-            Sealed.write(c, "mail", st.toString());
+            boolean saved = save(c, st);
+            note(c, h, shape, test ? (saved ? "test" : "test-nosave") : saved ? "kept" : "nosave");
             return changed;
-        } catch (JSONException ex) { return false; }
+        } catch (JSONException ex) { note(c, h, shape, "error"); return false; }
+    }
+
+    /** 2.12.3: whether a summary has its own alerts showing beside it (when it can't tell, it says yes: a summary stays one) */
+    private static boolean others(StatusBarNotification n) {
+        MailListener m = live; if (m == null) return true;
+        try {
+            StatusBarNotification[] all = m.getActiveNotifications();
+            if (all != null) for (StatusBarNotification o : all)
+                if (o != null && n.getPackageName().equals(o.getPackageName()) && !n.getKey().equals(o.getKey()) && n.getGroupKey().equals(o.getGroupKey())) return true;
+        } catch (RuntimeException ex) { return true; }
+        return false;
+    }
+
+    private static CharSequence first(Bundle e, String... keys) {
+        for (String k : keys) { CharSequence v = e.getCharSequence(k); if (v != null && v.toString().trim().length() > 0) return v; }
+        return null;
+    }
+
+    /** The subject: the text, else the long text (its first line), a list's first line, or the last message */
+    @SuppressWarnings("deprecation")
+    private static CharSequence textOf(Bundle e, CharSequence[] lines) {
+        CharSequence t = first(e, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT);
+        if (t != null) return t;
+        if (lines != null) for (CharSequence l : lines) if (l != null && l.toString().trim().length() > 0) return l;
+        Parcelable[] ms = e.getParcelableArray(Notification.EXTRA_MESSAGES);
+        if (ms != null && ms.length > 0 && ms[ms.length - 1] instanceof Bundle) return ((Bundle) ms[ms.length - 1]).getCharSequence("text");
+        return null;
+    }
+
+    /** 2.12.3: an alert's shape for the check: its style and which parts it has, never what they say */
+    @SuppressWarnings("deprecation")
+    private static String shapeOf(Notification x, Bundle e) {
+        String t = e.getString(Notification.EXTRA_TEMPLATE, "");
+        StringBuilder b = new StringBuilder(t.isEmpty() ? "plain" : t.substring(Math.max(t.lastIndexOf('$'), t.lastIndexOf('.')) + 1));
+        String[][] F = { { Notification.EXTRA_TITLE, "title" }, { Notification.EXTRA_TEXT, "text" }, { Notification.EXTRA_SUB_TEXT, "account line" },
+                { Notification.EXTRA_BIG_TEXT, "long text" }, { Notification.EXTRA_TEXT_LINES, "list" }, { Notification.EXTRA_MESSAGES, "messages" } };
+        String sep = ": ";
+        for (String[] f : F) if (e.get(f[0]) != null) { b.append(sep).append(f[1]); sep = ", "; }
+        if ((x.flags & Notification.FLAG_GROUP_SUMMARY) != 0) b.append(" · a summary");
+        else if (x.getGroup() != null) b.append(" · in a group");
+        if (x.category != null) b.append(" · marked ").append(x.category);
+        return b.toString();
+    }
+
+    /** 2.12.3: one of his email app's alerts, for the check: when, its shape, and what became of it. The same alert read again (the
+     *  check reads those showing) moves to the top with the new time instead of adding a line; h is a short hash of its key. */
+    private static void note(Context c, String h, String shape, String why) {
+        SharedPreferences d = diag(c);
+        try {
+            JSONArray was = new JSONArray(d.getString("log", "[]")), now = new JSONArray().put(new JSONObject().put("at", System.currentTimeMillis()).put("why", why).put("shape", shape).put("h", h));
+            boolean again = false;
+            for (int i = 0; i < was.length() && now.length() < LOG; i++) { JSONObject o = was.optJSONObject(i); if (o == null) continue; if (h.equals(o.optString("h")) && why.equals(o.optString("why"))) { again = true; continue; } now.put(o); }
+            d.edit().putString("log", now.toString()).putInt("mine", d.getInt("mine", 0) + (again ? 0 : 1)).apply();
+        } catch (JSONException ignored) { }
     }
 
     private static void seen(Context c, String acct) {
         if (acct.isEmpty()) return;
-        try { JSONObject st = state(c); if (addAcct(st, acct)) Sealed.write(c, "mail", st.toString()); } catch (JSONException ignored) { }
+        try { JSONObject st = state(c); if (addAcct(st, acct)) save(c, st); } catch (JSONException ignored) { }
     }
 
     private static boolean addAcct(JSONObject st, String acct) throws JSONException {
@@ -116,19 +226,136 @@ public class MailListener extends NotificationListenerService {
         return false;
     }
 
-    /** What's kept: {items: [{k, f (from), s (subject), a (account), at}], accts: [...]} */
+    /** Kept: in memory, and sealed on the phone. False when the sealed copy couldn't be written (the check says why). */
+    private static boolean save(Context c, JSONObject st) { String t = st.toString(); mem = t; return Sealed.write(c, "mail", t); }
+
+    /** What's kept: {items: [{k, f (from), s (subject), a (account), at, t (the check's test)}], accts: [...]} */
     static JSONObject state(Context c) {
-        String s = Sealed.read(c, "mail");
-        try { return s.isEmpty() || "!".equals(s) ? new JSONObject() : new JSONObject(s); } catch (JSONException e) { return new JSONObject(); }
+        String s = mem;
+        if (s == null) { s = Sealed.read(c, "mail"); if ("!".equals(s)) s = ""; mem = s; }
+        try { return s.isEmpty() ? new JSONObject() : new JSONObject(s); } catch (JSONException e) { return new JSONObject(); }
     }
 
     /** Settings: off forgets everything kept; a new email app or account starts over (keeping the list of accounts to pick from) */
-    static void forget(Context c) { Sealed.write(c, "mail", ""); synchronized (LINKS) { LINKS.clear(); } }
+    static void forget(Context c) { mem = ""; Sealed.write(c, "mail", ""); synchronized (LINKS) { LINKS.clear(); } diag(c).edit().remove("log").remove("mine").apply(); }
     static void restart(Context c) {
         JSONArray a = state(c).optJSONArray("accts");
-        try { Sealed.write(c, "mail", a == null ? "" : new JSONObject().put("accts", a).toString()); } catch (JSONException e) { Sealed.write(c, "mail", ""); }
+        String t = "";
+        try { t = a == null ? "" : new JSONObject().put("accts", a).toString(); } catch (JSONException ignored) { }
+        mem = t; Sealed.write(c, "mail", t);
         synchronized (LINKS) { LINKS.clear(); }
         reseed();
+    }
+
+    /** 2.12.3: Android listening again. Asked when the app opens and it isn't; the check's Restart (hard) then turns the listener off
+     *  and on if asking didn't start it within a few seconds, which makes Android start it again (Notification access stays on). */
+    static void relisten(Context c, boolean hard) {
+        ComponentName cn = new ComponentName(c, MailListener.class);
+        try { requestRebind(cn); } catch (RuntimeException ignored) { }
+        if (!hard) return;
+        Context a = c.getApplicationContext();
+        new Thread(() -> {
+            try { Thread.sleep(2500); } catch (InterruptedException ignored) { }
+            if (live != null) return;
+            PackageManager pm = a.getPackageManager();
+            try {
+                pm.setComponentEnabledSetting(cn, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                Thread.sleep(400);
+                pm.setComponentEnabledSetting(cn, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
+                Thread.sleep(400);
+                requestRebind(cn);
+            } catch (RuntimeException | InterruptedException ignored) { }
+        }).start();
+    }
+
+    /** 2.12.3: the phone test stops the listener the way Android can, to check that Restart listening starts it again */
+    static void unbind() { MailListener m = live; if (m != null) try { m.requestUnbind(); } catch (RuntimeException ignored) { } }
+
+    /** 2.12.3: the check's test: an alert from this app shaped like an email app's (Gmail's: a sender, a subject, a longer text, an
+     *  account line), taken by the listener like an email and put on the widget, marked as the test (gone when a real email comes,
+     *  or with Remove the test). When this app can't post alerts, the test is put in directly: that checks saving and the widget,
+     *  not the listening, and says so. */
+    static String test(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        boolean can = nm != null && nm.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
+        if (can && nm.getNotificationChannel(TESTCH) != null && nm.getNotificationChannel(TESTCH).getImportance() == NotificationManager.IMPORTANCE_NONE) can = false;
+        if (!can) {
+            try {
+                JSONObject st = state(c);
+                JSONArray was = st.optJSONArray("items"), now = new JSONArray().put(new JSONObject().put("k", "fe-test").put("f", "Test email").put("s", "If you see this on the widget, it can show your emails").put("a", "").put("at", System.currentTimeMillis()).put("t", true));
+                for (int i = 0; was != null && i < was.length() && now.length() < KEEP; i++) { JSONObject o = was.optJSONObject(i); if (o != null && !o.optBoolean("t")) now.put(o); }
+                st.put("items", now);
+                note(c, "fe-test", "put in by the check", save(c, st) ? "test" : "test-nosave");
+            } catch (JSONException ignored) { }
+            EventsWidget.updateAll(c);
+            return "direct";
+        }
+        if (nm.getNotificationChannel(TESTCH) == null) {
+            NotificationChannel ch = new NotificationChannel(TESTCH, c.getString(R.string.mail_check_channel), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(c.getString(R.string.mail_check_channel_desc));
+            nm.createNotificationChannel(ch);
+        }
+        Bundle mark = new Bundle(); mark.putBoolean(TEST, true);
+        String text = "If you see this on the widget, it can show your emails";
+        nm.notify(TESTID, new Notification.Builder(c, TESTCH).setSmallIcon(R.drawable.wi_mail).setContentTitle("Test email").setContentText(text)
+                .setSubText("Family Events check").setStyle(new Notification.BigTextStyle().bigText(text + "\nThe check sent this. It goes away by itself."))
+                .setAutoCancel(true).setTimeoutAfter(120_000).addExtras(mark).build());
+        return "posted";
+    }
+
+    /** 2.12.3: the check's Remove the test: its alert and its place on the widget */
+    static void testClear(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(TESTID);
+        synchronized (MailListener.class) {
+            try {
+                JSONObject st = state(c); JSONArray was = st.optJSONArray("items"), now = new JSONArray();
+                boolean had = false;
+                for (int i = 0; was != null && i < was.length(); i++) { JSONObject o = was.optJSONObject(i); if (o == null) continue; if (o.optBoolean("t")) had = true; else now.put(o); }
+                if (had) { st.put("items", now); save(c, st); }
+            } catch (JSONException ignored) { }
+        }
+        EventsWidget.updateAll(c);
+    }
+
+    /** 2.12.3: THE CHECK, as it is now: on, Android's OK, listening (and since when, or when it stopped), alerts from any app since, his
+     *  email app's alerts showing now (read again, so any it missed are taken) and the last ones' shapes and fates, how many are kept,
+     *  whether saving works on this phone (a small test file, sealed and opened again), and whether this app can post its test alert */
+    static JSONObject check(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            SharedPreferences d = diag(c);
+            boolean on = on(c), ok = allowed(c), lis = live != null;
+            o.put("on", on).put("access", ok).put("listening", lis).put("conn", d.getLong("conn", 0)).put("disc", d.getLong("disc", 0))
+                    .put("any", lis ? any : 0).put("anyAt", lis ? anyAt : 0).put("mine", d.getInt("mine", 0)).put("app", app(c));
+            boolean inst; try { c.getPackageManager().getPackageInfo(app(c), 0); inst = true; } catch (PackageManager.NameNotFoundException ex) { inst = false; }
+            o.put("installed", inst);
+            int shown = -1;
+            MailListener m = live;
+            if (on && m != null) {
+                shown = 0; boolean any2 = false;
+                try {
+                    StatusBarNotification[] all = m.getActiveNotifications();
+                    if (all != null) for (StatusBarNotification n : all) if (n != null && app(c).equals(n.getPackageName())) { shown++; any2 |= take(c, n, false); }
+                } catch (RuntimeException ex) { shown = -1; }
+                if (any2) EventsWidget.updateAll(c);
+            }
+            o.put("shown", shown);
+            o.put("log", new JSONArray(d.getString("log", "[]")));
+            JSONArray items = state(c).optJSONArray("items");
+            int kept = 0; boolean testIn = false;
+            for (int i = 0; items != null && i < items.length(); i++) { JSONObject it = items.optJSONObject(i); if (it == null) continue; if (it.optBoolean("t")) testIn = true; else kept++; }
+            o.put("count", kept).put("testIn", testIn);
+            String probe = "ok " + System.nanoTime();
+            boolean wrote = Sealed.write(c, "probe", probe), back = wrote && probe.equals(Sealed.read(c, "probe"));
+            Sealed.write(c, "probe", "");
+            o.put("saveOk", back).put("saveErr", back ? "" : Sealed.lastError());
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            o.put("canPost", nm != null && nm.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED));
+            android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+            o.put("bgLimited", am != null && am.isBackgroundRestricted());
+        } catch (JSONException ignored) { }
+        return o;
     }
 
     private static String firstLine(String s) { int i = s.indexOf('\n'); return (i < 0 ? s : s.substring(0, i)).trim(); }

@@ -2,7 +2,7 @@
 <resources>
     <string name="name">Lexington Family Events</string>
     <string name="short_name">Family Events</string>
-    <string name="version">2.12.2</string>
+    <string name="version">2.12.3</string>
     <string name="none">No app on this phone can open that</string>
     <string name="widget_name">Family Events</string>
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>
@@ -40,5 +40,7 @@
     <string name="widget_offgo">Plan one ›</string>
     <string name="widget_again">Again</string>   <!-- 2.12: after one tap at a pick's right; a second within a second swaps it -->
     <string name="mail_listener">Widget email</string>
+    <string name="mail_check_channel">Email check</string>
+    <string name="mail_check_channel_desc">The test alert from Settings, The widget’s email, Check it</string>
     <string name="share_ticket">Save to a plan’s tickets</string>   <!-- 2.12: in the Share menu, for a picture or a PDF -->   <!-- 2.12: its name in Android's Notification access list -->
 </resources>

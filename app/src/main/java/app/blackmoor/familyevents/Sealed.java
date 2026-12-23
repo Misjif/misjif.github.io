@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
-import android.security.keystore.StrongBoxUnavailableException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -38,6 +37,11 @@ final class Sealed {
 
     private Sealed() { }
 
+    /** 2.12.3: why the last seal or open failed (the kind of error and its message, never the data), for the email check */
+    private static volatile String err = "";
+    static String lastError() { return err; }
+    private static void fail(Exception e) { String m = e.getMessage(); err = e.getClass().getSimpleName() + (m == null ? "" : ": " + (m.length() > 120 ? m.substring(0, 120) : m)); }
+
     static File dir(Context c) { File d = new File(c.getNoBackupFilesDir(), "sealed"); if (!d.isDirectory()) d.mkdirs(); return d; }
 
     /** A small sealed text (a list as JSON): "" when there's none, "!" when it's there but can't be opened. */
@@ -66,21 +70,45 @@ final class Sealed {
             x.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(TAG, Arrays.copyOfRange(all, 0, IV)));
             return x.doFinal(all, IV, all.length - IV);
         } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            fail(e);
             return null;
         }
     }
 
-    /** Seal bytes into a file: written whole to a new file, then put in place. */
+    /** Seal bytes into a file: written whole to a new file, then put in place. 2.12.3: if the phone's key can't seal (a StrongBox
+     *  key that made but won't work, say) while nothing is sealed under it yet, it's made again in the phone's ordinary secure
+     *  hardware and tried once more; what went wrong is kept for the email check. */
     static boolean seal(Context c, File f, byte[] data) {
+        if (sealOnce(c, f, data)) return true;
+        if (nothingSealed(c, f)) {
+            try { KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); ks.deleteEntry(ALIAS); noStrong = true; }
+            catch (GeneralSecurityException | IOException e) { return false; }
+            return sealOnce(c, f, data);
+        }
+        return false;
+    }
+
+    /** 2.12.3: no sealed file but this one (and no ticket pictures): a new key loses nothing */
+    private static boolean nothingSealed(Context c, File f) {
+        File[] a = dir(c).listFiles(), t = new File(c.getNoBackupFilesDir(), "tix").listFiles();
+        if (a != null) for (File x : a) if (x.getName().endsWith(".sealed") && !x.getName().equals(f.getName())) return false;
+        return t == null || t.length == 0;
+    }
+    private static volatile boolean noStrong;
+
+    private static boolean sealOnce(Context c, File f, byte[] data) {
         File part = new File(f.getParentFile(), f.getName() + ".part");
         try {
             Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
-            x.init(Cipher.ENCRYPT_MODE, key(c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)));
+            x.init(Cipher.ENCRYPT_MODE, key(!noStrong && c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)));
             byte[] iv = x.getIV(), sealed = x.doFinal(data);
-            if (iv == null || iv.length != IV) return false;
+            if (iv == null || iv.length != IV) { err = "no IV"; return false; }
             try (FileOutputStream out = new FileOutputStream(part)) { out.write(iv); out.write(sealed); out.getFD().sync(); }
-            return part.renameTo(f);
+            if (part.renameTo(f)) return true;
+            err = "couldn't put the file in place";
+            return false;
         } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            fail(e);
             part.delete();
             return false;
         }
@@ -109,9 +137,9 @@ final class Sealed {
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
                 .setRandomizedEncryptionRequired(true);
-        if (strong) {
+        if (strong) {   // 2.12.3: any failure to make it in StrongBox (not only "unavailable") falls back to the ordinary hardware
             try { g.init(spec.setIsStrongBoxBacked(true).build()); return g.generateKey(); }
-            catch (StrongBoxUnavailableException e) { spec.setIsStrongBoxBacked(false); }
+            catch (GeneralSecurityException | RuntimeException e) { fail(e); spec.setIsStrongBoxBacked(false); try { ks.deleteEntry(ALIAS); } catch (GeneralSecurityException ignored) { } }
         }
         g.init(spec.build());
         return g.generateKey();

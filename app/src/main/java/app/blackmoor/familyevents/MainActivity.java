@@ -162,6 +162,8 @@ public class MainActivity extends Activity {
         visible = true;
         web.onResume();
         if (ready) js("window.FEnative&&FEnative.resume()");   // the day may have changed, or his calendar
+        // 2.12.3: the widget's email on and allowed but Android not running its listener (after an update, or the app stopped): ask again
+        if (MailListener.on(this) && MailListener.allowed(this) && !MailListener.listening()) web.postDelayed(() -> { if (!MailListener.listening()) MailListener.relisten(this, false); }, 3000);
     }
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { frame.removeView(web); web.destroy(); super.onDestroy(); }
@@ -404,7 +406,8 @@ public class MainActivity extends Activity {
                 return new JSONObject().put("on", mp.getBoolean("on", false)).put("access", MailListener.allowed(MainActivity.this)).put("app", MailListener.app(MainActivity.this))
                         .put("appName", String.valueOf(Taps.label(MainActivity.this, "mail") == null ? "Gmail" : Taps.label(MainActivity.this, "mail")))
                         .put("acct", mp.getString("acct", "")).put("n", mp.getInt("n", 3)).put("how", mp.getString("how", "tap")).put("auto", mp.getInt("auto", 1))
-                        .put("accts", st.optJSONArray("accts") == null ? new org.json.JSONArray() : st.optJSONArray("accts")).put("count", items == null ? 0 : items.length()).toString();
+                        .put("accts", st.optJSONArray("accts") == null ? new org.json.JSONArray() : st.optJSONArray("accts")).put("count", items == null ? 0 : items.length())
+                        .put("listening", MailListener.listening()).toString();
             } catch (JSONException e) { return "{}"; }
         }
         @JavascriptInterface public void mailSet(String json) {
@@ -432,6 +435,20 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void appInfo() { runOnUiThread(() -> go(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())))); }
+        /** 2.12.3: THE EMAIL CHECK (MailListener.check): what Android and his email app are doing, and a test alert end to end */
+        @JavascriptInterface public String mailCheck() {
+            JSONObject o = MailListener.check(MainActivity.this);
+            try { CharSequence n = Taps.label(MainActivity.this, "mail"); o.put("appName", n == null ? "Gmail" : n.toString()); } catch (JSONException ignored) { }
+            return o.toString();
+        }
+        @JavascriptInterface public String mailTest() { return MailListener.test(MainActivity.this); }
+        @JavascriptInterface public void mailTestClear() { MailListener.testClear(MainActivity.this); }
+        @JavascriptInterface public void mailRelisten() { MailListener.relisten(MainActivity.this, true); }
+        @JavascriptInterface public void mailUnbind() { MailListener.unbind(); }   // the phone test: Android stopping it
+        /** 2.12.3: Android's notification page for his email app (whether it may alert at all, and how) */
+        @JavascriptInterface public void mailAppAlerts() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, MailListener.app(MainActivity.this))); } catch (ActivityNotFoundException e) { go(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + MailListener.app(MainActivity.this)))); } });
+        }
         @JavascriptInterface public void showKeys() {   // 2.4: the search bar widget opens Find with the keyboard up
             runOnUiThread(() -> { web.requestFocus(); android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(web, 0); });
         }
