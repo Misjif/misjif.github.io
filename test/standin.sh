@@ -4,7 +4,7 @@
 #   standin.sh OUT.apk
 set -euo pipefail
 OUT=$(realpath -m "$1"); mkdir -p "$(dirname "$OUT")"; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-T=${T:-$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | sort -V | tail -1)}; J=$(ls "$ANDROID_HOME"/platforms/android-3[5-9]*/android.jar | sort -V | tail -1)
+T=${T:-$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | sort -V | tail -1)}; J="$ANDROID_HOME/platforms/android-36/android.jar"; [ -f "$J" ] || J=$(ls "$ANDROID_HOME"/platforms/android-3[5-9]*/android.jar | sort -V | tail -1)   # the app's own SDK, as the build has it
 cat > "$W/AndroidManifest.xml" <<'X'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.waze" android:versionCode="1" android:versionName="1">

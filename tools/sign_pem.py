@@ -1,5 +1,5 @@
 # signs an APK the way Android 9+ wants it (signature schemes v2 and v3): sign_pem.py in.apk out.apk key.pem
-import struct, hashlib, sys
+import struct, hashlib, sys, re
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat, load_pem_private_key
 from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import padding
@@ -13,8 +13,13 @@ def parts(d):
 def digest(sections):
     c = [hashlib.sha256(b'\xa5' + u32(len(x)) + x).digest() for s in sections for x in (s[o:o+(1 << 20)] for o in range(0, len(s), 1 << 20))]
     return hashlib.sha256(b'\x5a' + u32(len(c)) + b''.join(c)).digest()
+def whole(path):   # the key file's two parts, their lines put back as they should be: copied on a phone and pasted into a secret, they can lose their line breaks or gain spaces
+    p = {k: re.sub(r'\s+', '', b) for k, b in re.findall(r'-----BEGIN ([A-Z ]+)-----(.*?)-----END \1-----', open(path, encoding='utf8', errors='replace').read(), re.S)}
+    key, cert = next((k for k in p if k.endswith('PRIVATE KEY')), None), 'CERTIFICATE' if 'CERTIFICATE' in p else None
+    if not key or not cert: sys.exit('the key is not whole: it needs all of the file, the private key and the certificate' + (' (the certificate is missing)' if key else ' (the private key is missing)' if cert else ''))
+    return ''.join(f'-----BEGIN {k}-----\n' + '\n'.join(p[k][i:i+64] for i in range(0, len(p[k]), 64)) + f'\n-----END {k}-----\n' for k in (key, cert)).encode()
 def sign(src, dst, pem_path):
-    pem = open(pem_path, 'rb').read(); key = load_pem_private_key(pem, None); cert = x509.load_pem_x509_certificate(pem[pem.index(b'-----BEGIN CERTIFICATE'):]); der = cert.public_bytes(Encoding.DER); pub = key.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    pem = whole(pem_path); key = load_pem_private_key(pem, None); cert = x509.load_pem_x509_certificate(pem[pem.index(b'-----BEGIN CERTIFICATE'):]); der = cert.public_bytes(Encoding.DER); pub = key.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
     files, directory, end, cd = parts(open(src, 'rb').read()); dg = seq([u32(RSA) + lp(digest([files, directory, end]))]); sig = lambda b: seq([u32(RSA) + lp(key.sign(b, padding.PKCS1v15(), hashes.SHA256()))])
     two = dg + seq([der]) + seq([u32(0xbeeff00d) + u32(3)]) + lp(b''); v2 = seq([lp(two) + sig(two) + lp(pub)])
     lo, hi = u32(28), u32(0x7fffffff); three = dg + seq([der]) + lo + hi + lp(b''); v3 = seq([lp(three) + lo + hi + sig(three) + lp(pub)])

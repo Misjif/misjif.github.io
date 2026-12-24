@@ -1217,10 +1217,10 @@ await step('after the phone restarts', async () => {
     FamilyAndroid.leave(JSON.stringify([{ id: 'test-restart', t: 'Restart outing', a: 'Test Hall', r: 200, s: n + 120 * min, e: n + 180 * min, lat: 38.04, lng: -84.5 }]));
     FamilyAndroid.nudges(JSON.stringify([{ k: 'btest-restart', at: n + 40000, title: 'Today: Restart outing', text: 'It came due while the phone was off.', page: 'today' }, { k: 'oltest-restart', at: n + 120 * min, title: 'Leave in 15 minutes', text: 'Restart outing.', page: 'outing' }])); })()`);
   is('before: the countdown, the look for whether he has left, and the reminders are set', alarms(), ['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE']);
-  const quick = c => execFileSync('adb', ['shell', c], { encoding: 'utf8', timeout: 15000 }).trim(), boot = quick('cat /proc/sys/kernel/random/boot_id'), t0 = Date.now();
+  const quick = c => execFileSync('adb', ['shell', c], { encoding: 'utf8', timeout: 15000 }).trim(), ID = 'cat /proc/sys/kernel/random/boot_id 2>/dev/null || stat -c %Z /proc/1', boot = quick(ID), t0 = Date.now();   // which start of the phone this is
   await key('HOME', 500); ws?.close();
   try { execFileSync('adb', ['reboot'], { timeout: 30000 }); } catch (e) { console.log('adb reboot: ' + String(e.message).slice(0, 200)); }
-  let up = false; for (let i = 0; i < 200 && !up; i++) { await wait(3000); try { const [b, id] = quick('getprop sys.boot_completed; cat /proc/sys/kernel/random/boot_id').split(/\s+/); up = b === '1' && !!id && id !== boot; } catch {} }
+  let up = false, miss = 0; for (let i = 0; i < 200 && !up; i++) { await wait(3000); try { const [b, id] = quick('getprop sys.boot_completed; ' + ID).split(/\s+/); miss = 0; up = b === '1' && !!id && id !== boot; } catch { if (++miss % 20 === 0) { try { adb('kill-server'); adb('start-server'); } catch {} } } }   // no answer for a minute: adb looks for the phone afresh
   yes('the phone restarted (' + Math.round((Date.now() - t0) / 1000) + ' s)', up); if (!up) return;
   let have = [], n = ''; for (let i = 0; i < 60 && !(have.length === 3 && /Today: Restart outing/.test(n)); i++) { await wait(3000); try { have = alarms(); n = notes(); } catch {} }
   console.log('after ' + Math.round((Date.now() - t0) / 1000) + ' s: ' + have.join(', ') + ' | ' + n.replace(/\s+/g, ' '));
