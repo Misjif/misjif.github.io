@@ -7,6 +7,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
         if (test && getIntent() != null && getIntent().hasExtra("testBase")) { Sites.testBase = getIntent().getStringExtra("testBase"); prefs.edit().putString("testBase", Sites.testBase).apply(); }
         if (saved == null) target = targetOf(getIntent());
         if (saved == null) sharedTicket(getIntent());   // 2.12: a ticket shared to the app while it was closed
+        GmailSync.listener = s -> js("window.FEnative&&FEnative.gmail&&FEnative.gmail(" + s + ")");   // 2.13: Gmail's sign-in and checks, heard by the page
         if (saved == null) Sites.NET.execute(() -> Sites.pruneTiles(getApplicationContext()));   // 2.3: the map's old pictures out
         if (saved != null) tab = saved.getString("tab", "today");
 
@@ -164,9 +166,10 @@ public class MainActivity extends Activity {
         if (ready) js("window.FEnative&&FEnative.resume()");   // the day may have changed, or his calendar
         // 2.12.3: the widget's email on and allowed but Android not running its listener (after an update, or the app stopped): ask again
         if (MailListener.on(this) && MailListener.allowed(this) && !MailListener.listening()) web.postDelayed(() -> { if (!MailListener.listening()) MailListener.relisten(this, false); }, 3000);
+        GmailSync.freshen(this);   // 2.13: signed in to Gmail, a check when the app opens (if the last was over two minutes ago)
     }
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { frame.removeView(web); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { GmailSync.listener = null; frame.removeView(web); web.destroy(); super.onDestroy(); }
 
     /** A tap on the Home screen widget: one event, a place, or a day (with a section to open). Nothing else comes in this way. */
     private static String targetOf(Intent i) {
@@ -272,6 +275,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == GmailSync.SIGNIN) { GmailSync.onResult(this, data); return; }   // 2.13: Google's sign-in sheet closed
         if (req == TIX && tixFor != null) {   // 2.12: a ticket picked for a plan: kept sealed; the page hears back with FEnative.tix(plan, it or null)
             String plan = tixFor; tixFor = null;
             Uri u = res == RESULT_OK && data != null ? data.getData() : null;
@@ -407,7 +411,7 @@ public class MainActivity extends Activity {
                         .put("appName", String.valueOf(Taps.label(MainActivity.this, "mail") == null ? "Gmail" : Taps.label(MainActivity.this, "mail")))
                         .put("acct", mp.getString("acct", "")).put("n", mp.getInt("n", 3)).put("how", mp.getString("how", "tap")).put("auto", mp.getInt("auto", 1))
                         .put("accts", st.optJSONArray("accts") == null ? new org.json.JSONArray() : st.optJSONArray("accts")).put("count", items == null ? 0 : items.length())
-                        .put("listening", MailListener.listening()).toString();
+                        .put("listening", MailListener.listening()).put("gmail", GmailSync.state(MainActivity.this)).toString();   // 2.13
             } catch (JSONException e) { return "{}"; }
         }
         @JavascriptInterface public void mailSet(String json) {
@@ -441,6 +445,15 @@ public class MainActivity extends Activity {
             try { CharSequence n = Taps.label(MainActivity.this, "mail"); o.put("appName", n == null ? "Gmail" : n.toString()); } catch (JSONException ignored) { }
             return o.toString();
         }
+        // 2.13: THE WIDGET'S EMAIL FROM GMAIL ITSELF (GmailSync): sign in on Google's own sheet, check now, Primary or the whole inbox,
+        // sign out. The page hears each change through FEnative.gmail(state); never an email or a token
+        @JavascriptInterface public String gmailState() { return GmailSync.state(MainActivity.this).toString(); }
+        @JavascriptInterface public void gmailSignIn() { runOnUiThread(() -> GmailSync.signIn(MainActivity.this)); }
+        @JavascriptInterface public void gmailSync() { Context a = getApplicationContext(); new Thread(() -> GmailSync.sync(a), "gmail-now").start(); }
+        @JavascriptInterface public void gmailWhich(String w) { GmailSync.which(MainActivity.this, w); }
+        @JavascriptInterface public void gmailSignOut() { GmailSync.signOut(MainActivity.this); }
+        /** The phone test only (test builds): Gmail's replies made up, through the same steps; a release build says so and does nothing */
+        @JavascriptInterface public String gmailFake(String json) { return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0 ? "{\"ran\":\"release\"}" : GmailSync.fake(MainActivity.this, json); }
         @JavascriptInterface public String mailTest() { return MailListener.test(MainActivity.this); }
         @JavascriptInterface public void mailTestClear() { MailListener.testClear(MainActivity.this); }
         @JavascriptInterface public void mailRelisten() { MailListener.relisten(MainActivity.this, true); }
@@ -465,7 +478,10 @@ public class MainActivity extends Activity {
             if (q == null || q.trim().isEmpty() || q.length() > 300) { js(Sites.answer(id, 400, "")); return; }
             Sites.NET.execute(() -> { String at = Sites.geocode(MainActivity.this, q); js(Sites.answer(id, at == null ? 0 : at.isEmpty() ? 404 : 200, at == null ? "no answer" : at)); });
         }
-        @JavascriptInterface public void readLink(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetchLink(url, agent); js(Sites.answer(id, r.status, r.body)); }); }   // 2.3: a page he shared, and only that
+        // 2.3: a page he shared, and only that. 2.13: the answer says what happened, always as a 200 to the page: {s: the status (0: no
+        // answer), u: where it ended, b: the page (when it came), why: route (a Google Maps route, not fetched), login (sent to a
+        // sign-in page), http, loop, big, net, e: the error, n: redirects}
+        @JavascriptInterface public void readLink(int id, String url) { Sites.NET.execute(() -> js(Sites.answer(id, 200, Sites.fetchLinkInfo(url, agent).toString()))); }
         @JavascriptInterface public void readSource(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetchSource(url, agent); js(Sites.answer(id, r.status, r.body)); }); }   // 2.6: his own event sources
 
         /** The Home screen widget's news, worked out by the page. */

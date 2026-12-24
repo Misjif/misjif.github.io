@@ -75,6 +75,7 @@ const sheetView = id => {
     : dsec('sec-plan', 'check', 'Your plan', esc('Planned: ' + pickDay(r.day) + (r.start >= 0 ? ' at ' + D.hm(r.start) : '')), '' + planLine(plan) + progLine(plan) + tixRow(plan) + bookStep('ev', r.id, e, plan.id) + ask + ownBox(plan) + moveBox(plan, others) + locAsk() +
       (dd <= 7 ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(plan.id) + '">' + ic('bag') + 'Get ready: packing and times</button>' : '') + '<button class="linkbtn" data-act="unplan" data-p="' + esc(plan.id) + '">Not going after all</button>', 'dplan planbox');
   h += dayOfBox(r) + notesBox(rateKey({ src: 'ev', ref: r.id, title: r.title }));   // 2.0: your own notes from last time, first
+  if (r.stops?.length) h += tourBox(r);   // 2.13: a tour (a Google Maps route he added): the whole route in one tap, and stop by stop
   if (askOf(r.id)) h += askBox(r);
   const K = evKnow(r, a, w, risk, c, out, others, kn), by = g => K.filter(x => x.g === g);
   // WHEN: does it fit (and why), the visit from leaving to the end, and its other days

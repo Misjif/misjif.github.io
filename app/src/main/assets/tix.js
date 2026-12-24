@@ -289,25 +289,55 @@ const appsRows = () => { const t = wtapsNow(); return [['gps', 'go', 'Directions
 // THE WIDGET'S EMAIL (Settings): on or off, Android's OK, which app and account, how many, and how the cover works
 const mailNow = () => { try { return JSON.parse(A?.mailState?.() ?? '{}'); } catch { return {}; } };
 const mailOpt = (act, k, v, cur, b, s = '') => '<button class="opt' + (cur === v ? ' on' : '') + '" data-act="' + act + '" data-' + k + '="' + esc(v) + '" aria-pressed="' + (cur === v) + '"><b>' + esc(b) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + '</button>';
+// 2.13: GMAIL ITSELF (GmailSync.java): Sign in with Google, then the widget reads the inbox directly. What each answer means, in words
+const GMWHY = {
+  unregistered: ['Google doesn’t know this app yet', 'Its one-time Google registration isn’t done yet, or doesn’t match this copy of the app. Whoever set up the app does that once (PLAN.md, Gmail sign-in).'],
+  cancel: ['Sign-in was cancelled', 'Nothing changed. Sign in whenever you like.'],
+  denied: ['Gmail wasn’t allowed', 'On Google’s screen, leave the box for Gmail ticked. Sign in again.'],
+  net: ['Couldn’t reach Google', 'Check the connection, then try again.'],
+  gms: ['This phone needs Google Play services', 'Update Google Play services in the Play Store, then try again.'],
+  again: ['Google asks you to sign in again', 'Gmail access ended (a new password, or it was taken back). Sign in again to keep your emails coming.'],
+  apioff: ['Gmail isn’t turned on for this app yet', 'In the app’s Google Cloud project: APIs & Services, Library, Gmail API, Enable. Then Check now.'],
+  busy: ['Gmail asked it to slow down', 'It tries again by itself in a few minutes.'],
+  google: ['Gmail had a problem', 'It tries again by itself in a few minutes.'],
+  shape: ['Gmail answered in a way it didn’t expect', 'It tries again by itself. If this stays, tell Claude what it says.'],
+  start: ['Google’s screen didn’t open', 'Try again.'],
+};
+const gmWhy = gm => gm.err ? (GMWHY[gm.err] ?? ['Something went wrong', 'Its code: ' + gm.err]) : null;
+const gmailBox = gm => {
+  const w = gmWhy(gm), busy = !!gm.busy, warn = w ? '<p class="snote warn">' + ic('alert') + '<b>' + esc(w[0]) + '.</b> ' + esc(w[1]) + (gm.msg ? ' <small>(' + esc(gm.msg) + ')</small>' : '') + '</p>' : '';
+  if (!gm.in || gm.need) return '<div class="box gmbox"><p style="margin-top:0">' + esc(gm.need ? 'Google asks you to sign in again.' : 'Sign in with your Google account and the widget reads your inbox straight from Gmail, so it doesn’t depend on Gmail’s alerts.') + '</p>' + (gm.err === 'again' ? '' : warn) +
+    '<div class="row"><button class="btn gold" data-act="gmailin"' + (busy ? ' disabled' : '') + '>' + ic('mail') + (busy ? 'Opening Google…' : gm.need ? 'Sign in again' : 'Sign in with Google') + '</button></div>' +
+    '<p class="snote">Google’s own screen opens: pick your account, then Allow. The app isn’t from the Play Store, so Google may first say it hasn’t verified it: continue past that. Only who sent each email, the subject and when are read, never what it says.</p></div>';
+  const which = gm.which === 'inbox' ? 'inbox' : 'primary';
+  return '<div class="box gmbox"><div class="big-line ok">' + ic('check') + '<b>Signed in</b></div><p>' + esc(gm.email || 'Your Gmail') + '</p>' +
+    '<p class="snote">' + esc((gm.at ? 'Checked ' + atWhen(gm.at) + (gm.n ? ': ' + gm.n + ' email' + (gm.n === 1 ? '' : 's') + ' on the widget' : ': nothing in your ' + (which === 'inbox' ? 'inbox' : 'Primary inbox')) : 'Not checked yet') + '. It checks every 15 minutes or so, and when you open the app.') + '</p>' + warn +
+    '<div class="opts">' + mailOpt('gmailwhich', 'w', 'primary', which, 'Primary', 'Like Gmail’s alerts') + mailOpt('gmailwhich', 'w', 'inbox', which, 'Whole inbox', 'Promotions and Updates too') + '</div>' +
+    '<div class="row"><button class="btn glass" data-act="gmailsync"' + (busy ? ' disabled' : '') + '>' + ic('refresh') + (busy ? 'Checking…' : 'Check now') + '</button><button class="btn glass" data-act="gmailout">' + ic('x') + (S.gmOut ? 'Tap again to sign out' : 'Sign out') + '</button></div></div>';
+};
 const mailSetView = () => {
-  const m = mailNow(), on = !!m.on, ok = !!m.access;
+  const m = mailNow(), on = !!m.on, ok = !!m.access, gm = m.gmail ?? {}, gin = !!gm.in && !gm.need;
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>The widget’s email</h1></div><div class="info-body set">';
   h += '<div class="sgroup">' + swrow('mailon', 'Newest emails on the widget', 'Beside the second and third picks, under a cover that you open.', on, 'mailbox') + '</div>';
   if (on) {
-    h += slabel('Android’s OK') + (ok ? '<div class="box"><div class="big-line ok">' + ic('check') + '<b>Allowed</b></div><p>It reads only ' + esc(m.appName || 'Gmail') + '’s new-mail alerts. Every other app’s alerts are ignored.</p>' +
-        (m.listening === false ? '<p class="snote warn">' + ic('alert') + 'Android has it stopped right now, so no email can come in. Check it, below, starts it again.</p>' : '') + '</div>'
-      : '<div class="box"><p style="margin-top:0">The widget shows your email app’s new-mail alerts, so Android asks you to turn on Notification access for Family Events. No sign-in, no password.</p><div class="row"><button class="btn gold" data-act="mailaccess">' + ic('check') + 'Turn it on</button></div>' +
-        '<p class="snote">If Android says it’s a restricted setting (it does for apps not from the Play Store): tap App info, then ⋮ at the top right, then Allow restricted settings. Then Turn it on again.</p><div class="row"><button class="btn glass" data-act="mailinfo">' + ic('info') + 'App info</button></div></div>');
-    h += slabel('Which emails') + '<div class="sgroup">' + srow('wtapfor', 'mail', 'Email app', 'Its new emails show, and a tap opens one in it', m.appName || 'Gmail', ' data-k="mail"') + '</div>' +
-      '<p class="snote">' + esc('It fills as ' + (m.appName || 'Gmail') + ' alerts you to new emails, from the moment it’s on, and keeps the newest three, read or not. It can’t see emails from before, or ones ' + (m.appName || 'Gmail') + ' doesn’t alert you to: in ' + (m.appName || 'Gmail') + '’s Settings, your account, Notifications decides which.') + (m.count ? '' : ' <b>None yet.</b>') + '</p>';   // 2.12.1
-    const accts = Array.isArray(m.accts) ? m.accts : [];
-    if (accts.length > 1 || m.acct) h += '<div class="opts accts">' + mailOpt('mailacct', 'a', '', m.acct || '', 'Every account') + accts.map(a => mailOpt('mailacct', 'a', a, m.acct || '', a)).join('') + '</div>';
+    h += slabel('Gmail') + gmailBox(gm);   // 2.13: the sure way for Gmail, first
+    if (gin) h += '<p class="snote">' + esc(ok ? 'Notification access is on too, so a new email shows the moment Gmail alerts you.' : 'Optional: with Notification access on, a new email shows the moment Gmail alerts you, not within 15 minutes.') + '</p>' + (ok ? '' : '<div class="row"><button class="btn glass sm" data-act="mailaccess">' + ic('check') + 'Notification access</button></div>');
+    else {
+      h += slabel('Or: your email app’s alerts') + (ok ? '<div class="box"><div class="big-line ok">' + ic('check') + '<b>Allowed</b></div><p>It reads only ' + esc(m.appName || 'Gmail') + '’s new-mail alerts. Every other app’s alerts are ignored.</p>' +
+          (m.listening === false ? '<p class="snote warn">' + ic('alert') + 'Android has it stopped right now, so no email can come in. Check it, below, starts it again.</p>' : '') + '</div>'
+        : '<div class="box"><p style="margin-top:0">For any email app: the widget shows its new-mail alerts, so Android asks you to turn on Notification access for Family Events. No sign-in.</p><div class="row"><button class="btn glass" data-act="mailaccess">' + ic('check') + 'Turn it on</button></div>' +
+          '<p class="snote">If Android says it’s a restricted setting (it does for apps not from the Play Store): tap App info, then ⋮ at the top right, then Allow restricted settings. Then Turn it on again.</p><div class="row"><button class="btn glass" data-act="mailinfo">' + ic('info') + 'App info</button></div></div>');
+      h += '<div class="sgroup">' + srow('wtapfor', 'mail', 'Email app', 'Its new emails show, and a tap opens one in it', m.appName || 'Gmail', ' data-k="mail"') + '</div>' +
+        '<p class="snote">' + esc('It fills as ' + (m.appName || 'Gmail') + ' alerts you to new emails, from the moment it’s on, and keeps the newest three, read or not. It can’t see emails from before, or ones ' + (m.appName || 'Gmail') + ' doesn’t alert you to: in ' + (m.appName || 'Gmail') + '’s Settings, your account, Notifications decides which.') + (m.count ? '' : ' <b>None yet.</b>') + '</p>';   // 2.12.1
+      const accts = Array.isArray(m.accts) ? m.accts : [];
+      if (accts.length > 1 || m.acct) h += '<div class="opts accts">' + mailOpt('mailacct', 'a', '', m.acct || '', 'Every account') + accts.map(a => mailOpt('mailacct', 'a', a, m.acct || '', a)).join('') + '</div>';
+    }
     h += slabel('How many') + '<div class="opts">' + [1, 2, 3].map(n => mailOpt('mailn', 'n', String(n), String(m.n ?? 3), n === 1 ? 'The newest' : 'Newest ' + n)).join('') + '</div>';
     h += slabel('The cover') + '<div class="opts">' + mailOpt('mailhow', 'how', 'tap', m.how || 'tap', 'Tap it', 'A tap on the cover shows them') + mailOpt('mailhow', 'how', 'corner', m.how || 'tap', 'Corner button', 'A small eye at the bottom right') + mailOpt('mailhow', 'how', 'swipe', m.how || 'tap', 'Swipe it', 'Up slides the cover away, down slides it back') + '</div>';
     h += slabel('Covers them again') + '<div class="opts">' + [[1, 'After 1 min'], [5, 'After 5 min'], [15, 'After 15 min'], [0, 'Not by itself']].map(([v, b]) => mailOpt('mailauto', 'auto', String(v), String(m.auto ?? 1), b)).join('') + '</div>';
-    h += slabel('Not working?') + '<div class="sgroup">' + srow('mailcheck', 'search', 'Check it', 'What’s coming in, what isn’t and why, and a test email', '') + '</div>';   // 2.12.3
+    h += slabel('Not working?') + '<div class="sgroup">' + srow('mailcheck', 'search', 'Check it', 'What’s coming in, what isn’t and why', '') + '</div>';   // 2.12.3
   }
-  h += '<div class="box mailpriv"><h3>' + ic('eyeoff') + 'Private by design</h3><p style="margin-top:0">Read on this phone from the alerts your email app already shows: only who it’s from, the subject and when, for the newest three, locked with the phone’s security chip. Never the email itself, never sent anywhere. Turning it off forgets them.</p></div>';
+  h += '<div class="box mailpriv"><h3>' + ic('eyeoff') + 'Private by design</h3><p style="margin-top:0">Only who each email is from, the subject and when, for the newest three, locked on this phone with its security chip. Never the email itself. Signed in, this phone asks Gmail directly (no other server); with alerts, it reads the alerts your email app already shows. Turning it off forgets them, and Sign out takes Gmail’s access back.</p></div>';
   return h + '</div>';
 };
 
@@ -329,6 +359,19 @@ const mailCheckView = () => {
   const p = t => '<p>' + t + '</p>', gmailHelp = p(esc(app + ' doesn’t alert for every email. Out of the box it alerts only for your Primary inbox, so emails sorted into Promotions, Social or Updates never alert, and can’t reach the widget.')) +
     p(esc('In ' + app + ': ☰ Menu, Settings, your account, Notifications: All. Then Inbox notifications (and each category you want), Notify for every message. Android’s own notification page for ' + app + ' must let it alert too.'));
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>Check the widget’s email</h1></div><div class="info-body set">';
+  const gm = k.gmail ?? {};
+  if (gm.in) {   // 2.13: signed in to Gmail, its own checks are what matter (the alerts only make them sooner)
+    const w = gmWhy(gm), rw = (label, val, tone = '') => '<div class="mrow"><span>' + esc(label) + '</span><b class="' + tone + '">' + esc(val) + '</b></div>';
+    h += !k.on ? verdict('bad', 'It’s turned off', p('Turn on Newest emails on the widget first, on the page before this one.'))
+      : gm.need ? verdict('bad', GMWHY.again[0], p(esc(GMWHY.again[1])), btn('gmailin', 'mail', 'Sign in again', true))
+      : w ? verdict('warn', w[0], p(esc(w[1])) + (gm.err === 'net' && k.online === false ? p('This phone is offline right now.') : '') + (gm.msg ? p('<small>' + esc(gm.msg) + '</small>') : ''), btn('gmailsync', 'refresh', 'Check now', true))
+      : gm.at ? verdict('ok', gm.n ? 'Working: ' + gm.n + ' email' + (gm.n === 1 ? '' : 's') + ' on the widget' : 'Working: signed in to Gmail', p(esc('Checked ' + atWhen(gm.at) + ', straight from Gmail' + (gm.email ? ' (' + gm.email + ')' : '') + (gm.n ? '.' : '. Nothing in your ' + (gm.which === 'inbox' ? 'inbox' : 'Primary inbox') + ' yet.'))), btn('gmailsync', 'refresh', 'Check now'))
+      : verdict('warn', 'Signed in, not checked yet', p('It checks within a few minutes, or now.'), btn('gmailsync', 'refresh', 'Check now', true));
+    h += slabel('Step by step') + '<div class="box mrows">' + rw('Turned on', k.on ? 'Yes' : 'No', k.on ? 'ok' : 'bad') + rw('Signed in to Gmail', gm.need ? 'Needs signing in again' : gm.email || 'Yes', gm.need ? 'bad' : 'ok') +
+      rw('Last check', gm.tryAt ? atWhen(gm.tryAt) + (gm.err ? ': ' + (w?.[0] ?? gm.err) : ': it worked') : 'Not yet', gm.err ? 'bad' : gm.tryAt ? 'ok' : '') + rw('Which emails', gm.which === 'inbox' ? 'The whole inbox' : 'Primary') +
+      rw('Emails on the widget', String(k.count ?? 0)) + rw('Saving on this phone', k.saveOk ? 'Works' : 'Fails', k.saveOk ? 'ok' : 'bad') + rw('Instant updates (Notification access)', k.access ? (k.listening ? 'On' : 'On, but Android has it stopped') : 'Off (it checks every 15 minutes)', k.access && k.listening ? 'ok' : '') + '</div>';
+    return h + '<div class="row mchk-acts">' + btn('mailrecheck', 'refresh', 'Check again') + '</div></div>';
+  }
   if (!k.on) h += verdict('bad', 'It’s turned off', p('Turn on Newest emails on the widget first, on the page before this one.'));
   else if (!k.access) h += verdict('bad', 'Android’s OK is missing', p(esc('Notification access for Family Events is off, so no alert can reach it.')), btn('mailaccess', 'check', 'Turn it on', true) + btn('mailinfo', 'info', 'App info'));
   else if (!k.installed) h += verdict('bad', 'Can’t find ' + app, p(esc('The email app it watches isn’t on this phone. Pick yours under Email app, on the page before this one.')));
@@ -373,6 +416,15 @@ const calPickView = () => {
 // the widget opens the email settings (its "Email is off" line)
 { const was = window.FEnative.go; window.FEnative.go = (to = {}) => { if (to?.page === 'mail' && !BG) { H.length = 0; if (S.tab !== 'today') go('today'); openInfo(); ACTS.mailset(); return; } was(to); }; }
 Object.assign(window.FEnative, {
+  // 2.13: Gmail's sign-in and checks (GmailSync.java): a word when something changed, and the email pages drawn again
+  gmail: st => {
+    if (!st || typeof st !== 'object' || BG) return;
+    const was = S.gmPrev ?? null; S.gmPrev = st;
+    if (was && st.in && !st.need && (!was.in || was.need)) toast(st.n ? 'Signed in. Your newest emails are on the widget' : 'Signed in to Gmail');
+    else if (was && st.err && st.tryAt !== was.tryAt && st.err !== 'cancel' && !st.busy) toast((GMWHY[st.err] ?? ['Gmail: ' + st.err])[0]);
+    if (S.info === 'mailcheck') { S.mailChk = mailChk(); S.mailChkAt = Date.now(); }
+    if (S.info === 'mailset' || S.info === 'mailcheck') paintSheet();
+  },
   // a ticket picked for a plan (or null): kept with what he chose it is and who it's for
   tix: (pid, it) => {
     if (!it?.id) { if (it === null) toast('No ticket saved'); return; }
@@ -441,11 +493,16 @@ const TIX_ACTS = {
   mailset: () => { remember(); S.info = 'mailset'; paintSheet(); PANEL.scrollTop = 0; },
   mailon: () => {   // 2.12.1: turned on anywhere (the widget's page, the email app's page), it goes on to Android's OK if that's still needed
     const m = mailNow(); try { A?.mailSet?.(JSON.stringify({ on: !m.on })); } catch { }
-    if (!m.on && !m.access) { if (S.info !== 'mailset') { ACTS.mailset(); toast('One more step: Android’s OK'); return; } toast('Next: Android’s OK, below'); }
+    if (!m.on && !m.access && !m.gmail?.in) { if (S.info !== 'mailset') { ACTS.mailset(); toast('One more step: sign in to Gmail, or Android’s OK'); return; } toast('Next: sign in to Gmail, or Android’s OK, below'); }   // 2.13
     else toast(m.on ? 'Emails off the widget, and forgotten' : 'Your newest emails are on the widget, covered');
     paintSheet();
   },
   mailaccess: () => { try { A?.mailAccess?.(); } catch { } },
+  // 2.13: Gmail itself
+  gmailin: () => { try { A?.gmailSignIn?.(); } catch { toast('Couldn’t open Google’s sign-in'); } },
+  gmailsync: () => { try { A?.gmailSync?.(); } catch { } toast('Checking Gmail…'); },
+  gmailwhich: b => { try { A?.gmailWhich?.(b.dataset.w); } catch { } paintSheet(); toast(b.dataset.w === 'inbox' ? 'The whole inbox: checking now' : 'Primary only: checking now'); },
+  gmailout: () => { if (!S.gmOut) { S.gmOut = true; paintSheet(); setTimeout(() => { if (S.gmOut) { S.gmOut = false; if (S.info === 'mailset') paintSheet(); } }, 4000); return; } S.gmOut = false; try { A?.gmailSignOut?.(); } catch { } toast('Signed out of Gmail, and its emails forgotten'); },
   // 2.12.3: the check
   mailcheck: () => { remember(); S.info = 'mailcheck'; S.mailChk = null; S.mailTestRes = null; paintSheet(); PANEL.scrollTop = 0; },
   mailrecheck: () => { S.mailChk = mailChk(); S.mailChkAt = Date.now(); paintSheet(); toast('Checked again'); },

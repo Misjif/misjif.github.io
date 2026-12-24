@@ -85,7 +85,7 @@ public class MailListener extends NotificationListenerService {
     @Override public void onDestroy() { if (live == this) live = null; super.onDestroy(); }
 
     private void seed() {
-        if (!on(this)) return;
+        if (!on(this) || GmailSync.signedIn(this)) return;   // 2.13: signed in to Gmail, its own list is the widget's
         try { StatusBarNotification[] all = getActiveNotifications(); if (all != null) for (StatusBarNotification n : all) take(this, n, false); }
         catch (RuntimeException ignored) { }
         EventsWidget.updateAll(this);
@@ -105,7 +105,23 @@ public class MailListener extends NotificationListenerService {
 
     @Override public void onNotificationPosted(StatusBarNotification n) {
         any++; anyAt = System.currentTimeMillis();
+        // 2.13: signed in to Gmail, the widget shows Gmail's own list (GmailSync); an alert from Gmail only says to check it now.
+        // The check's test alert (this app's own) still goes through, so the test works either way.
+        if (GmailSync.signedIn(this) && n != null && !getPackageName().equals(n.getPackageName())) { if (on(this) && GMAIL.equals(n.getPackageName())) GmailSync.soon(this); return; }
         if (on(this) && take(this, n, true)) EventsWidget.updateAll(this);
+    }
+
+    /** 2.13: Gmail's own newest (GmailSync) take the place of the alerts' emails */
+    static synchronized void putGmail(Context c, JSONArray items) {
+        try { JSONObject st = state(c); st.put("items", items); save(c, st); } catch (JSONException ignored) { }
+    }
+    /** 2.13: signed out of Gmail: its emails go (any the alerts brought stay) */
+    static synchronized void dropGmail(Context c) {
+        try {
+            JSONObject st = state(c); JSONArray was = st.optJSONArray("items"), now = new JSONArray();
+            for (int i = 0; was != null && i < was.length(); i++) { JSONObject o = was.optJSONObject(i); if (o != null && !o.optBoolean("g")) now.put(o); }
+            st.put("items", now); save(c, st);
+        } catch (JSONException ignored) { }
     }
 
     /** One alert: kept when it's a new email from his email app (and his account), or the check's test. True when the newest three
@@ -336,10 +352,10 @@ public class MailListener extends NotificationListenerService {
             int shown = -1;
             MailListener m = live;
             if (on && m != null) {
-                shown = 0; boolean any2 = false;
+                shown = 0; boolean any2 = false, gm = GmailSync.signedIn(c);   // 2.13: signed in to Gmail, they're only counted (Gmail's own list is the widget's)
                 try {
                     StatusBarNotification[] all = m.getActiveNotifications();
-                    if (all != null) for (StatusBarNotification n : all) if (n != null && app(c).equals(n.getPackageName())) { shown++; any2 |= take(c, n, false); }
+                    if (all != null) for (StatusBarNotification n : all) if (n != null && app(c).equals(n.getPackageName())) { shown++; if (!gm) any2 |= take(c, n, false); }
                 } catch (RuntimeException ex) { shown = -1; }
                 if (any2) EventsWidget.updateAll(c);
             }
@@ -357,8 +373,17 @@ public class MailListener extends NotificationListenerService {
             o.put("canPost", nm != null && nm.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED));
             android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
             o.put("bgLimited", am != null && am.isBackgroundRestricted());
+            o.put("gmail", GmailSync.state(c));   // 2.13: signed in to Gmail, and how its last check went
+            o.put("online", online(c));
         } catch (JSONException ignored) { }
         return o;
+    }
+
+    /** 2.13: whether the phone has a working connection right now (for the check's words when Gmail can't be reached) */
+    private static boolean online(Context c) {
+        android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+        android.net.NetworkCapabilities nc = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+        return nc != null && nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
     private static String firstLine(String s) { int i = s.indexOf('\n'); return (i < 0 ? s : s.substring(0, i)).trim(); }

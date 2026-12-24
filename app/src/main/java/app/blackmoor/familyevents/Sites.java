@@ -102,35 +102,56 @@ final class Sites {
     }
 
     /** 2.3: a page he shared to the app ("Add from a link"): any https site, as he chose it, read once. Redirects stay on https.
-     *  Test builds send the test's own sites to the stand-in, like fetch() does */
-    static Reply fetchLink(String address, String agent) {
+     *  2.13 (Brian, 23 Dec 20:08: "all it did was nothing at all ... Just seemed to auto fail"): the answer says what happened, so the
+     *  page can say it in words: where it ended, after how many redirects, and why it stopped: a sign-in page (Facebook and Instagram
+     *  show most posts and events only to people signed in), a Google Maps route (its stops are in its own address, so that page isn't
+     *  fetched at all), the site's refusal, too many redirects, too big, or no answer. Test builds send the test's own sites to the
+     *  stand-in, like fetch() does */
+    static JSONObject fetchLinkInfo(String address, String agent) {
+        JSONObject o = new JSONObject();
         HttpURLConnection c = null;
+        int hops = 0;
+        String at = address == null ? "" : address;
         try {
             URL u = new URL(address);
             if (!"https".equals(u.getProtocol()) || u.getHost().isEmpty()) throw new IOException("not a web page");
             String base = testBase;
             URL to = base != null && SITES.contains(u.getHost()) ? new URL(base + "/" + u.getHost() + u.getFile()) : u;
-            for (int hop = 0; ; hop++) {
+            for (; ; hops++) {
                 c = (HttpURLConnection) to.openConnection();
                 c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(25000);
                 c.setRequestProperty("User-Agent", agent); c.setRequestProperty("Accept", "text/html,application/xhtml+xml"); c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
                 int code = c.getResponseCode();
-                if (code >= 300 && code < 400 && hop < 5) {
+                if (code >= 300 && code < 400) {
                     String loc = c.getHeaderField("Location"); c.disconnect(); c = null;
                     if (loc == null) throw new IOException("no address");
-                    to = new URL(to, loc);
-                    if (!"https".equals(to.getProtocol()) && (base == null || !to.toString().startsWith(base))) throw new IOException("sent off https");
+                    URL next = new URL(to, loc);
+                    at = base != null && next.toString().startsWith(base + "/") ? "https://" + next.toString().substring(base.length() + 1) : next.toString();   // as he'd see it, not the stand-in's
+                    if (ROUTE.matcher(at).find()) return o.put("s", 200).put("u", at).put("why", "route").put("n", hops + 1);
+                    if (LOGIN.matcher(at).find()) return o.put("s", code).put("u", at).put("why", "login").put("n", hops + 1);
+                    if (hops >= 7) return o.put("s", code).put("u", at).put("why", "loop").put("n", hops + 1);
+                    if (!"https".equals(next.getProtocol()) && (base == null || !next.toString().startsWith(base))) throw new IOException("sent off https");
+                    to = next;
                     continue;
                 }
                 InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-                return new Reply(code, in == null ? "" : read(in));
+                String body = in == null ? "" : read(in);
+                o.put("s", code).put("u", at).put("n", hops);
+                if (code >= 200 && code < 300) o.put("b", body);
+                else o.put("why", "http").put("e", body.length() > 160 ? body.substring(0, 160) : body);
+                return o;
             }
         } catch (Exception e) {
-            return new Reply(0, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
+            String m = e.getMessage() == null ? "" : e.getMessage();
+            try { o.put("s", 0).put("u", at).put("n", hops).put("why", "too long".equals(m) ? "big" : "net").put("e", e.getClass().getSimpleName() + (m.isEmpty() ? "" : ": " + (m.length() > 160 ? m.substring(0, 160) : m))); } catch (JSONException ignored) { }
+            return o;
         } finally {
             if (c != null) c.disconnect();
         }
     }
+    /** 2.13: a Google Maps route (its stops are in its address); a sign-in page (Google's accounts, or a /login, /checkpoint ... path) */
+    private static final java.util.regex.Pattern ROUTE = java.util.regex.Pattern.compile("^https://(?:www\\.|maps\\.)?google\\.[a-z.]{2,8}/maps/dir/", java.util.regex.Pattern.CASE_INSENSITIVE),
+            LOGIN = java.util.regex.Pattern.compile("^https?://(?:accounts\\.google\\.[a-z.]{2,8}/|[^/?#]+/(?:[^?#]*/)?(?:login|log_in|signin|sign_in|checkpoint)(?:[/.?#]|$))", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     /** 2.6: one of his own event sources (a calendar feed, an events page, an event system's feed): any https site he added, read on
      *  each refresh, here and in the background. Redirects stay on https. A big calendar feed loses its past one-off events first

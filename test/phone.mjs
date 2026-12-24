@@ -36,7 +36,7 @@ const seenSrc = async () => (await (await fetch(BASE + '/_seen')).json()).filter
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk');
 const perms = sh(`dumpsys package ${PKG} | grep -A24 -i "requested permissions" | grep -o -E "[a-z.]*permission\.[A-Z_]+" | sort -u || true`).split('\n').filter(Boolean);
-is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, and seeing whether calendar sync is on, which Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.POST_PROMOTED_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.READ_SYNC_SETTINGS', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
+is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else', perms, ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.POST_PROMOTED_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.READ_SYNC_SETTINGS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 console.log(sh('dumpsys webviewupdate | grep -i "current webview"'));
 
 await step('first start', async () => {
@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.12.3');
+  is('version', await js('FamilyAndroid.version()'), '2.13');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -202,6 +202,38 @@ await step('find: places, a shared link, the map', async () => {
   await js('document.querySelector("[data-act=lkadd]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=lkadd]', .5, .5, 1800);
   yes('Add it: the new event’s page: ' + await text('.sheet-body h1'), await js('!!FE.S.open && FE.S.open.startsWith("U:")') && /Nutcracker/.test(await text('.sheet-body h1') ?? ''));
   await back(); yes('…and Back to Find', await js('document.getElementById("sheet").hidden && location.hash === "#explore"'));
+  // 2.13: Add from a link from Find: the box first, nothing read until Read it (Brian, 23 Dec 20:08: "all it did was nothing at all. It
+  // didn't even let me try and paste the link ... Just seemed to auto fail"); the reasons a page won't open, in words; and a Google Maps
+  // route's link becomes a tour (20:12: the Christmas light tour "as an event", "the full gps route"; 20:20: "keep the full route as a
+  // one click Google maps link")
+  await js('scrollTo(0, 0)'); await tap('.addlink', .5, .5, 1200);
+  yes('2.13: Add from a link opens the box, and reads nothing yet', await js('FE.S.info === "link" && FE.S.lk?.state === "enter" && !!document.querySelector("#lk-url") && !!document.querySelector("[data-act=lkgo]") && !document.querySelector("#lk-title")'));
+  await shot('25d-link-enter');
+  await tap('#lk-url', .5, .5, 700); sh(`input text 'https://lexfun4kids.com/events/the-nutcracker-jr/'`); await wait(700);
+  await tap('[data-act=lkgo]', .5, .5, 900);
+  yes('…a link typed in, then Read it: read', await until('FE.S.lk?.state === "read"', 25000) && await js('document.querySelector("#lk-title")?.value') === 'The Nutcracker Jr.');
+  const lkTry = async u => { await js(`document.querySelector('#lk-url').value = ${JSON.stringify(u)}`); await tap('[data-act=lkgo]', .5, .5, 900); await until('FE.S.lk?.state === "failed" || FE.S.lk?.state === "read"', 30000); return JSON.parse(await js('JSON.stringify({ st: FE.S.lk.state, why: FE.S.lk.why, head: document.querySelector(".linkform .callout b")?.textContent ?? "", fact: document.querySelector(".lk-fact")?.textContent ?? "", again: document.querySelector("[data-act=lkgo]")?.textContent ?? "" })')); };
+  let lw = await lkTry('https://lexfun4kids.com/fe-test/wall');
+  yes('…a link that lands on Facebook’s sign-in page says so, with Try again: ' + JSON.stringify(lw), lw.st === 'failed' && lw.why === 'login' && lw.head === 'Facebook asked to sign in' && /facebook\.com sent it to a sign-in page after 1 redirect/.test(lw.fact) && /Try again/.test(lw.again));
+  await shot('25e-link-login');
+  lw = await lkTry('https://lexfun4kids.com/fe-test/gone');
+  yes('…a refusal gives the site’s answer: ' + JSON.stringify(lw), lw.st === 'failed' && lw.why === 'http' && lw.head === 'lexfun4kids.com wouldn’t share the page' && /answered 403/.test(lw.fact));
+  lw = await lkTry('https://lexfun4kids.com/fe-test/route');
+  const rt = JSON.parse(await js('JSON.stringify({ st: FE.S.lk.state, loop: FE.S.lk.got?.loop, names: (FE.S.lk.got?.stops ?? []).map(s => s.n), ll: (FE.S.lk.got?.stops ?? []).map(s => s.ll) })'));
+  is('…a Google Maps route’s short link: its stops in order, with their spots, ending where it starts', [rt.st, rt.loop, rt.names, rt.ll[1]], ['read', true, ['Example Cocoa & Cream (Main)', '100 Example Way', 'Example Park on the Branch', '200 Sample Rd'], [38.02, -84.49]]);
+  await shot('25f-link-route');
+  await js(`(() => { document.querySelector('#lk-stop-1').value = 'The fire station'; document.querySelector('#lk-title').value = 'Light tour'; document.querySelector('#lk-date').value = D.isoOf(D.dayOf(Date.now()) + 2); })()`);
+  await js('document.querySelector("[data-act=lkadd]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=lkadd]', .5, .5, 1800);
+  const tv = JSON.parse(await js('JSON.stringify((() => { const r = find(FE.S.open); return { title: r?.title, s1: r?.stops?.[1]?.n, n: r?.stops?.length, loop: r?.loop, rows: document.querySelectorAll("#sec-tour .tstops li").length, main: document.querySelector("#sec-tour [data-act=tourmaps]")?.textContent ?? "", maps: r ? tourMaps(r) : "" }; })())'));
+  yes('…added as a tour: the route on its page, the renamed stop kept, and the whole route in one tap is the route’s own link: ' + JSON.stringify(tv), tv.title === 'Light tour' && tv.n === 4 && tv.s1 === 'The fire station' && tv.loop === true && tv.rows === 5 && /Whole route in Google Maps/.test(tv.main) && tv.maps === 'https://lexfun4kids.com/fe-test/route');
+  await js('document.querySelector("#sec-tour").scrollIntoView({ block: "start" })'); await shot('25g-tour-page');
+  const tourId = await js('FE.S.open');
+  await tap('#sec-tour .tourbox > [data-act=tourgo]', .5, .5, 3000); console.log('the first stop’s directions open: ' + top()); await home();
+  await js(`(() => { if (FE.S.open !== ${JSON.stringify(tourId)}) { for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); openSheet(${JSON.stringify(tourId)}); } })()`); await wait(1200);
+  const tp = JSON.parse(await js(`JSON.stringify({ at: TOUR[${JSON.stringify(tourId)}], next: document.querySelector("#sec-tour .tourbox > [data-act=tourgo]")?.textContent ?? "" })`));
+  yes('…stop by stop: after the first, Next is the renamed second: ' + JSON.stringify(tp), tp.at === 1 && /Next in .*: The fire station/.test(tp.next));
+  await js(`(() => { delete FE.S.mine[${JSON.stringify(tourId)}]; delete TOUR[${JSON.stringify(tourId)}]; store.set('tour', TOUR); saveMine(); addMine(); })()`);   // the test's tour goes again
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(600);
   await js('scrollTo(0, 0)'); await tap('.fm-tog.float', .5, .5, 1500);
   yes('2.3: Map shows the map’s pictures', await until('document.querySelectorAll(".leaflet-tile-loaded").length > 0', 25000));
   yes('…and pins, as the Geocoder answers', await until('document.querySelectorAll(".fmp.e").length > 0', 40000)); await wait(2500); await shot('25c-map');
@@ -936,6 +968,61 @@ await step('the widget’s email', async () => {
   const st2 = JSON.parse(await js('FamilyAndroid.mailState()'));
   yes('off: the widget’s emails are forgotten', st2.on === false && st2.count === 0);
   sh(`cmd notification disallow_listener ${PKG}/${PKG}.MailListener`); await js('FamilyAndroid.widgetTap("mail", "")');
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(500);
+});
+
+// 2.13: THE WIDGET'S EMAIL FROM GMAIL ITSELF (Brian, 23 Dec 20:02: "I just go to settings and sign into my Gmail from there"). Sign in
+// with Google calls Google's own sheet (this test phone has no Google account and the test build isn't registered with Google, so
+// Google says no, and the page has to say why); Gmail's replies, made up (test builds only), go through the same steps to the widget
+// with Notification access off: the newest three of Primary, headers only, nothing asked for twice; Gmail off in the Google project,
+// said in words; Sign out forgets it all
+await step('the widget’s email from Gmail itself', async () => {
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "today" } })'); await wait(600);
+  sh(`cmd notification disallow_listener ${PKG}/${PKG}.MailListener`);
+  is('not signed in to start with', JSON.parse(await js('FamilyAndroid.gmailState()')).in, false);
+  await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(600);
+  await js('document.querySelector("[data-act=info]")?.click()'); await wait(900); await js('FE.ACTS.mailset()'); await wait(900);
+  yes('Settings, The widget’s email: Sign in with Google, before the alerts', /Sign in with Google/.test(await text('[data-act=gmailin]') ?? '') && await js('(() => { const g = document.querySelector("[data-act=gmailin]"), a = document.querySelector("[data-act=mailaccess]"); return !!g && !!a && !!(g.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING); })()'));
+  await shot('33a-gmail-signin');
+  await tap('[data-act=gmailin]', .5, .5, 1500);
+  let gs = {};
+  for (let i = 0; i < 40; i++) {
+    try { gs = JSON.parse(await js('FamilyAndroid.gmailState()')); } catch { gs = {}; }
+    if (gs.err) break;
+    const t = top(); if (t && t !== MAIN) { console.log('Google’s screen: ' + t); if (i < 3) await shot('33b-google-sheet'); await key('BACK', 1500); }
+    await wait(500);
+  }
+  await ensure(); gs = JSON.parse(await js('FamilyAndroid.gmailState()')); await wait(800);
+  yes('…Google answers (here: no account, not registered), the app stays, and the page says why: ' + JSON.stringify({ err: gs.err, msg: gs.msg, says: await text('.gmbox .warn b') }), !!gs.err && gs.in === false && top() === MAIN && (gs.err === 'cancel' || !!await text('.gmbox .warn b')));
+  await shot('33c-gmail-answer');
+  const msg = (id, from, subj, labels, ago) => ({ id, threadId: id, labelIds: labels, internalDate: String(Date.now() - ago * 60000), payload: { headers: [{ name: 'From', value: from }, { name: 'To', value: 'me@example.com' }, { name: 'Subject', value: subj }] } });
+  const M = { a1: msg('a1', '"Ann Smith" <ann@example.com>', 'Pickup at 3', ['INBOX', 'UNREAD', 'CATEGORY_PERSONAL'], 1), a2: msg('a2', 'Big Store <deals@example.com>', 'Huge sale today', ['INBOX', 'UNREAD', 'CATEGORY_PROMOTIONS'], 2),
+    a3: msg('a3', 'school@example.com', '', ['INBOX', 'CATEGORY_PERSONAL'], 3), a4: msg('a4', 'Library <lib@example.com>', 'Your hold is ready', ['INBOX'], 4), a5: msg('a5', 'Dentist <d@example.com>', 'Reminder', ['INBOX', 'CATEGORY_PERSONAL'], 5) };
+  const list = { messages: ['a1', 'a2', 'a3', 'a4', 'a5'].map(id => ({ id, threadId: id })), resultSizeEstimate: 5 };
+  const fake = async o => JSON.parse(await js(`FamilyAndroid.gmailFake(${JSON.stringify(JSON.stringify(o))})`));
+  let f = await fake({ list, msgs: M, fresh: true, which: 'primary' });
+  const st = JSON.parse(await js('FamilyAndroid.mailState()'));
+  yes('Gmail’s replies (made up): signed in, the newest three of Primary kept, Notification access off: ' + JSON.stringify({ ran: f.ran, n: f.n, count: st.count, access: st.access }), f.ran === '' && f.in === true && f.n === 3 && st.count === 3 && st.access === false);
+  yes('…it asked Gmail for headers only (who from, the subject), never an email’s words: ' + JSON.stringify(f.asked), f.asked.length === 5 && /\/messages\?labelIds=INBOX&maxResults=15$/.test(f.asked[0]) && f.asked.slice(1).every(u => /\/messages\/a[1-4]\?format=metadata&metadataHeaders=From&metadataHeaders=Subject$/.test(u)));
+  yes('…none of it in the page’s storage', await js('!Object.keys(localStorage).some(k => /Pickup at 3|Ann Smith/.test(localStorage.getItem(k) || ""))'));
+  await key('HOME', 800); await lab('374x326', 2200); let xml = ui();
+  const cov = findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0]; if (cov) { sh(`input tap ${cov.x} ${cov.y}`); await wait(2000); xml = ui(); }
+  fs.writeFileSync(`${OUT}/ui-widget-gmail.xml`, xml);
+  yes('…the widget: covered, and a tap shows them, the promotion left out', !!cov && !!findAll(xml, /^Email from Ann Smith: Pickup at 3\. Opens it\.$/)[0] && !!findAll(xml, /^Email from school@example\.com: \(no subject\)\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !findAll(xml, /Big Store/)[0]);
+  await shot('33d-widget-gmail');
+  await ensure();
+  f = await fake({ list, msgs: M });
+  yes('…checked again: what it already has isn’t asked for again (' + f.asked.length + ' request)', f.ran === '' && f.asked.length === 1 && f.n === 3);
+  f = await fake({ list, msgs: M, which: 'inbox' });
+  yes('…the whole inbox: the promotion comes in too', f.ran === '' && f.which === 'inbox' && f.n === 3 && f.asked.length === 1);
+  f = await fake({ status: 403, body: JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'Gmail API has not been used in project 1 before or it is disabled.', details: [{ reason: 'SERVICE_DISABLED' }] } }) });
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); document.querySelector("[data-act=info]")?.click()'); await wait(800); await js('FE.ACTS.mailset(); FE.ACTS.mailcheck()'); await wait(1500);
+  yes('Gmail not turned on in the Google project: said in words on the check (' + f.err + ')', f.ran === 'apioff' && /Gmail isn’t turned on for this app yet/.test(await text('#panel') ?? '')); await shot('33e-gmail-check');
+  f = await fake({ list, msgs: M, which: 'primary' }); await js('FE.ACTS.mailrecheck()'); await wait(900);
+  yes('…and once it works again, the check says so: ' + ((await text('#panel') ?? '').match(/Working: [^.]*/) ?? ['-'])[0], f.ran === '' && /Working: 3 emails on the widget/.test(await text('#panel') ?? ''));
+  await js('FamilyAndroid.gmailSignOut()');
+  yes('Sign out: signed out, and Gmail’s emails forgotten', await until('(() => { const g = JSON.parse(FamilyAndroid.gmailState()), m = JSON.parse(FamilyAndroid.mailState()); return g.in === false && m.count === 0; })()', 30000));
+  await js('FamilyAndroid.mailSet(JSON.stringify({ on: false }))'); await wait(500);
   await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(500);
 });
 

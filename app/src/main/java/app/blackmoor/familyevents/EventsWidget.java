@@ -179,11 +179,12 @@ public class EventsWidget extends AppWidgetProvider {
         for (int id : ids) update(c, m, id);
         tick(c);
         RefreshJob.keep(c);
+        GmailSync.keep(c);   // 2.13: the widget's email straight from Gmail, if he signed in (kept across restarts too)
         if (stale(c) || Sites.calendarChanged(c, LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli())) RefreshJob.now(c, false);
         if (nowOld(c)) RefreshJob.weatherNow(c);   // 1.11.1: the temperature now stays within the hour
     }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }
-    @Override public void onEnabled(Context c) { RefreshJob.keep(c); }
+    @Override public void onEnabled(Context c) { RefreshJob.keep(c); GmailSync.keep(c); }
     @Override public void onDisabled(Context c) { RefreshJob.stop(c); }
     @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = prefs(c).edit(); for (int id : ids) e.remove("sel." + id); e.apply(); }
 
@@ -384,7 +385,10 @@ public class EventsWidget extends AppWidgetProvider {
         String how = mp.getString("how", "tap");
         int n = Math.max(1, Math.min(3, mp.getInt("n", 3))), auto = mp.getInt("auto", 1);
         long at = mp.getLong("openAt", 0), now = System.currentTimeMillis();
-        boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), access = MailListener.allowed(c), one = size == STRIP || size == TALL, corner = "corner".equals(how);
+        // 2.13: emails come from Gmail itself once he signs in (GmailSync), or from the alerts with Android's OK; Google wanting him to
+        // sign in again shows as that, in place of the emails (they'd be getting old)
+        boolean gneed = GmailSync.needsSignIn(c), access = !gneed && (GmailSync.signedIn(c) || MailListener.allowed(c));
+        boolean open = at > 0 && (auto <= 0 || now - at < auto * 60_000L), one = size == STRIP || size == TALL, corner = "corner".equals(how);
         JSONArray items = access ? MailListener.state(c).optJSONArray("items") : null;
         int count = items == null ? 0 : Math.min(n, items.length());
         if ("swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31 && size != FULL) {   // a list of two pages, the cover first (Android 12 on, below the tallest size; else a tap)
@@ -441,11 +445,11 @@ public class EventsWidget extends AppWidgetProvider {
         }
         v.setInt(R.id.mf1, "setMaxLines", count == 0 ? 2 : 1); v.setInt(R.id.ms1, "setMaxLines", count == 0 ? 2 : 1);   // 2.12.2: on a 4 × 2 the box's words have about 70 dp
         if (count == 0) {   // none yet (a tap opens the email app), or Android's switch for it isn't on (a tap opens the app's Settings for it)
-            v.setTextViewText(R.id.mf1, access ? "No new email yet" : "Email is off");
-            v.setTextViewText(R.id.ms1, access ? "" : "Tap to turn it on");
+            v.setTextViewText(R.id.mf1, access ? "No new email yet" : gneed ? "Sign in to Gmail again" : "Email is off");
+            v.setTextViewText(R.id.ms1, access ? "" : gneed ? "Tap to sign in" : "Tap to turn it on");
             v.setViewVisibility(R.id.ms1, access ? View.GONE : View.VISIBLE);
             v.setOnClickPendingIntent(R.id.mr1, access ? mailApp(c) : openPage(c, "mail"));
-            v.setContentDescription(R.id.mr1, access ? "No new email yet. Opens your email app." : "Email is off. Opens the app to turn it on.");
+            v.setContentDescription(R.id.mr1, access ? "No new email yet. Opens your email app." : gneed ? "Google asks you to sign in to Gmail again. Opens the app's email settings." : "Email is off. Opens the app to turn it on.");
         }
         boolean covered = !open && access;   // with Android's switch off there's nothing to hide, and the note to turn it on shows
         v.setViewVisibility(R.id.mcover, covered ? View.VISIBLE : View.GONE);

@@ -25,6 +25,9 @@
     <!-- 2.2: the countdown to leaving can show as a Live Update on Android 16 (a promoted notification) -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
+    <!-- 2.13: the widget's email straight from Gmail is checked every 15 minutes or so; this keeps that check after the phone restarts
+         (granted with the app, it asks nothing). Signing in to Gmail happens on Google's own sheet: no permission for it here -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- the weather on the widget opens the phone's own forecast: Pixel Weather, or else a search for the weather -->
     <queries>
@@ -126,6 +129,12 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- 2.13: the widget's email straight from Gmail, after he signs in (GmailSync.java): its checks run here, with no screen -->
+        <service
+            android:name=".GmailSync"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- the widget's list: a star is saved without opening the app; everything else opens it (TapActivity.java) -->
         <activity

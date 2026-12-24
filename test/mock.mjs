@@ -89,6 +89,11 @@ const seen = [];
 http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'), [, host, ...rest] = u.pathname.split('/'), path = '/' + rest.join('/');
   seen.push(host + path + u.search); let body = null, type = 'text/html';
+  // 2.13: Add from a link's reasons and routes: a link that lands on Facebook's sign-in page, a refusal, and a Google Maps route's short
+  // link (made-up stops; the app reads them from the address it's sent to, and never fetches Google)
+  if (host === 'lexfun4kids.com' && path === '/fe-test/wall') { s.writeHead(302, { location: 'https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2Fevents%2F123%2F' }); s.end(); return; }
+  if (host === 'lexfun4kids.com' && path === '/fe-test/gone') { s.writeHead(403, { 'content-type': 'text/html; charset=utf-8' }); s.end('<html><body>Forbidden</body></html>'); return; }
+  if (host === 'lexfun4kids.com' && path === '/fe-test/route') { s.writeHead(302, { location: 'https://www.google.com/maps/dir/Example+Cocoa+&+Cream+(Main)/100+Example+Way/Example+Park+on+the+Branch/200+Sample+Rd/Example+Cocoa+&+Cream+(Main)/data=!4m32!4m31!1m5!1m4!1s0x0:0x1!8m2!3d38.0100001!4d-84.5000001!1m5!1m4!1s0x0:0x2!8m2!3d38.0200002!4d-84.4900002!1m5!1m4!1s0x0:0x3!8m2!3d38.0300003!4d-84.4800003!1m5!1m4!1s0x0:0x4!8m2!3d38.0400004!4d-84.4700004!1m5!1m4!1s0x0:0x1!8m2!3d38.0100001!4d-84.5000001!3e0' }); s.end(); return; }
   if (host === 'lexfun4kids.com' && path === '/local-events/') body = list(+(u.searchParams.get('pno') ?? 1));
   else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/ical\/$/.test(path)) { body = ical(path.split('/')[2]); type = 'text/calendar'; }
   else if (host === 'lexfun4kids.com' && path === '/events/the-nutcracker-jr/') body = shared();
