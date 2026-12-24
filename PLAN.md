@@ -864,9 +864,11 @@ Branch `family-events-android`; results land on `family-events-android-out`; rel
 4. `python3 test/same.py unsigned.apk dist/family-events.apk` must say "same contents". Commit only `dist/family-events.apk` as "Signed APK x.y" and push. CI checks the signature, runs the phone test (`test/phone.mjs` against `test/mock.mjs`) and the signed APK's own test once, and posts the release if all pass.
 5. Check the results: `phone/test.txt` on the out branch must end "0 failed". `gh release view` (GraphQL) is blocked in Claude's workspace; use `gh api repos/Misjif/misjif.github.io/releases/tags/family-events-v<version>`.
 
+**Signing in CI instead (`[sign]`, added 24 Dec 2026).** Once Brian has put the key file's whole text (both parts: the private key and the certificate) into the repository secret `FE_SIGNING_KEY` (Settings, Secrets and variables, Actions), steps 2 to 4 become one push: after step 1, `git rm dist/family-events.apk` (if it's there) and commit with `[sign]` in the message. CI builds, signs the build with `tools/sign_pem.py` and the secret, and stops if the certificate's SHA-256 isn't the one in step 3. Then it checks, runs the phone test and posts the release as above. On this route the signed APK is under Releases, and `dist/` stays empty in the repository. `build/signing.txt` on the out branch says what happened. `[sign]` with `[build only]` signs and checks, with no phone test and no release. A `[sign]` commit without the secret stops at that step and says so. `[tested <commit>]` works with `[sign]` too. Nobody asks for the key in chat once the secret is in.
+
 Notes:
 
-- **The signing key is never in this repository.** Brian has the file. A new session asks him to attach it. Sign every version with that same key, or Android won't install it over the old one.
+- **The signing key is never in this repository.** Brian has the file. A new session asks him to attach it, unless the secret `FE_SIGNING_KEY` is in (above). Sign every version with that same key, or Android won't install it over the old one.
 - A signed commit whose message says `[tested <commit>]` reuses that commit's passed phone test when the code is the same (`test/phone.sh`).
 - Pushes queue, they don't cancel (`cancel-in-progress: false`).
 - The widget (1.11): the head and picks at most sizes; the day's events only from 560 dp high. The phone test holds it at 374 × 600 (the list, filters, stars), 374 × 419 and 374 × 326 (4 × 3, calm), and 179 wide (narrow).

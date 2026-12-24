@@ -44,6 +44,22 @@ jobs:
           $T/aapt2 dump badging out/build/unsigned.apk > out/build/badging.txt
           cp app/build/reports/lint-results-release.txt out/build/lint.txt || true
 
+      - name: Sign with the key in the secret FE_SIGNING_KEY, on a commit that says [sign] (without [sign], a signed APK committed to dist/ as before)
+        if: ${{ contains(github.event.head_commit.message, '[sign]') }}
+        env:
+          FE_SIGNING_KEY: ${{ secrets.FE_SIGNING_KEY }}
+        run: |
+          set -o pipefail
+          [ -n "$FE_SIGNING_KEY" ] || { echo "signing: the commit says [sign], but the secret FE_SIGNING_KEY isn't in the repository's settings" | tee out/build/signing.txt; exit 1; }
+          python3 -c 'import cryptography' 2> /dev/null || pip3 install -q --user --break-system-packages cryptography || { sudo apt-get update -q && sudo apt-get install -y -q python3-cryptography; }
+          K="$RUNNER_TEMP/key.pem"; trap 'rm -f "$K"' EXIT
+          (umask 077; printf '%s\n' "$FE_SIGNING_KEY" | tr -d '\r' > "$K")
+          mkdir -p dist; rm -f dist/family-events.apk
+          python3 tools/sign_pem.py out/build/unsigned.apk dist/family-events.apk "$K" 2>&1 | tee out/build/signing.txt
+          # the app's own key (PLAN.md, Build, test, sign, release): with any other, Android won't update the installed app
+          grep -qx 'certificate 02:D9:09:68:99:6D:80:31:5F:40:46:98:30:C1:0E:3B:7E:9D:68:2A:AB:86:37:C4:7D:21:31:D2:18:F2:3F:CD' out/build/signing.txt \
+            || { echo "signing: that isn't the app's own key, so nothing is signed" | tee -a out/build/signing.txt; rm -f dist/family-events.apk; exit 1; }
+
       - name: Check the signed APK
         if: hashFiles('dist/family-events.apk') != ''
         run: |
