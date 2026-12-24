@@ -50,7 +50,7 @@ const decideView = () => {
   return h + '</div>';
 };
 const decPlan = (o, maybe) => {
-  if (o.sd) { const r = { id: 'U:' + hashOf(o.sd.url + '|' + o.day + '|' + o.start), src: 'U', title: o.sd.title, day: o.day, start: o.start, end: o.end, place: o.sd.place || '', town: '', url: o.sd.url, kind: D.kind(o.sd.title + ' ' + (o.sd.text ?? ''), o.sd.place || ''), free: /^free$/i.test(o.sd.cost ?? ''), cost: /^free$/i.test(o.sd.cost ?? '') ? '' : o.sd.cost ?? '', tots: false }; S.mine[r.id] = r; S.about[D.seriesOf(r)] = { text: o.sd.text ?? '', ages: o.sd.ages ?? '', cost: o.sd.cost ?? '', addr: o.sd.addr ?? '', at: now() }; delete S.someday[o.sd.id]; saveMine(); store.set('about', S.about); addMine(); o = { ...o, r }; }   // a Someday link, given this day and time
+  if (o.sd) { const r = { id: 'U:' + hashOf(o.sd.url + '|' + o.day + '|' + o.start), src: 'U', title: o.sd.title, day: o.day, start: o.start, end: o.end, place: o.sd.place || '', town: '', url: o.sd.url, kind: D.kind(o.sd.title + ' ' + (o.sd.text ?? ''), o.sd.place || ''), free: /^free$/i.test(o.sd.cost ?? ''), cost: /^free$/i.test(o.sd.cost ?? '') ? '' : o.sd.cost ?? '', tots: false, ...tourOf(o.sd) }; S.mine[r.id] = r; S.about[D.seriesOf(r)] = { text: o.sd.text ?? '', ages: o.sd.ages ?? '', cost: o.sd.cost ?? '', addr: o.sd.addr ?? '', at: now() }; delete S.someday[o.sd.id]; saveMine(); store.set('about', S.about); addMine(); o = { ...o, r }; }   // a Someday link, given this day and time (2.13.1: a tour with its stops and route)
   const np = o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end); addPlan(maybe ? { ...np, maybe: true } : np); return np;
 };
 const DECIDE_ACTS = {

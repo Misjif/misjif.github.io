@@ -174,17 +174,26 @@ const refresh = async () => {
   await readCalendar(); paint(); share();
   if (!BG) { details(); places(); bookDetails(); }
 };
+// what an event's calendar file and page say, over what was known: a page that didn't answer, or doesn't say, takes nothing away. 2.13.1:
+// the weekly read and the morning's check both keep it from here (the check had its own copy, without the organizer's own page, so on the
+// day of a plan Get tickets went to the listing)
+const aboutFrom = (r, ics, html) => {
+  const a = D.icalOf(ics), was = aboutOf(r) ?? {};
+  a.cost = r.free ? '' : (html ? D.costOf(html) : '') || was.cost || '';
+  a.tix = (html ? D.siteOf(html) : '') || was.tix || '';   // 2.9: the organizer's own page, for its tickets
+  for (const k of ['text', 'ages', 'addr', 'img', 'geo']) if (!a[k] && was[k]) a[k] = was[k];
+  a.at = now();
+  return a;
+};
 // an event's own page, for its words, ages, address and whether it is indoors
 const detailsFor = async r => {
   const k = D.seriesOf(r), have = S.about[k];
   if (r.src !== 'K' || r.deal || (have && now() - have.at < 7 * DAYMS)) return have ?? null;
   const [ics, page] = await Promise.allSettled([get(D.PAGE + r.slug + '/ical/'), r.free ? Promise.resolve('') : get(D.PAGE + r.slug + '/')]);
   if (ics.status !== 'fulfilled') throw ics.reason;
-  const a = D.icalOf(ics.value);
   let html = page.status === 'fulfilled' ? page.value : '';
-  if (r.free && D.bookOf(r, a, null, today(), now())) html = await get(D.PAGE + r.slug + '/').catch(() => '');   // 2.9: free, with a sign-up: its page says where
-  a.cost = html && !r.free ? D.costOf(html) : ''; a.tix = html ? D.siteOf(html) : ''; a.at = now();   // 2.9: and the organizer's own page, for its tickets
-  S.about[k] = a; fresh();
+  if (r.free && D.bookOf(r, D.icalOf(ics.value), null, today(), now())) html = await get(D.PAGE + r.slug + '/').catch(() => '');   // 2.9: free, with a sign-up: its page says where
+  const a = S.about[k] = aboutFrom(r, ics.value, html); fresh();
   return a;
 };
 // what may need booking: the library's sign-up pages (kept a day), and the other site's paid events in full (kept a week)

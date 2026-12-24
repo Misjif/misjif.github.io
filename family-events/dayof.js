@@ -5,9 +5,10 @@
 // DAY-OF CHECK (idea 1, 2.0 batch 2). The morning of a plan (from 6 AM), and for Now's Next up, the app reads the event's own page again and
 // says what changed: no longer listed, cancelled or closed, sold out or full, and where to go in. Once a day for each event, at most three
 // a day; the answers are kept in S.dayof (store 'dayof') as { day, at, ok, notes }. Her app gets them through the event's own page
-const DAYOF_BAD = /\b(cancel+ed|postponed|closed (today|tonight|for the day)|sold[- ]out|no (more )?tickets|at capacity|rescheduled|weather (closure|cancellation))\b/i;
-const IFWORDS = /\b(if|in case|may|might|could|will be|would be|subject to|in the event|policy|refunds?)\b/i;   // "in case of rain, it will be cancelled" is a rule, not news
-const badNews = text => { for (const s of String(text ?? '').split(/(?<=[.!?\n])\s+/)) { const m = DAYOF_BAD.exec(s); if (m && !IFWORDS.test(s)) return m[0].toLowerCase(); } return ''; };
+const DAYOF_BAD = /\b(cancel+ed|postponed(?! from)|closed (today|tonight|for the day)|sold[- ]out|no more tickets|no tickets (left|available|remain(ing)?)|at capacity|rescheduled(?! from)|weather (closure|cancellation))\b/i;   // 2.13.1: "no tickets needed" isn't bad news, nor is one moved from another day to this one
+const IFWORDS = /\b(if|in case|may|might|could|can be|will be|would be|subject to|in the event|policy|refunds?|at the (door|gate)|(last|past|previous|prior) (years?|season))\b/i;   // "in case of rain, it will be cancelled" is a rule, not news; so is "sold out last year"
+const RULEWORDS = /\b(until|till|once|unless|before|when)\b[^,;:]{0,24}$/i;   // just before it: "until sold out" is a rule too ("postponed until May" is news: the word comes after)
+const badNews = text => { for (const s of String(text ?? '').split(/\n+|(?<=[.!?])\s+/)) { const m = DAYOF_BAD.exec(s); if (m && !IFWORDS.test(s) && !RULEWORDS.test(s.slice(0, m.index))) return m[0].toLowerCase(); } return ''; };
 S.dayof = store.get('dayof', {});
 const dayOfOf = r => { const k = r && S.dayof[r.id]; return k && k.day === today() ? k : null; };
 let dayOfBusy = false;
@@ -26,9 +27,9 @@ const dayOfRun = async () => {
       else if (r.src === 'K' && !r.deal) {
         try {
           const [ics, page] = await Promise.allSettled([get(D.PAGE + r.slug + '/ical/'), get(D.PAGE + r.slug + '/')]);
-          if (ics.status === 'fulfilled') { const a = D.icalOf(ics.value); a.cost = page.status === 'fulfilled' && page.value ? D.costOf(page.value) : (aboutOf(r)?.cost ?? ''); a.at = now(); S.about[D.seriesOf(r)] = a; }
-          const words = (ics.status === 'fulfilled' ? aboutOf(r)?.text ?? '' : '') + ' ' + (page.status === 'fulfilled' ? D.plain?.(page.value) ?? '' : '');
-          const bad = badNews(words);
+          const file = ics.status === 'fulfilled' ? ics.value : '', html = page.status === 'fulfilled' ? page.value : '';
+          if (file) S.about[D.seriesOf(r)] = aboutFrom(r, file, html);   // 2.13.1: as the weekly read does, the organizer's own page (its tickets) included
+          const bad = badNews(D.ownWords(file, html));   // 2.13.1: the event's own words, not everything on its page
           if (bad) { notes.push('Their page now says “' + bad + '”. Check it before you go.'); ok = false; }
           if (ics.status !== 'fulfilled' && page.status !== 'fulfilled') { notes.push('Their page didn’t answer this morning.'); ok = null; }
         } catch { notes.push('Their page didn’t answer this morning.'); ok = null; }

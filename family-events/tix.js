@@ -230,13 +230,16 @@ const parkPicks = (pl, at, L) => {
     return { ...x, m: Math.round(m), open, fee, s: m + (/customers/i.test(x.acc) ? 250 : 0) + (open === false ? 3000 : 0) - (fee === 'free' ? 60 : 0) - (x.kind === 'garage' ? 25 : 0) - Math.min(x.cap, 400) / 8 };
   }).filter(x => x.m <= 900).sort((a, b) => a.s - b.s).slice(0, 3);
 };
-// downtown Lexington's street meters (LEXPARK): Monday to Saturday 9 AM to 9 PM, free Sundays and after 9 PM; card, coins or the
-// PayByPhone app. Only for a place downtown; the signs win
-const DOWNTOWN = [38.0395, 38.0555, -84.5085, -84.4875];
+// downtown Lexington's street meters, from LEXPARK's own page (lexpark.org, Rates & Hours, read 24 Dec 2026): Monday to Friday, 9 AM to
+// 7 PM; free on weekends and on the city's holidays (METERFREE), but the lot at 168 N Upper St charges at all hours. Card, coins or the
+// PayByPhone app. Only for a place downtown; the signs win. (2.13.1; 2.12 had Monday to Saturday, till 9 PM)
+const DOWNTOWN = [38.0395, 38.0555, -84.5085, -84.4875], METER = [540, 1140];
+const METERFREE = { x: ['01-01', 'mlk', 'pres', 'memorial', '06-19', '07-04', 'labor', '11-11', 'thx', 'thx+1', '12-24', '12-25'] };
 const meterNote = (at, pl) => {
   if (!at || at[0] < DOWNTOWN[0] || at[0] > DOWNTOWN[1] || at[1] < DOWNTOWN[2] || at[1] > DOWNTOWN[3]) return '';
-  const wd = D.partsOf(pl.day).weekday, a = pl.start >= 0 ? pl.start : 600, e = pl.start >= 0 ? endOf(pl) : 1020, free = wd === 0 || a >= 1260 || e <= 540;
-  return 'Downtown street meters: Monday to Saturday, 9 AM to 9 PM. ' + (free ? 'They’re free then: it’s ' + (wd === 0 ? 'a Sunday.' : 'after 9 PM.') : 'Pay by card or coins, or with the PayByPhone app (no change needed).') + ' The signs win.';
+  const wd = D.partsOf(pl.day).weekday, a = pl.start >= 0 ? pl.start : 600, e = pl.start >= 0 ? endOf(pl) : 1020, [m0, m1] = METER;
+  const why = wd === 0 || wd === 6 ? 'a ' + (wd ? 'Saturday' : 'Sunday') : IDS.closedOn(METERFREE, pl.day) ? 'a city holiday' : a >= m1 ? 'after ' + D.hm(m1) : e <= m0 ? 'before ' + D.hm(m0) : '';
+  return 'Downtown street meters: Monday to Friday, ' + D.hm(m0) + ' to ' + D.hm(m1) + '. ' + (why ? 'They’re free then: it’s ' + why + '. The lot at 168 N Upper St still charges.' : 'Pay by card or coins, or with the PayByPhone app (no change needed)' + (e > m1 ? ', up to ' + D.hm(m1) : a < m0 ? ', from ' + D.hm(m0) : '') + '.') + ' The signs win.';
 };
 const PARKQ = new Map();   // plan id → 'busy', 'fail' or 'none' (no point for the place)
 const parkLoad = async pl => {
