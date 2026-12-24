@@ -17,6 +17,7 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 | `web/` | Her iPhone app: `build.mjs` makes the Home Screen web app from the assets (with `web.js`, `web.css`, the manifest, icons and `sw.js`); `config.mjs` writes `fe-config.js` from the secret `FE_FIREBASE`; `vendor/` holds what `fb.js` and `qr.js` are made from |
 | `test/mock.mjs` | The stand-in sites, with made-up events dated from the day of the test |
 | `test/phone.mjs` | Uses the app on an emulated phone with no internet, with real touches |
+| `test/standin.sh` | Makes the test phone's stand-in for Waze: an app with no code, under Waze's name for Android, so the test sees what Directions opens |
 | `.github/workflows/family-events.yml` | Builds and tests on every push to `family-events-android`. Results go to the branch `family-events-android-out` |
 | `tools/sign_pem.py` | Signs an APK (schemes v2 and v3) with the key file, which is never in this repository. On a commit that says `[sign]`, CI signs with it, from the secret `FE_SIGNING_KEY` |
 | `dist/` | The signed APK. Each build checks its signature with Android's own tool, checks that it is the same app as the source, installs it on the emulated phone, and posts it under Releases |
@@ -61,7 +62,7 @@ Then put each file's first line (what it is, its license) back.
 
 ## Rules
 
-- Never change the app id `app.blackmoor.familyevents`, and sign each version with the same key. Otherwise Android won't update the installed app.
+- Never change the app id `app.blackmoor.familyevents`, and sign each version with the same key. Otherwise Android won't update the installed app. The key was changed once, on purpose, on 24 Dec 2026, for 2.13.1 (a fresh install). From now on, never change it again.
 - Never put the signing key into this repository. It is public. The key lives only in the repository's secret `FE_SIGNING_KEY` (if set) and with Brian.
 - The app fetches from four sites only: lexfun4kids.com, lexpublib.libnet.info, api.open-meteo.com and en.wikipedia.org. Pictures come from those sites and Wikimedia. Once paired, it also talks to their own Firebase project.
 - The calendar's entries never leave the phone. Once paired, only each event's fit and her work-day dates go to the shared place.

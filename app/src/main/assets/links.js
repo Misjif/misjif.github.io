@@ -172,14 +172,15 @@ const linkView = () => {
   return h + '</div>';
 };
 const stopsOf = g => (g.stops ?? []).map(s => ({ n: String(s.n ?? '').slice(0, 80), a: String(s.a ?? '').slice(0, 160), ll: Array.isArray(s.ll) && s.ll.length === 2 && s.ll.every(Number.isFinite) ? [+s.ll[0], +s.ll[1]] : null, note: String(s.note ?? '').slice(0, 200) })).filter(s => s.n).slice(0, 25);
+const tourOf = g => (g?.stops?.length ? { stops: stopsOf(g), loop: !!g.loop, route: /^https:\/\//.test(g.route ?? '') ? g.route : '' } : {});   // a tour's own parts, for the event or Someday (2.13.1: Decide keeps them too)
 const lkSave = someday => {
   lkKeep(); const k = S.lk; if (!k) return null; const g = k.got ?? {}, v = k.v, times = g.times ?? [], one = times[Math.min(k.pick, times.length - 1)];
   const title = String(v.title ?? g.title ?? '').trim(); if (!title) { toast('Give it a name first'); return null; }
   const day = dayIso(v.date) ?? (v.date == null ? one?.day : null) ?? null, start = mins(v.start ?? hhmm(one?.start ?? -1)), end = mins(v.end ?? hhmm(one?.end ?? -1)), place = String(v.place ?? g.place ?? '').trim(), addr = String(v.addr ?? g.addr ?? '').trim(), cost = String(v.cost ?? g.cost ?? '').trim(), ages = String(v.ages ?? g.ages ?? '').trim();
-  const tour = g.stops?.length ? { stops: stopsOf(g), loop: !!g.loop, route: /^https:\/\//.test(g.route ?? '') ? g.route : '' } : null;   // 2.13
-  if (someday || day == null) { const id = 'S:' + hashOf(k.url); S.someday[id] = { id, url: k.url, title, place, addr, cost, ages, text: g.text ?? '', at: now(), ...(tour ?? {}) }; saveMine(); return { someday: true, id }; }
+  const tour = tourOf(g);   // 2.13
+  if (someday || day == null) { const id = 'S:' + hashOf(k.url); S.someday[id] = { id, url: k.url, title, place, addr, cost, ages, text: g.text ?? '', at: now(), ...tour }; saveMine(); return { someday: true, id }; }
   if (day < today()) { toast('That date has passed'); return null; }
-  const r = { id: 'U:' + hashOf(k.url + '|' + day + '|' + start), src: 'U', title, day, start, end: end > start ? end : -1, place, town: '', url: k.url, kind: D.kind(title + ' ' + (g.text ?? ''), place), free: /^free$/i.test(cost), cost: /^free$/i.test(cost) ? '' : cost, tots: /bab|toddler|infant|0\s*[-–]\s*3|under 3/i.test(ages + ' ' + title), ...(tour ?? {}) };
+  const r = { id: 'U:' + hashOf(k.url + '|' + day + '|' + start), src: 'U', title, day, start, end: end > start ? end : -1, place, town: '', url: k.url, kind: D.kind(title + ' ' + (g.text ?? ''), place), free: /^free$/i.test(cost), cost: /^free$/i.test(cost) ? '' : cost, tots: /bab|toddler|infant|0\s*[-–]\s*3|under 3/i.test(ages + ' ' + title), ...tour };
   S.mine[r.id] = r; S.about[D.seriesOf(r)] = { text: g.text ?? '', ages, cost, addr, img: typeof g.img === 'string' ? g.img : '', at: now() }; store.set('about', S.about);
   for (const [sid, s] of Object.entries(S.someday)) if (s.url === k.url) delete S.someday[sid];
   saveMine(); addMine(); return r;

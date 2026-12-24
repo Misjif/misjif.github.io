@@ -49,6 +49,7 @@ final class Taps {
         boolean changed = !pick.equals(get(c, spot));
         prefs(c).edit().putString(spot, pick).apply();
         if ("mail".equals(spot) && changed) MailListener.restart(c);   // 2.12: another email app: its emails, not the last one's
+        if ("gps".equals(spot) && changed) Countdown.again(c);   // 2.13.1: a countdown that's showing opens the new one
         EventsWidget.updateAll(c);
         return true;
     }

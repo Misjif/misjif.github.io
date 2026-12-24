@@ -8,9 +8,9 @@ import java.util.Locale;
 
 /**
  * 2.12: DIRECTIONS IN HIS APP (Settings, Your apps: "Directions", Waze for him). Every way the app gives directions (an event's or a
- * place's Directions, the outing's We're leaving, a parking spot) comes here. Waze and Google Maps get their own addresses so they
- * start driving directions at once; any other maps app gets the usual geo: address. With no pick, null (the page opens Google Maps
- * on the web, as before).
+ * place's Directions, the outing's We're leaving, a parking spot; since 2.13.1 the lock screen countdown's too) comes here. Waze and
+ * Google Maps get their own addresses so they start driving directions at once; any other maps app gets the usual geo: address. With
+ * no pick, null (the page opens Google Maps on the web, as before).
  */
 final class Nav {
     static final String WAZE = "com.waze", GMAPS = "com.google.android.apps.maps";

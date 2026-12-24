@@ -43,6 +43,7 @@ jobs:
           $T/zipalign -c -v -P 16 4 out/build/unsigned.apk | tail -2 | tee out/build/align.txt
           $T/aapt2 dump badging out/build/unsigned.apk > out/build/badging.txt
           cp app/build/reports/lint-results-release.txt out/build/lint.txt || true
+          bash test/standin.sh out/waze.apk 2>&1 | tee out/build/standin.txt   # the phone test's stand-in for Waze (2.13.1); it stays on this machine
 
       - name: Sign with the key in the secret FE_SIGNING_KEY, on a commit that says [sign] (without [sign], a signed APK committed to dist/ as before)
         if: ${{ contains(github.event.head_commit.message, '[sign]') }}
@@ -56,8 +57,8 @@ jobs:
           (umask 077; printf '%s\n' "$FE_SIGNING_KEY" | tr -d '\r' > "$K")
           mkdir -p dist; rm -f dist/family-events.apk
           python3 tools/sign_pem.py out/build/unsigned.apk dist/family-events.apk "$K" 2>&1 | tee out/build/signing.txt
-          # the app's own key (PLAN.md, Build, test, sign, release): with any other, Android won't update the installed app
-          grep -qx 'certificate 02:D9:09:68:99:6D:80:31:5F:40:46:98:30:C1:0E:3B:7E:9D:68:2A:AB:86:37:C4:7D:21:31:D2:18:F2:3F:CD' out/build/signing.txt \
+          # the app's own key (PLAN.md, Build, test, sign, release; its one change was 2.13.1's): with any other, Android won't update the installed app
+          grep -qx 'certificate 76:A3:7C:F7:EE:46:03:6D:14:31:32:0A:F7:BE:E7:BB:9F:64:9F:3B:1E:15:5D:28:0C:CF:3B:4F:CA:D4:3C:6D' out/build/signing.txt \
             || { echo "signing: that isn't the app's own key, so nothing is signed" | tee -a out/build/signing.txt; rm -f dist/family-events.apk; exit 1; }
 
       - name: Check the signed APK

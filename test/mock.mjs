@@ -32,8 +32,18 @@ const list = page => {
   }
   return h + '<span class="em-pagination"><a href="/local-events/?pno=1">1</a> <a href="/local-events/?pno=2">2</a> <a href="/local-events/?pno=3">3</a> <a href="/local-events/?pno=4">4</a> <a href="/local-events/?pno=5">5</a></span></body></html>';
 };
+// 2.13.1: what an event's organizer says today, added by the test (/_say?slug=…&words=…): "Tonight is SOLD OUT."
+const SAY = {}, sayOf = slug => Object.entries(SAY).find(([k]) => slug.startsWith(k))?.[1] ?? '';
+// 2.13.1: an event's page, laid out as the real site's are, with what the morning's check must not take for this event's news: words in
+// the scripts, the site's own disclaimer at the end of every page, the events before and after it, and the posts beside it
+const evPage = (slug, { cost = '$8 per child', site = '' } = {}) => { const name = EVENTS.find(([n]) => slug.startsWith(n.toLowerCase().replace(/\W+/g, '-')))?.[0] ?? 'An event';
+  return '<!DOCTYPE html><html><head><title>' + name + ' - Test Site</title><script>var EM = {"bb_booked":"Sold Out","cancelled":"Event cancelled"};</script></head><body><nav><a href="/">Home</a></nav><main><ul><li>Test Site .</li></ul>' +
+    '<p><strong>Date/Time</strong><br>Date(s) - today<br>Cost: ' + cost + '</p><p><strong>Location</strong><br><a href="/l">here</a></p><p><strong>Categories</strong></p><ul><li><a>Toddlers</a></li></ul><div><p>A made-up event. ' + sayOf(slug) + '</p></div>' +
+    (site ? '<h3>Event Website</h3>Event Website: <a href="' + site + '" target="_blank">' + site + '</a>' : '') + '<p>Download the event (.ics format): <a href="https://lexfun4kids.com/events/' + slug + '/ical/">iCal</a></p>' +
+    '<p>Disclaimer: please check with the organizer, as events can be cancelled and details can change after we add them.</p><div><a>Previous article</a><h3>Winter Concert (SOLD OUT)</h3><a>Next article</a><h3>Cookie Night, postponed</h3></div></main>' +
+    '<aside><h3>Recent Posts</h3><h3>Breakfast with Santa: sold out!</h3><h3>Skate night cancelled</h3></aside></body></html>'; };
 const ical = slug => { const e = EVENTS.find(([n]) => slug.startsWith(n.toLowerCase().replace(/\W+/g, '-'))) ?? EVENTS[0]; const inside = !/hike|festival|lights/i.test(e[0]);
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:' + slug + '@test', 'SUMMARY:' + e[0], 'DESCRIPTION:' + (e[6] ?? 'A made-up event for the app\'s test. Bring the whole family\\, all ages welcome.\\n\\nSecond paragraph of the description.'), 'CATEGORIES:Age Range,Toddlers,Preschoolers,' + (inside ? 'Indoor Activity' : 'Outdoor Activity') + (e[4] ? ',FREE' : ''), 'LOCATION:' + e[1].replace(/, Lexington K[yY]$/, '') + '\\, 100 Test Rd\\, Lexington\\, KY\\, 40509\\, United States', 'GEO:38.03;-84.44', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:' + slug + '@test', 'SUMMARY:' + e[0], 'DESCRIPTION:' + (e[6] ?? 'A made-up event for the app\'s test. Bring the whole family\\, all ages welcome.\\n\\nSecond paragraph of the description.') + (sayOf(slug) && '\\n\\n' + sayOf(slug)), 'CATEGORIES:Age Range,Toddlers,Preschoolers,' + (inside ? 'Indoor Activity' : 'Outdoor Activity') + (e[4] ? ',FREE' : ''), 'LOCATION:' + e[1].replace(/, Lexington K[yY]$/, '') + '\\, 100 Test Rd\\, Lexington\\, KY\\, 40509\\, United States', 'GEO:38.03;-84.44', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
 const library = req => {
   // the app asks in blocks of four days, so a block can start before today: answer for the days of it this stand-in has (from today on)
   const q = JSON.parse(req), end = new Date(Date.parse(q.date + 'T12:00:00Z') + q.days * DAY).toISOString().slice(0, 10), out = [];
@@ -98,8 +108,9 @@ http.createServer((q, s) => {
   else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/ical\/$/.test(path)) { body = ical(path.split('/')[2]); type = 'text/calendar'; }
   else if (host === 'lexfun4kids.com' && path === '/events/the-nutcracker-jr/') body = shared();
   // 2.9: the Santa breakfast's page gives the organizer's own page, where its tickets are ("Event Website")
-  else if (host === 'lexfun4kids.com' && /^\/events\/santa-breakfast-[\w-]+\/$/.test(path)) body = '<html><body><p><strong>Date/Time</strong> today</p><p><strong>Cost:</strong> $15 per person</p><p><strong>Location</strong> here</p><h4>Event Website</h4><p>Event Website: <a href="https://santa-tickets.test/breakfast" target="_blank">https://santa-tickets.test/breakfast</a></p><p><a href="https://lexfun4kids.com/events/santa-breakfast/ical/">Download the event</a></p></body></html>';
-  else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/$/.test(path)) body = '<html><body><p><strong>Date/Time</strong> today</p><p><strong>Cost:</strong> $8 per child</p><p><strong>Location</strong> here</p></body></html>';
+  else if (host === 'lexfun4kids.com' && /^\/events\/santa-breakfast-[\w-]+\/$/.test(path)) body = evPage(path.split('/')[2], { cost: '$15 per person', site: 'https://santa-tickets.test/breakfast' });
+  else if (host === 'lexfun4kids.com' && /^\/events\/winter-lights-drive-[\w-]+\/$/.test(path)) body = evPage(path.split('/')[2], { cost: '$20 a car', site: 'https://winter-lights.test/tickets' });   // 2.13.1: one with its own ticket page today, for the morning's check
+  else if (host === 'lexfun4kids.com' && /^\/events\/[\w-]+\/$/.test(path)) body = evPage(path.split('/')[2]);
   // a library event's own page: the LEGO club in one day is full; in four days, its sign-up opens in three days at 9 AM; the list of other events below is not its own
   else if (host === 'lexpublib.libnet.info' && /^\/event\/\d+$/.test(path)) { const i = (+path.split('/')[2] - 9000001) / 10; body = '<html><body><h1>LEGO Build Club</h1>' + (i === 1 ? '<p>This event is full</p>' : i === 4 ? '<p>Registration opens ' + longDay(days[3]) + ' at 9:00am</p>' : '<p>Register for this event</p>') + '<h2>Upcoming Events</h2><p>This event is full</p><p>Registration opens Monday, January 5 2026 at 9:00am</p></body></html>'; }
   else if (host === 'lexpublib.libnet.info' && path === '/eeventcaldata') { body = JSON.stringify(library(u.searchParams.get('req'))); type = 'application/json'; }
@@ -108,6 +119,7 @@ http.createServer((q, s) => {
   else if (host === 'api.open-meteo.com') { body = JSON.stringify(weather()); type = 'application/json'; }
   else if (host === 'en.wikipedia.org') { body = JSON.stringify(WIKI); type = 'application/json'; }
   else if (host === 'overpass-api.de' && path === '/api/interpreter') { body = overpass(u.searchParams.get('data') ?? ''); type = 'application/json'; }   // 2.12: parking
+  else if (host === '_say') { const k = u.searchParams.get('slug') ?? ''; if (u.searchParams.get('words')) SAY[k] = u.searchParams.get('words'); else delete SAY[k]; body = JSON.stringify(SAY); type = 'application/json'; }
   else if (host === '_seen') { body = JSON.stringify(seen); type = 'application/json'; }
   else if (host === 'tile.openstreetmap.org' && /^\/\d+\/\d+\/\d+\.png$/.test(path)) { tileHeads.push({ ua: q.headers['user-agent'] ?? '', ref: q.headers.referer ?? '' }); const [, , x, y] = path.split(/[/.]/); body = tilePng(+x, +y); type = 'image/png'; }
   else if (host === 'geo') { const at = geoOf(u.searchParams.get('q')); if (at) { body = JSON.stringify(at); type = 'application/json'; } }

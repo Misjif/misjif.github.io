@@ -27,7 +27,8 @@ import java.util.Locale;
 /**
  * 2.2: the countdown to leaving, on the lock screen. From an hour before leaving on an outing's day: a quiet notification that counts
  * down by itself (the phone's own timer), with the next step. On Android 16 it asks to be a Live Update, with the steps on its progress
- * bar. "+10 min" moves it all (the app takes the move the next time it opens); "Directions" opens the map. It goes away after the start.
+ * bar. "+10 min" moves it all (the app takes the move the next time it opens); "Directions" opens his directions app (2.13.1: his pick in
+ * Settings, Your apps, as everywhere else; before, always Google Maps). It goes away after the start.
  * The app sets it (or clears it, once he's left) each time it works the day out: {id, title, leave, start, where, steps: [{at, w}]}.
  */
 public class Countdown extends BroadcastReceiver {
@@ -45,6 +46,13 @@ public class Countdown extends BroadcastReceiver {
         prefs(c).edit().putString("now", o == null ? "" : o.toString()).apply();
         schedule(c, o);
     }
+
+    private static JSONObject kept(Context c) {
+        try { String j = prefs(c).getString("now", ""); return j.isEmpty() ? null : new JSONObject(j); } catch (JSONException e) { return null; }
+    }
+
+    /** 2.13.1: the countdown kept goes back on: after the phone restarts (its alarm is gone then), or when his directions app changes. */
+    static void again(Context c) { schedule(c, kept(c)); }
 
     private static void schedule(Context c, JSONObject o) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
@@ -77,8 +85,7 @@ public class Countdown extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context c, Intent i) {
-        JSONObject o;
-        try { String j = prefs(c).getString("now", ""); o = j.isEmpty() ? null : new JSONObject(j); } catch (JSONException e) { o = null; }
+        JSONObject o = kept(c);
         if (LATE.equals(i.getAction()) && o != null) {
             String id = o.optString("id");
             try { o = shift(o, 10); } catch (JSONException e) { return; }
@@ -117,8 +124,12 @@ public class Countdown extends BroadcastReceiver {
         if (before) b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(leave);
         else b.setWhen(start);
         String where = o.optString("where");
-        if (!where.isEmpty()) b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_car), "Directions",
-                PendingIntent.getActivity(c, ID + 1, new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(where))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        if (!where.isEmpty()) {
+            Intent to = Nav.intent(c, where, 0, 0, false, null);   // 2.13.1: Waze for him
+            if (to == null) to = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(where))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);   // no pick: Google Maps, as in the app
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_car), "Directions",
+                    PendingIntent.getActivity(c, ID + 1, to, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        }
         if (before) b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_refresh), "+10 min",
                 PendingIntent.getBroadcast(c, ID + 2, new Intent(c, Countdown.class).setAction(LATE), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         if (Build.VERSION.SDK_INT >= 36) live(b, o, now, before, leave, steps);

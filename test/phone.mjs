@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.13');
+  is('version', await js('FamilyAndroid.version()'), '2.13.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -1051,6 +1051,108 @@ await step('how was it, once he has left', async () => {
   await js(`delete FE.S.plans[${JSON.stringify(plan)}]; FE.paint()`);
 });
 
+// 2.13.1: TWO WRONG FACTS AND SEVEN BUGS, each proving itself here (2.13 fails every one of these). The first six are in these steps, on the
+// page; his directions app and the reminders after a restart come with them, on Android itself (the restart is the last thing this test does)
+const clean = async () => { await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); for (const k of Object.keys(FE.S.plans)) FE.ACTS.unplan({ dataset: { p: k } }); FE.ACTS.tab({ dataset: { tab: "today" } }); scrollTo(0, 0)'); await wait(900); };
+await step('the library’s holidays and the meters’ hours', async () => {
+  await clean();
+  // the library's own list (lexpublib.org/holidays-closures), by date, so this holds on any day it runs
+  const lib = JSON.parse(await js('JSON.stringify([[2026, 12, 31], [2027, 1, 1], [2027, 1, 2], [2027, 1, 18], [2027, 11, 24], [2027, 11, 25]].map(a => { const d = D.dayAt(...a), s = FE.ideas.statusOf(FE.ideas.LIST.find(p => p.id === "lib-central"), d, null, null); return D.isoOf(d) + ": " + (s.k === "open" ? D.span(s.a, s.b) : s.k); }))'));
+  is('2.13.1: the library closes at 5 on New Year’s Eve and the day before Thanksgiving, and is shut on New Year’s Day, MLK Day and Thanksgiving', lib, ['2026-12-31: 9:30 AM – 5 PM', '2027-01-01: shut', '2027-01-02: 9:30 AM – 5 PM', '2027-01-18: shut', '2027-11-24: 9:30 AM – 5 PM', '2027-11-25: shut']);
+  const eve = await js('D.dayAt(2026, 12, 31)'), t = await js('FE.today()');
+  if (eve > t && eve <= t + 7) { await js(`FE.S.iday = ${eve}; FE.openIdea('lib-central')`); await wait(1000); const w = await text('.ev-when.st'); yes('…and its page says so for New Year’s Eve: ' + w, /9:30 AM – 5 PM · closes early/.test(w ?? '')); await shot('35-library-new-years-eve'); await back(); await js('FE.S.iday = null; FE.paint()'); }
+  // LexPark's own hours (lexpark.org, Rates & Hours): Monday to Friday, 9 AM to 7 PM, free on weekends and the city's holidays
+  const m = JSON.parse(await js('JSON.stringify([[2027, 1, 5, 780, 870], [2027, 1, 5, 1170, 1260], [2027, 1, 2, 780, 870], [2026, 12, 24, 780, 870]].map(([y, mo, d, a, e]) => meterNote([38.0465, -84.497], { day: D.dayAt(y, mo, d), start: a, end: e })))'));
+  yes('2.13.1: the downtown meters on a Tuesday at 1 PM: ' + m[0], /^Downtown street meters: Monday to Friday, 9 AM to 7 PM\. Pay by card or coins/.test(m[0]));
+  yes('…free after 7 PM, on a Saturday and on Christmas Eve', /They’re free then: it’s after 7 PM/.test(m[1]) && /They’re free then: it’s a Saturday/.test(m[2]) && /They’re free then: it’s a city holiday/.test(m[3]));
+  // on an outing downtown, next Saturday (the stand-in for the Geocoder puts addresses anywhere, so this one gets its real spot)
+  await js(`(() => { const t = FE.today(), d = t + ((6 - D.partsOf(t).weekday + 7) % 7 || 7), p = FE.ideas.LIST.find(p => p.id === 'childrens'), id = 'idea|' + p.id + '|' + d; GEO[geoKey(FE.ideas.whereOf(p, d)?.a || p.addr)] = [38.0489, -84.5003, Date.now()]; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: d, start: 780, end: 870, title: p.n, place: p.area || '', cat: p.c, at: Date.now(), st: {} }; FE.ACTS.outing({ dataset: { p: id } }); })()`);
+  await until('!!document.querySelector(".opark2 .plots")', 15000); const pm = await text('.pmeter');
+  yes('…and an outing downtown says it under Parking: ' + pm, /Monday to Friday, 9 AM to 7 PM\. They’re free then: it’s a Saturday/.test(pm ?? ''));
+  await js('document.querySelector(".pmeter")?.scrollIntoView({ block: "center" })'); await shot('35b-meters'); await clean();
+});
+
+// Every event's page on the real site ends with a line that events can be cancelled, and lists other posts and events beside it: 2.13 took
+// those for this event's news, so each plan said Changed; and its Get tickets went to the listing from then on
+await step('the morning’s check of a plan', async () => {
+  await clean();
+  const id = await js('FE.S.events.find(r => /^Winter Lights Drive/.test(r.title) && r.day === FE.today())?.id ?? ""');
+  if (!id || await js('D.clockOf(Date.now()) < 360')) { skipped++; console.log('SKIPPED the morning’s check: it runs from 6 AM, for an event still to come today'); return; }
+  const W = JSON.stringify(id), say = async words => { await fetch(BASE + '/_say?slug=winter-lights-drive&words=' + encodeURIComponent(words)); };   // what its organizer says today
+  const page = async () => { await js(`for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.openSheet(${W})`); await wait(900); await until('!document.querySelector(".actrow .e-wait")', 8000); await wait(400);
+    return JSON.parse(await js('JSON.stringify({ says: document.querySelector(".dayof .chip2")?.textContent ?? "", why: [...document.querySelectorAll(".dayof li")].map(l => l.textContent).join(" "), tickets: document.querySelector(".actrow .entry")?.dataset.u ?? "" })')); };
+  const check = async () => { await js(`delete FE.S.dayof[${W}]; FE.dayOfRun(); 0`); await until(`!!FE.S.dayof[${W}]`, 20000); return page(); };
+  await page(); await until(`!!FE.S.about[D.seriesOf(FE.S.events.find(r => r.id === ${W}))]?.tix`, 12000); await js('FE.paint()');
+  let p = await page(); is('today’s event: Get tickets opens the organizer’s own page', p.tickets, 'https://winter-lights.test/tickets');
+  if (await js('!!document.querySelector(".actions.ev [data-act=plan]")')) await tap('.actions.ev [data-act=plan]', .5, .5, 1500);
+  p = await check();
+  is('2.13.1: planned, and its page is as it was (with the site’s own line on cancelling, and others’ news beside it): Still on', [p.says, p.why], ['Still on', '']);
+  is('2.13.1: …and Get tickets still opens the organizer’s own page', p.tickets, 'https://winter-lights.test/tickets');
+  await js('document.querySelector(".dayof")?.scrollIntoView({ block: "center" })'); await shot('36-morning-check');
+  await say('Tonight is SOLD OUT.'); p = await check();
+  yes('…once its own words say it sold out: ' + p.says + ', ' + p.why, p.says === 'Changed' && /says “sold out”/.test(p.why));
+  await js('document.querySelector(".dayof")?.scrollIntoView({ block: "center" })'); await shot('36b-morning-check-sold-out');
+  await say(''); p = await check(); is('…and when they take that back, Still on again', p.says, 'Still on');
+  await js(`delete FE.S.dayof[${W}]`); await clean();
+});
+
+await step('a tour kept in Someday, picked in Decide', async () => {
+  await clean(); await js('FE.ACTS.tab({ dataset: { tab: "explore" } }); scrollTo(0, 0)'); await wait(900);
+  await tap('.addlink', .5, .5, 1200);
+  await js(`document.querySelector('#lk-url').value = 'https://lexfun4kids.com/fe-test/route'`); await tap('[data-act=lkgo]', .5, .5, 900);
+  await until('FE.S.lk?.state === "read" || FE.S.lk?.state === "failed"', 30000);
+  await js(`document.querySelector('#lk-title').value = 'Light tour'`); await tap('[data-act=lksome]', .5, .5, 1300);
+  is('a Google Maps route, kept in Someday with its stops', JSON.parse(await js('JSON.stringify(Object.values(FE.S.someday).map(s => [s.title, s.stops?.length ?? 0, !!s.loop]))')), [['Light tour', 4, true]]);
+  await js('FE.ACTS.decide({ dataset: { d: String(FE.today() + 6), a: "840", e: "990" } })'); await wait(1000);
+  const at = await js('(async () => { for (let i = 0; i < 40; i++) { const k = decTwo().findIndex(o => o.sd); if (k >= 0) return k; const m = document.querySelector("[data-act=decmore]"); if (!m) return -1; m.click(); await new Promise(z => setTimeout(z, 60)); } return -1; })()');
+  yes('Decide offers it for an open afternoon', at >= 0); await shot('37-decide-tour');
+  await tap(`[data-act=decpick][data-i="${at}"]`, .5, .5, 1500);
+  const m = JSON.parse(await js('JSON.stringify((() => { const r = Object.values(FE.S.mine).find(r => r.title === "Light tour"); return r ? { id: r.id, planned: Object.values(FE.S.plans).some(p => p.ref === r.id), stops: (r.stops ?? []).map(s => s.n), spot: r.stops?.[1]?.ll ?? null, loop: !!r.loop, someday: Object.keys(FE.S.someday).length } : {}; })())'));
+  is('2.13.1: picked: planned, with its stops in order, their spots and the way back', { ...m, id: 0 }, { id: 0, planned: true, stops: ['Example Cocoa & Cream (Main)', '100 Example Way', 'Example Park on the Branch', '200 Sample Rd'], spot: [38.02, -84.49], loop: true, someday: 0 });
+  await js(`FE.openSheet(${JSON.stringify(m.id)})`); await wait(1300);
+  is('2.13.1: …and its page has the route: every stop, and all of it in one tap', JSON.parse(await js('JSON.stringify([document.querySelectorAll("#sec-tour .tstops li").length, !!document.querySelector("#sec-tour [data-act=tourmaps]")])')), [5, true]);
+  await js('document.querySelector("#sec-tour")?.scrollIntoView({ block: "start" })'); await shot('37b-tour-from-decide');
+  await clean(); await js(`(() => { delete FE.S.mine[${JSON.stringify(m.id)}]; saveMine(); addMine(); FE.paint(); })()`);
+});
+
+await step('invitations, and a plan with no set time', async () => {
+  await clean();
+  // both added as he would: Plan the week, "Add something we're invited to"
+  const invite = async (what, day, time, by = '') => {
+    await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.checkin()'); await wait(900); await tap('[data-act=ciinv]', .5, .5, 700);
+    await js(`(() => { const put = (id, v) => { document.getElementById(id).value = v; }; put('invw', ${JSON.stringify(what)}); put('invd', D.isoOf(FE.today() + ${day})); put('invt', '${time}'); put('invr', ${by === '' ? "''" : `D.isoOf(FE.today() + ${by})`}); })()`);
+    await tap('[data-act=ciinvadd]', .5, .5, 1000);
+  };
+  await invite('Birthday party', 3, '14:00', 1); await invite('Gift swap', 0, '');
+  await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "plans" } }); scrollTo(0, 0)'); await wait(1100);
+  const T = JSON.parse(await js('JSON.stringify([...document.querySelectorAll("#view .ptile")].map(e => e.innerText.replace(/\\s+/g, " ")))'));
+  yes('2.13.1: Plans says what each is, never that it’s gone from the listings: ' + T.join(' | '), T.length === 2 && T.every(x => /Invitation/.test(x) && !/Not in the listings/.test(x)) && T.some(x => /Birthday party.*2 PM – 4 PM.*Invitation, answer by/.test(x))); await shot('38-invitations');
+  await tap('#view .ptile-main[aria-label*="Birthday party"]', .4, .5, 1500);
+  yes('2.13.1: …a tap opens its outing: ' + await text('.otop h1') + ', ' + await text('.oring-c'), await js('FE.S.info === "outing"') && await text('.otop h1') === 'Birthday party' && await js('document.querySelectorAll(".osteps li").length >= 4')); await shot('38b-invitation-open');
+  await back(); yes('…and Back returns to Plans', await js('FE.S.tab === "plans" && !FE.S.info'));
+  await js('FE.ACTS.tab({ dataset: { tab: "today" } }); scrollTo(0, 0)'); await wait(1000);
+  is('2.13.1: today’s, with no set time, on Now: Any time (2.13 had 11:59 – 6 PM, and On now)', [await text('.nx .nx-t'), await text('.nx .nx-s'), (await text('.nx .nx-leave') ?? '').toLowerCase()], ['Gift swap', 'No set time', 'today any time']); await shot('38c-no-set-time');
+  await clean();
+});
+
+// The countdown's Directions always opened Google Maps on the web. The test phone has no Waze, so a stand-in is installed for this step: an
+// app with no code of its own, under Waze's name for Android, that takes Waze's addresses (standin.sh)
+await step('the countdown’s Directions, in his directions app', async () => {
+  await clean();
+  let has = true; try { adb('install', '-r', process.env.WAZE ?? 'out/waze.apk'); } catch (e) { has = false; console.log('the stand-in for Waze: ' + String(e.message).slice(0, 400)); }
+  yes('a stand-in for Waze on the test phone', has);
+  await js('FamilyAndroid.widgetTap("gps", "")');   // the countdown is showing already when he picks it: it has to follow
+  await js(`FamilyAndroid.countdown(JSON.stringify({ id: 'test-way', title: 'Way there', leave: Date.now() + 40 * 60000, start: Date.now() + 70 * 60000, moves: false, where: '100 Example Way, Lexington, KY 40507', steps: [] }))`); await wait(1500);
+  is('his pick in Settings, Your apps: Waze', await js('FamilyAndroid.widgetTap("gps", "com.waze") && JSON.parse(FamilyAndroid.widgetTaps()).gps.p'), 'com.waze'); await wait(1000);
+  await key('HOME', 1200); sh('cmd statusbar expand-notifications'); await wait(2000);
+  let xml = ui(); if (!find(xml, /^directions$/i)) { const f = find(xml, /^way there$/i); if (f) { sh(`input swipe ${f.x} ${f.y} ${f.x} ${f.y + 400} 300`); await wait(1200); } }
+  await shot('39-countdown-directions'); await tapWords(/^directions$/i, 3000); const app = top();
+  const to = (sh('dumpsys activity activities | grep -o -m3 -E "act=android.intent.action.VIEW dat=[^ ]+ .*pkg=com.waze" || true').match(/dat=\S+/) ?? [''])[0];
+  is('2.13.1: the countdown’s Directions opens Waze (' + to + ')', app, 'com.waze/android.app.Activity'); yes('…with Waze’s own address for the way there', /^dat=https:\/\/waze\.com\//.test(to));
+  sh('cmd statusbar collapse'); await home();
+  await js('FamilyAndroid.widgetTap("gps", ""); FamilyAndroid.countdown("null")'); try { adb('uninstall', 'com.waze'); } catch {}
+});
+
 // 1.15: the guided tour, from Settings (2.0: Learn the app, Start over): play it again, Next, Back, Android's Back, the round "?", Skip these
 await step('the guided tour', async () => {
   await openSettings();
@@ -1105,4 +1207,29 @@ await step('big text', async () => {
 
 const log = sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
 yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
+// 2.13.1: AFTER THE PHONE RESTARTS. Android forgets every app's alarms then, and 2.13 waited for the app to be opened (or the widget's next
+// refresh) to set its own again. So: a countdown to leaving, a look for whether he has left, "Leave in 15 minutes", and a morning brief that
+// comes due while the phone is off; then a real restart, with the app not opened and no connection for the widget's refresh
+await step('after the phone restarts', async () => {
+  await clean();
+  const alarms = () => [...new Set([...sh('dumpsys alarm').matchAll(/\*walarm\*:app\.blackmoor\.familyevents\.(NUDGE|COUNTDOWN|LEAVE_CHECK)\b/g)].map(m => m[1]))].sort(), notes = () => sh('dumpsys notification --noredact | grep "android.title=" || true');
+  await js(`(() => { const n = Date.now(), min = 60000; FamilyAndroid.countdown(JSON.stringify({ id: 'test-restart', title: 'Restart outing', leave: n + 45 * min, start: n + 75 * min, moves: false, where: 'Test Hall', steps: [] }));
+    FamilyAndroid.leave(JSON.stringify([{ id: 'test-restart', t: 'Restart outing', a: 'Test Hall', r: 200, s: n + 120 * min, e: n + 180 * min, lat: 38.04, lng: -84.5 }]));
+    FamilyAndroid.nudges(JSON.stringify([{ k: 'btest-restart', at: n + 40000, title: 'Today: Restart outing', text: 'It came due while the phone was off.', page: 'today' }, { k: 'oltest-restart', at: n + 120 * min, title: 'Leave in 15 minutes', text: 'Restart outing.', page: 'outing' }])); })()`);
+  is('before: the countdown, the look for whether he has left, and the reminders are set', alarms(), ['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE']);
+  const quick = c => execFileSync('adb', ['shell', c], { encoding: 'utf8', timeout: 15000 }).trim(), boot = quick('cat /proc/sys/kernel/random/boot_id'), t0 = Date.now();
+  await key('HOME', 500); ws?.close();
+  try { execFileSync('adb', ['reboot'], { timeout: 30000 }); } catch (e) { console.log('adb reboot: ' + String(e.message).slice(0, 200)); }
+  let up = false; for (let i = 0; i < 200 && !up; i++) { await wait(3000); try { const [b, id] = quick('getprop sys.boot_completed; cat /proc/sys/kernel/random/boot_id').split(/\s+/); up = b === '1' && !!id && id !== boot; } catch {} }
+  yes('the phone restarted (' + Math.round((Date.now() - t0) / 1000) + ' s)', up); if (!up) return;
+  let have = [], n = ''; for (let i = 0; i < 60 && !(have.length === 3 && /Today: Restart outing/.test(n)); i++) { await wait(3000); try { have = alarms(); n = notes(); } catch {} }
+  console.log('after ' + Math.round((Date.now() - t0) / 1000) + ' s: ' + have.join(', ') + ' | ' + n.replace(/\s+/g, ' '));
+  is('2.13.1: they’re all back after the restart, with the app not opened', [have, top() === MAIN], [['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE'], false]);
+  yes('2.13.1: …the morning brief that came due while the phone was off comes now', /Today: Restart outing/.test(n));
+  yes('2.13.1: …and the countdown to leaving is on the lock screen again', /\(Restart outing\)/.test(n));
+  sh('input keyevent KEYCODE_WAKEUP'); await shot('40-after-a-restart', 2000); sh('wm dismiss-keyguard'); await wait(1500); sh('cmd statusbar expand-notifications'); await shot('40b-after-a-restart-shade', 2500); sh('cmd statusbar collapse');
+  adb('reverse', 'tcp:9334', 'tcp:9334');
+  const again = sh('logcat -d | grep -A2 "FATAL EXCEPTION" | grep familyevents || true'); yes('…and no crash' + (again && ': ' + again), !again);
+  await start(); await attach(); yes('…and the app opens as ever', await until('!!window.FE && !FE.S.loading && FE.S.events.length > 10', 45000)); await js('FamilyAndroid.countdown("null"); FamilyAndroid.nudges("[]"); FamilyAndroid.leave("[]")');
+});
 console.log(`\n${ok} passed, ${bad} failed` + (skipped ? `, ${skipped} skipped` : '')); ws?.close(); process.exit(0);   // the open link to the page would keep the test running

@@ -77,6 +77,19 @@ const icalOf = text => {
   return { text: get('DESCRIPTION').split(/\n+/).map(plain).filter(Boolean).join('\n'), ages: ages.length > 4 ? 'Babies to teens' : ages.join(', '), addr: plain(get('LOCATION')).replace(/,\s*(United States|USA)$/i, ''),
     img: /^https:\/\/lexfun4kids\.com\/[\w./%-]+\.(jpe?g|png|webp)$/i.test(pic) ? pic : '', geo: geo ? [+geo[1], +geo[2]] : null, inside: cats.some(c => /indoor/i.test(c)) ? 1 : cats.some(c => /outdoor/i.test(c)) ? -1 : 0, cats };
 };
+// 2.13.1: an event's own words, for the morning's check: its calendar file's title and description, the page's title, and on the page only
+// the event's own block (Date/Time to Categories; without the calendar file, on through its description). Never the whole page: every one
+// ends with the site's own disclaimer (that events can be cancelled), and lists other posts and events beside it, so each plan looked changed
+const ownWords = (ics, html) => {
+  const file = String(ics ?? '').replace(/\r?\n[ \t]/g, ''), h = String(html ?? ''), has = /BEGIN:VEVENT/.test(file), text = has ? icalOf(ics).text : '', L = [];
+  if (has) L.push(plain((/^SUMMARY(?:;[^:\r\n]*)?:(.*)$/m.exec(file)?.[1] ?? '').replace(/\\([,;\\])/g, '$1')), text, /^STATUS(?:;[^:\r\n]*)?:\s*CANCELLED/m.test(file) ? 'Cancelled' : '');
+  if (h) {
+    const t = plain(h.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ')), i = t.search(/Date\/Time/), ends = /Event Website|Download the event|Add this event to|Disclaimer\b|Previous article|Next article|Recent Posts/;
+    L.push(plain(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(h)?.[1]));
+    if (i >= 0) { const own = t.slice(i, i + 8000).split(ends)[0]; L.push(text ? own.split(/\bCategories\b/)[0] : own); }
+  }
+  return L.filter(Boolean).join('\n');
+};
 // 2.9: the organizer's own page, where its tickets or sign-up are ("Event Website" on the event's page), and only that: not a page of this site
 const siteOf = html => {
   const h = String(html ?? ''), i = h.search(/Event Website/i); if (i < 0) return '';
@@ -531,6 +544,6 @@ const finder = (query, today) => {
 };
 
 root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
-  dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, setClock, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, siteOf, noSignOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
-  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, knownOf, closedOn, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
+  dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, setClock, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, siteOf, ownWords, noSignOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
+  skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, knownOf, closedOn, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, holidaysOf, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

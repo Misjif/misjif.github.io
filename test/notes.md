@@ -1,13 +1,21 @@
-**Lexington Family Events 2.13: sign in to Gmail, tours, and Add from a link that tells you what happened.** It installs over 2.12.3 and keeps everything.
+**Lexington Family Events 2.13.1: two wrong facts put right, seven bugs fixed.**
 
-- **Sign in with Google for the widget's email.** Settings, The widget's email, Sign in with Google. Google's own screen opens: pick your account, then Allow. After that the widget reads your inbox straight from Gmail, so it no longer depends on Gmail's alerts.
-  - It reads only who each email is from, the subject and when. Never what an email says.
-  - It checks every 15 minutes or so, whenever you open the app, and with Check now. If Notification access is on too, a new email shows the moment Gmail alerts you.
-  - Primary only (like Gmail's alerts) or the whole inbox.
-  - If Google ever asks you to sign in again, the widget says so, and a tap opens the settings.
-  - Sign out takes Gmail's access back and forgets the emails.
-  - Sign-in works once the app's one-time Google registration is done (see the plan, Gmail sign-in). Until then, the settings say Google doesn't know the app yet.
-- **Tours: routes with stops.** Share or paste a Google Maps route into Add from a link and its stops become the event's, in order, each with its exact spot. You can rename any stop. The event page shows the route:
-  - **Whole route in Google Maps** opens the full route in one tap (Waze can't take several stops from one link).
-  - **Stop by stop in Waze** (or your directions app) opens one stop at a time and remembers where you are.
-- **Add from a link, fixed.** The link now shows in a box you can paste into or change, and nothing is read until you tap Read it. When a page won't open, it says why: Facebook asked to sign in, the site refused, or no connection. It also shows what happened, in case you need to pass it on, and has Try again.
+**Uninstall the old app first, then install this one.** This version has a new signing key, so Android won't put it over 2.13. This happens once: from here on, updates go over the app as usual.
+
+- Uninstalling clears what the app keeps on your phone: plans, saved events, tickets, settings and the details you typed in. You go through the two-minute setup again, pick your directions app again (Settings, Your apps) and put the widget back on your Home screen.
+- What the app put in your calendar stays there. The new install doesn't know those entries are its own, so if you plan the same event again, take the old entry out first.
+
+**Two facts**
+
+- **The library's holidays.** The app had every branch open on New Year's Day, and open till 7 PM on New Year's Eve. It now has the library's own list: closed New Year's Day, MLK Day, Easter, Memorial Day, Juneteenth, July 4, Labor Day, Thanksgiving, Christmas Eve and Christmas, and closing at 5 PM on New Year's Eve and the day before Thanksgiving.
+- **Downtown's meters.** Monday to Friday, 9 AM to 7 PM, free on weekends and city holidays. The app said Monday to Saturday, till 9 PM.
+
+**Seven bugs**
+
+- **The morning check** marked plans from Lex Fun 4 Kids as Changed when nothing had, because their pages end with a line that events can be cancelled. It now goes by the event's own words.
+- **Get tickets** still opens the organizer's own page after that check.
+- **Tours** keep their stops and their route when you pick one from Someday in Decide.
+- **Invitations** open from Plans (when to leave, what to pack), and no longer say "Not in the listings anymore".
+- **A plan with no set time** says "Any time" on Now, not "11:59 – 6 PM".
+- **Directions on the lock screen countdown** open Waze, or the app you picked.
+- **Reminders come back after your phone restarts:** the morning brief, Leave in 15 minutes, the countdown, and How was it. Before, they waited until you opened the app.

@@ -10,8 +10,9 @@ const kStyle = k => '--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light;
 const statusWords = (p, day) => {
   const t = today(), st = IDS.statusOf(p, day, day === t ? clock() : null, S.wx);
   const nx = () => { const n = IDS.nextOpen(p, day, S.wx); return n ? ' · opens ' + (n.d === t + 1 ? 'tomorrow' : D.sayDay(n.d, { weekday: 'short' })) + (n.a != null ? ' ' + D.hm(n.a) : '') : ''; };
-  if (st.k === 'open') return { k: 'open', t: day === t ? (st.dusk ? 'Open till dusk, ' + D.hm(st.b) : 'Open now · till ' + D.hm(st.b)) : st.dusk ? 'Open dawn to dusk' : 'Open ' + D.span(st.a, st.b) };
-  if (st.k === 'later') return { k: 'later', t: 'Opens at ' + D.hm(st.a) + ' · till ' + D.hm(st.b) };
+  const early = st.early ? ' · closes early' : '';   // 2.13.1: New Year's Eve at the library, say
+  if (st.k === 'open') return { k: 'open', t: day === t ? (st.dusk ? 'Open till dusk, ' + D.hm(st.b) : 'Open now · till ' + D.hm(st.b) + early) : st.dusk ? 'Open dawn to dusk' : 'Open ' + D.span(st.a, st.b) + early };
+  if (st.k === 'later') return { k: 'later', t: 'Opens at ' + D.hm(st.a) + ' · till ' + D.hm(st.b) + early };
   if (st.k === 'done') return { k: 'shut', t: 'Closed for today' + nx() };
   if (st.k === 'shut') return { k: 'shut', t: (st.holiday ? 'Closed for the holiday' : day === t ? 'Closed today' : 'Closed ' + D.sayDay(day, { weekday: 'long' })) + nx() };
   if (st.k === 'season') return { k: 'shut', t: st.note || 'Closed for the season' };

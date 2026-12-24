@@ -17,9 +17,12 @@ const CATS = [
 const CAT = Object.fromEntries(CATS.map(c => [c.k, c]));
 
 // hours: the first season that holds the day wins. w: 'Tu-Sa 10-17, Su 13-17', 'daylight' (dawn to dusk), '*' (every day, hours vary),
-// 'shut' (closed for the season) or null (not known). x: closed days: 'MM-DD', 'MM-DD..MM-DD', 'thx' (Thanksgiving) ± days, 'derby'.
+// 'shut' (closed for the season) or null (not known). x: closed days: 'MM-DD', 'MM-DD..MM-DD', 'thx' (Thanksgiving) ± days, 'derby',
+// or a holiday by name (NAMED, below). early: days it closes early, each with the minute.
+// 2.13.1: the library's closings are its own list, for every branch (lexpublib.org/holidays-closures, read 24 Dec 2026, through November
+// 2027); before, only Christmas Eve and Christmas were here, so New Year's Day looked open, and New Year's Eve open till 7
 const LIB = { c: 'library', act: [1, 'Sit and read, with a play area'], cost: 0, io: 'in', ages: 'All ages', tots: true, time: '30 min – 2 hr', crowd: 'library', url: 'https://www.lexpublib.org/',
-  h: [{ w: 'Mo-Th 9:30-19, Fr 9:30-18, Sa 9:30-17, Su 13-17' }], x: ['12-24', '12-25'] };
+  h: [{ w: 'Mo-Th 9:30-19, Fr 9:30-18, Sa 9:30-17, Su 13-17' }], x: ['01-01', 'mlk', 'easter', 'memorial', '06-19', '07-04', 'labor', 'thx', '12-24', '12-25'], early: { '12-31': 1020, 'thx-1': 1020 } };
 const LIBTIP = 'Storytimes and free programs here show up in Find.';
 const LIST = [
   // PARKS
@@ -119,13 +122,16 @@ const LIST = [
     tips: ['The trails are open all year but can be icy in winter.', 'The Skylift is closed December to February, runs weekends in March, and daily from April to late October.'], match: 'natural bridge' }];
 for (const p of LIST) p.cat = CAT[p.c];
 
-// DATES: 'MM-DD', 'thx' ± days, 'derby', for a given year
+// DATES: 'MM-DD', 'thx' ± days, 'derby', or a holiday that moves, by name, for a given year
 const DAYN = { Su: 0, Mo: 1, Tu: 2, We: 3, Th: 4, Fr: 5, Sa: 6 };
 const thanksgiving = y => D.dayAt(y, 11, 1) + ((4 - D.partsOf(D.dayAt(y, 11, 1)).weekday + 7) % 7) + 21;
 const derby = y => D.dayAt(y, 5, 1) + ((6 - D.partsOf(D.dayAt(y, 5, 1)).weekday + 7) % 7);
-const dateOf = (s, y) => { const m = /^thx([+-]\d+)?$/.exec(s); if (m) return thanksgiving(y) + (+m[1] || 0); if (s === 'derby') return derby(y); const [mo, d] = s.split('-').map(Number); return D.dayAt(y, mo, d); };
+const NAMED = { mlk: 'Martin Luther King Jr. Day', pres: "Presidents' Day", easter: 'Easter', memorial: 'Memorial Day', labor: 'Labor Day' }, NAMEDAY = new Map();   // 2.13.1
+const namedDay = (s, y) => { const k = s + y; if (!NAMEDAY.has(k)) NAMEDAY.set(k, D.holidaysOf(y).find(([, n]) => n === NAMED[s])[0]); return NAMEDAY.get(k); };
+const dateOf = (s, y) => { const m = /^thx([+-]\d+)?$/.exec(s); if (m) return thanksgiving(y) + (+m[1] || 0); if (s === 'derby') return derby(y); if (NAMED[s]) return namedDay(s, y); const [mo, d] = s.split('-').map(Number); return D.dayAt(y, mo, d); };
 const inRange = (day, f, t) => { if (!f) return true; const y = D.partsOf(day).year, a = dateOf(f, y), b = dateOf(t, y); return a <= b ? day >= a && day <= b : day >= a || day <= b; };
 const closedOn = (p, day) => (p.x ?? []).some(s => (s.includes('..') ? inRange(day, ...s.split('..')) : dateOf(s, D.partsOf(day).year) === day));
+const earlyOn = (p, day) => { for (const s in p.early ?? {}) if (dateOf(s, D.partsOf(day).year) === day) return p.early[s]; return null; };   // 2.13.1: the minute it closes early that day, or null
 const seasonOf = (p, day) => (p.h ?? []).find(s => inRange(day, s.f, s.t)) ?? null;
 const whereOf = (p, day) => (p.at ? p.at.find(s => inRange(day, s.f, s.t)) ?? p.at.at(-1) : { a: p.addr, where: '' });
 // 'Tu-Sa 10-17, Su 13-17' → [[open, close] or null] by weekday, in minutes
@@ -143,18 +149,18 @@ const weekOf = w => {
 const daylight = (wx, day) => { const x = D.wxDay(wx, day); return [x?.rise > 0 ? x.rise : 450, x?.set > 0 ? x.set : 1050]; };
 
 // OPEN OR NOT: k is open (now), later (opens later today), done (closed for the rest of today), shut (closed that day),
-// season (closed for the season), daily (open every day, hours vary) or unknown. a/b: the day's hours in minutes.
+// season (closed for the season), daily (open every day, hours vary) or unknown. a/b: the day's hours in minutes. early: closing early that day.
 const statusOf = (p, day, min, wx) => {
   if (closedOn(p, day)) return { k: 'shut', holiday: true };
   const s = seasonOf(p, day), note = s?.note ?? '';
   if (!s || s.w == null) return { k: 'unknown', note };
   if (s.w === 'shut') return { k: 'season', note };
   if (s.w === '*') return { k: 'daily', note };
-  const [a, b] = s.w === 'daylight' ? daylight(wx, day) : weekOf(s.w)[D.partsOf(day).weekday] ?? [];
+  const [a, b0] = s.w === 'daylight' ? daylight(wx, day) : weekOf(s.w)[D.partsOf(day).weekday] ?? [];
   if (a == null) return { k: 'shut', note };
-  const dusk = s.w === 'daylight';
-  if (min == null) return { k: 'open', a, b, dusk, note };
-  return { k: min < a ? 'later' : min < b ? 'open' : 'done', a, b, dusk, note };
+  const dusk = s.w === 'daylight', cut = earlyOn(p, day), early = cut != null && cut < b0, b = early ? cut : b0;
+  if (min == null) return { k: 'open', a, b, dusk, note, early };
+  return { k: min < a ? 'later' : min < b ? 'open' : 'done', a, b, dusk, note, early };
 };
 // the next day it opens (within two weeks)
 const nextOpen = (p, day, wx) => { for (let d = day + 1; d <= day + 14; d++) { const s = statusOf(p, d, null, wx); if (s.k === 'open' || s.k === 'daily') return { d, a: s.a }; if (s.k === 'unknown') return null; } return null; };

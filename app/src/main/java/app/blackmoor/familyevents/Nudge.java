@@ -45,6 +45,20 @@ public class Nudge extends BroadcastReceiver {
         }
     }
 
+    /** 2.13.1: after the phone restarts (Restart.java): the ones kept go back in. A morning brief that came due while the phone was off, or
+     *  restarted and not unlocked yet, comes now instead (up to 3 hours late, as any of them), once. */
+    static void again(Context c) {
+        String list = prefs(c).getString("list", "[]"), had = prefs(c).getString("brief", "");
+        set(c, list);
+        try {
+            JSONArray a = new JSONArray(list);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject n = a.optJSONObject(i); String k = n == null ? "" : n.optString("k");
+                if (k.startsWith("b") && n.optLong("at") <= System.currentTimeMillis() && !k.equals(had)) fire(c, k);
+            }
+        } catch (JSONException ignored) { }
+    }
+
     /** "Keep it empty" from a notification: the Saturdays marked, for the app to take (then cleared). */
     static String takeRest(Context c) {
         String q = prefs(c).getString("rest", "[]");
@@ -85,8 +99,13 @@ public class Nudge extends BroadcastReceiver {
             if (nm != null) nm.cancel(i.getIntExtra("n", 0));
             return;
         }
-        if (!FIRE.equals(i.getAction()) || nm == null || !allowed(c)) return;
-        String k = i.getStringExtra("k");
+        if (FIRE.equals(i.getAction())) fire(c, i.getStringExtra("k"));
+    }
+
+    /** One that's due: posted once, if it's still wanted. */
+    private static void fire(Context c, String k) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (k == null || nm == null || !allowed(c)) return;
         JSONObject n = null;
         try {
             JSONArray a = new JSONArray(prefs(c).getString("list", "[]"));
@@ -94,7 +113,9 @@ public class Nudge extends BroadcastReceiver {
         } catch (JSONException e) { return; }
         if (n == null || Math.abs(System.currentTimeMillis() - n.optLong("at")) > 3 * 3_600_000L) return;   // taken back by the app, or long past
         if (k.equals(prefs(c).getString("last", ""))) return;   // once
-        prefs(c).edit().putString("last", k).apply();
+        SharedPreferences.Editor e = prefs(c).edit().putString("last", k);
+        if (k.startsWith("b")) e.putString("brief", k);   // 2.13.1: a restart later that day doesn't bring the brief again
+        e.apply();
         post(c, nm, n);
     }
 
