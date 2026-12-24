@@ -26,7 +26,7 @@ const openSettings = async () => {
   console.log('note: the first tap on Settings opened nothing: ' + await js('JSON.stringify({ info: FE.S.info, open: FE.S.open, idea: FE.S.idea, loading: FE.S.loading, tour: !!document.querySelector("#tour"), sheet: !document.getElementById("sheet").hidden, at: (() => { const b = document.querySelector(".hero [data-act=info]")?.getBoundingClientRect(); const e = b && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e ? e.tagName + "." + (e.getAttribute("class") ?? "") + (e.closest("[data-act]") ? " in " + e.closest("[data-act]").dataset.act : "") : "none"; })() })') + ' | top ' + top());
   await tap('.hero [data-act=info]', .5, .5, 1000);
 };
-const step = async (name, f, first = false) => { try { if (!first) await ensure(); await f(); } catch (e) { bad++; console.log('FAIL', name, 'stopped:', String(e.message ?? e).slice(0, 500)); await shot('stopped-' + name.replace(/\W+/g, '-')).catch(() => {}); } };
+const step = async (name, f, first = false) => { try { if (!first) await ensure(); await f(); } catch (e) { bad++; console.log('FAIL', name, 'stopped:', String(e.message ?? e).slice(0, 500)); await shot('stopped-' + name.replace(/\W+/g, '-')).catch(() => {}); try { sh('cmd statusbar collapse'); } catch {} } };   // 2.13.1: and the notifications closed, or the next step's taps land there
 const ui = () => { try { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); } catch { return ''; } };
 const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) ?? [])[1] ?? '', d = (m[0].match(/ content-desc="([^"]*)"/) ?? [])[1] ?? ''; if (re.test(t) || re.test(d)) { const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) return { t: t || d, x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1 }; } } return null; };
 const tapWords = async (re, ms = 1500) => { let xml = ''; for (let i = 0; i < 12; i++) { xml = ui(); const f = find(xml, re); if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(ms); return f; } await wait(800); } fs.writeFileSync(`${OUT}/ui-missing.xml`, xml); throw new Error('no ' + re + ' on the screen'); };
@@ -1142,10 +1142,18 @@ await step('the countdown’s Directions, in his directions app', async () => {
   let has = true; try { adb('install', '-r', process.env.WAZE ?? 'out/waze.apk'); } catch (e) { has = false; console.log('the stand-in for Waze: ' + String(e.message).slice(0, 400)); }
   yes('a stand-in for Waze on the test phone', has);
   await js('FamilyAndroid.widgetTap("gps", "")');   // the countdown is showing already when he picks it: it has to follow
-  await js(`FamilyAndroid.countdown(JSON.stringify({ id: 'test-way', title: 'Way there', leave: Date.now() + 40 * 60000, start: Date.now() + 70 * 60000, moves: false, where: '100 Example Way, Lexington, KY 40507', steps: [] }))`); await wait(1500);
+  // the notifications cleared first: Android folds an app's together, and the countdown's buttons with them. And it's time to leave: a clock
+  // counting down in the open shade never holds still for the look at what's on the screen (uiautomator waits for that)
+  let xml = ''; const look = async () => { for (let i = 0; i < 4; i++) { sh('rm -f /sdcard/ui.xml'); xml = ui(); if (xml) return xml; await wait(1000); } return xml; };
+  sh('cmd statusbar expand-notifications'); await wait(2000); const all = find(await look(), /^clear all/i); if (all) { sh(`input tap ${all.x} ${all.y}`); await wait(2000); } sh('cmd statusbar collapse'); await wait(800);
+  await js(`FamilyAndroid.countdown(JSON.stringify({ id: 'test-way', title: 'Way there', leave: Date.now() - 2 * 60000, start: Date.now() + 40 * 60000, moves: false, where: '100 Example Way, Lexington, KY 40507', steps: [] }))`); await wait(1500);
   is('his pick in Settings, Your apps: Waze', await js('FamilyAndroid.widgetTap("gps", "com.waze") && JSON.parse(FamilyAndroid.widgetTaps()).gps.p'), 'com.waze'); await wait(1000);
+  console.log('what the buttons hold: ' + sh('dumpsys activity intents | grep -oE "requestIntent=act=android.intent.action.VIEW dat=.*" | sort | uniq -c || true').replace(/\s+/g, ' '));
   await key('HOME', 1200); sh('cmd statusbar expand-notifications'); await wait(2000);
-  let xml = ui(); if (!find(xml, /^directions$/i)) { const f = find(xml, /^way there$/i); if (f) { sh(`input swipe ${f.x} ${f.y} ${f.x} ${f.y + 400} 300`); await wait(1200); } }
+  for (let i = 0; i < 3 && !find(await look(), /^directions$/i); i++) {   // folded: its arrow, the closest one to its title
+    const f = find(xml, /^way there$/i), e = f && findAll(xml, /^expand$/i).sort((a, b) => Math.abs(a.y - f.y) - Math.abs(b.y - f.y))[0];
+    if (e) sh(`input tap ${e.x} ${e.y}`); else if (f) sh(`input swipe ${f.x} ${f.y} ${f.x} ${f.y + 400} 300`); await wait(1500);
+  }
   await shot('39-countdown-directions'); await tapWords(/^directions$/i, 3000); const app = top();
   const to = (sh('dumpsys activity activities | grep -o -m3 -E "act=android.intent.action.VIEW dat=[^ ]+ .*pkg=com.waze" || true').match(/dat=\S+/) ?? [''])[0];
   is('2.13.1: the countdown’s Directions opens Waze (' + to + ')', app, 'com.waze/android.app.Activity'); yes('…with Waze’s own address for the way there', /^dat=https:\/\/waze\.com\//.test(to));
@@ -1227,7 +1235,7 @@ await step('after the phone restarts', async () => {
   is('2.13.1: they’re all back after the restart, with the app not opened', [have, top() === MAIN], [['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE'], false]);
   yes('2.13.1: …the morning brief that came due while the phone was off comes now', /Today: Restart outing/.test(n));
   yes('2.13.1: …and the countdown to leaving is on the lock screen again', /\(Restart outing\)/.test(n));
-  sh('input keyevent KEYCODE_WAKEUP'); await shot('40-after-a-restart', 2000); sh('wm dismiss-keyguard'); await wait(1500); sh('cmd statusbar expand-notifications'); await shot('40b-after-a-restart-shade', 2500); sh('cmd statusbar collapse');
+  await wait(12000); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(1500); sh('cmd statusbar expand-notifications'); await shot('40-after-a-restart', 3000); sh('cmd statusbar collapse'); await wait(800);   // for the picture: the phone settles first
   adb('reverse', 'tcp:9334', 'tcp:9334');
   const again = sh('logcat -d | grep -A2 "FATAL EXCEPTION" | grep familyevents || true'); yes('…and no crash' + (again && ': ' + again), !again);
   await start(); await attach(); yes('…and the app opens as ever', await until('!!window.FE && !FE.S.loading && FE.S.events.length > 10', 45000)); await js('FamilyAndroid.countdown("null"); FamilyAndroid.nudges("[]"); FamilyAndroid.leave("[]")');
