@@ -411,7 +411,7 @@ Earlier in this plan (2.12.3) a sign-in was ruled out as needing a security asse
 - The form shows the stops in order, each renamable (`#lk-stop-i`), and each removable while there are more than two. Where becomes "Starts at" (the first stop).
 - The event (`S.mine`, `src: 'U'`) keeps `stops` (name, address or query, spot, note), `loop`, and `route` (the link he gave). Someday keeps them too, and "Pick a day" opens the saved route as it was (`openSaved`), without reading it again.
 - The event page's **The route** (`tourBox`): **Whole route in Google Maps** (gold, one tap: the route's own link, or one made from the stops, up to ten points); **Stop by stop in Waze** (his directions app, `navTo` with the stop's spot), which remembers the next stop (`TOUR` in storage) and has Start over; each stop opens on its own too.
-- Brian's light tour: his route link has 8 stops ending back at the start: Crank & Boom on Clays Mill, Fire Station #20, the Jones Family show, Toronto Rd Holidays, Mt. McKinley Lights, the Chinoe house, Gatton Park's Winter Village, and The Commons. He adds it by sharing or pasting that link (its addresses stay on his phone, never in this repository). Gatton Park is closed 24 and 25 Dec (the post says so).
+- Brian's light tour: his route link has 8 stops ending back at the start: Crank & Boom on Clays Mill, Fire Station #20, a family's light and music show, Toronto Rd Holidays, Mt. McKinley Lights, the Chinoe house, Gatton Park's Winter Village, and The Commons. He adds it by sharing or pasting that link (its addresses stay on his phone, never in this repository). Gatton Park is closed 24 and 25 Dec (the post says so).
 
 #### Add from a link (links.js, Sites.java)
 
