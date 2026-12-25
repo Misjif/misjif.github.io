@@ -21,7 +21,8 @@ const NAP = () => S.prefs.nap ?? [750, 870];
 const napClash = (a, e) => { const [n0, n1] = NAP(); return a < n1 && e > n0; };
 const SLOTS = () => { const [n0, n1] = NAP(); return [[570, Math.max(630, n0 - 30)], [n1 + 30, n1 + 150]]; };
 // 3.0: when to go to a place that day: the first stretch around the nap when it's open for at least an hour (it could say 9:30 for one that opens at 1)
-const slotFor = (p, day, from = -1) => { for (const [a, e] of SLOTS()) { const s = Math.max(a, from); if (s > e - 45) continue; const st = IDS.statusOf(p, day, s, S.wx); if (st.k === 'open' && st.b - s >= 60) return [s, Math.min(e, st.b)]; if (st.k === 'later' && st.a <= Math.max(e - 45, a) && st.b - st.a >= 60) return [st.a, Math.min(Math.max(e, st.a + 90), st.b)]; if (st.k === 'daily' || st.k === 'unknown') return [s, e]; if (st.k === 'later' && a >= NAP()[1] && st.a <= 1020) return [st.a, Math.min(st.a + 90, st.b)]; } return null; };
+const slotFor = (p, day, from = -1) => { for (const [a, e] of SLOTS()) { const s = Math.max(a, from); if (s > e - 45) continue; const st = IDS.statusOf(p, day, s, S.wx); if (st.k === 'open' && st.b - s >= 60) return [s, Math.min(e, st.b)]; if (st.k === 'later' && st.a <= Math.max(e - 45, a) && st.b - st.a >= 60) return [st.a, Math.min(Math.max(e, st.a + 90), st.b)]; if (st.k === 'daily') return [s, e]; if (st.k === 'unknown') { const s2 = Math.max(s, 600); if (s2 <= e - 45) return [s2, e]; continue; }   // hours nobody lists: not before 10
+    if (st.k === 'later' && a >= NAP()[1] && st.a <= 1020) return [st.a, Math.min(st.a + 90, st.b)]; } return null; };
 // how much of a hassle: booking, a drive, crowds, the nap, the cost. 1 easy, 2 some hassle, 3 a big outing
 const HWORD = ['', 'Easy', 'Some hassle', 'Big outing'];
 const hassleOf = o => {

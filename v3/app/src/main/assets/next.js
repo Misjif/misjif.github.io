@@ -11,9 +11,11 @@ const nextList = () => {
   for (const d of [t, t + 1]) { out.push(...picksFor(d, 3 - out.length)); if (out.length) break; }
   return out;
 };
+// what everything worked out depends on: when it changes, the sums are done again
+const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.cal?.at ?? 0, Object.keys(S.plans).length, S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length].join('|');
 let pfMemo = { k: '', v: new Map() };   // worked out once per change: every place and event against the day is a lot of sums
 const picksFor = (day, n = 3, skip = []) => {
-  const k = [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.cal?.at ?? 0, Object.keys(S.plans).length, S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode)].join('|');
+  const k = worldKey();
   if (pfMemo.k !== k) pfMemo = { k, v: new Map() };
   const q = day + '|' + n + '|' + skip.join(','); if (pfMemo.v.has(q)) return pfMemo.v.get(q);
   const out = [], had = new Set(); for (let i = 0; i < n + 6 && out.length < n; i++) { const o = planMyDay(day, lowOn() && day === today() ? 'low' : 'ok', [...skip, ...had]); if (!o) break; had.add(o.key); if (out.some(x => (x.r && o.r && D.seriesOf(x.r) === D.seriesOf(o.r)) || (x.p && o.p && x.p.c === o.p.c))) continue; out.push(o); }   // three different things

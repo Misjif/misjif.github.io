@@ -39,7 +39,7 @@ const skyAt = ms => {   // az from the south, west positive; alt above the horiz
 };
 // on the painting: it fills the width, 16% of what's left over is cut from its top, and the far ridge is 70% down it; 130 degrees each way
 // spans the width, 60 up the height
-const skyGeo = (W, H) => { const w = Math.max(W, H * 1.12), h = w / 1.12; return { w, h, x: -(w - W) / 2, y: -(h - H) * .16 }; };
+const skyGeo = (W, H) => { const h = Math.max(W / 1.12, (H - 23) / .7, H), w = h * 1.12; return { w, h, x: -(w - W) / 2, y: H - 23 - .7 * h }; };   // the farm's ridge always sits on the hill's line, whatever the height
 const skyBox = el => { const r = el.getBoundingClientRect(), g = skyGeo(r.width, r.height); return { w: r.width, h: r.height, hy: g.y + .7 * g.h }; };
 // 2.9: never higher than just under the status bar (a high moon slid up behind the clock)
 const skyXY = (b, o, top = 0) => ({ x: b.w * (.5 + Math.max(-1, Math.min(1, o.az / (130 * RAD))) * .46), y: Math.max(top, b.hy - Math.max(-.05, Math.min(1, o.alt / (60 * RAD))) * (b.hy - b.h * .06)) });

@@ -85,6 +85,7 @@ const ACTS = {
   ...NEXT_ACTS,   // 2.0: the picks and the low-energy day (next.js)
   ...HOME_ACTS,   // 3.0: Home, the dial, one at a time (home.js)
   ...FIND_ACTS,   // 3.0: the sentence, the sorts, the panels (find.js)
+  ...PLACE_ACTS,   // 3.0: Ideas, a place's page, where home is (places.js)
   ...WEEK_ACTS,   // 3.0: Our week, Plans and Ideas (week.js, places.js)
   toastdo: () => { const f = toastDo; $('#toast').classList.remove('show', 'act'); toastDo = null; f?.(); },
   ...SEND_ACTS,   // 2.0: Share it or Invite them, and Plan it's arrow (send.js)
@@ -220,22 +221,7 @@ const ACTS = {
   share: b => { const r = find(b.dataset.id); if (r) shareOut(r.title, r.title + '\n' + shortDay(r.day) + (r.start < 0 ? '' : ', ' + D.hm(r.start)) + (r.place ? ' · ' + placeLine(r) : '') + '\n' + r.url); },
   moretext: b => { S.more[b.dataset.id] = true; paintSheet(); },
   retry: b => { delete S.failed[b.dataset.id]; openSheet(b.dataset.id); },
-  when: b => { S.when = b.dataset.w; exploreParts(); scrollTo(0, 0); },
-  flag: b => { const k = b.dataset.k; S.flags.has(k) ? S.flags.delete(k) : S.flags.add(k); exploreParts(); },
-  pack: b => { S.pack = S.pack === b.dataset.k ? null : b.dataset.k; exploreParts(); scrollTo(0, 0); },   // 2.3: a seasonal pack
-  kind: b => { const k = +b.dataset.k; S.kind = S.kind === k ? -1 : k; exploreParts(); },
-  reset: () => { S.flags.clear(); S.kind = -1; S.q = ''; S.when = 'all'; VIEW.innerHTML = ''; exploreView(); },
-  qwide: () => { S.flags.clear(); S.kind = -1; S.when = 'all'; exploreParts(); },
-  clearq: () => { S.q = ''; const q = $('#q'); q.value = ''; q.nextElementSibling.hidden = true; exploreParts(); },
-  idea: b => { remember(); openIdea(b.dataset.id); },
-  isave: b => { const id = b.dataset.id; if (S.ideas[id]) { delete S.ideas[id]; toast('Removed from Saved'); } else { S.ideas[id] = now(); toast('Saved'); } store.set('ideas', S.ideas); paint(); },
-  idir: b => { const p = ideaById(b.dataset.id); if (!p) return; navTo(IDS.whereOf(p, ideaDay()).a); },
   ishare: b => SEND_ACTS.sendopen({ dataset: { k: 'idea', id: b.dataset.id, d: String(ideaDay()), m: 'share' } }),
-  icat: b => { S.icat = b.dataset.k; paint(); },
-  iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); paint(); },
-  iday: b => { S.iday = +b.dataset.d; paint(); },
-  ireset: () => { S.icat = 'all'; S.iflags.clear(); paint(); },
-  iev: b => { remember(); const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACTS[b.dataset.act]?.(b, e); });   // 2.1: a menu's choice closes the menu
 // 1.15: the tour follows whatever the screen shows: a new screen's tips, or a tip moved by a redraw
@@ -248,8 +234,8 @@ document.addEventListener('input', e => {
   setWin(+row.dataset.d, lo, hi); winLive(row);
 });
 document.addEventListener('change', e => { if (!e.target.matches?.('.range input')) return; if (S.tab === 'today') paint(); else toWidget(); });
-document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; e.target.nextElementSibling.hidden = !S.q; exploreParts(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } });
+let qT = 0; document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; $('#clearq').hidden = !S.q; $('#fbtns').hidden = !!S.q; clearTimeout(qT); qT = setTimeout(() => { S.fmore = S.fneed = false; if (S.tab === 'explore') exploreParts(); }, 110); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('a[role=button]')) { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } });
 // left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
 setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info && !S.idea) paint(); dayOfRun(); }); }, 5 * 60000);
 

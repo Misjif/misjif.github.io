@@ -14,7 +14,7 @@ const others = () => Object.entries(S.members ?? {}).filter(([id]) => id !== P.m
 let asksOff = null;
 const askName = () => (P ? others()[0]?.name : '') || partner() || '';
 const askOf = id => (P && S.asks ? S.asks[P.safe(id)] ?? null : null);
-const agoWords = ms => { const m = Math.round((now() - (ms || 0)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
+const agoWords = ms => { const m = Math.round((now() - (ms || 0)) / 60000); return m < 1 ? 'just now' : m < 60 ? plur(m, 'minute') + ' ago' : m < 90 ? 'an hour ago' : m < 1440 ? plur(Math.round(m / 60), 'hour') + ' ago' : m < 2880 ? 'yesterday' : plur(Math.round(m / 1440), 'day') + ' ago'; };
 const askBox = r => {
   if (!P?.ready || !P.paired()) return '';
   const a = askOf(r.id), me = P.me().id, n = esc(askName() || 'them'), id = esc(r.id), cal = '<button class="btn gold sm" data-act="addcal" data-id="' + id + '">' + ic('calplus') + 'Add to calendar</button>';

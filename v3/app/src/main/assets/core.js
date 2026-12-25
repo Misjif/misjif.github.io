@@ -172,7 +172,7 @@ const refresh = async () => {
   markSeen(); fresh(); save(); store.set('saved', S.saved); tidyAbout();
   S.loading = false;
   await readCalendar(); paint(); share();
-  if (!BG) { details(); places(); bookDetails(); }
+  if (!BG) { details(); places(); bookDetails(); setTimeout(geoIdle, 1500); }
 };
 // what an event's calendar file and page say, over what was known: a page that didn't answer, or doesn't say, takes nothing away. 2.13.1:
 // the weekly read and the morning's check both keep it from here (the check had its own copy, without the organizer's own page, so on the

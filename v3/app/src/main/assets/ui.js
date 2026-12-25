@@ -14,8 +14,8 @@ const ART = {
 const PARTYWORDS = /\b(party|birthday|celebrat|noon year|new year|balloon|bash|anniversary|jubilee)/i, TRAINWORDS = /\b(model )?(train|railroad|railway|choo)/i, LIGHTWORDS = /\blights?\b|luminar|glow/i, SNOWWORDS = /\bsled|\bsnow(?!\s*(queen|white|flake|globe|man|ball))|\bski\b|\bice skat|winter (hike|walk|fest)/i, MUSEWORDS = /museum|planetarium|explorium|gallery|exhibit|\bhistory\b/i, WOODS = /\bhik(e|es|ing)\b|\btrails?\b|nature|raven run|arboretum|mcconnell springs|birding|forest|woods/i, HORSEWORDS = /\bhorses?\b|\bpony|ponies|keeneland|equine|\bderby\b/i;
 const artOf = r => {
   const t = (r.title ?? '') + ' ' + (r.place ?? '');
-  if (r.deal) return 'shop'; if (HORSEWORDS.test(r.title ?? '')) return 'horse'; if (TRAINWORDS.test(r.title ?? '')) return 'train';
-  if (r.drive || D.driveThru(r)) return 'drive'; if (r.kind === 2) return LIGHTWORDS.test(r.title) ? 'drive' : PARTYWORDS.test(r.title) ? 'party' : 'holiday';
+  if (r.deal) return 'shop'; if (r.drive || D.driveThru(r)) return 'drive'; if (HORSEWORDS.test((r.title ?? '').replace(/horse park/i, ''))) return 'horse'; if (TRAINWORDS.test(r.title ?? '')) return 'train';
+  if (r.kind === 2) return LIGHTWORDS.test(r.title) ? 'drive' : PARTYWORDS.test(r.title) ? 'party' : 'holiday';
   if (r.kind === 4) return SNOWWORDS.test(r.title) || (WOODS.test(t) && [12, 1, 2].includes(D.partsOf(r.day ?? today()).month)) ? 'sled' : WOODS.test(t) ? 'nature' : 'moving';
   if (PARTYWORDS.test(r.title ?? '')) return 'party'; if (r.kind === 5 && MUSEWORDS.test(t)) return 'museum';
   return ['storytime', 'shows', 'holiday', 'make', 'moving', 'family'][r.kind] ?? 'family';
@@ -29,7 +29,7 @@ const photoOf = r => aboutOf(r)?.img || S.places.map?.[D.placeOf(r)]?.img || '',
 const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const nw = n => NUMW[n] ?? String(n), plur = (n, one, many = one + 's') => nw(n) + ' ' + (n === 1 ? one : many);
 const hm0 = m => { const s = D.hm(m).replace(/ ?(AM|PM)$/, ''); return s.includes(':') ? s : s + ':00'; }, hmB = m => hm0(m).replace(/:00$/, '');   // on the line, where the order says which half of the day; and short, 7 for 7:00
-const hmS = m => D.hm(m).replace(/^12 PM$/, 'noon');   // in a sentence: 11 AM, 10:30 AM, noon
+const hmS = m => D.hm(m).replace(/^12 PM$/, 'noon').replace(' ', '\u00a0'), hmN = m => (m === 720 ? 'noon' : hmB(m));   // in a sentence: 11 AM, 10:30 AM, noon
 const span0 = (a, b) => hmB(a) + ' to ' + hmB(b);
 // how long, as you would say it
 const durSay = m => { m = Math.max(0, Math.round(m)); if (m < 2) return 'a minute'; if (m < 20) return m + ' minutes'; const r = Math.round(m / 5) * 5; if (r < 55) return r + ' minutes'; if (r <= 70) return 'an hour'; if (r <= 100) return 'an hour and a half'; if (r <= 135) return 'two hours'; if (r <= 165) return 'two and a half hours'; return nw(Math.round(m / 60)) + ' hours'; };
@@ -45,7 +45,7 @@ const U = (() => {
   // a button: words, icon (i), a quiet second word (em), more classes (c)
   const btn = (words, a, d, { i = '', em = '', c = '', label = '', x = '' } = {}) => '<button class="btn ' + c + '"' + act(a, d) + lab(label) + x + '>' + (i ? ic(i) : '') + '<span>' + words + '</span>' + (em ? '<em>' + em + '</em>' : '') + '</button>';
   const sm = (words, a, d, o = {}) => btn(words, a, d, { ...o, c: 'sm ' + (o.c ?? '') }), gold = (words, a, d, o = {}) => btn(words, a, d, { ...o, c: 'go w1 ' + (o.c ?? '') });
-  const a = (words, ac, d, cl = '', label = '') => '<button class="a ' + cl + '"' + act(ac, d) + lab(label) + '>' + words + '</button>';
+  const a = (words, ac, d, cl = '', label = '') => '<a role="button" tabindex="0" class="a ' + cl + '"' + act(ac, d) + lab(label) + '>' + words + '</a>';
   const rb = (icon, ac, d, label, cl = '') => '<button class="rb ' + cl + '"' + act(ac, d) + lab(label) + '>' + ic(icon) + '</button>';
   // the round buttons at the top: l, the one on the left; bare, on a plain page rather than a picture; stay, it keeps up as you scroll
   const top = (R, { l = '', bare = false, stay = false, label = '', act: la = 'close' } = {}) => '<div class="top' + (bare ? ' bare' : '') + (stay ? ' stay' : '') + '">' + (l ? rb(l, la, null, label || (l === 'x' ? 'Close' : 'Back')) : '') + '<u></u>' + R.filter(Boolean).join('') + '</div>';
@@ -79,7 +79,7 @@ const U = (() => {
   const X8 = m => Math.max(0, Math.min(100, (m - 480) / 720 * 100));
   const hl = (S0, at = null, st = '') => '<div class="hl"' + (st ? ' style="' + st + '"' : '') + ' aria-hidden="true">' + S0.filter(([a0, b0]) => X8(b0) > X8(a0)).map(([a0, b0, k]) => '<i class="' + (k === 'maybe' ? 'bk' : 'sg-' + k) + '" style="left:' + X8(a0).toFixed(2) + '%;width:' + (X8(b0) - X8(a0)).toFixed(2) + '%"></i>').join('') + (at != null && at >= 480 && at <= 1200 ? '<em style="left:' + X8(at).toFixed(2) + '%"></em>' : '') + '</div>';
   const hrsl = () => '<div class="hrsl" aria-hidden="true"><span style="left:0">' + D.hm(480).replace(':00', '') + '</span><span style="left:33.33%">' + (clock24() ? '12' : 'Noon') + '</span><span style="left:66.67%">' + D.hm(960).replace(':00', '') + '</span><span style="left:100%">' + D.hm(1200).replace(':00', '') + '</span></div>';
-  const hrs = (L, best, label) => '<div class="hrs" style="--n:' + L.length + '" role="img"' + lab(label) + '>' + L.map(([t, v], i) => '<div class="' + (i === best ? 'on' : '') + '"><i style="height:' + Math.max(4, Math.round(v * 36)) + 'px"></i>' + t + '</div>').join('') + '</div>';
+  const hrs = (L, best, label) => '<div class="hrs" style="--n:' + L.length + '" role="img"' + lab(label) + '>' + L.map(([t, v, me], i) => '<div class="' + (i === best ? 'on' : '') + (me ? ' me' : '') + '"><i style="height:' + Math.max(4, Math.round(v * 36)) + 'px"></i>' + t + '</div>').join('') + '</div>';
   return { data, act, lab, Y, N, Z, W, B, M, c, btn, sm, gold, a, rb, top, help, bar, split, stop, line, nowStop, nap, bedtime, row, sw, rows, hd, sec, head, seg, ch, chs, pic, tn, dots, page, plain, steps, note, inp, hl, hrsl, hrs };
 })();
 
@@ -98,7 +98,7 @@ const ground = ({ H = 284, sag = 32, inner, S: S0 = [], marks = [], pts = [], at
   const seg = (p, q, col, w = 3, glow = 0) => q > p ? (glow ? '<path d="' + path(p, q) + '" style="stroke:' + col + '" stroke-width="' + (w + 9) + '" opacity="' + glow + '"/>' : '') + '<path d="' + path(p, q) + '" style="stroke:' + col + '" stroke-width="' + w + '"/>' : '';
   const nx = at == null ? null : x(at), ny = nx == null ? 0 : C.y(nx), dx = dark ? x(dark) : W, col = k => k === 'need' ? 'var(--nl)' : 'var(--' + k + ')';
   // words under the line: the ones that matter most first; one that would touch another is left out (it's said further down the page too)
-  const placed = []; for (const m of marks.map((m, i) => [...m, i]).sort((a, b) => (b[4] ?? 1) - (a[4] ?? 1) || a[5] - b[5])) { const [mm, t, al = 'c', cl = ''] = m, w = t.length * pw, q = x(mm); let l = al === 'c' ? q - w / 2 : al === 'r' ? q - w : q; l = Math.max(gE() - 6, Math.min(W - gE() + 6 - w, l)); if (placed.some(o => l < o.l + o.w + 8 && o.l < l + w + 8)) continue; placed.push({ l, w, t, cl, y: C.y(Math.max(0, Math.min(W, l + w / 2))) + 13 }); }
+  const placed = []; for (const m of marks.map((m, i) => [...m, i]).sort((a, b) => (b[4] ?? 1) - (a[4] ?? 1) || a[5] - b[5])) { const [mm, t, al = 'c', cl = ''] = m, w = t.length * pw, q = x(mm); const fitL = l => Math.max(gE() - 6, Math.min(W - gE() + 6 - w, l)), hits = l => placed.find(o => l < o.l + o.w + 8 && o.l < l + w + 8); let l = fitL(al === 'c' ? q - w / 2 : al === 'r' ? q - w : q); const o1 = hits(l); if (o1) { const L2 = [o1.l - w - 10, o1.l + o1.w + 10].filter(x => x === fitL(x) && !hits(x) && Math.abs(x + w / 2 - q) < 78 * z).sort((a, b) => Math.abs(a + w / 2 - q) - Math.abs(b + w / 2 - q)); if (!L2.length) continue; l = L2[0]; } placed.push({ l, w, t, cl, y: C.y(Math.max(0, Math.min(W, l + w / 2))) + 13 }); }
   const isDark = marks.some(m => /^Dark/.test(m[1]));
   return '<div class="gr" style="height:' + (H + 34) + 'px"><div class="grp" style="height:' + H + 'px;clip-path:path(\'' + C.clip + '\')">' + inner + (veil ? '<div class="grv ' + veil + '"></div>' : '') + '</div><svg width="' + W + '" height="' + (H + 34) + '" viewBox="0 0 ' + W + ' ' + (H + 34) + '" aria-hidden="true"><g fill="none" stroke-linecap="round">' +
     seg(0, W, 'var(--gn)') + seg(Math.max(0, nx ?? 0), Math.min(dx, W), line || 'var(--gl)') + (nx > 0 ? seg(0, nx, 'var(--gp)') : '') + S0.map(([a, b, k]) => seg(x(a) + 3, x(b) - 3, col(k), 7, ['nap', 'ink', 'need', 'work'].includes(k) ? .16 : 0)).join('') +

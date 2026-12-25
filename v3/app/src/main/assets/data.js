@@ -108,7 +108,7 @@ const libraryRow = e => {
   const ages = (Array.isArray(e.agesArray) && e.agesArray.length ? e.agesArray : String(e.ages ?? '').split(/,|\|/)).map(plain).filter(Boolean), text = paras(e.long_description || e.description), tags = (Array.isArray(e.tagsArray) ? e.tagsArray : []).map(plain).filter(Boolean);
   if (!(ages.length ? ages.some(a => KID.test(a)) : KIDTEXT.test(t + ' ' + text))) return null;
   const a = +when[2] * 60 + +when[3], z = end ? +end[1] * 60 + +end[2] : -1, whole = a === 0 && (z <= 0 || z >= 1435), img = String(e.event_image || e.image || ''), branch = plain(e.location) || 'Lexington Public Library', room = plain(e.venues || e.venue_name);
-  return { id: 'L:' + (+e.id), src: 'L', lid: +e.id, title: t, kind: kindOf(t) < 0 ? kind(tags.join(' ')) : kind(t), free: !(+e.registration_cost > 0), cost: +e.registration_cost > 0 ? '$' + +e.registration_cost : '', tots: ages.some(x => TOTS.test(x)) || TOTS.test(t + ' ' + text), deal: false,
+  return { id: 'L:' + (+e.id), src: 'L', lid: +e.id, title: t, kind: kindOf(t) < 0 ? kind(tags.join(' ').replace(/\bplay\b/gi, '')) : kind(t), free: !(+e.registration_cost > 0), cost: +e.registration_cost > 0 ? '$' + +e.registration_cost : '', tots: ages.some(x => TOTS.test(x)) || TOTS.test(t + ' ' + text), deal: false,
     day: dayOf(when[1]), start: whole ? -1 : a, end: whole || z <= a ? -1 : z, place: branch.slice(0, 80), town: '', url: /^https:\/\/lexpublib\.libnet\.info\/event\/\d+$/.test(e.url ?? '') ? e.url : LIB + 'event/' + (+e.id),
     about: { text, ages: ages.length > 4 ? 'All ages' : ages.map(x => x.replace(/ *\(.*\)/, '')).join(', '), agesLong: ages.join(', '), room, signup: !!+e.allow_reg, tags, img: /^[\w .()%&+,-]+\.(jpe?g|png)$/i.test(img) ? LIB + 'images/events/lexpublib/' + encodeURIComponent(img) : '', addr: branch + (room ? ' · ' + room : '') } };
 };
@@ -407,7 +407,8 @@ const ACT = [
   [/sledd?(ing)?\b|\bski(ing)?\b|snowboard/i, 3, 'Sledding or skiing'],
   [/\bbik(e|es|ing)\b|cycling|\bbmx\b/i, 3, 'Biking'],
   [/kayak|canoe|paddl/i, 3, 'Paddling'],
-  [/trampoline|sky ?zone|leapers|bounce|\bjump/i, 3, 'Jumping'],
+  [/\bbaby (time|play|story|bounce)|\blapsit|mother goose|\btummy time/i, 1, 'On your lap'],
+  [/trampoline|sky ?zone|leapers|bounc(e|y) (house|castle|zone|park)|inflatables?\b|\bjump/i, 3, 'Jumping'],
   [/open gym|gymnastic|tumbl|\bcheer/i, 3, 'Tumbling and running around'],
   [/soccer|basketball|baseball|softball|football|volleyball|tennis|pickleball|lacrosse|hockey|\bgolf|martial|karate|taekwondo|dodgeball|\bsports?\b/i, 3, 'Sports'],
   [/\bswim/i, 3, 'Swimming'],
@@ -436,7 +437,7 @@ const HARD = [[/\bhik(e|es|ing)\b/i, 'a trail hike'], [/\b(5|10) ?k\b|fun run|\b
   [/\b(teens?|tweens?)\b|adults? only|\b(18|21) ?\+|\bgrades? ?(\d|k\b)|kindergarten and up|\bages? ([4-9]|1\d) ?(\+|and up|or older|(to|-|–) ?\d+)/i, 'for older kids']];
 const TINY = /bab(y|ies)|toddler|infant|\btots?\b|little leapers|lapsit|stroller|\b0 ?(to|-|–) ?\d|under ?[2-5]\b|[2-5] and under/i, OLDER = /^\s*(children|tween|teen|adult)/i;
 const babyHard = (r, about) => {
-  const words = r.title + ' ' + (about?.text ?? ''), ages = String(about?.agesLong || about?.ages || '').split(/,\s*/).filter(Boolean);
+  const words = (r.title + ' ' + (about?.text ?? '')).replace(/\b(not|no|isn.t|aren.t|never|without)\b[^.\n]{0,24}\b(strollers?|toddlers?|bab(y|ies)|infants?)\b/gi, ''), ages = String(about?.agesLong || about?.ages || '').split(/,\s*/).filter(Boolean);
   // made for little ones: its own words say so, or every age group it lists is babies or toddlers (a list that only includes toddlers among
   // older groups is a family listing: a trail hike tagged "Toddlers, Preschoolers, Elementary" is still a trail hike)
   if (r.tots || TINY.test(words) || (ages.length && ages.every(a => /bab|toddler|infant/i.test(a)))) return '';

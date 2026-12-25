@@ -150,9 +150,12 @@ const daylight = (wx, day) => { const x = D.wxDay(wx, day); return [x?.rise > 0 
 
 // OPEN OR NOT: k is open (now), later (opens later today), done (closed for the rest of today), shut (closed that day),
 // season (closed for the season), daily (open every day, hours vary) or unknown. a/b: the day's hours in minutes. early: closing early that day.
+// 3.0: Christmas Day and Thanksgiving, for a place that doesn't list its closings: not known, so it's never a pick then (a park is always open)
+const holUnknown = (p, day) => { const P = D.partsOf(day); return !p.x && ((P.month === 12 && P.n === 25) || day === thanksgiving(P.year)); };
 const statusOf = (p, day, min, wx) => {
   if (closedOn(p, day)) return { k: 'shut', holiday: true };
   const s = seasonOf(p, day), note = s?.note ?? '';
+  if (holUnknown(p, day) && s?.w !== 'daylight') return { k: 'unknown', note: 'Likely closed for the holiday: call first', hol: true };
   if (!s || s.w == null) return { k: 'unknown', note };
   if (s.w === 'shut') return { k: 'season', note };
   if (s.w === '*') return { k: 'daily', note };
@@ -206,6 +209,10 @@ const crowdOf = (p, day, min, wx) => {
   else if (sch.known && sch.out) add(peak ? 12 : 6, sch.name + ': kids are out of school');
   else if (min >= 510 && min < 900) add(pr === 'library' ? -2 : pr === 'shop' ? -10 : -12, 'School day: mostly little ones and their grown-ups');
   else if (min >= 900 && min < 1080 && ['park', 'library', 'play'].includes(pr)) add(6, 'After school');
+  if (['museum', 'play', 'shop', 'library', 'trip'].includes(pr)) {   // 3.0: the shape of a day indoors
+    const s1 = seasonOf(p, day), hr = s1?.w && !['shut', '*', 'daylight'].includes(s1.w) ? weekOf(s1.w)[wd] : null;
+    if (hr && min >= hr[0] && min < hr[0] + 60) add(-9, 'It’s just opened'); else if (hr && min >= hr[1] - 60 && min < hr[1]) add(-7, 'The last hour is lighter'); else if (min >= 690 && min < 840) add(4, 'The middle of the day is fullest');
+  }
   if (day === thx || hol === 'Christmas Day' || hol === "New Year's Day") add(-20, (day === thx ? 'Thanksgiving' : hol) + ': most families are home');
   else if (hol === 'Christmas Eve') add(pr === 'shop' ? 14 : -10, pr === 'shop' ? 'Christmas Eve: last-minute shoppers' : 'Christmas Eve: many families are home');
   else if (day === thx + 1) add(pr === 'shop' ? 26 : 8, pr === 'shop' ? 'Black Friday' : 'The day after Thanksgiving: many families are off');
@@ -244,7 +251,7 @@ const dayWeather = (wx, day, today, clock) => {
 const scoreOf = (p, day, min, wx, w, win, any = false, little = false) => {   // any: a day trip suits any day (him and their son), not just days off
   if (little && p.hard) return null;   // a little one in the family: no hikes, skating or trampolines
   const st = statusOf(p, day, min, wx);
-  if (['shut', 'season', 'done'].includes(st.k)) return null;
+  if (['shut', 'season', 'done'].includes(st.k) || st.hol) return null;
   // her work day: only a place open for an hour of the family window (from 3:00 to 5:30 PM, or as he moved it), and no day trips
   if (win && (p.c === 'trip' || (st.k === 'open' && st.b - min < 60) || (st.k === 'later' && st.a > win[1] - 60))) return null;
   const P = D.partsOf(day), off = P.weekday === 0 || P.weekday === 6 || (D.schoolOn(day).known && D.schoolOn(day).out), why = [];
