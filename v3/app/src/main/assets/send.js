@@ -13,14 +13,14 @@ const sendThing = s => {
     const r = find(s.id); if (!r) return null;
     const a = aboutOf(r), kn = D.knownOf(r), pl = WEB ? null : S.plans[planIdOf('ev', r.id, r.day)], plan = pl && !pl.maybe ? pl : null;
     return { title: r.title, day: r.day, start: r.start, end: r.start >= 0 ? (r.end > r.start ? r.end : r.start + 60) : -1, where: kn ? kn.where.split(',')[0] : r.place || '', addr: kn ? kn.addr : whereTo(r), at: kn ? kn.where.split(',').slice(1).join(',').trim() : '',
-      cost: r.free ? 'Free' : (r.cost || a?.cost || ''), ages: a?.ages || '', url: /^https:\/\//.test(r.url ?? '') ? r.url : '', drive: !!(D.driveThru(r) || r.drive), kind: D.KINDS[r.kind]?.name ?? '',
+      cost: r.free ? 'Free' : (r.cost || a?.cost || ''), ages: a?.ages || '', url: /^https:\/\//.test(r.url ?? '') ? r.url : '', drive: !!(D.driveThru(r) || r.drive), art: artOf(r), kind: D.KINDS[r.kind]?.name ?? '',
       tip: kn ? 'Use the ' + kn.where.split(',')[0] + ', ' + kn.addr.replace(/, Lexington, KY \d{5}$/, '') + '.' : '', lv: r.start >= 0 && r.day >= today() ? (plan ? leaveAt(plan) : leaveOf({ src: 'ev', ref: r.id, day: r.day, start: r.start })) : null, by: plan ? thereBy(plan) : r.start };
   }
   if (s.k === 'idea') {
     const p = ideaById(s.id); if (!p) return null;
     const d = s.d ?? ideaDay(), pl = WEB ? null : Object.values(S.plans).find(x => x.src === 'idea' && x.ref === p.id && x.day >= today() && !x.maybe), w = IDS.whereOf(p, pl ? pl.day : d);
     return { title: p.n, day: pl ? pl.day : null, start: pl ? pl.start : -1, end: pl ? endOf(pl) : -1, where: w.where || p.area || '', addr: w.a || '', at: '', cost: p.cost === 0 ? 'Free' : p.costNote || '', ages: p.ages || '',
-      url: /^https:\/\//.test(p.url ?? '') ? p.url : '', drive: false, kind: p.cat?.name ?? '', tip: '', lv: pl ? leaveAt(pl) : null, by: pl ? pl.start : -1 };
+      url: /^https:\/\//.test(p.url ?? '') ? p.url : '', drive: false, art: artOfP(p), kind: p.cat?.name ?? '', tip: '', lv: pl ? leaveAt(pl) : null, by: pl ? pl.start : -1 };
   }
   return null;
 };
@@ -37,7 +37,7 @@ const sendWords = (o, opt) => {
 };
 // the link: everything the details page shows, inside it
 const sendLink = (o, opt) => {
-  const d = { v: 1, m: opt.inv ? 'i' : 's', t: o.title, k: o.kind || undefined, w: o.where || undefined, n: o.at || undefined, d: o.addr || undefined, c: o.cost || undefined, g: o.ages || undefined, u: o.url || undefined, x: o.tip || undefined, r: o.drive ? 1 : undefined };
+  const d = { v: 1, m: opt.inv ? 'i' : 's', t: o.title, k: o.kind || undefined, w: o.where || undefined, n: o.at || undefined, d: o.addr || undefined, c: o.cost || undefined, g: o.ages || undefined, u: o.url || undefined, x: o.tip || undefined, r: o.drive ? 1 : undefined, p: o.art || undefined };   // 3.0: p, its painting
   if (o.day != null) { if (o.start >= 0) { d.b = D.msOf(o.day, o.start); d.f = D.msOf(o.day, o.end); } else { d.b = D.msOf(o.day, 0); d.a = 1; } if (opt.leave) { d.l = D.msOf(o.day, o.lv); d.y = D.msOf(o.day, o.by); } }
   if (clock24()) d.h = 1;
   return DETAILS + b64u(JSON.stringify(d));

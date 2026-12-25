@@ -40,7 +40,7 @@ const packOf = pl => {
 const rate = (pl, liked) => { const k = rateKey(pl); if (k) { S.history[k] = { ...(S.history[k] ?? {}), liked, at: pl.day, title: pl.title }; store.set('history', S.history); } pl.rated = liked ? 1 : 0; if (!liked) pl.st = { ...pl.st, done: true }; savePlans(); };
 const again = (pl, yes) => { const k = rateKey(pl); if (k && S.history[k]) { S.history[k].again = yes; store.set('history', S.history); } pl.again = yes; pl.st = { ...pl.st, done: true }; savePlans(); };
 // a "Liked it" or "Not really" tapped on the evening's notification, with the app closed
-const takeRates = () => { try { const q = JSON.parse(A?.takeRates?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p]; if (pl && pl.rated == null) rate(pl, x.v === 1); } } catch (e) { console.log('rates: ' + e.message); } };
+const takeRates = () => { try { const q = JSON.parse(A?.takeRates?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p]; if (!pl || pl.rated != null) continue; rate(pl, x.v >= 1); const k = rateKey(pl); if (k) { S.history[k] = { ...S.history[k], kid: ['not', 'fine', 'loved'][x.v] ?? 'fine', score: [4, 7, 9][x.v] ?? 7 }; store.set('history', S.history); } } } catch (e) { console.log('rates: ' + e.message); } };
 // last year's liked outings, back as traditions in the check-in
 const traditions = () => {
   const t = today(), out = [];
@@ -203,7 +203,7 @@ const countdownOf = () => {
 };
 let cdSent = '';
 const toCountdown = () => { if (WEB || !A?.countdown) return; try { const j = JSON.stringify(countdownOf()); if (j !== cdSent) { cdSent = j; A.countdown(j); } } catch (e) { console.log('countdown: ' + e.message); } };
-// "+10 min" tapped on the countdown with the app closed: the plan moves here too
+// "10 min late" tapped on the countdown with the app closed: the plan moves here too
 const takeLate = () => { try { const q = JSON.parse(A?.takeLate?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p], m = Math.max(0, Math.min(120, +x?.m || 0)); if (!pl || !m) continue; if (pl.src === 'idea') { pl.start += m; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + m; reCal(pl); } else pl.late = (pl.late ?? 0) + m; } savePlans(); } catch (e) { console.log('late: ' + e.message); } };
 const outingModel = () => { const pl = outingNow(); if (!pl) return null; const t = today(), lv = leaveAt(pl); return { t: pl.title, leave: lv == null ? 0 : D.msOf(t, lv), start: pl.start >= 0 ? D.msOf(t, pl.start) : 0, end: D.msOf(t, endOf(pl)) }; };
 

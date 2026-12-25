@@ -646,7 +646,8 @@ public class EventsWidget extends AppWidgetProvider {
         }
         return L;
     }
-    /** The swipe: a list of two pages, the cover first; each is exactly as tall as the list. */
+    /** The swipe (Android 12 on): a list of two pages, the cover first; each is exactly as tall as the list. */
+    @android.annotation.TargetApi(31)
     private static void mailSwipe(Context c, RemoteViews v, JSONObject m, Mail x, float hp, long today) {
         v.setViewVisibility(R.id.mlist, View.VISIBLE); v.setViewLayoutHeight(R.id.mlist, hp, TypedValue.COMPLEX_UNIT_DIP);
         String pkg = c.getPackageName(); RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);

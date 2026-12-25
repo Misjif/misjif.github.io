@@ -1,17 +1,19 @@
 'use strict';
-// The page a shared event opens (2.1). It reads the event from the link (after the #) and shows it: when, where, the cost, when they're
-// leaving (an invite), Add to calendar (a calendar file made here, in the browser), Directions and the event's own page.
+// The page a shared event opens. 3.0: the app's own look: its painting, the answer in a sentence, how you get in and how you get there, and
+// the visit as a line. It reads the event from the link (after the #): when, where, the cost, when they're leaving (an invite). Add to your
+// calendar makes a calendar file here, in the browser.
 // Nothing is fetched and nothing is kept. Every value goes in as text, never as markup
 (() => {
   const ZONE = 'America/New_York', $ = document.getElementById('page');
   const ICON = {
-    car: '<path d="M5.2 16.6v-4.4l1.7-4.5A2 2 0 0 1 8.8 6.4h6.4a2 2 0 0 1 1.9 1.3l1.7 4.5v4.4"/><path d="M4 12.2h16v4.4H4zM6 16.6v2.2M18 16.6v2.2"/>',
-    pin: '<path d="M12 21s-6.6-6.1-6.6-11.1a6.6 6.6 0 0 1 13.2 0C18.6 14.9 12 21 12 21z"/><circle cx="12" cy="9.9" r="2.4"/>',
-    cal: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6"/><path d="M3.6 9.8h16.8M8 3.2v3.6M16 3.2v3.6M12 12.6v5M9.5 15.1h5"/>',
-    web: '<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4z"/>',
-    user: '<circle cx="9.4" cy="8.4" r="3.6"/><path d="M3.4 19.8c.6-3.5 3-5.6 6-5.6s5.4 2.1 6 5.6M18.6 8.2v6.2M15.5 11.3h6.2"/>',
-    share: '<circle cx="17.4" cy="5.6" r="2.5"/><circle cx="6.6" cy="12" r="2.5"/><circle cx="17.4" cy="18.4" r="2.5"/><path d="m8.8 10.8 6.4-3.9M8.8 13.2l6.4 3.9"/>',
+    car: '<path d="M4.5 16.5v-4l1.9-4.6A2 2 0 0 1 8.3 6.6h7.4a2 2 0 0 1 1.9 1.3l1.9 4.6v4a1 1 0 0 1-1 1h-1.6v-1.5H7.1v1.5H5.5a1 1 0 0 1-1-1zM4.8 12.4h14.4M7.6 14.6h1M15.4 14.6h1"/>',
+    go: '<path d="M20.5 3.5 3.8 10.2l7 3 3 7z"/>', web: '<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4z"/>',
+    ticket: '<path d="M4 8.5a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 8.5v1.7a1.9 1.9 0 0 0 0 3.6v1.7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5v-1.7a1.9 1.9 0 0 0 0-3.6zM14 7v2M14 11v2M14 15v2"/>',
+    star: '<path d="m12 3.7 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>', cal: '<rect x="3.8" y="5" width="16.4" height="15.2" rx="3"/><path d="M3.8 9.8h16.4M8 3.2v3.4M16 3.2v3.4M12 12.4v5M9.5 14.9h5"/>', info: '<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5M12 8h.01"/>',
+    mail: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.6"/><path d="m4.4 7.4 7.6 6 7.6-6"/>', share: '<circle cx="17.4" cy="5.6" r="2.5"/><circle cx="6.6" cy="12" r="2.5"/><circle cx="17.4" cy="18.4" r="2.5"/><path d="m8.8 10.8 6.4-3.9M8.8 13.2l6.4 3.9"/>',
   };
+  // each painting's own color, for the page under it (the app's ART, ui.js)
+  const HUE = { storytime: [262, 0.04], shows: [324, 0.055], holiday: [205, 0.04], make: [245, 0.036], moving: [215, 0.042], family: [340, 0.042], sled: [237, 0.045], drive: [285, 0.06], museum: [200, 0.038], train: [352, 0.034], party: [292, 0.062], horse: [225, 0.036], nature: [178, 0.04], trip: [278, 0.044], shop: [276, 0.05], play: [356, 0.044], park: [238, 0.042], sky: [240, .042], eve: [294, .045], dark: [272, .05] };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const icon = k => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'ic'); s.innerHTML = ICON[k]; return s; };
   const lost = () => { $.replaceChildren(el('h1', 'lost-h', 'This link is missing its details'), el('p', 'lost', 'Ask whoever sent it to send it again. Everything this page shows comes inside the link itself.')); };
@@ -32,40 +34,43 @@
   const dayKey = ms => fmt(ms, { year: 'numeric', month: '2-digit', day: '2-digit' });
   const rel = ms => { const t = dayKey(Date.now()), d1 = dayKey(Date.now() + 86400000); const k = dayKey(ms), late = !allDay && Number(fmt(ms, { hour: 'numeric', hourCycle: 'h23' })) >= 17; return k === t ? (late ? 'Tonight' : 'Today') : k === d1 ? 'Tomorrow' : ''; };
   const span = (a, z) => { const x = hm(a), w = hm(z); if (h24) return x + ' – ' + w; const pa = / (AM|PM)$/.exec(x)?.[1], pz = / (AM|PM)$/.exec(w)?.[1]; return (pa && pa === pz ? x.replace(/ (AM|PM)$/, '') : x) + ' – ' + w; };
-  // the painting at the top: the sky at the event's time of day, from the app's own pictures
-  const hour = b != null && !allDay ? Number(fmt(b, { hour: 'numeric', hourCycle: 'h23' })) : 12;
-  const sky = hour < 8 ? 'dawn-clear' : hour < 16 ? 'day-clear' : hour < 18 ? 'dusk-clear' : 'night-clear';
+  const cap = s => s.replace(/^./, c => c.toUpperCase()), dot = s => (/[.!?]$/.test(s) ? s : s + '.');
+  // the painting at the top: the event's own (p, since 3.0), or the farm's sky at that hour
+  const hour = b != null && !allDay ? Number(fmt(b, { hour: 'numeric', hourCycle: 'h23' })) : 12, p = str(d.p), art = HUE[p] && !/^(sky|eve|dark)$/.test(p) ? p : '';
+  const sky = hour < 8 ? 'dawn-cloudy' : hour < 16 ? 'day-cloudy' : hour < 18 ? 'dusk-cloudy' : 'night-cloudy', [hh, cc] = HUE[art || (hour < 8 || (hour >= 16 && hour < 18) ? 'eve' : hour < 16 ? 'sky' : 'dark')];
+  document.documentElement.style.setProperty('--h', hh); document.documentElement.style.setProperty('--c', cc);
   // THE PAGE
-  const top = el('div', 'top'), img = el('img'); img.src = '../sky/' + sky + '.webp'; img.alt = ''; img.decoding = 'async'; top.append(img);
-  const chip = el('span', 'chip'); chip.append(icon(inv ? 'user' : 'share'), document.createTextNode(inv ? 'You’re invited' : 'Shared with you')); top.append(chip);
-  const body = el('div', 'body');
-  body.append(el('h1', null, T));
-  if (b != null) body.append(el('p', 'when', [rel(b), fmt(b, { weekday: 'short', month: 'short', day: 'numeric' })].filter(Boolean).join(', ') + (allDay ? ' · All day' : f != null ? ' · ' + span(b, f) : ' · ' + hm(b))));
-  if (inv && l != null) { const c = el('div', 'leave'); c.append(icon('car')); const s = el('span'); const bb = el('b', null, 'We’re leaving at ' + hm(l) + ','); s.append(bb, document.createTextNode(' there about ' + hm(y ?? b ?? l))); c.append(s); body.append(c); }
-  const rows = el('div', 'rows'), row = (k, v, s) => { const r = el('div', 'row'); r.append(el('span', 'k', k), el('b', null, v)); if (s) r.append(el('span', 's', s)); rows.append(r); };
-  if (where || addr) row('Where', where || addr, [addr && where ? addr.replace(/, Lexington, KY \d{5}$/, '') : '', near ? 'at the ' + near.replace(/^the /i, '') : ''].filter(Boolean).join(', '));
-  if (cost) row('Cost', /^free$/i.test(cost) ? 'Free' : cost, d.r === 1 ? 'It’s a drive-through.' : '');
-  if (ages) row('Ages', ages);
-  if (tip) row('Good to know', tip);
-  body.append(rows);
+  const top = el('div', 'top' + (art ? ' a-' + art : '')), img = el('img'); img.src = art ? '../art/' + art + '.webp' : '../sky/' + sky + '.webp'; img.alt = ''; img.decoding = 'async'; top.append(img, el('i', 'fade'));
+  const body = el('div', 'body'), k = el('p', 'k'); k.append(icon(inv ? 'mail' : 'share'), document.createTextNode(inv ? 'You’re invited' : 'Shared with you')); body.append(k, el('h1', null, T));
+  const say = el('p', 'say');
+  if (b != null) say.append(el('b', null, [rel(b), fmt(b, { weekday: 'long', month: 'long', day: 'numeric' }) + (allDay ? '' : ', ' + (f != null ? span(b, f).replace(' – ', ' to ') : hm(b)))].filter(Boolean).join(', ') + '.'));
+  if (inv) say.append(document.createTextNode((b != null ? ' ' : '') + 'Want to come with us?')); if (say.childNodes.length) body.append(say);
+  const two = el('div', 'two'), pill = (k, w, s, href) => { const a = el('a', 'pill'); a.append(icon(k), el('b', null, w)); if (s) a.append(el('span', null, s)); a.href = href; a.rel = 'noopener noreferrer'; a.target = '_blank'; two.append(a); };
+  const paid = cost && !/^free$/i.test(cost); if (url) pill(paid ? 'ticket' : 'web', paid ? 'Tickets' : 'Its page', paid ? /\$\s?\d+(\.\d\d)?/.exec(cost)?.[0] ?? '' : '', url);
+  if (addr || where) pill('go', 'Directions', '', 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(addr || where));
+  if (two.childElementCount) body.append(two);
+  // the visit, on its line
+  const ol = el('ol', 'th'), stop = (t, t2, ic0, h, words, on) => { const li = el('li', on ? 'on' : ''), tm = el('div', 't'); tm.append(el('b', null, t)); if (t2) tm.append(el('span', null, t2)); const w = el('div', 'w'); w.append(el(on ? 'h2' : 'h3', null, h)); for (const x of words.filter(Boolean)) w.append(el('p', null, x)); li.append(tm, icon(ic0), w); ol.append(li); };
+  const short = ms => hm(ms).replace(/ [AP]M$/, ''), road = b != null && l != null ? Math.round(((y ?? b) - l) / 60000) : 0;
+  if (inv && l != null) stop(short(l), '', 'car', 'We’re leaving', [road >= 5 ? 'There by ' + hm(y ?? b) + '.' : ''], false);
+  const pl = [where, near ? 'at the ' + near.replace(/^the /i, '') : '', addr && addr !== where ? addr.replace(/, Lexington, KY \d{5}$/, '') : ''].filter(Boolean).join(', ');
+  if (b != null || pl || ages || tip || cost) stop(b == null ? '' : allDay ? 'Any' : short(b), b == null ? '' : allDay ? 'time' : f != null ? 'to ' + short(f) : '', 'star', where || T, [pl && pl !== where ? dot(pl) : '', [ages ? cap(/^ages?\b/i.test(ages) ? ages : 'ages ' + ages) : '', cost ? (paid ? cap(cost) : 'Free') : '', d.r === 1 ? 'A drive-through' : ''].filter(Boolean).map(dot).join(' '), tip ? dot(tip) : ''], true);
+  if (ol.childElementCount) body.append(ol);
   // Add to calendar: a calendar file, made here; and Google Calendar for phones whose calendar won't open one
-  const btns = el('div', 'btns');
+  const btns = el('div', 'bar');
   if (b != null) {
     const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), d8 = ms => dayKey(ms).replace(/(\d+)\/(\d+)\/(\d+)/, '$3$1$2');
     const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
     const end = f ?? b + 3600000, loc = [where, addr].filter(Boolean).join(', ');
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lexington Family Events//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + b + '-' + T.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '@family-events', 'DTSTAMP:' + z(Date.now()),
       ...(allDay ? ['DTSTART;VALUE=DATE:' + d8(b), 'DTEND;VALUE=DATE:' + d8(b + 86400000)] : ['DTSTART:' + z(b), 'DTEND:' + z(end)]), 'SUMMARY:' + esc(T), ...(loc ? ['LOCATION:' + esc(loc)] : []), 'DESCRIPTION:' + esc([cost ? 'Cost: ' + cost : '', tip, url].filter(Boolean).join('\n')), ...(url ? ['URL:' + url] : []), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
-    const a = el('a', 'main'); a.append(icon('cal'), document.createTextNode('Add to calendar')); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = (T.split(/\s+(?:at|in|on|with)\s+/i)[0].replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().slice(0, 40) || 'Event') + '.ics';
+    const a = el('a', 'main'); a.append(icon('cal'), document.createTextNode('Add to your calendar')); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = (T.split(/\s+(?:at|in|on|with)\s+/i)[0].replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().slice(0, 40) || 'Event') + '.ics';
     btns.append(a);
-    const g = el('a', 'small', 'Or add it to Google Calendar'); g.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(T) + '&dates=' + (allDay ? d8(b) + '/' + d8(b + 86400000) : z(b) + '/' + z(end)) + '&location=' + encodeURIComponent(loc) + '&details=' + encodeURIComponent([cost, tip, url].filter(Boolean).join('\n')); g.rel = 'noopener'; g.target = '_blank';
+    const g = el('a', 'link', 'Or to Google Calendar'); g.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(T) + '&dates=' + (allDay ? d8(b) + '/' + d8(b + 86400000) : z(b) + '/' + z(end)) + '&location=' + encodeURIComponent(loc) + '&details=' + encodeURIComponent([cost, tip, url].filter(Boolean).join('\n')); g.rel = 'noopener'; g.target = '_blank';
     btns.append(g);
   }
-  const two = el('div', 'two');
-  if (addr || where) { const m = el('a', 'glass'); m.append(icon('pin'), document.createTextNode('Directions')); m.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(addr || where); m.rel = 'noopener'; m.target = '_blank'; two.append(m); }
-  if (url) { const p = el('a', 'glass'); p.append(icon('web'), document.createTextNode('Event’s page')); p.href = url; p.rel = 'noopener noreferrer'; p.target = '_blank'; two.append(p); }
-  if (two.childElementCount) btns.append(two);
-  body.append(btns, el('p', 'fine', 'Sent with Family Events. Nothing is stored anywhere: what’s on this page is all inside the link.'));
-  document.title = T + ' · Family Events';
+  const fine = el('p', 'fine'); fine.append(icon('info'), el('span', null, 'This is a page, not an app. Nothing to install, and it doesn’t know who opened it: everything on it came inside the link.'));
+  body.append(fine, btns);
+  document.title = T + ', from Family Events';
   $.replaceChildren(top, body);
 })();

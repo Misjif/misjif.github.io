@@ -110,11 +110,11 @@ public class Countdown extends BroadcastReceiver {
         String next = "";
         JSONArray steps = o.optJSONArray("steps");
         for (int i = 0; steps != null && i < steps.length(); i++) { JSONObject s = steps.optJSONObject(i); if (s != null && s.optLong("at") + 5 * 60_000L > now) { next = "At " + hm(c, s.optLong("at")) + ": " + s.optString("w"); break; } }
-        String text = (before ? "Leave at " + hm(c, leave) : "Time to leave") + " · there by " + hm(c, start) + (next.isEmpty() || !before ? "" : "\n" + next);
+        String text = o.optString("title") + ", there by " + hm(c, start) + "." + (next.isEmpty() || !before ? "" : "\n" + next + ".");
         Notification.Builder b = new Notification.Builder(c, CHANNEL)
-                .setSmallIcon(R.drawable.wi_car)
-                .setContentTitle(o.optString("title"))
-                .setContentText(text.replace("\n", " · "))
+                .setSmallIcon(R.drawable.wi_car).setColor(0xFF33469E)
+                .setContentTitle(before ? "Leave at " + hm(c, leave) : "Time to leave")
+                .setContentText(text.replace("\n", " "))
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(true)
                 .setCategory(Notification.CATEGORY_EVENT)
@@ -130,7 +130,7 @@ public class Countdown extends BroadcastReceiver {
             b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_car), "Directions",
                     PendingIntent.getActivity(c, ID + 1, to, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         }
-        if (before) b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_refresh), "+10 min",
+        if (before) b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_refresh), "10 min late",
                 PendingIntent.getBroadcast(c, ID + 2, new Intent(c, Countdown.class).setAction(LATE), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         if (Build.VERSION.SDK_INT >= 36) live(b, o, now, before, leave, steps);
         try { nm.notify(ID, b.build()); } catch (RuntimeException ignored) { }
@@ -143,7 +143,7 @@ public class Countdown extends BroadcastReceiver {
         int total = 60, done = (int) Math.max(0, Math.min(total, total - (leave - now) / 60_000L));
         List<Notification.ProgressStyle.Point> pts = new ArrayList<>();
         for (int i = 0; steps != null && i < steps.length(); i++) { JSONObject s = steps.optJSONObject(i); if (s == null) continue; int at = (int) (total - (leave - s.optLong("at")) / 60_000L); if (at > 0 && at < total) pts.add(new Notification.ProgressStyle.Point(at).setColor(0xFFFFC75A)); }
-        List<Notification.ProgressStyle.Segment> seg = new ArrayList<>(); seg.add(new Notification.ProgressStyle.Segment(total).setColor(0xFF8C7CFF));
+        List<Notification.ProgressStyle.Segment> seg = new ArrayList<>(); seg.add(new Notification.ProgressStyle.Segment(total).setColor(0xFF33469E));
         b.setStyle(new Notification.ProgressStyle().setProgressSegments(seg).setProgressPoints(pts).setProgress(before ? done : total).setStyledByProgress(true));
         android.os.Bundle x = new android.os.Bundle(); x.putBoolean("android.requestPromotedOngoing", true); b.addExtras(x);   // the request (Builder.setRequestPromotedOngoing came in API 36.1; this extra is what it sets)
         if (before) { long m = Math.max(0, (leave - now + 59_999) / 60_000L); b.setShortCriticalText(m >= 60 ? (m / 60) + "h" + (m % 60 > 0 ? " " + (m % 60) + "m" : "") : m + "m"); }

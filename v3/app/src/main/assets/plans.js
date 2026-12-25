@@ -188,18 +188,18 @@ const inviteView = () => {
 const BRIEF = 480;
 const briefOf = d => {
   const t = today(), wd = D.partsOf(d).weekday, pl = plansOn(d).filter(p => !p.st?.done && !p.maybe), need = [];
-  if (wd === 0 && S.checkin.last !== wkKey(d + 1)) need.push(['Plan the week tonight', '5 minutes, one step at a time.']);
+  if (wd === 0 && S.checkin.last !== wkKey(d + 1)) need.push(['Plan the week tonight', 'Five minutes, one step at a time.']);
   const rest = wd === 4 && weekendOf(d + 2).s === 'open' ? d + 2 : null;
   if (rest) need.push(['This weekend is open', 'Plan something, or keep it empty on purpose.']);
   if (d <= t + 1) { const bk = bookList().find(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.b.risk >= 3 && o.b.by <= d); if (bk) need.push(['Book soon: ' + bk.r.title, bk.b.why + '.']); }
-  for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp != null && (p.rsvp === d || p.rsvp - 1 === d)) need.push(['Answer: ' + p.title, 'They asked for an answer by ' + D.sayDay(p.rsvp, { weekday: 'long' }) + '.']);
-  if (d === t && P?.ready && P.paired()) { const n = asksAll().filter(a => a.by !== P.me().id && a.state === 'asked').length; if (n) need.push([(askName() || 'She') + ' asked about ' + (n === 1 ? 'an event' : n + ' events'), 'Yes, no, or a message.']); }
+  for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp != null && (p.rsvp === d || p.rsvp - 1 === d)) need.push(['Answer ' + p.title + ' by ' + (p.rsvp === d ? 'tonight' : 'tomorrow'), D.sayDay(p.day, { weekday: 'long' }) + (p.start >= 0 ? ' at ' + hmS(p.start) : '') + '.']);
+  if (d === t && P?.ready && P.paired()) { const n = asksAll().filter(a => a.by !== P.me().id && a.state === 'asked').length; if (n) need.push([(askName() || 'She') + ' asked about ' + (n === 1 ? 'an event' : nw(n) + ' events'), 'Yes, no, or a message.']); }
   if (!pl.length && !need.length) return null;   // nothing planned and nothing needs him: no brief
   const x = D.wxDay(S.wx, d), sk = x ? D.skyOf(x.code) : '', wetSky = ['rain', 'drizzle', 'storm', 'snow'].includes(sk), wxw = x ? D.SKYWORD[sk] + ', up to ' + deg(x.hi) + (x.p >= 30 ? ', ' + x.p + '% chance' + (wetSky ? '' : ' of ' + (x.hi <= 1 ? 'snow' : 'rain')) : '') + '.' : '';
   let title, text = [];
-  if (pl.length) { const p = pl[0], lv = leaveAt(p), th = threatOf(p); title = 'Today: ' + p.title + (lv != null ? ', leave ' + D.hm(lv) : p.start >= 0 ? ' at ' + D.hm(p.start) : ''); if (pl.length > 1) text.push('And ' + (pl.length - 1) + ' more planned.'); if (th) text.push('Plan B is ready: ' + th.why.charAt(0).toLowerCase() + th.why.slice(1) + '.'); else text.push('The packing list is ready.'); }
+  if (pl.length) { const p = pl[0], lv = leaveAt(p), th = threatOf(p); title = p.title + ' today'; text.push(lv != null ? 'Leave at ' + hmS(lv) + '.' : p.start >= 0 ? 'At ' + hmS(p.start) + '.' : 'Any time.'); if (pl.length > 1) text.push('And ' + nw(pl.length - 1) + ' more.'); text.push(th ? th.why + ', and plan B is ready.' : 'The packing list is ready.'); }
   else { const [h, x2] = need.shift(); title = h; text.push(x2); }
-  for (const [h, x2] of need) text.push(h + ': ' + x2.charAt(0).toLowerCase() + x2.slice(1));
+  for (const [h, x2] of need) text.push(h + '. ' + x2);
   if (wxw) text.push(wxw);
   return { pri: 2, k: 'b' + d, at: D.msOf(d, BRIEF), title, text: text.join(' '), page: pl.length ? 'outing' : rest ? 'weekend' : wd === 0 && S.checkin.last !== wkKey(d + 1) ? 'checkin' : 'today', ...(rest && !pl.length ? { rest } : {}) };
 };
@@ -209,7 +209,7 @@ const nudgesOf = () => {
     const b = briefOf(d); if (b) out.push(b);
     for (const p of plansOn(d)) {   // leaving is the one thing that interrupts
       if (p.st?.done || p.maybe || p.gone) continue;
-      const lv = leaveAt(p); if (lv != null) out.push({ pri: 1, k: 'ol' + p.id + ':' + lv, at: D.msOf(d, lv - 15), title: 'Leave in 15 minutes', text: p.title + (p.start >= 0 ? ' starts at ' + D.hm(p.start) + '.' : '.'), page: 'outing' });
+      const lv = leaveAt(p); if (lv != null) out.push({ pri: 1, k: 'ol' + p.id + ':' + lv, at: D.msOf(d, lv - 15), title: 'Leave in 15 minutes', text: p.title + (p.start >= 0 ? ', at ' + hmB(p.start) : '') + '. Coats at ' + hmB(lv - 10) + '.', page: 'outing' });
     }
   }
   const per = {};

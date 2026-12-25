@@ -157,7 +157,7 @@ public class Leave extends BroadcastReceiver {
             JSONArray q = new JSONArray(prefs(c).getString("left", "[]"));
             q.put(new JSONObject().put("p", id).put("at", System.currentTimeMillis()));
             prefs(c).edit().putString("left", q.toString()).putBoolean("done:" + id, true).apply();
-            Nudge.show(c, new JSONObject().put("k", "left" + id).put("title", "How was " + o.optString("t") + "?").put("text", "One tap to rate it, 1 to 10, and three quick questions.").put("page", "rate"));
+            Nudge.show(c, new JSONObject().put("k", "left" + id).put("title", "How was " + o.optString("t") + "?").put("text", "Four quick answers, so it knows what to suggest.").put("page", "rate").put("rate", id));
         } catch (JSONException e) { Log.w(TAG, "left: " + e); }
     }
 

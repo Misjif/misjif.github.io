@@ -134,7 +134,7 @@ public class Nudge extends BroadcastReceiver {
         int id = n.optString("k").hashCode();
         String page = n.optString("page");
         Notification.Builder b = new Notification.Builder(c, CHANNEL)
-                .setSmallIcon(R.drawable.wi_calendar)
+                .setSmallIcon(R.drawable.wi_sunset).setColor(0xFF33469E)
                 .setContentTitle(n.optString("title"))
                 .setContentText(n.optString("text"))
                 .setStyle(new Notification.BigTextStyle().bigText(n.optString("text")))
@@ -147,8 +147,9 @@ public class Nudge extends BroadcastReceiver {
         }
         if (n.has("rate")) {   // 1.13: how was it? One tap, with the app closed
             String p = n.optString("rate");
-            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_check), "Liked it", rate(c, id + 3, p, 1, id)).build());
-            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_calendar), "Not really", rate(c, id + 4, p, 0, id)).build());
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_star), "Loved it", rate(c, id + 3, p, 2, id)).build());   // 3.0: three answers, as on the app's own page
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_check), "Fine", rate(c, id + 4, p, 1, id)).build());
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.wi_calendar), "Not yet", rate(c, id + 5, p, 0, id)).build());
         }
         nm.notify(id, b.build());
     }
