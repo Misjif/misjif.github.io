@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: Plans into his calendar, her days off, and How was it?.
+// Lexington Family Events 3.0: plans into his calendar, her days off, and How was it?
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // 1.16: COMMITTED PLANS GO INTO HIS CALENDAR (his Google account's main one), and come off again with "Not going after all".
 // Plans made before 1.16, or while the calendar couldn't be written to, go in once it can
@@ -41,21 +41,8 @@ const calWatch = p => {
     const was = CALST.get(k)?.s; CALST.delete(k);
     const pl = Object.values(S.plans).find(q => String(q.cal) === k); if (!pl) return;
     const s = calStateOf(pl);
-    if (s !== was && (S.open || S.idea) && $('#sec-plan')) paintSheet();
+    if (s !== was && (S.open || S.idea)) paintSheet();
   }, ms);
-};
-// Your plan's first line: where it shows, and where its calendar entry is
-const planLine = p => {
-  let s = 'It’s on Now, in Our week', more = '';
-  const st = calStateOf(p);
-  if (p.cal && st === 'sent') s += ' and in your Google Calendar.';
-  else if (p.cal && st === 'local') s += ' and in your calendar.';
-  else if (p.cal && st === 'waiting') { let off = false; try { off = A?.calSyncOff?.() === true; } catch { } s += ' and in your calendar on this phone. ' + (off ? 'Auto-sync is off for it, so Google (and Nori) get it once that’s on.' : 'It’s on its way to Google now.'); }
-  else if (p.cal && st === 'gone') { s += '. It was taken out of your calendar.'; more = '<button class="btn glass sm" data-act="calback" data-p="' + esc(p.id) + '">' + ic('calendar') + 'Put it back in</button>'; }
-  else if (p.cal) s += ' and in your calendar.';
-  else if (!WEB && A?.calAdd && p.day >= today()) { s += '. It isn’t in your calendar'; if (A.calWrite?.() !== 'granted') { s += ': the app needs your OK to add to it.'; more = '<button class="btn glass sm" data-act="calask">' + ic('calendar') + 'Allow it</button>'; } else { s += ' yet.'; more = '<button class="btn glass sm" data-act="calback" data-p="' + esc(p.id) + '">' + ic('calendar') + 'Add it now</button>'; } }
-  else s += '.';
-  return '<p class="dsec-p calline">' + esc(s) + '</p>' + more;
 };
 // a plan swapped for another (Plan B, the rain backup, another day of it): its entry and its tickets go with it
 const swapPlan = (pl, np, extra = {}) => {
@@ -81,24 +68,16 @@ const keptFree = d => !!S.off[d] || !!S.rest[d] || (D.partsOf(d).weekday === 0 &
 const offNudge = () => { if (WEB || S.prefs.offNudge === false) return null;   // 2.0: Settings' "Nothing planned nudge" switch (on by default)
   const L = offDays(); return L.length && !L.some(d => plansOn(d).length || keptFree(d)) ? L : null; };
 const saveOff = () => store.set('off', S.off);
-const offWords = L => L.length > 4 ? L.length + ' days' : L.map(d => D.sayDay(d, { weekday: 'short' })).join(', ');
-const offCard = () => { const L = offNudge(); return L ? '<button class="offbar" data-act="offdays">' + ic('calendar') + '<span><b>' + esc('Nothing planned on ' + hers() + ' days off') + '</b><i>' + esc('Next 10 days: ' + offWords(L)) + '</i></span>' + ic('right') + '</button>' : ''; };
-const openOffdays = () => { remember(); S.oplan = null; S.info = 'offdays'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = offView(); PANEL.scrollTop = 0; deep(); };
+const openOffdays = () => { S.oplan = null; openPage('offdays'); };
+// one proposal for a day off, under that day
+const offPick = q => { const v = visitOfPick(q), free = q.r ? q.r.free : q.p.cost === 0; return '<div style="margin-top:18px">' + U.row(esc(titleOf(q)), esc(cap(span0(v.s, v.e)) + '. ' + cap(awaySay(v.dr)) + (free ? ', free.' : '.')), { act: q.r ? 'open' : 'wplace', d: { id: q.key, d: q.day }, pic: U.pic(pickArt(q)[0]) }) + '<div class="acts">' + U.sm('Another', 'oomore', null, { i: 'shuffle' }) + U.sm('Not now', 'oplanx') + '</div></div>'; };
 const offView = () => {
-  const L = offDays(), nudge = offNudge(), sd = d => D.sayDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
-  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>' + esc(cap(hers()) + ' days off') + '</h1></div><div class="info-body ci">';
-  h += '<p class="ci-p">' + (!L.length ? 'No days off in the next 10 days.' : nudge ? 'Nothing planned yet in the next 10 days. Plan something, or keep a day free on purpose.' : 'The next 10 days.') + (knownWork() ? '' : ' Without her shifts marked, these are the weekends and holidays.') + '</p><ul class="offl">';
-  for (const d of L) {
-    const pl = plansOn(d);
-    h += '<li><b>' + esc(sd(d)) + '</b>';
-    if (pl.length) h += '<span class="ok">' + ic('check') + esc(pl.map(p => p.title).join(', ')) + '</span>';
-    else if (keptFree(d)) h += '<span class="ok">' + ic('smile') + 'Kept free, on purpose</span>' + (S.off[d] ? '<button class="linkbtn" data-act="ounfree" data-d="' + d + '">Undo</button>' : '');
-    else h += '<div class="row"><button class="btn gold sm" data-act="oplan" data-d="' + d + '">' + ic('sparkle') + 'Plan something</button><button class="btn glass sm" data-act="ofree" data-d="' + d + '">' + ic('smile') + 'Keep it free</button></div>' +
-      (S.oplan?.day === d ? (S.oplan.none ? '<p class="ci-p">Nothing fits that day. Keep it free, or look in Find.</p>' : propCard(S.oplan, 'oook', 'oomore')) : '');
-    h += '</li>';
-  }
-  const open = L.filter(d => !plansOn(d).length && !keptFree(d));
-  return h + '</ul>' + (open.length > 1 ? '<button class="btn glass" data-act="oallfree">' + ic('smile') + 'Keep them all free</button>' : '') + '</div>';
+  const t = today(), L = offDays(), open = L.filter(d => !plansOn(d).length && !keptFree(d)), nm = cap(hers()), d0 = S.oplan?.day ?? open[0], known = knownWork(), named = d => (d === t ? 'today' : d === t + 1 ? 'tomorrow' : wdLong(d));
+  const rows = L.map(d => { const o = dayInfo(d, { ideas: false }), q = S.oplan?.day === d ? S.oplan : null, is = open.includes(d), A1 = [['Plan something', 'oplan', { d }, 'sparkle'], ['Keep it free', 'ofree', { d }, '']];
+    const x = q ? (q.none ? '<p class="s" style="margin-top:14px">Nothing fits that day. ' + U.a('Look in Find', 'allday', { d }) + ', or ' + U.a('keep it free', 'ofree', { d }) + '.</p>' : offPick(q)) : !is ? (keptFree(d) ? '<p class="links">' + U.a('Plan something after all', S.rest[d] ? 'unrest' : S.rest[d - 1] && !S.off[d] ? 'unrest' : 'ounfree', { d: S.rest[d - 1] && !S.off[d] ? d - 1 : d }) + '</p>' : '') : d === d0 ? '<div class="acts" style="margin-top:18px">' + A1.map(([w, a, x1, i]) => U.sm(w, a, x1, { i })).join('') + '</div>' : '<p class="links">' + A1.map(([w, a, x1]) => U.a(w, a, x1, '', w + ', ' + shortDay(d))).join('') + '</p>';
+    return dayRow(o, x); }).join('');
+  const say = !L.length ? 'None in the next ten days.' : !open.length ? U.Y('Every one is planned,') + ' or free on purpose.' : U.B(cap(plur(open.length, 'is', 'are')) + ' open.') + ' Plan one, or keep it free.';
+  return U.plain(esc(known ? nm + ' days off' : 'Days off'), (L.length ? '<div style="height:28px"></div>' + U.hrsl() + '<div style="height:14px"></div>' + rows : '<div style="height:28px"></div>') + '<div class="in">' + U.rows([open.length > 1 ? U.row('Keep them all free', 'Rest counts, too', { act: 'oallfree', r: 'moon' }) : '', known ? '' : U.row('Mark her work days', 'Until then, these are weekends and holidays', { act: 'shiftfind', r: 'brief' })]) + '</div>', { say, b: U.btn('Plan the week', 'checkin') + (d0 != null && !S.oplan ? U.gold('Plan ' + named(d0), 'oplan', { d: d0 }, { i: 'sparkle' }) : S.oplan && !S.oplan.none ? U.gold('Plan it', 'oook', null, { i: 'calplus' }) : '') });
 };
 // the widget's date opens Nori (his family calendar); see EventsWidget.nori
 
@@ -120,29 +99,20 @@ const locState = () => { try { return A?.locState?.() ?? 'none'; } catch { retur
 const locAsk = () => { const s = locState(); if (s === 'granted' || s === 'none' || S.prefs.locNo) return ''; return U.row('Ask how it went once you’ve left?', (s === 'fg' ? 'One more step: choose “Allow all the time”. ' : '') + 'It looks where you are only during an outing, and only for that. It never leaves the phone.', { r: '', x: '<div class="acts">' + U.sm(s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location', 'locon') + U.sm('Not now', 'locno') + '</div>' }); };
 const locBox = () => WEB ? '' : '<div class="box"><h3>Location</h3><p style="margin-top:0">' + (locState() === 'granted' ? 'On. Used only during a planned outing, to ask how it went once you’ve left. It never leaves the phone.' : 'Off. With location “all the time”, the app asks how an outing went once you’ve left it, and only then.') + '</p>' + (locState() === 'granted' || locState() === 'none' ? '' : '<button class="btn glass sm" data-act="locon">' + ic('pin') + (locState() === 'blocked' ? 'Open settings' : locState() === 'fg' ? 'Allow all the time' : 'Allow location') + '</button>') + '</div>';
 
-// THE ANSWER: 1 to 10, then three quick questions
-const RKID = [['loved', 'Loved it'], ['fine', 'Fine'], ['not', 'Not yet for them']], RBUSY = [['less', 'Quieter'], ['same', 'As expected'], ['more', 'Busier']], RAGAIN = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
+// HOW WAS IT? One drag, 1 to 10, then three quick questions, all on one page
+const RKID = [['loved', 'Loved it'], ['fine', 'Fine'], ['not', 'Not yet']], RBUSY = [['less', 'Quieter'], ['same', 'As it said'], ['more', 'Busier']], RAGAIN = [['no', 'No'], ['maybe', 'Maybe'], ['yes', 'Yes']];
 S.taps = store.get('taps', {});   // 2.0: quick taps from How was it, by event series or place: { st, ch, pk } each 1 (yes) or -1 (no)
 const TAPQ = [['st', 'stroller', 'Stroller', 'Easy with a stroller', 'Hard with a stroller'], ['ch', 'baby', 'Changing table', 'Changing table', 'No changing table'], ['pk', 'parking', 'Parking', 'Easy parking', 'Hard to park']];
-const tapChips = (t, act) => TAPQ.map(([k, i, q, y, n]) => { const v = t?.[k] ?? 0; return act ? '<button class="chip2 ' + (v > 0 ? 'g' : v < 0 ? 'r' : '') + '" data-act="' + act + '" data-k="' + k + '" aria-label="' + esc(q + ': ' + (v > 0 ? 'yes' : v < 0 ? 'no' : 'not said')) + '">' + ic(v > 0 ? 'check' : v < 0 ? 'x' : i) + esc(v > 0 ? y : v < 0 ? n : q + '?') + '</button>' : v ? '<span class="chip2 ' + (v > 0 ? 'g' : 'r') + '">' + ic(v > 0 ? 'check' : 'x') + esc(v > 0 ? y : n) + '</span>' : ''; }).join('');
-// your notes from last time, first on its page next time: the 1 to 10, how busy, go again, the quick taps and the note
-const notesBox = k => {
-  if (!k) return ''; const h = S.history?.[k], t = S.taps[k], n = S.notes[k];
-  if (h?.score == null && !t && !n) return '';
-  const line = [h?.at != null ? D.sayDay(h.at, { month: 'short', year: 'numeric' }) : '', h?.busy === 'more' ? 'busier than expected' : h?.busy === 'less' ? 'quieter than expected' : '', h?.again === true ? 'would go again' : h?.again === false ? 'not again' : '', h?.kid === 'loved' ? 'loved it' : h?.kid === 'not' ? 'not yet for them' : ''].filter(Boolean).join(' · ');
-  return '<div class="box mynotes"><h3>Your notes from last time</h3>' + (h?.score != null ? '<div class="mn-top"><b class="mn-score num">' + h.score + '<i>/10</i></b><span>' + esc(line) + '</span></div>' : '') + (t ? '<div class="mn-taps">' + tapChips(t) + '</div>' : '') + (n ? '<p class="mn-note">“' + esc(n) + '”</p>' : '') + '</div>';
-};
-const openRate = id => { const pl = S.plans[id]; if (!pl) return; remember(); const k = rateKey(pl); S.rate = { id, score: null, kid: null, busy: null, again: null, taps: { ...(k ? S.taps[k] ?? {} : {}) }, note: k ? S.notes[k] ?? '' : '' }; S.info = 'rate'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = rateView(); PANEL.scrollTop = 0; deep(); };
-const segQ = (q, L, k) => '<h3 class="rq">' + esc(q) + '</h3><div class="seg rseg" role="group" aria-label="' + esc(q) + '">' + L.map(([v, w]) => '<button data-act="rpick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (S.rate[k] === v) + '"' + (S.rate[k] === v ? ' class="on"' : '') + '>' + w + '</button>').join('') + '</div>';
+const openRate = id => { const pl = S.plans[id]; if (!pl) return; const k = rateKey(pl); S.rate = { id, score: S.hrate?.id === id ? S.hrate.n : 8, kid: null, busy: null, again: null, taps: { ...(k ? S.taps[k] ?? {} : {}) }, note: k ? S.notes[k] ?? '' : '' }; openPage('rate'); };
 const rateView = () => {
-  const pl = S.rate && S.plans[S.rate.id];
-  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button><h1>How was it?</h1></div><div class="info-body ci rate">';
-  if (!pl) return h + '<p class="ci-p">This outing isn’t planned anymore.</p></div>';
-  h += '<p class="out-when">' + esc(pl.title + ' · ' + pickDay(pl.day)) + '</p><h3 class="rq">From 1 to 10</h3><div class="ten" role="group" aria-label="From 1 to 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button data-act="rscore" data-v="' + n + '" aria-pressed="' + (S.rate.score === n) + '"' + (S.rate.score === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div><div class="ten-ends"><span>Not good</span><span>Loved it</span></div>';
-  if (S.rate.score != null) h += (little() ? segQ('How was it for your little one?', RKID, 'kid') : '') + segQ('How busy was it?', RBUSY, 'busy') + segQ('Go again?', RAGAIN, 'again') +
-    '<h3 class="rq">For next time</h3><div class="mn-taps rtaps">' + tapChips(S.rate.taps, 'rtap') + '</div><label class="field rnote"><span>A note: the best spot, what to bring</span><textarea id="rnote" rows="3" maxlength="500">' + esc(S.rate.note ?? '') + '</textarea></label>' +
-    '<button class="btn gold rsave" data-act="rsave">' + ic('check') + 'Save</button>';
-  return h + '</div>';
+  const pl = S.rate && S.plans[S.rate.id]; if (!pl) return U.plain('How was it?', '', { say: 'This outing isn’t planned any more.', l: 'x' });
+  const o = srcOf(pl), art = artOfPlan(pl), v = visitOf({ pl }), g = groundOf(pl.day), sc = S.rate.score, where = pl.place ? shortPlace(pl.place) : '', out = pl.start >= 0 ? [[leaveAt(pl), Math.ceil((endOf(pl) + driveOf(pl)) / 5) * 5, 'dn']] : [], q = (t, L, k) => '<h3 style="margin:28px 0 12px">' + esc(t) + '</h3>' + U.seg(L, S.rate[k], 'rpick', { label: t, d: { k } });
+  return U.page(ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: [...g.S.filter(x => x[2] === 'nap'), ...out], marks: [...(out.length ? [[(out[0][0] + out[0][1]) / 2, 'Out for ' + durSay(out[0][1] - out[0][0]), 'c', '', 6]] : []), ...g.marks.filter(m => /Nap/.test(m[1]))], at: g.at, veil: 'ev', head: U.top([U.help()], { l: 'x' }) }) +
+    '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'star') + esc(pl.title + (where && !pl.title.includes(where) ? ' at ' + where : '')) + '</div><h1 style="margin-top:5px">How was it?</h1><p class="say" style="margin-top:9px">Four quick answers, so the app knows what to suggest.</p>' +
+    slideOne('rr', sc, 1, 10, pl.id) + '<div class="hrow s" style="justify-content:space-between"><span>Not good</span><b id="rrw">' + sc + ', ' + SCORESAY[sc].toLowerCase() + '</b><span>Loved it</span></div>' +
+    q('How busy was it?', RBUSY, 'busy') + (little() ? q('How did ' + kidOr() + ' do?', [...RKID].reverse(), 'kid') : '') + q('Go again?', RAGAIN, 'again') +
+    '<h3 style="margin:30px 0 12px">For next time</h3><div class="chs">' + TAPQ.map(([k, i, w, y, n]) => { const x = S.rate.taps?.[k] ?? 0; return '<button class="ch' + (x > 0 ? ' y' : x < 0 ? ' n' : '') + '"' + U.act('rtap', { k }) + ' aria-label="' + esc(w + ': ' + (x > 0 ? 'yes' : x < 0 ? 'no' : 'not said')) + '">' + ic(x > 0 ? 'check' : x < 0 ? 'x' : i) + '<span>' + esc(x > 0 ? y : x < 0 ? n : w + '?') + '</span></button>'; }).join('') + '</div>' +
+    '<textarea id="rnote" rows="2" maxlength="500" placeholder="The best spot, what to bring…" aria-label="A note for next time" style="margin-top:14px">' + esc(S.rate.note ?? '') + '</textarea></div>' + U.bar(U.btn('Not now', 'ratex', { p: pl.id }) + U.gold('Keep it', 'rsave', null, { i: 'check' })), { art, cls: 'barred' });
 };
 const rateSave = () => {
   const r = S.rate, pl = r && S.plans[r.id]; if (!pl || r.score == null) return;

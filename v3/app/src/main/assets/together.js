@@ -15,44 +15,18 @@ let asksOff = null;
 const askName = () => (P ? others()[0]?.name : '') || partner() || '';
 const askOf = id => (P && S.asks ? S.asks[P.safe(id)] ?? null : null);
 const agoWords = ms => { const m = Math.round((now() - (ms || 0)) / 60000); return m < 1 ? 'just now' : m < 60 ? plur(m, 'minute') + ' ago' : m < 90 ? 'an hour ago' : m < 1440 ? plur(Math.round(m / 60), 'hour') + ' ago' : m < 2880 ? 'yesterday' : plur(Math.round(m / 1440), 'day') + ' ago'; };
-const askBox = r => {
-  if (!P?.ready || !P.paired()) return '';
-  const a = askOf(r.id), me = P.me().id, n = esc(askName() || 'them'), id = esc(r.id), cal = '<button class="btn gold sm" data-act="addcal" data-id="' + id + '">' + ic('calplus') + 'Add to calendar</button>';
-  const said = (who, x) => x.state === 'yes' ? '<div class="big-line ok">' + ic('check') + '<b>' + who + ' said yes</b></div>' : x.state === 'no' ? '<div class="big-line no">' + ic('x') + '<b>' + who + ' said no</b></div>'
-    : '<div class="big-line">' + ic('chat') + '<b>' + who + ' wrote</b></div><p class="askquote">“' + esc(x.reply) + '”</p>';
-  let h = '<div class="box askbox" id="askbox">';
-  if (!a) h += '<h3>Want to go?</h3><p>Ask ' + n + '. It shows up in ' + (n === 'them' ? 'their' : n + '’s') + ' app, to answer Yes, No or with a message.</p><div class="row"><button class="btn gold" data-act="ask" data-id="' + id + '">' + ic('chat') + 'Ask ' + n + '</button></div>';
-  else if (a.by === me) {
-    const who = esc(a.rname || askName() || 'They');
-    h += '<h3>You asked ' + n + '</h3>' + (a.state === 'asked' ? '<div class="big-line">' + ic('clock') + '<b>Waiting for an answer</b></div><p>Asked ' + agoWords(a.at) + '.</p><div class="row"><button class="linkbtn" data-act="adrop" data-id="' + id + '">Take it back</button></div>'
-      : said(who, a) + '<div class="row">' + (a.state === 'yes' ? cal : '') + '<button class="linkbtn" data-act="ask" data-id="' + id + '">Ask again</button></div>');
-  } else {
-    const who = esc(a.name || askName() || 'They'), open = a.state === 'asked' || S.askEdit === r.id;
-    h += '<h3>' + who + ' asks</h3>' + (open ? '<div class="big-line">' + ic('chat') + '<b>Want to go?</b></div><p>Asked ' + agoWords(a.at) + '.</p>' +
-      (S.askMsg === r.id ? '<div class="askmsg"><input id="askmsg" data-id="' + id + '" type="text" maxlength="300" placeholder="Write a message" enterkeyhint="send"><button class="btn gold sm" data-act="asend" data-id="' + id + '">' + ic('send') + 'Send</button></div>'
-        : '<div class="row askbtns"><button class="btn gold" data-act="ayes" data-id="' + id + '">' + ic('check') + 'Yes</button><button class="btn glass" data-act="ano" data-id="' + id + '">' + ic('x') + 'No</button><button class="btn glass" data-act="amsg" data-id="' + id + '">' + ic('chat') + 'Message</button></div>')
-      : said('You', a).replace('You wrote', 'You wrote back') + '<div class="row">' + (a.state === 'yes' ? cal : '') + '<button class="linkbtn" data-act="achange" data-id="' + id + '">Change your answer</button></div>');
-  }
-  return h + '</div>';
-};
 // what needs this phone: an ask from the other one, not answered yet, or an answer to this phone's ask, not seen yet
 const asksAll = () => { if (!P?.ready || !P.paired()) return []; const t = today(); return Object.values(S.asks ?? {}).filter(a => a?.ev && a.ev.day >= t).sort((x, y) => Math.max(y.rat || 0, y.at || 0) - Math.max(x.rat || 0, x.at || 0)); };
 const askNew = a => { const me = P.me().id; return a.by !== me ? a.state === 'asked' : a.state !== 'asked' && (a.seen?.[me] ?? 0) < (a.rat ?? 0); };
-const askRow = a => {
-  const me = P.me().id, q = a.by !== me, n = q ? a.name || askName() || 'They' : a.rname || askName() || 'They';
-  const what = q ? (a.state === 'asked' ? n + ' asks: want to go?' : 'You said ' + (a.state === 'said' ? '“' + a.reply + '”' : a.state)) : a.state === 'asked' ? 'You asked ' + (askName() || 'them') + ': waiting' : a.state === 'said' ? n + ': “' + a.reply + '”' : n + ' said ' + a.state;
-  return '<button class="askrow ' + (q && a.state === 'asked' ? 'q' : a.state) + (askNew(a) ? ' new' : '') + '" data-act="open" data-id="' + esc(a.ev.id) + '">' + ic(a.state === 'yes' ? 'check' : a.state === 'no' ? 'x' : a.state === 'asked' && !q ? 'clock' : 'chat') +
-    '<span><b>' + esc(a.ev.title) + '</b><i>' + esc(what) + ' · ' + esc(shortDay(a.ev.day)) + '</i></span>' + ic('right') + '</button>';
+// one ask on the week's line: whose turn it is, and what was said
+const askLineOf = a => {
+  const mineQ = a.by === P.me().id, nm = mineQ ? a.rname || askName() || 'They' : a.name || askName() || 'They', id = a.ev.id, r = a.ev, x = !mineQ && a.state === 'asked', ago = agoWords(a.state === 'asked' ? a.at : a.rat || a.at);
+  const p = x ? esc(nm + ' asks: want to go?') : !mineQ ? (a.state === 'yes' ? U.Y('You said yes.') : a.state === 'no' ? 'You said no.' : 'You wrote “' + esc(a.reply) + '”.') + ' ' + U.a('Change your answer', 'achange', { id }) : a.state === 'asked' ? 'Waiting for ' + esc(nm) + '. You asked ' + esc(ago) + '. ' + U.a('Take it back', 'adrop', { id }) : (a.state === 'yes' ? U.Y(nm + ' said yes.') : a.state === 'no' ? esc(nm) + ' said no.' : '“' + esc(a.reply) + '”') + ' ' + (a.state === 'yes' ? '' : U.a('Ask again', 'ask', { id }));
+  return { t: esc(dayTag(r.day)), t2: r.start >= 0 ? esc(D.hm(r.start)) : '', i: x || (mineQ && a.state !== 'asked') ? '<b class="who">' + esc(nm.charAt(0).toUpperCase()) + '</b>' : a.state === 'asked' ? 'clock' : a.state === 'yes' ? 'check' : 'chat', h: esc(r.title), p, open: ['open', { id }], label: r.title + ', ' + shortDay(r.day), x: x ? '<div class="acts">' + U.sm('Yes', 'ayes', { id }, { i: 'check' }) + U.sm('No', 'ano', { id }) + U.sm('Write back', 'writeback', { id }) + '</div>' : '' };
 };
-const asksCard = () => { const L = asksAll().filter(askNew); return L.length ? '<div class="asks"><div class="asks-h">' + ic('chat') + '<b>Asks</b><span class="n">' + L.length + '</span></div>' + L.slice(0, 5).map(askRow).join('') + '</div>' : ''; };
 const askSeen = id => { const a = askOf(id); if (a && askNew(a) && a.by === P.me().id) P.seen(id).catch(() => { }); };
 const tidyAsks = () => { const t = today(), me = P.me().id; for (const a of Object.values(S.asks ?? {})) if (a?.by === me && a.ev && a.ev.day < t) P.drop(a.ev.id).catch(() => { }); };
-const askRedraw = () => {   // the open event's box (not while a message is being written), or Today and Saved
-  if (S.open) { const b = $('#askbox'), r = find(S.open); if (b && r && !(S.askMsg === S.open && document.activeElement?.id === 'askmsg')) b.outerHTML = askBox(r);
-    else if (!b && r && (!!askOf(S.open) === !!$('.ev-row [data-act=ask]'))) paintSheet();   // 2.4: since 2.1 the box shows only once asked: an ask made or taken back redraws the page
-    if (S.open) askSeen(S.open); }
-  else if (!S.info && !S.idea && (S.tab === 'today' || S.tab === 'plan')) paint();
-};
+const askRedraw = () => { if (S.open) askSeen(S.open); if (S.pnl?.k === 'write') return; if (S.open || S.info) paintSheet(); if (S.tab === 'today' || S.tab === 'plan') paint(); };   // not while a message is being written
 const planYeses = () => { if (WEB) return; const t = today(); for (const a of Object.values(S.asks ?? {})) if (a?.state === 'yes' && a.ev?.id && a.ev.day >= t && !S.plans[planIdOf('ev', a.ev.id, a.ev.day)]) addPlan(planOfEvent(a.ev)); };   // a yes is a plan
 const answer = async (id, state, text = '') => { S.askEdit = null; S.askMsg = null; try { await P.answer(id, state, text); toast(state === 'yes' ? 'You said yes' : state === 'no' ? 'You said no' : 'Sent'); } catch (e) { toast('Couldn’t send (' + e.message + ')'); } };
 const watchAsks = async () => {

@@ -47,6 +47,8 @@ const skyXY = (b, o, top = 0) => ({ x: b.w * (.5 + Math.max(-1, Math.min(1, o.az
 const moonLit = k => { const r = 39.4, rx = (r * Math.abs(1 - 2 * k)).toFixed(2); return 'M96 ' + (96 - r) + 'A' + r + ' ' + r + ' 0 0 1 96 ' + (96 + r) + 'A' + rx + ' ' + r + ' 0 0 ' + (k < .5 ? 0 : 1) + ' 96 ' + (96 - r) + 'Z'; };
 let moonN = 0;
 const moonSvg = () => { const id = 'mlit' + (++moonN); return '<svg viewBox="0 0 192 192" width="76" height="76"><defs><clipPath id="' + id + '"><path class="lit" d="' + moonLit(1) + '"/></clipPath></defs><image class="dim" href="sky/moon.webp" width="192" height="192"/><image href="sky/moon.webp" width="192" height="192" clip-path="url(#' + id + ')"/></svg>'; };
+// the farm at one time of day, standing still, its ridge at a height you say: the top of a page that isn't about one day
+const sceneSky = (H, ridge = .62, phase = 'dusk', kind = 'partly') => { const W = gW(), w = Math.max(W * 1.06, H * 1.12), h = w / 1.12; return '<img src="sky/' + skyFile(phase, kind) + '.webp" alt="" style="position:absolute;max-width:none;left:' + f1(-(w - W) / 2) + 'px;top:' + f1(Math.min(0, H * ridge - .7 * h)) + 'px;width:' + f1(w) + 'px;height:' + f1(h) + 'px">'; };
 let skyT = 0;
 const skyTick = (snap = false) => {
   clearTimeout(skyT);

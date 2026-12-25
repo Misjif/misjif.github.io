@@ -126,7 +126,7 @@ for (const p of LIST) p.cat = CAT[p.c];
 const DAYN = { Su: 0, Mo: 1, Tu: 2, We: 3, Th: 4, Fr: 5, Sa: 6 };
 const thanksgiving = y => D.dayAt(y, 11, 1) + ((4 - D.partsOf(D.dayAt(y, 11, 1)).weekday + 7) % 7) + 21;
 const derby = y => D.dayAt(y, 5, 1) + ((6 - D.partsOf(D.dayAt(y, 5, 1)).weekday + 7) % 7);
-const NAMED = { mlk: 'Martin Luther King Jr. Day', pres: "Presidents' Day", easter: 'Easter', memorial: 'Memorial Day', labor: 'Labor Day' }, NAMEDAY = new Map();   // 2.13.1
+const NAMED = { mlk: 'Martin Luther King Jr. Day', pres: 'Presidents’ Day', easter: 'Easter', memorial: 'Memorial Day', labor: 'Labor Day' }, NAMEDAY = new Map();   // 2.13.1
 const namedDay = (s, y) => { const k = s + y; if (!NAMEDAY.has(k)) NAMEDAY.set(k, D.holidaysOf(y).find(([, n]) => n === NAMED[s])[0]); return NAMEDAY.get(k); };
 const dateOf = (s, y) => { const m = /^thx([+-]\d+)?$/.exec(s); if (m) return thanksgiving(y) + (+m[1] || 0); if (s === 'derby') return derby(y); if (NAMED[s]) return namedDay(s, y); const [mo, d] = s.split('-').map(Number); return D.dayAt(y, mo, d); };
 const inRange = (day, f, t) => { if (!f) return true; const y = D.partsOf(day).year, a = dateOf(f, y), b = dateOf(t, y); return a <= b ? day >= a && day <= b : day >= a || day <= b; };
@@ -213,7 +213,7 @@ const crowdOf = (p, day, min, wx) => {
     const s1 = seasonOf(p, day), hr = s1?.w && !['shut', '*', 'daylight'].includes(s1.w) ? weekOf(s1.w)[wd] : null;
     if (hr && min >= hr[0] && min < hr[0] + 60) add(-9, 'It’s just opened'); else if (hr && min >= hr[1] - 60 && min < hr[1]) add(-7, 'The last hour is lighter'); else if (min >= 690 && min < 840) add(4, 'The middle of the day is fullest');
   }
-  if (day === thx || hol === 'Christmas Day' || hol === "New Year's Day") add(-20, (day === thx ? 'Thanksgiving' : hol) + ': most families are home');
+  if (day === thx || hol === 'Christmas Day' || hol === 'New Year’s Day') add(-20, (day === thx ? 'Thanksgiving' : hol) + ': most families are home');
   else if (hol === 'Christmas Eve') add(pr === 'shop' ? 14 : -10, pr === 'shop' ? 'Christmas Eve: last-minute shoppers' : 'Christmas Eve: many families are home');
   else if (day === thx + 1) add(pr === 'shop' ? 26 : 8, pr === 'shop' ? 'Black Friday' : 'The day after Thanksgiving: many families are off');
   else if (hol && !weekend && /Day$/.test(hol) && !/Valentine|Patrick|Mother|Father|Halloween|Christmas|New Year|Easter/.test(hol)) add(10, hol + ': a day off for many families');

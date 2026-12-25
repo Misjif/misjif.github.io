@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: Decide, and the week's day rows (2.0 batch 3).
+// Lexington Family Events 3.0: Decide (this one or that one), and what's open in a day.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 
 // DECIDE (rule 3: two good options beat twenty): an open stretch of a day gets two picks, each with why, Pick it, Pick for me,
@@ -30,24 +30,29 @@ const optionsFor = (day, a, e, skip = []) => {
   for (const sd of Object.values(S.someday ?? {})) if (!skip.includes(sd.id) && e - a >= 90) { const st = Math.max(a, day === t ? Math.ceil((clock() + 30) / 15) * 15 : a); if (st <= e - 60) out.push({ key: sd.id, sd, hz: { n: 1, why: [] }, outd: false, day, start: st, end: Math.min(e, st + 90), why: ['from your Someday list'], s: 36 }); }   // 2.3: Someday comes back when it fits
   return out.sort((x, y) => y.s - x.s);
 };
-const openDecide = (day, a, e) => { remember(); S.dec = { day, a, e, skip: [] }; S.info = 'decide'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = decideView(); PANEL.scrollTop = 0; deep(); };
-const decTwo = () => { const d = S.dec; return d ? optionsFor(d.day, d.a, d.e, d.skip).slice(0, 2) : []; };
+const openDecide = (day, a, e) => { S.dec = { day, a, e, skip: [] }; openPage('decide'); };
+const decKind = o => (o.r ? 'e' + o.r.kind : o.p ? o.p.c : 's'), decTwo = () => { const d = S.dec; if (!d) return []; const L = optionsFor(d.day, d.a, d.e, d.skip), a = L[0], b = a && (L.find(o => o !== a && decKind(o) !== decKind(a) && decArt(o) !== decArt(a) && o.s > a.s - 30) ?? L.find(o => o !== a && decKind(o) !== decKind(a)) ?? L[1]); return [a, b].filter(Boolean); };   // two of a kind isn't much of a choice
+const decName = o => (o.r ? o.r.title : o.p ? o.p.n : o.sd.title), decArt = o => (o.r ? artOf(o.r) : o.p ? artOfP(o.p) : 'family'), decOpen = o => (o.r ? U.act('open', { id: o.r.id }) : o.p ? U.act('wplace', { id: o.p.id, d: o.day }) : U.act('url', { url: o.sd.url }));
+// the two, side by side: only what's different. What's the same is said once, under them
+const decRows = o => {
+  const v = o.sd ? null : visitOf(o.r ? { r: o.r } : { p: o.p, day: o.day, start: o.start, end: o.end }), x = D.wxDay(S.wx, o.day), wet = x && ['rain', 'snow', 'storm', 'drizzle'].includes(D.dayStory(S.wx, o.day, today(), clock())?.glyph), free = o.r ? o.r.free : o.p ? o.p.cost === 0 : /^free$/i.test(o.sd.cost ?? ''), act = o.r ? D.actOf(o.r, aboutOf(o.r)).n : 0, b = o.r && !bookedOfEv(o.r) ? D.bookOf(o.r, aboutOf(o.r), o.r.src === 'L' ? S.reg[o.r.lid] : null, today(), now()) : null, q = v ? answerOf(v) : null;
+  const why = o.why.filter(w => !/costs nothing|indoors|low activity|not too busy|quiet then|warm inside/.test(w))[0];
+  return { When: [o.r && o.r.start < 0 ? 'Any time' : cap(span0(o.start, o.end))], Price: [free ? 'Free' : o.r ? priceOf(o.r) || 'Not listed' : o.p ? '$'.repeat(Math.min(3, o.p.cost ?? 1)) : o.sd.cost || 'Not listed', free ? 'y' : ''], 'How busy': [v ? cap(CROWDSAY[crowdLevelOf(o)]) : 'Hard to say'], 'Good to know': [why ? cap(why) : q?.k === 'n' && q.sh ? cap(q.sh) : o.r ? (seriesCount(o.r) <= 1 ? 'Only this once' : act ? cap(ACTSAY[act]) : '') : 'Go when you like', q?.k === 'n' && !why ? 'n' : ''], 'To get in': [!b ? 'Just show up' : b.state === 'soon' ? 'Sign-up opens later' : b.by <= today() ? (b.how === 'Tickets' ? 'Tickets, today' : 'Sign up today') : b.how === 'Tickets' ? 'Tickets' : 'Sign up', b && b.state !== 'soon' && b.by <= today() ? 'n' : ''], Drive: [v ? v.dr + ' minutes' : 'See its page'], Weather: [o.sd ? 'See its page' : o.outd ? 'Outside' + (x ? ', ' + deg(x.hi) : '') : 'Indoors', o.outd && wet ? 'n' : ''] };
+};
+const decSame = { When: w => w.toLowerCase(), Price: w => (w === 'Free' ? 'free' : w === 'Not listed' ? '' : w), 'How busy': w => w.toLowerCase(), 'Good to know': () => '', 'To get in': w => (w === 'Just show up' ? '' : 'by ' + w.toLowerCase()), Drive: w => w + ' away', Weather: w => (w === 'Indoors' ? 'indoors' : w === 'See its page' ? '' : 'outside') };
+const crowdLevelOf = o => (o.r ? crowd(o.r).level : o.p ? IDS.crowdOf(o.p, o.day, o.start, S.wx).level : 1);
 const decideView = () => {
-  const d = S.dec; let h = '<div class="info-top dtop"><div class="ot-t"><small>' + esc(cap(D.sayDay(d?.day ?? today(), { weekday: 'short', month: 'short', day: 'numeric' })) + (d ? ' · ' + (isWork(d.day) ? hers() + ' work day' : hers() + ' day off') : '')) + '</small><h1>Two for the ' + esc(d ? SLOTWORD(d.a, d.e) : 'day') + '</h1></div><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="info-body dec">';
-  if (!d) return h + '</div>';
-  const L = decTwo(), nap = NAP(), ends = L.length && L.every(o => o.end <= nap[0] || o.start >= nap[1]);
-  if (!L.length) return h + '<p class="ci-p">Nothing else fits ' + esc(D.span(d.a, d.e)) + '. Rest counts as a plan, too.</p><div class="row"><button class="btn glass" data-act="decrest">' + ic('moon') + 'Keep it free, on purpose</button>' + (d.skip.length ? '<button class="linkbtn" data-act="decback">Start over</button>' : '') + '</div></div>';
-  h += '<p class="ci-p">' + esc((ends && d.a < 1020 ? 'Both work around the nap. ' : '') + 'Pick one, or let the app pick.') + '</p>';
-  h += L.map((o, i) => {
-    const k = o.r ? D.KINDS[o.r.kind] : o.p ? o.p.cat : D.KINDS[5], title = o.r ? o.r.title : o.p ? o.p.n : o.sd.title, where = o.r ? (o.r.place || '') : o.p ? o.p.area || '' : o.sd.place || '', chips = o.sd ? [['star', 'Someday']] : [[o.outd ? 'tree' : 'house', o.outd ? 'Outdoors' : 'Indoors'], [o.hz.n <= 1 ? 'check' : 'bolt', HWORD[o.hz.n] || 'Easy']];
-    if (o.r?.free || o.p?.cost === 0) chips.push(['tag', 'Free']);
-    return '<article class="dopt" style="' + kStyle(k) + '"><div class="dart"><span class="dl">' + 'AB'[i] + '</span>' + ic(k.icon) + '</div><div class="db"><button class="dt" data-act="' + (o.r ? 'open' : o.p ? 'wplace' : 'url') + '" data-id="' + esc(o.key) + '" data-d="' + o.day + '"' + (o.sd ? ' data-url="' + esc(o.sd.url) + '"' : '') + '><h2>' + esc(title) + '</h2><span>' + esc(D.span(o.start, o.end) + (where ? ' · ' + where : '')) + '</span></button>' +
-      '<div class="dchips">' + chips.map(([c, w]) => '<span class="chip2">' + ic(c) + esc(w) + '</span>').join('') + '</div><div class="dwhy"><span><b>Why:</b> ' + esc(o.why.length ? cap(o.why.slice(0, 2).join(', ')) + '.' : 'it fits the time.') + '</span><button class="btn glass" data-act="decpick" data-i="' + i + '">' + ic('check') + 'Pick</button></div></div></article>';
-  }).join('<div class="dor" aria-hidden="true">or</div>');
-  const paired = !!(P?.ready && P.paired()) && L.some(o => o.r);
-  h += '<div class="row two dbtns"><button class="btn glass" data-act="decany">' + ic('sparkle') + 'Pick for me</button>' + (paired ? '<button class="btn glass" data-act="decask">' + ic('chat') + 'Ask ' + esc(askName() || 'her') + '</button>' : '<button class="btn glass" data-act="decmore">' + ic('refresh') + 'Two more</button>') + '</div>';
-  h += '<button class="dpencil" data-act="decpencil">' + ic('adjust') + '<span><b>Pencil it in</b><i>The first one, as a maybe until you both say yes</i></span>' + ic('right') + '</button>';
-  return h + '</div>';
+  const d = S.dec; if (!d) return U.plain('Pick one', '', {}); const L = decTwo(), t = today(), dw = d.day === t ? 'today' : d.day === t + 1 ? 'tomorrow' : 'on ' + wdLong(d.day), part = SLOTWORD(d.a, d.e), [n0, n1] = NAP(), kid = little();
+  const rest = U.row('Keep it free, on purpose', 'Rest counts as a plan, too', { act: 'decrest', r: 'moon' });
+  if (!L.length) return U.plain('Nothing else fits', '<div class="in" style="margin-top:32px">' + U.rows([rest, d.skip.length ? U.row('Start over', 'See the first two again', { act: 'decback', r: 'refresh' }) : '', U.row('Look in Find', 'Everything that’s on ' + (d.day === t ? 'today' : 'that day'), { act: 'allday', d: { d: d.day }, r: 'search' })]) + '</div>', { say: esc('Between ' + hmN(d.a) + ' and ' + hmN(d.e) + ' ' + dw + '.') });
+  const before = L.every(o => o.end <= n0 + 15), after = L.every(o => o.start >= n1 - 15), work = isWork(d.day), say = (L.length > 1 ? 'Both are ' : 'It’s ') + dw + ', and ' + (L.length > 1 ? 'both fit ' : 'it fits ') + (work ? 'once ' + (herName() || 'she') + '’s home.' : kid && before ? 'before the nap.' : kid && after ? 'after the nap.' : 'your ' + part + '.');
+  const R = L.map(decRows), keys = Object.keys(R[0]), same = k => R.length > 1 && R[0][k][0] === R[1][k][0], order = keys;
+  const col = f => '<div class="vs">' + L.map(f).join('') + '</div>', paired = !!(P?.ready && P.paired()) && L.some(o => o.r);
+  let h = '<div class="in" style="margin-top:24px"><div class="vs head' + (L.length === 1 ? ' solo' : '') + '">' + L.map(o => '<button' + decOpen(o) + ' aria-label="' + esc(decName(o) + ', opens its page') + '"><span class="vp">' + U.pic(decArt(o), '', { seed: L.length > 1 && decArt(L[0]) === decArt(L[1]) ? o.key : '' }) + '</span><h2>' + esc(decName(o)) + '</h2></button>').join('') + '</div>';
+  if (L.length > 1) { const both = keys.filter(same).map(k => decSame[k](R[0][k][0])).filter(Boolean); h += order.filter(k => !same(k)).map(k => col((o, i) => { const [w, c] = R[i][k]; return '<div><small>' + k + '</small><b' + (c ? ' class="' + c + '"' : '') + '>' + esc(w || 'Nothing special') + '</b></div>'; })).join('') + (both.length ? '<p class="s" style="margin-top:16px">Both are ' + esc(andList(both)) + '.</p>' : '') + '<div class="two" style="margin-top:20px">' + L.map((o, i) => U.btn('Pick this', 'decpick', { i }, { label: 'Pick ' + decName(o) })).join('') + '</div>'; }
+  else h += keys.map(k => U.inp(k, '<b' + (R[0][k][1] ? ' class="' + R[0][k][1] + '"' : '') + '>' + esc(R[0][k][0]) + '</b>')).join('');
+  h += '</div><div class="in" style="margin-top:34px">' + U.rows([U.row('Pencil in ' + esc(L.length > 1 ? 'the first one' : 'this one') + ', for now', 'A maybe, until you both say yes', { act: 'decpencil', r: 'clock' }), paired ? U.row('Ask ' + esc(askName() || 'her'), esc('“' + decName(L.find(o => o.r)) + '?” goes to ' + hers() + ' phone'), { act: 'decask', r: 'chat' }) : '', L.length > 1 ? U.row('Show me two more', '', { act: 'decmore', r: 'refresh' }) : '', rest]) + '</div>';
+  return U.plain(L.length > 1 ? 'This one or that one?' : 'One that fits', h, { say: esc(say), art: decArt(L.at(-1)), b: L.length > 1 ? U.gold('Pick for me', 'decany', null, { i: 'shuffle' }) : U.gold('Plan it', 'decpick', { i: 0 }, { i: 'calplus' }) });
 };
 const decPlan = (o, maybe) => {
   if (o.sd) { const r = { id: 'U:' + hashOf(o.sd.url + '|' + o.day + '|' + o.start), src: 'U', title: o.sd.title, day: o.day, start: o.start, end: o.end, place: o.sd.place || '', town: '', url: o.sd.url, kind: D.kind(o.sd.title + ' ' + (o.sd.text ?? ''), o.sd.place || ''), free: /^free$/i.test(o.sd.cost ?? ''), cost: /^free$/i.test(o.sd.cost ?? '') ? '' : o.sd.cost ?? '', tots: false, ...tourOf(o.sd) }; S.mine[r.id] = r; S.about[D.seriesOf(r)] = { text: o.sd.text ?? '', ages: o.sd.ages ?? '', cost: o.sd.cost ?? '', addr: o.sd.addr ?? '', at: now() }; delete S.someday[o.sd.id]; saveMine(); store.set('about', S.about); addMine(); o = { ...o, r }; }   // a Someday link, given this day and time (2.13.1: a tour with its stops and route)
@@ -76,12 +81,7 @@ const tradNow = () => {
   }
   return null;
 };
-const tradCard = () => { const o = tradNow(); if (!o) return ''; return '<button class="trad2" data-act="open" data-id="' + esc(o.r.id) + '"><span class="chip2 g">' + ic('star') + 'A favorite is back</span><b>' + esc(o.r.title) + '</b><span>' + esc((o.h.score != null ? 'You gave it ' + o.h.score + ' of 10 last year. ' : 'You liked it last year. ') + (o.n > 1 ? 'From ' + shortDay(o.r.day) + ', ' + o.n + ' dates.' : shortDay(o.r.day) + '.')) + '</span></button>'; };
 
-// OUR WEEK'S DAYS (batch 3, as drawn): each day of the week on one row, with a line from 8 AM to 8 PM: her shift, daycare, plans, and the
-// open stretches (dashed). An open stretch has "2 ideas", which opens Decide. Rest kept on purpose shows as a win, a holiday as a family day
-const W0 = 480, W1 = 1200, wx = m => ((Math.max(W0, Math.min(W1, m)) - W0) / (W1 - W0) * 100).toFixed(1) + '%';
-const wseg = (a, b, cls) => b > W0 && a < W1 ? '<i class="' + cls + '" style="left:' + wx(a) + ';width:calc(' + wx(Math.max(b, a + 12)) + ' - ' + wx(a) + ')"></i>' : '';
 // the open stretches of a day: the family window on her work days; otherwise the morning before the nap and the afternoon after it,
 // less what's planned, daycare and what's past
 const openOf = d => {
@@ -89,27 +89,8 @@ const openOf = d => {
   let L = isWork(d) ? [[...winOf(d)]] : [[540, Math.max(600, n0 - 15)], [n1 + 15, 1110]];
   const cut = (x, y) => { L = L.flatMap(([a, b]) => y <= a || x >= b ? [[a, b]] : [[a, x], [y, b]]).filter(([a, b]) => b - a >= 60); };
   if (cd && care.from != null) cut(care.from, care.to);
+  for (const [s, e] of S.cal?.busy?.[d] ?? []) if (s > 0 || e < 1440) cut(s - 15, e + 15);   // 3.0: what's already on the calendar, too
   for (const p of pl) cut(p.start >= 0 ? p.start - 30 : 0, p.start >= 0 ? endOf(p) + 30 : 1440);
   if (c) cut(0, c + 30);
   return L;
-};
-const weekDays = () => {
-  const t = today(), mon = t - ((D.partsOf(t).weekday + 6) % 7), care = S.prefs.kid?.care;
-  let h = '<section class="wdays" aria-label="This week, day by day"><div class="wlegend"><span><i class="lg shift"></i>' + esc(cap(hers())) + ' shift</span><span><i class="lg plan"></i>Plan</span><span><i class="lg open"></i>Open</span><span class="r">' + esc(D.hm(W0) + ' → ' + D.hm(W1)) + '</span></div>';
-  for (let d = mon; d < mon + 7; d++) {
-    const P0 = D.partsOf(d), pl = WEB ? (S.rplans ?? []).filter(p => p.day === d).sort((a, b) => a.start - b.start) : plansOn(d), work = isWork(d), hol = D.holidayOn(d), rest = keptFree(d), past = d < t, cd = care?.days?.includes(P0.weekday) && care.from != null, op = past || WEB ? [] : openOf(d);
-    let title, sub = [], kind;
-    if (pl.length) { const p = pl[0]; title = (p.maybe ? 'Maybe: ' : '') + p.title + (p.start >= 0 ? ', ' + D.hm(p.start) : ''); kind = p.maybe ? 'maybe' : 'plan'; sub.push(work && p.start >= 0 && p.start < winOf(d)[0] ? 'during ' + hers() + ' shift' : work ? 'after ' + hers() + ' shift' : hers() + ' day off'); if (p.own) sub.push(ownWord(p)); if (pl.length > 1) sub.push('and ' + (pl.length - 1) + ' more'); if (!past && d === t && leaveAt(p) != null && leaveAt(p) > clock()) sub.push('leave ' + D.hm(leaveAt(p))); }
-    else if (rest) { title = 'Rest, on purpose'; sub.push('Kept free together'); kind = 'rest'; }
-    else if (hol) { title = hol; sub.push(work ? hers() + ' work day' : 'Family day · nothing needed'); kind = 'fam'; }
-    else if (op.length) { title = cap(SLOTWORD(op[0][0], op[0][1])) + ' open'; sub.push(work ? 'after ' + hers() + ' shift' : hers() + ' day off'); kind = 'open'; }
-    else { title = past || WEB ? 'Nothing planned' : work ? cap(hers()) + ' work day' : 'Nothing open'; sub.push(work ? 'family time ' + D.span(...winOf(d)) : 'a quiet day'); kind = 'none'; }   // 2.7: her app doesn't work out open stretches
-    if (cd && !past) sub.push('daycare ' + D.span(care.from, care.to));
-    const bar = '<div class="wbar">' + (work ? wseg(420, winOf(d)[0], 'shift') : '') + (cd ? wseg(care.from, care.to, 'care') : '') + (kind === 'open' || kind === 'plan' || kind === 'maybe' ? op.map(([a, b]) => wseg(a, b, 'open')).join('') : '') + pl.map(p => wseg(p.start >= 0 ? p.start : W0, p.start >= 0 ? endOf(p) : W1, 'plan' + (p.maybe ? ' maybe' : ''))).join('') + (d === t && clock() >= W0 && clock() <= W1 ? '<i class="now" style="left:' + wx(clock()) + '"></i>' : '') + '</div>';
-    const act = kind === 'open' ? '<button class="btn glass wideas" data-act="decide" data-d="' + d + '" data-a="' + op[0][0] + '" data-e="' + op[0][1] + '" aria-label="' + esc('Two ideas for ' + D.sayDay(d, { weekday: 'long' }) + ' ' + SLOTWORD(op[0][0], op[0][1])) + '">' + ic('sparkle') + '2 ideas</button>'
-      : '<span class="wico ' + kind + '" aria-hidden="true">' + ic({ plan: 'check', maybe: 'adjust', rest: 'moon', fam: 'smile', none: 'dot' }[kind]) + '</span>';
-    const open = pl.length && !WEB ? 'data-act="' + (pl[0].src === 'ev' && find(pl[0].ref) ? 'open' : pl[0].src === 'idea' ? 'wplace' : 'outing') + '" data-id="' + esc(pl[0].ref ?? '') + '" data-p="' + esc(pl[0].id) + '" data-d="' + d + '"' : 'data-act="wday" data-d="' + d + '"';
-    h += '<div class="wday' + (d === t ? ' today' : '') + (past ? ' past' : '') + '"><button class="wmain" ' + open + '><span class="wbadge"><small>' + esc(D.sayDay(d, { weekday: 'short' }).toUpperCase()) + '</small><b>' + P0.n + '</b></span><span class="wt"><b>' + esc(title) + '</b><small>' + esc(cap(sub.join(' · '))) + '</small>' + bar + '</span></button>' + act + '</div>';
-  }
-  return h + '</section>';
 };
