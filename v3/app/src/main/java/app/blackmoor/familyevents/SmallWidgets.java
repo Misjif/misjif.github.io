@@ -37,6 +37,7 @@ final class SmallWidgets {
         @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
             for (int id : ids) {
                 RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_search);
+                if (c.getResources().getConfiguration().fontScale > 1.15f) v.setTextViewText(R.id.stext, "Search events");   // big text: words that fit whole
                 v.setOnClickPendingIntent(R.id.sbar, EventsWidget.openPage(c, "search"));
                 v.setOnClickPendingIntent(R.id.smap, EventsWidget.openPage(c, "map"));
                 m.updateAppWidget(id, v);
@@ -49,6 +50,7 @@ final class SmallWidgets {
         @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
             for (int id : ids) {
                 RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_pickme);
+                if (c.getResources().getConfiguration().fontScale > 1.15f) v.setViewVisibility(R.id.psub, View.GONE);
                 v.setOnClickPendingIntent(R.id.pbtn, EventsWidget.openPage(c, "pick"));
                 m.updateAppWidget(id, v);
             }

@@ -475,6 +475,7 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** The height a line of words takes, in dp, at a size; and how many lines some words need across a width. */
+    private static float wideOf(Context c, String t, float sp, boolean medium) { return paint(c, sp, medium).measureText(t) / c.getResources().getDisplayMetrics().density; }   // how wide words are, in dp
     private static float lineH(Context c, float sp, boolean medium) { TextPaint p = paint(c, sp, medium); Paint.FontMetrics f = p.getFontMetrics(); return (f.descent - f.ascent) / c.getResources().getDisplayMetrics().density; }
     private static int linesOf(Context c, String t, float sp, boolean medium, float dp) {
         TextPaint p = paint(c, sp, medium); int px = Math.max(40, Math.round(dp * c.getResources().getDisplayMetrics().density));
@@ -696,15 +697,21 @@ public class EventsWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.clock, alarms(c));
         LocalDate ld = LocalDate.ofEpochDay(today); String date = ld.format(bar || !wide || fs > 1.15f ? TITLE : LONG), more = age > 24 * HOUR ? ", events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday") : "";
         if (wide && !bar && more.isEmpty() && !(hol + school).isEmpty()) { date = ld.format(TITLE); more = ", " + (hol.isEmpty() ? school.substring(0, 1).toLowerCase(Locale.US) + school.substring(1) : hol); }
-        v.setTextViewText(R.id.title, date + (bar ? "" : more)); v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, ld.format(LONG) + more + ". Opens " + (to != null ? to : "your family calendar") + ".");
-        String temp = "–", said = "No forecast yet. ";
+        v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, ld.format(LONG) + more + ". Opens " + (to != null ? to : "your family calendar") + ".");
+        String temp = "–", said = "No forecast yet. ", cond = wide ? "No forecast yet" : "";
         if (x != null) {
             boolean hasNow = nw != null && nw.has("t") && now - nw.optLong("at", 0) < 3 * HOUR;   // an old reading isn't "now"
             v.setImageViewResource(R.id.sky, hasNow ? sky(nw.optString("g", x.optString("g", "cloud")), !nw.optBoolean("light", true)) : sky(x.optString("g", "cloud"), false)); v.setViewVisibility(R.id.sky, View.VISIBLE);
             temp = deg(hasNow ? nw.optDouble("t") : x.optDouble("hi"), f);
-            v.setTextViewText(R.id.cond, (wide ? "High " + deg(x.optDouble("hi"), f) + ", low " : deg(x.optDouble("hi"), f) + " / ") + deg(x.optDouble("lo"), f));
+            cond = (wide ? "High " + deg(x.optDouble("hi"), f) + ", low " : deg(x.optDouble("hi"), f) + " / ") + deg(x.optDouble("lo"), f);
             said = (hasNow ? "Now " : "High ") + temp + ", " + x.optString("long") + ", high " + deg(x.optDouble("hi"), f) + ", low " + deg(x.optDouble("lo"), f) + ". ";
-        } else { v.setViewVisibility(R.id.sky, View.GONE); v.setTextViewText(R.id.cond, wide ? "No forecast yet" : ""); }
+        } else v.setViewVisibility(R.id.sky, View.GONE);
+        v.setTextViewText(R.id.cond, cond);
+        // the holiday beside the date only when both fit whole (big text)
+        if (wide && !bar && !more.isEmpty() && age <= 24 * HOUR && wideOf(c, date + more, 14, true) > w - 22 - 14 - 16 - wideOf(c, cond, 13, false)) more = "";
+        v.setTextViewText(R.id.title, date + (bar ? "" : more));
+        float hs = !wide && fs > 1.1f ? 1.1f / fs : 1;   // two cells wide, the time and the weather share a line: very big text gives a little there, so neither is cut
+        if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 21 * hs); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 19 * hs); v.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, 12.5f * hs); v.setTextViewTextSize(R.id.cond, TypedValue.COMPLEX_UNIT_SP, 12 * hs); }
         v.setTextViewText(R.id.temp, temp); v.setOnClickPendingIntent(R.id.wx, weather(c)); v.setContentDescription(R.id.wx, said + c.getString(R.string.widget_weather));
         v.setOnClickPendingIntent(R.id.whead, openApp(c, "head/" + today, null, today, null));
 
@@ -733,13 +740,12 @@ public class EventsWidget extends AppWidgetProvider {
         } else if (linesOf(c, big, bigSp, true, in) > 2) big = s[2];
         v.setTextViewText(R.id.wbig, big);
         v.setTextViewTextSize(R.id.wbig, TypedValue.COMPLEX_UNIT_SP, bigSp); v.setTextViewTextSize(R.id.wsub, TypedValue.COMPLEX_UNIT_SP, subSp);
-        if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 21); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 19); v.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, 12.5f); v.setTextViewTextSize(R.id.cond, TypedValue.COMPLEX_UNIT_SP, 12); }
         boolean goldBar = !wide && h < 250 && off != null; String sub = s[1];   // two by two: her empty days off get a line of their own, and the sentence keeps to one
         if (goldBar) { subMax = 1; if (linesOf(c, sub, subSp, false, in) > 1) { sub = brief1(sub); v.setTextViewText(R.id.wsub, sub); } }
         v.setViewVisibility(R.id.offbar, goldBar ? View.VISIBLE : View.GONE);
         if (goldBar) { v.setTextViewText(R.id.offbar, off.optString("t", "Plan " + off.optString("w", "her") + " day off")); v.setOnClickPendingIntent(R.id.offbar, openPage(c, "offdays")); v.setContentDescription(R.id.offbar, offSay(off)); }
         int bl = Math.min(bigMax, linesOf(c, big, bigSp, true, in)), sl = Math.min(subMax, linesOf(c, sub, subSp, false, in)); v.setInt(R.id.wbig, "setMaxLines", bigMax); v.setInt(R.id.wsub, "setMaxLines", subMax);
-        float leadH = bl * lineH(c, bigSp, true) * 1.04f + sl * lineH(c, subSp, false) * 1.1f + 9 + (goldBar ? 12 + lineH(c, 14, true) : 0), headH = 7 + 4 + lineH(c, wide ? 24 : 21, true) + 11 + lineH(c, wide ? 14 : 12.5f, true), rowH = (wide ? 34 : 45) * Math.max(1, fs * .92f), foot = 8;
+        float leadH = bl * lineH(c, bigSp, true) * 1.04f + sl * lineH(c, subSp, false) * 1.1f + 9 + (goldBar ? 12 + lineH(c, 14, true) : 0), headH = 7 + 4 + lineH(c, wide ? 24 : 21 * hs, true) + 11 + lineH(c, wide ? 14 : 12.5f * hs, true), rowH = (wide ? 34 : 45) * Math.max(1, fs * .92f), foot = 8;
         boolean instead = low && mail != null && mail.open && mail.access && !mail.swipe(), slide = low && mail != null && mail.swipe();   // a short one: the open emails take the answer's place, and a swipe slides it away with the cover
         if (instead) { leadH = 2; rowH = 31 * Math.max(1, fs * .92f); } v.setViewVisibility(R.id.wlead, instead || slide ? View.GONE : View.VISIBLE);
         boolean words = wide && !low; float under = words ? 8 + 15 * Math.min(1.3f, fs) : 8, picMin = headH + (words ? (mid ? 50 : 60) : 26);
