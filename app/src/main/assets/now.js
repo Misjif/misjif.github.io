@@ -83,7 +83,7 @@ const weekPicks = () => {
 const pickWeek = () => {
   const t = today(), skip = wkState().skip, days = Array.from({ length: 7 }, (_, i) => t + i), care = d => !!S.prefs.kid?.care?.days?.includes(D.partsOf(d).weekday);
   const top = (list, n = 5) => { const seen = new Set(), out = []; for (const o of list.sort((a, b) => b.s - a.s)) { if (seen.has(o.key)) continue; seen.add(o.key); out.push(o); if (out.length === n) break; } return out; };
-  const book = bookList().filter(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.r.day <= t + 35 && !skip.book.includes(o.k)).map(o => ({ key: o.k, r: o.r, d: o.r.day, u: uColor(o.u), s: 100 + (3 - Math.max(0, UORDER.indexOf(o.u?.band))) * 25 + (o.u?.score ?? 0) * 20 - (o.f.s === 'iffy' ? 30 : 0) - (o.later ? 10 : 0), when: urgWords(o, true) + ' · ' + D.sayDay(o.r.day, { weekday: 'short', month: 'short', day: 'numeric' }) }));
+  const book = bookList().filter(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.r.day <= t + 35 && !skip.book.includes(o.k)).map(o => ({ key: o.k, r: o.r, d: o.r.day, u: uColor(o.u), ui: uInk(o.u), s: 100 + (3 - Math.max(0, UORDER.indexOf(o.u?.band))) * 25 + (o.u?.score ?? 0) * 20 - (o.f.s === 'iffy' ? 30 : 0) - (o.later ? 10 : 0), when: urgWords(o, true) + ' · ' + D.sayDay(o.r.day, { weekday: 'short', month: 'short', day: 'numeric' }) }));
   const kid = [], fam = [];
   for (const d of days) {
     const w = IDS.dayWeather(S.wx, d, t, clock()), min = d === t ? Math.max(clock(), 540) : 600;
@@ -104,7 +104,7 @@ const weekView = () => {
     const turned = wkState().skip[slot]?.length > 0;
     if (!o) return '<div class="wk-row none"><div class="wk-ic">' + ic(icon) + '</div><div class="body"><span class="k">' + esc(l) + '</span><span class="m">' + (turned ? 'No more ideas this week' : slot === 'book' ? 'Nothing to book this week' : 'Nothing fits this week') + '</span></div>' + (turned ? '<button class="linkbtn" data-act="wagain" data-slot="' + slot + '">Start over</button>' : '') + '</div>';
     const title = o.r ? o.r.title : o.p.n, when = o.when ?? pickDay(o.d) + ' · ' + (o.p.area || '');
-    return '<div class="wk-row ' + slot + '"><button class="ev-hit" data-act="' + (o.r ? 'open' : 'wplace') + '" data-id="' + esc(o.r ? o.r.id : o.p.id) + '" data-d="' + o.d + '" aria-label="' + esc(l + ': ' + title + ', ' + when) + '"></button><div class="wk-ic">' + ic(icon) + '</div><div class="body"><span class="k">' + esc(l) + '</span><b>' + esc(title) + '</b><span class="m"' + (o.u ? ' style="color:' + o.u + '"' : '') + '>' + esc(when) + '</span></div>' +
+    return '<div class="wk-row ' + slot + '"><button class="ev-hit" data-act="' + (o.r ? 'open' : 'wplace') + '" data-id="' + esc(o.r ? o.r.id : o.p.id) + '" data-d="' + o.d + '" aria-label="' + esc(l + ': ' + title + ', ' + when) + '"></button><div class="wk-ic">' + ic(icon) + '</div><div class="body"><span class="k">' + esc(l) + '</span><b>' + esc(title) + '</b><span class="m' + (o.u ? ' u" style="--u:' + o.u + ';--ui:' + o.ui : '') + '">' + esc(when) + '</span></div>' +
       '<button class="round sm" data-act="wnext" data-slot="' + slot + '" data-key="' + esc(o.key) + '" aria-label="' + esc('Another idea: ' + l) + '">' + ic('refresh') + '</button></div>'; }).join('') + '</section>';
 };
 // HIM AND THEIR SON: baby and toddler things he can take him to. Her shifts don't matter here; his own plans, the daycare hours

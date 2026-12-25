@@ -22,12 +22,12 @@ public final class Files extends ContentProvider {
 
     static File dir(Context c) { File d = new File(c.getCacheDir(), "share"); if (!d.isDirectory() && !d.mkdirs()) return c.getCacheDir(); return d; }
 
-    /** Writes the file and gives its address. The name keeps letters, digits, spaces, dots and dashes, and ends in .ics */
+    /** Writes the file and gives its address. The name keeps letters, digits, spaces, dots, dashes and apostrophes (2.13.2), and ends in .ics */
     static Uri write(Context c, String name, String body) throws IOException {
         File d = dir(c);
         File[] old = d.listFiles();
         if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86_400_000L && !f.delete()) f.deleteOnExit();
-        String safe = name == null ? "" : name.replaceAll("[^\\p{L}\\p{N} ._-]", "").trim();
+        String safe = name == null ? "" : name.replaceAll("[^\\p{L}\\p{N} ._\u2019-]", "").trim();
         if (safe.isEmpty() || safe.startsWith(".")) safe = "Event.ics";
         if (!safe.endsWith(".ics")) safe += ".ics";
         File f = new File(d, safe);

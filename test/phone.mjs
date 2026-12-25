@@ -1,6 +1,6 @@
 // Uses the app on an emulated phone with real touches through Android, and a look into the page (test build only).
 // The phone has no internet here: the test build fetches a stand-in for the sites (test/mock.mjs) with made-up events.
-import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import zlib from 'node:zlib';
 const OUT = process.env.OUT ?? 'out', PKG = 'app.blackmoor.familyevents', MAIN = PKG + '/.MainActivity', BASE = 'http://127.0.0.1:9334';
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }).trim(), sh = c => adb('shell', c), wait = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0, bad = 0, skipped = 0; const is = (what, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g === w) { ok++; console.log('ok  ', what); } else { bad++; console.log('FAIL', what, '\n   got ', g?.slice(0, 400), '\n   want', w?.slice(0, 400)); } }, yes = (w, v) => is(w, !!v, true);
@@ -44,7 +44,7 @@ await step('first start', async () => {
   yes('the events load from the stand-in sites', await loaded()); await shot('01-today', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '2.13.1');
+  is('version', await js('FamilyAndroid.version()'), '2.13.2');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hero-wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16'));
@@ -1131,8 +1131,64 @@ await step('invitations, and a plan with no set time', async () => {
   yes('2.13.1: …a tap opens its outing: ' + await text('.otop h1') + ', ' + await text('.oring-c'), await js('FE.S.info === "outing"') && await text('.otop h1') === 'Birthday party' && await js('document.querySelectorAll(".osteps li").length >= 4')); await shot('38b-invitation-open');
   await back(); yes('…and Back returns to Plans', await js('FE.S.tab === "plans" && !FE.S.info'));
   await js('FE.ACTS.tab({ dataset: { tab: "today" } }); scrollTo(0, 0)'); await wait(1000);
-  is('2.13.1: today’s, with no set time, on Now: Any time (2.13 had 11:59 – 6 PM, and On now)', [await text('.nx .nx-t'), await text('.nx .nx-s'), (await text('.nx .nx-leave') ?? '').toLowerCase()], ['Gift swap', 'No set time', 'today any time']); await shot('38c-no-set-time');
+  // 2.13.2: a plan with no set time is over at 6 PM, and Now moves on: a run in the evening looks at the outing's own page instead
+  if (await js('clock() < 1078')) is('2.13.1: today’s, with no set time, on Now: Any time (2.13 had 11:59 – 6 PM, and On now)', [await text('.nx .nx-t'), await text('.nx .nx-s'), (await text('.nx .nx-leave') ?? '').toLowerCase()], ['Gift swap', 'No set time', 'today any time']);
+  else { await js('FE.ACTS.outing({ dataset: { p: Object.values(FE.S.plans).find(p => p.title === "Gift swap").id } })'); await wait(1000); const o = await text('.oring-c'); yes('2.13.1: today’s, with no set time (after 6 PM, on its own page): ' + o, /^today any time/i.test(o ?? '')); }
+  await shot('38c-no-set-time');
   await clean();
+});
+
+// 2.13.2: TEN BUGS IN HOW IT LOOKS, from a pass over every screen in every look. Each is measured on the page as drawn (2.13.1 fails every
+// one of these); the sky's words are measured on the phone's own screenshot
+const pixels = rows => { const b = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }), D = []; let p = 8, w = 0, h = 0, c = 0; while (p < b.length) { const n = b.readUInt32BE(p), t = b.toString('latin1', p + 4, p + 8); if (t === 'IHDR') { w = b.readUInt32BE(p + 8); h = b.readUInt32BE(p + 12); c = b[p + 17]; } else if (t === 'IDAT') D.push(b.subarray(p + 8, p + 8 + n)); p += 12 + n; }
+  const k = c === 6 ? 4 : 3, s = w * k, raw = zlib.inflateSync(Buffer.concat(D)), H = Math.min(h, rows), o = Buffer.alloc(H * s);
+  for (let y = 0; y < H; y++) { const f = raw[y * (s + 1)]; for (let x = 0; x < s; x++) { const a = x >= k ? o[y * s + x - k] : 0, u = y ? o[(y - 1) * s + x] : 0, q = x >= k && y ? o[(y - 1) * s + x - k] : 0, e = a + u - q, pa = Math.abs(e - a), pb = Math.abs(e - u), pc = Math.abs(e - q); o[y * s + x] = raw[y * (s + 1) + 1 + x] + (f === 1 ? a : f === 2 ? u : f === 3 ? (a + u) >> 1 : f === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? u : q) : 0); } }
+  return { w, h: H, at: (x, y) => [o[y * s + x * k], o[y * s + x * k + 1], o[y * s + x * k + 2]] }; };
+const LUM = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, RATIO = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+await step('ten bugs in how it looks', async () => {
+  await clean();
+  // 1. Book ahead's words in Light and Phone colors, against the darkest paper either look has
+  const inks = JSON.parse(await js(`(() => { const o = {}, was = FE.S.prefs.look, bg3 = () => getComputedStyle(document.documentElement).getPropertyValue('--bg3').trim(); for (const k of ['light', 'phone']) { FE.S.prefs.look = k; applyLook(); FE.ACTS.tab({ dataset: { tab: 'plan' } }); FE.paint(); const L = [...document.querySelectorAll('.ev.bk .bst, .uhead h3')].map(e => getComputedStyle(e).color); FE.ACTS.tab({ dataset: { tab: 'today' } }); FE.paint(); L.push(...[...document.querySelectorAll('.wk-row.book .m')].map(e => getComputedStyle(e).color)); o[k] = { paper: bg3(), inks: [...new Set(L)] }; } FE.S.prefs.look = was; applyLook(); FE.paint(); return JSON.stringify(o); })()`));
+  const low = Object.values(inks).flatMap(({ paper, inks }) => { const P = LUM([1, 3, 5].map(i => parseInt(paper.slice(i, i + 2), 16))); return inks.map(c => RATIO(P, LUM(c.match(/[\d.]+/g).slice(0, 3).map(Number)))); });
+  yes('2.13.2: in Light and Phone colors, when to book reads at 4.5 to 1 or better: ' + low.length + ' colors, the lowest ' + Math.min(...low).toFixed(1), low.length >= 4 && Math.min(...low) >= 4.5);
+  // 2. the painted sky behind the first card, on another day and with the notice up
+  const onTop = `(() => { const c = document.querySelector('.strip').nextElementSibling, r = c.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + 4); return c.className + ': ' + (c.contains(e) ? 'on top' : 'under ' + e?.className); })()`;
+  await js('FE.ACTS.day({ dataset: { d: String(FE.today() + 3) } }); scrollTo(0, 0)'); await wait(900); const t1 = await js(onTop); await shot('41-another-day');
+  await js('S.sel = null; S.err = "Neither event site answered."; FE.paint(); scrollTo(0, 0)'); await wait(700); const t2 = await js(onTop); await js('S.err = ""; FE.paint()');
+  yes('2.13.2: the first card under the sky is whole, on another day and with the notice: ' + t1 + ', ' + t2, /on top$/.test(t1) && /on top$/.test(t2));
+  // 3. the date and the weather on the brightest skies: the words taken away, what's behind each word on the screen, against the word's own color
+  await js('window.__wx = JSON.stringify(FE.S.wx)');
+  for (const [name, code, shift] of [['in snow', 73, null], ['at sunrise', 2, 'rise'], ['at sunset', 2, 'set']]) {
+    await js(`(() => { S.wx = JSON.parse(window.__wx); if (S.wx.now) S.wx.now.code = ${code}; const x = D.wxDay(S.wx, today()), c = clock(); if (x) { x.rise = ${shift === 'rise' ? 'c - 10' : 'Math.max(1, c - 300)'}; x.set = ${shift === 'set' ? 'c + 10' : 'c + 400'}; } FE.paint(); scrollTo(0, 0); })()`); await wait(3200);
+    const key = await js('document.querySelector(".psky").dataset.key'); if (name === 'at sunrise') await shot('41b-sunrise', 100); if (name === 'in snow') await shot('41c-snow', 100);
+    const W = JSON.parse(await js(`(() => { const s = document.createElement('style'); s.id = 'nowords'; s.textContent = '.hero-top *, .hero-wx * { -webkit-text-fill-color: transparent !important; } .hero-top svg, .hero-wx svg, .psky .moon { visibility: hidden !important; }'; document.head.append(s); return JSON.stringify([...document.querySelectorAll('.hero .dow, .hero .date, .hero .temp, .hero .hilo span, .hero .wxw b, .hero .wxmore span')].map(e => { const n = [...e.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!n) return null; const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(), k = devicePixelRatio; return { t: n.textContent.trim(), c: getComputedStyle(e).color.match(/[\\d.]+/g).map(Number), px: parseFloat(getComputedStyle(e).fontSize), r: [r.x * k, r.y * k, r.right * k, r.bottom * k].map(Math.round) }; }).filter(Boolean)); })()`));
+    await wait(500); const P = pixels(Math.max(...W.map(w => w.r[3])) + 6); await js('document.getElementById("nowords").remove()');
+    const got = W.map(w => { const a = w.c[3] ?? 1, V = []; for (let y = w.r[1]; y < Math.min(P.h, w.r[3]); y += 3) for (let x = Math.max(0, w.r[0]); x < Math.min(P.w, w.r[2]); x += 3) { const b = P.at(x, y); V.push(RATIO(LUM(b), LUM(w.c.slice(0, 3).map((v, i) => v * a + b[i] * (1 - a))))); } V.sort((x, y) => x - y); return { t: w.t, v: V[Math.floor(V.length * .1)] ?? 0, need: w.px >= 24 ? 3 : 4.5 }; }), worst = got.slice().sort((x, y) => x.v / x.need - y.v / y.need)[0];
+    yes('2.13.2: ' + name + ' (' + key + ') every word at the top reads: the faintest, “' + worst.t + '”, ' + worst.v.toFixed(1) + ' to 1', got.length >= 6 && got.every(x => x.v >= x.need));
+  }
+  await js('S.wx = JSON.parse(window.__wx); FE.paint()');
+  // 5. the row of days starts in line with the cards, once it has been swiped and settles
+  await js('(() => { const s = document.querySelector(".strip"); s.scrollTo({ left: 200 }); s.scrollTo({ left: 0 }); })()'); await wait(700);
+  const l0 = await js('Math.round(document.querySelector(".strip .tile").getBoundingClientRect().left)'); is('2.13.2: the first day keeps its margin', l0, 16);
+  // 4. the two-minute setup's nap times
+  await js('FE.ACTS.info(); FE.ACTS.setup({ dataset: {} }); S.su = { step: 3 }; paintSheet()'); await wait(900); const nap = JSON.parse(await js('JSON.stringify(["su-nap0", "su-nap1"].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(), s = getComputedStyle(e); return [Math.round(r.width), Math.round(r.height), parseFloat(s.borderRadius)]; }))'));
+  yes('2.13.2: the setup’s two nap times are boxes like the others: ' + JSON.stringify(nap), nap.every(([w, h, r]) => w >= 140 && h >= 44 && r >= 10)); await shot('41d-nap-times'); await clean();
+  // 6 and 7. Find: the season's chips have room at their sides, and "more on other days" is in line with the list
+  await js('FE.ACTS.tab({ dataset: { tab: "explore" } })'); await wait(700); const pads = JSON.parse(await js('JSON.stringify([...document.querySelectorAll("#packs .pack")].map(e => parseFloat(getComputedStyle(e).paddingLeft)))'));
+  yes('2.13.2: Find’s season chips have room at their sides: ' + (pads.join(', ') || 'no season on'), pads.every(p => p >= 10));
+  await js('S.when = "tomorrow"; S.q = "library"; exploreParts()'); await wait(600); const more = await js('(() => { const e = document.querySelector(".qmore"); return e ? Math.round(e.getBoundingClientRect().left) : null; })()');
+  yes('2.13.2: “more on other days” is in line with the list: ' + more, more === null ? false : more >= 16 && more <= 24); await js('S.q = ""; S.when = "week"; exploreParts()');
+  // 8. a pick's reason in Ideas: its icon on the card's own color, in Light
+  const pk = JSON.parse(await js(`(() => { const was = FE.S.prefs.look; FE.S.prefs.look = 'light'; applyLook(); FE.ACTS.tab({ dataset: { tab: 'ideas' } }); FE.paint(); const rgb = h => { const e = document.createElement('i'); e.style.color = h; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; }, L = [...document.querySelectorAll('.pick')].map(e => { const s = getComputedStyle(e); return [getComputedStyle(e.querySelector('.why .ic')).color, rgb(s.getPropertyValue('--kd')), rgb(s.getPropertyValue('--ke'))].map(c => c.match(/[\\d.]+/g).slice(0, 3).map(Number)); }); FE.S.prefs.look = was; applyLook(); FE.paint(); return JSON.stringify(L); })()`)).map(([i, a, b]) => Math.min(RATIO(LUM(i), LUM(a)), RATIO(LUM(i), LUM(b))));
+  yes('2.13.2: in Light, the icon beside a pick’s reason shows on its card: ' + pk.map(x => x.toFixed(1)).join(', '), pk.length > 0 && pk.every(x => x >= 3));
+  // 9. a shared calendar file keeps its apostrophe
+  is('2.13.2: a shared calendar file’s name', JSON.parse(await js('JSON.stringify([icsName({ title: "Noon Year’s Eve Party" }), icsName({ title: "Mr. Fox\'s Arts & Crafts" })])')), ['Noon Year’s Eve Party.ics', 'Mr Fox’s Arts and Crafts.ics']);
+  // 10. getting ready: I've got this clear of what's above it, taken or not, and a plus on Add them
+  await js(`(() => { const r = FE.S.events.find(r => !r.deal && r.day > FE.today() && r.start >= 0 && !r.free), p = { ...planOfEvent(r), need: true }; addPlan(p); FE.ACTS.outing({ dataset: { p: p.id } }); })()`); await wait(1200);
+  const gap = '(() => { const a = document.querySelector(".ochips").getBoundingClientRect(), b = document.querySelector(".out .gotit, .out .own").getBoundingClientRect(); return Math.round(b.top - a.bottom); })()', g1 = await js(gap); await shot('41e-getting-ready');
+  const plus = await js('(() => { const b = document.querySelector(".otix.need [data-act=tix] svg path"); return b ? b.getAttribute("d") : "no button"; })()'); await tap('.out .gotit', .5, .5, 900); const g2 = await js(gap);
+  yes('2.13.2: “I’ve got this” sits clear of the drive time, before and after: ' + g1 + ', ' + g2 + ' dp', g1 >= 8 && g2 >= 8);
+  yes('2.13.2: Add them has a plus: ' + plus, /M12 5v14M5 12h14/.test(plus)); await clean();
 });
 
 // The countdown's Directions always opened Google Maps on the web. The test phone has no Waze, so a stand-in is installed for this step: an

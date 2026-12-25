@@ -1,21 +1,14 @@
-**Lexington Family Events 2.13.1: two wrong facts put right, seven bugs fixed.**
+**Lexington Family Events 2.13.2: ten bugs in how it looks.**
 
-**Uninstall the old app first, then install this one.** This version has a new signing key, so Android won't put it over 2.13. This happens once: from here on, updates go over the app as usual.
+It goes over 2.13.1 as usual. Nothing on your phone is cleared.
 
-- Uninstalling clears what the app keeps on your phone: plans, saved events, tickets, settings and the details you typed in. You go through the two-minute setup again, pick your directions app again (Settings, Your apps) and put the widget back on your Home screen.
-- What the app put in your calendar stays there. The new install doesn't know those entries are its own, so if you plan the same event again, take the old entry out first.
-
-**Two facts**
-
-- **The library's holidays.** The app had every branch open on New Year's Day, and open till 7 PM on New Year's Eve. It now has the library's own list: closed New Year's Day, MLK Day, Easter, Memorial Day, Juneteenth, July 4, Labor Day, Thanksgiving, Christmas Eve and Christmas, and closing at 5 PM on New Year's Eve and the day before Thanksgiving.
-- **Downtown's meters.** Monday to Friday, 9 AM to 7 PM, free on weekends and city holidays. The app said Monday to Saturday, till 9 PM.
-
-**Seven bugs**
-
-- **The morning check** marked plans from Lex Fun 4 Kids as Changed when nothing had, because their pages end with a line that events can be cancelled. It now goes by the event's own words.
-- **Get tickets** still opens the organizer's own page after that check.
-- **Tours** keep their stops and their route when you pick one from Someday in Decide.
-- **Invitations** open from Plans (when to leave, what to pack), and no longer say "Not in the listings anymore".
-- **A plan with no set time** says "Any time" on Now, not "11:59 – 6 PM".
-- **Directions on the lock screen countdown** open Waze, or the app you picked.
-- **Reminders come back after your phone restarts:** the morning brief, Leave in 15 minutes, the countdown, and How was it. Before, they waited until you opened the app.
+- **When to book** can be read in Light and Phone colors. "Opens Jan 3" was pale green on white.
+- **The first card under the sky** is whole again. On any day but today, and on the notice when the event sites don't answer, the painting covered its top edge.
+- **The date and the weather** read on every sky. In snow, at sunrise and at sunset they faded into the bright clouds; now the sky is a little deeper behind them, and the farm below is as it was.
+- **Two-minute setup:** the nap's two times are proper boxes.
+- **The row of days** starts in line with the cards, not at the screen's edge.
+- **Find:** the season buttons ("Holiday lights") have room around their words.
+- **Find:** "more on other days" starts in line with the list.
+- **Ideas:** the icon beside "Likely quiet now" shows in Light and Phone colors.
+- **A shared calendar file** keeps its apostrophe: "Noon Year's Eve Party", not "Noon Year s Eve Party".
+- **Getting ready:** "I've got this" no longer runs into the drive time, and "Add them" has its plus.

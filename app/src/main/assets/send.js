@@ -59,7 +59,7 @@ const icsOf = (o, link) => {
   return L.map(icsFold).join('\r\n') + '\r\n';
 };
 const shortTitle = t => { if (t.length <= 28) return t; let s = t.split(/\s*:\s+|\s+(?:at|in|on|with|-|–|—)\s+/i)[0]; if (s.length > 32) s = s.slice(0, 33).replace(/\s+\S*$/, ''); return s.replace(/[\s,;:–—-]+$/, '') || t.slice(0, 32); };   // 2.7: ends on a whole word
-const icsName = o => (shortTitle(o.title).replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Event') + '.ics';
+const icsName = o => (shortTitle(o.title).replace(/'/g, '’').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}’ ]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Event') + '.ics';
 // THE SHEET: Share it or Invite them, what they get, three switches, Send and Copy
 const sendSheet = () => {
   const s = S.send; if (!s) return ''; const o = sendThing(s); if (!o) return '';

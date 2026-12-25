@@ -23,6 +23,7 @@ const P = {
   bolt: '<path d="M13.2 2.8 5.2 13.3h6.1l-1 7.9 8.1-10.6h-6.2z"/>',
   users: '<circle cx="9" cy="8.4" r="3.3"/><path d="M3.2 19.6c.6-3.4 3-5.3 5.8-5.3s5.2 1.9 5.8 5.3"/><path d="M15.6 5.4a3 3 0 0 1 0 6M17.6 14.6c1.7.6 2.8 2.3 3.2 4.9"/>',
   calendar: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6"/><path d="M3.6 9.8h16.8M8 3.2v3.6M16 3.2v3.6"/>',
+  add: '<path d="M12 5v14M5 12h14"/>',
   calplus: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6"/><path d="M3.6 9.8h16.8M8 3.2v3.6M16 3.2v3.6M12 12.6v5M9.5 15.1h5"/>',
   calx: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6"/><path d="M3.6 9.8h16.8M8 3.2v3.6M16 3.2v3.6M10 13l4 4M14 13l-4 4"/>',
   clock: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 2"/>',
