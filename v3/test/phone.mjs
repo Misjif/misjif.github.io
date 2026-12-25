@@ -1016,12 +1016,17 @@ await step('from 2.13.2 to 3.0, and back', async () => {
     Object.assign(S.prefs, { her: 'Test', shift: 'rounder', kid: { name: 'Test', born: '2025-08', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); S.tips = { on: true, seen: { 'q-help': 1, 't-strip': 1 } }; store.set('tips', S.tips); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
   })()`); await wait(1500); const A1 = await snap(); yes('it’s set up: ' + Object.entries(A1).map(([k, v]) => k + ' ' + (v && typeof v === 'object' ? Object.keys(v).length : v)).join(', '), Object.keys(A1.plans).length === 3 && A1.prefs.kid?.name === 'Test' && Object.keys(A1.tix ?? {}).length === 1); await shot('45a-in-2.13.2');
 
-  put('3.0 goes over it', NOW); yes('3.0 starts and loads', await open(true)); await until('!!document.querySelector("#tour .tipw")', 9000); is('…says so once, in the first of a few tips', [await text('#tour .tipw h2'), await js('tour?.L.length ?? 0')], ['This is 3.0', 5]); await shot('45-this-is-3.0'); await js('FE.ACTS.toff({ dataset: {} })'); is('…and is 3.0', await js('FamilyAndroid.version()'), '3.0');
+  put('3.0 goes over it', NOW);
+  // his Home screen, before he has opened 3.0: the widget has only 2.13.2's news, and says nothing that isn't so
+  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326,374x70,179x204', 2000); const x = ui(); yes('the widget, before 3.0 has been opened: ' + (findAll(x, /^Filling this in/)[0]?.t ?? ''), findAll(x, /^Filling this in$/).length >= 3 && !/Nothing left today/.test(x) && findAll(x, /Open the weather forecast$/).length >= 3); await shot('45a2-widget-before-opening'); }
+  yes('3.0 starts and loads', await open(true)); await until('!!document.querySelector("#tour .tipw")', 9000); is('…says so once, in the first of a few tips', [await text('#tour .tipw h2'), await js('tour?.L.length ?? 0')], ['This is 3.0', 5]); await shot('45-this-is-3.0'); await js('FE.ACTS.toff({ dataset: {} })'); is('…and is 3.0', await js('FamilyAndroid.version()'), '3.0');
   const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, his son’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.0'); await tour('3.0, with 2.13.2’s data');
   // changed in 3.0, with everything it stores that 2.13.2 never had
   await js(`(() => { const S = FE.S, p = Object.values(S.plans).find(p => p.src === 'ev'), i = Object.values(S.plans).find(p => p.src === 'idea'); p.packX = ['The good stroller']; p.pack = [...(p.pack ?? []), 'packx0']; delete i.maybe; savePlans(); Object.assign(S.prefs, { bed: 1170, home: 'hamburg', look: 'dark' }); store.set('prefs', S.prefs); applyLook(); const r = S.events.find(r => !r.deal && r.day >= FE.today() + 2 && !S.saved[r.id]); FE.ACTS.save({ dataset: { id: r.id } }); FE.paint(); })()`); await wait(1200); const C1 = await snap();
 
-  put('2.13.2 goes back over 3.0', WAS); yes('2.13.2 starts and loads again', await open()); is('…and is 2.13.2', await js('FamilyAndroid.version()'), '2.13.2');
+  put('2.13.2 goes back over 3.0', WAS);
+  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326', 2000); const x = ui(); yes('2.13.2’s widget, on 3.0’s news', findAll(x, /^\d{1,2}:\d{2}$/).length >= 1 && !/stopped|Open the app once/.test(x)); await shot('45b2-widget-after-going-back'); }
+  yes('2.13.2 starts and loads again', await open()); is('…and is 2.13.2', await js('FamilyAndroid.version()'), '2.13.2');
   const D1 = await snap(); is('…and nothing is lost on the way back, with what 3.0 changed', lost(C1, D1), []); await shot('45c-back-in-2.13.2'); await tour('2.13.2 again, with 3.0’s data');
   put('and 3.0 once more', NOW); yes('3.0 starts and loads', await open()); is('…with everything as it was', lost(C1, await snap()), []);
 });

@@ -171,7 +171,7 @@ public class EventsWidget extends AppWidgetProvider {
     /** Events or weather older than 3 hours, from another day, or none yet: time for the refresh in the background. */
     static boolean stale(Context c) {
         JSONObject m = model(c);
-        if (m == null) return true;
+        if (m == null || before3(m)) return true;
         long data = m.optLong("data", 0), now = System.currentTimeMillis();
         return now - data > 3 * HOUR || java.time.Instant.ofEpochMilli(data).atZone(ZONE).toLocalDate().toEpochDay() != LocalDate.now(ZONE).toEpochDay();
     }
@@ -243,6 +243,9 @@ public class EventsWidget extends AppWidgetProvider {
         }
         else if (REFRESH.equals(a)) { prefs(c).edit().putLong("busy", System.currentTimeMillis()).apply(); RefreshJob.now(c, true); updateAll(c); }
     }
+
+    /** News 2.x left here, before 3.0 went over it: it has no answers in it. The page makes new ones the next time it runs. */
+    static boolean before3(JSONObject m) { return m.optJSONArray("lead") == null; }
 
     static JSONObject model(Context c) {
         String s = prefs(c).getString("model", null);
@@ -716,7 +719,7 @@ public class EventsWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.whead, openApp(c, "head/" + today, null, today, null));
 
         // WHAT COMES FIRST
-        String[] s = says(lead, now, today); String opens = lead == null ? "Opens the app." : "plan".equals(lead.optString("k")) ? "Opens the outing." : "Opens it.";
+        String[] s = before3(model) ? new String[]{"Filling this in", "Opening the app is quicker.", "Filling this in"} : says(lead, now, today); String opens = lead == null ? "Opens the app." : "plan".equals(lead.optString("k")) ? "Opens the outing." : "Opens it.";
         PendingIntent go = lead == null || "rest".equals(lead.optString("k")) ? openApp(c, "head/" + today, null, today, null) : lead.has("pg") ? openPlan(c, lead.optString("pg"), lead.optLong("d", today), today) : lead.has("o") ? openApp(c, "lead/" + lead.optString("o"), lead.optString("o"), lead.optLong("d", today), null) : openPlace(c, "lead/" + lead.optString("i"), lead.optString("i"), lead.optLong("d", today));
         Intent goes = new Intent().setData(Uri.parse("fe-mail://lead")).putExtra("go", true);
         if (lead != null && !"rest".equals(lead.optString("k"))) { goes.putExtra("day", lead.optLong("d", today)); if (lead.has("pg")) goes.putExtra("plan", lead.optString("pg")); else if (lead.has("o")) goes.putExtra("open", lead.optString("o")); else goes.putExtra("idea", lead.optString("i")); }
