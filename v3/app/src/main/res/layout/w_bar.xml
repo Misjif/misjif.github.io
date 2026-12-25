@@ -75,15 +75,15 @@
                 android:textColor="@color/w_soft"
                 android:textSize="13.5sp" />
         </LinearLayout>
-        <TextView
+        <!-- her days off with nothing planned -->
+        <ImageView
             android:id="@+id/offchip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="2"
-            android:padding="8dp"
-            android:textColor="@color/w_gold"
-            android:textSize="13.5sp"
+            android:layout_width="40dp"
+            android:layout_height="match_parent"
+            android:scaleType="centerInside"
+            android:padding="9dp"
+            android:src="@drawable/wi_calendar"
+            android:tint="@color/w_gold"
             android:visibility="gone" />
         <LinearLayout
             android:id="@+id/wx"

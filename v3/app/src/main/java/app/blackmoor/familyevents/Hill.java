@@ -5,8 +5,10 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -61,8 +63,10 @@ final class Hill {
             cv.drawBitmap(art, null, new RectF(-(aw - w) / 2, y, -(aw - w) / 2 + aw, y + h), p);
             art.recycle();
         } else { p.setShader(new LinearGradient(0, 0, 0, gh, 0xFF1B3A56, 0xFF12293C, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, gh, p); p.setShader(null); }
-        // a soft shade behind the words at the top, and into the ground at the bottom
-        p.setShader(new LinearGradient(0, 0, 0, gh, new int[]{0x6E081446, 0x2E081446, 0x12081446, 0x3D080E28}, new float[]{0, .4f, .66f, 1}, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, gh, p); p.setShader(null);
+        // a soft shade behind the words at the top (the time and date on the left, the weather on the right), and into the ground at the bottom:
+        // where a sunset's bright band is right behind them, the words still read, and the middle keeps its light
+        p.setShader(new LinearGradient(0, 0, 0, gh, new int[]{0x6E081446, 0x2E081446, 0x12081446, 0x3D080E28}, new float[]{0, .4f, .66f, 1}, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, gh, p);
+        shade(cv, p, w * .16f, 34, Math.min(w * .62f, 230), 52, w, gh); shade(cv, p, w - w * .1f, 34, Math.min(w * .5f, 170), 52, w, gh); p.setShader(null);
         cv.restore();
         // THE LINE: before now, what's left of the day, and after dark
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
@@ -100,6 +104,12 @@ final class Hill {
         if (nx >= 0) { float ny = hill(nx, w, y1, yc); p.setColor(0x33F5F6FB); cv.drawCircle(nx, ny, 14, p); p.setColor(INK); cv.drawCircle(nx, ny, 7.5f, p); }
         KEPT.put(key, out);
         return out;
+    }
+
+    /** An oval of shade, softest at its edge. */
+    private static void shade(Canvas cv, Paint p, float cx, float cy, float rx, float ry, float w, float gh) {
+        RadialGradient g = new RadialGradient(0, 0, 1, new int[]{0x9E081440, 0x85081440, 0x00081440}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP);
+        Matrix m = new Matrix(); m.setScale(rx, ry); m.postTranslate(cx, cy); g.setLocalMatrix(m); p.setShader(g); cv.drawRect(0, 0, w, gh, p);
     }
 
     private static float x(float m, float w, float e) { return e + (Math.max(A, Math.min(B, m)) - A) / (B - A) * (w - 2 * e); }

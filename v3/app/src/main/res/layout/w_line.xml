@@ -10,7 +10,7 @@
     android:minHeight="34dp"
     android:orientation="horizontal">
     <FrameLayout
-        android:layout_width="48dp"
+        android:layout_width="56dp"
         android:layout_height="wrap_content">
         <TextView
             android:id="@+id/la"

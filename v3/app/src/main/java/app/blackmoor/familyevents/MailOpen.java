@@ -15,6 +15,11 @@ public class MailOpen extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (getIntent().getBooleanExtra("go", false)) {   // 3.0: the answer on a short widget's cover: the app, at what it says
+            Intent i = new Intent(this, MainActivity.class).setAction(EventsWidget.OPEN).setData(getIntent().getData()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); Bundle x = getIntent().getExtras();
+            if (x != null) { x.remove("go"); i.putExtras(x); }
+            startActivity(i); finish(); return;
+        }
         String key = getIntent().getStringExtra("k");
         PendingIntent pi;
         synchronized (MailListener.LINKS) { pi = key == null ? null : MailListener.LINKS.get(key); }
