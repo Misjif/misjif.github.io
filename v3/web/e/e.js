@@ -51,10 +51,12 @@
   if (two.childElementCount) body.append(two);
   // the visit, on its line
   const ol = el('ol', 'th'), stop = (t, t2, ic0, h, words, on) => { const li = el('li', on ? 'on' : ''), tm = el('div', 't'); tm.append(el('b', null, t)); if (t2) tm.append(el('span', null, t2)); const w = el('div', 'w'); w.append(el(on ? 'h2' : 'h3', null, h)); for (const x of words.filter(Boolean)) w.append(el('p', null, x)); li.append(tm, icon(ic0), w); ol.append(li); };
-  const short = ms => hm(ms).replace(/ [AP]M$/, ''), road = b != null && l != null ? Math.round(((y ?? b) - l) / 60000) : 0;
-  if (inv && l != null) stop(short(l), '', 'car', 'We’re leaving', [road >= 5 ? 'There by ' + hm(y ?? b) + '.' : ''], false);
-  const pl = [where, near ? 'at the ' + near.replace(/^the /i, '') : '', addr && addr !== where ? addr.replace(/, Lexington, KY \d{5}$/, '') : ''].filter(Boolean).join(', ');
-  if (b != null || pl || ages || tip || cost) stop(b == null ? '' : allDay ? 'Any' : short(b), b == null ? '' : allDay ? 'time' : f != null ? 'to ' + short(f) : '', 'star', where || T, [pl && pl !== where ? dot(pl) : '', [ages ? cap(/^ages?\b/i.test(ages) ? ages : 'ages ' + ages) : '', cost ? (paid ? cap(cost) : 'Free') : '', d.r === 1 ? 'A drive-through' : ''].filter(Boolean).map(dot).join(' '), tip ? dot(tip) : ''], true);
+  const short = ms => hm(ms).replace(/ [AP]M$/, ''), at0 = ms => (s => (s.includes(':') ? s : s + ':00'))(short(ms)), road = b != null && l != null ? Math.round(((y ?? b) - l) / 60000) : 0;
+  if (inv && l != null) stop(at0(l), '', 'car', 'We’re leaving', [road >= 5 ? 'There by ' + hm(y ?? b) + '.' : ''], false);
+  // the place's name is the stop's own; under it only what the name doesn't say
+  const bare = s => { let x = s.replace(/,?\s*Lexington,\s*KY,?\s*\d{5}$/i, '').trim(); while (where && x.toLowerCase().startsWith(where.toLowerCase() + ',')) x = x.slice(where.length + 1).trim(); return x.toLowerCase() === where.toLowerCase() ? '' : x; };
+  const pl = [near ? 'At the ' + near.replace(/^the /i, '') : '', addr ? bare(addr) : ''].filter(Boolean).join(', '), forWho = !ages ? '' : /\d/.test(ages) ? cap(/^ages?\b/i.test(ages) ? ages : 'ages ' + ages) : 'For ' + ages.toLowerCase().replace(/, ([^,]*)$/, ' and $1');
+  if (b != null || pl || where || ages || tip || cost) stop(b == null ? '' : allDay ? 'Any' : at0(b), b == null ? '' : allDay ? 'time' : f != null ? 'to ' + short(f) : '', 'star', where || T, [pl ? dot(pl) : '', [forWho, cost ? (paid ? cap(cost) : 'Free') : '', d.r === 1 ? 'A drive-through' : ''].filter(Boolean).map(dot).join(' '), tip ? dot(tip) : ''], true);
   if (ol.childElementCount) body.append(ol);
   // Add to calendar: a calendar file, made here; and Google Calendar for phones whose calendar won't open one
   const btns = el('div', 'bar');

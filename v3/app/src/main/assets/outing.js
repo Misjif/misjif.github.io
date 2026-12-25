@@ -141,7 +141,7 @@ const outingView = () => {
   }
   if (phase === 'before' || phase === 'drive' || phase === 'parked') put(pl.start < 0 ? 900 : Math.max(by, phase === 'before' ? 0 : c + 2), { t: pl.start < 0 ? 'Any' : hm0(by), t2: pl.start < 0 ? 'time' : 'to ' + hmB(end), i: o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'gift', big: esc(pl.title), p: [tixP, facts ? esc(cap(facts) + '.') : ''].filter(Boolean).join(' '), p2: car && kid ? 'If ' + esc(nm) + ' falls asleep, keep driving. Seeing it once is enough.' : pl.rain && outdoorPlan(pl) && !wet ? 'If it rains, ' + U.a('switch to ' + esc(pl.rain.title), 'oswitch', { p: pid }) + '.' : outdoorPlan(pl) && cold ? 'If it’s too cold, keep it short. The car is the warm-up spot.' : '', c: 'on', open: o.r ? ['open', { id: o.r.id }] : o.p ? ['wplace', { id: o.p.id, d: pl.day }] : null, label: pl.title + ', opens its page' });
   if (hm != null && phase !== 'done') { const gap = n0 - hm; put(Math.max(hm, isT ? c + 3 : 0), { t: hm0(hm), i: 'home', h: 'Home', p: phase === 'before' ? (kid && dr >= 40 && Math.abs(end + 10 - n0) <= 30 ? U.Z('The nap is the drive home.') : 'If it’s too much, leave early. A short trip still counts.') : kid && gap >= 15 && gap < 240 ? esc(cap(durSay(gap)) + ' to eat before the nap.') : '' }); if (kid && hm < n0 && n0 - hm <= 180) put(n0, U.nap(n0, null)); }
-  if (phase === 'done') { if (pl.gone) put(1, { t: hm0(D.clockOf(pl.gone)), i: 'check', h: 'Left home', c: 'past' }); if (pl.inside) put(2, { t: hm0(D.clockOf(pl.inside)), i: 'check', h: 'Walked in', c: 'past' }); put(3, { t: hm0(pl.left ? D.clockOf(pl.left) : end), i: 'check', h: esc(pl.title), p: pl.left ? 'You headed home.' : 'It’s over.', c: 'past' }); }
+  if (phase === 'done') { if (pl.gone) put(1, { t: hm0(D.clockOf(pl.gone)), i: 'check', h: 'Left home', c: 'past' }); if (pl.inside) put(2, { t: hm0(D.clockOf(pl.inside)), i: 'check', h: 'Walked in', c: 'past' }); put(3, { t: pl.start < 0 && !pl.left ? 'Any' : hm0(pl.left ? D.clockOf(pl.left) : end), t2: pl.start < 0 && !pl.left ? 'time' : '', i: 'check', h: esc(pl.title), p: pl.left ? 'You headed home.' : 'It’s over.', c: 'past' }); }
   L.sort((a, b) => a.at - b.at); if (L.length && !/nap/.test(L.at(-1).c ?? '')) L[L.length - 1].c = ((L.at(-1).c ?? '') + ' end').trim(); else if (L.length) L[L.length - 1].c = 'nap end';
   // under it: whose it is, notes, its page
   const k = rateKey(pl), url = o.r?.url || o.p?.url || '', nm2 = askName() || herName(), mineIt = pl.own && mine(pl), tips = o.p?.tips?.length ? placeKnow(o.p).slice(0, 2).map(x => esc(dotted(x.s))).join(' ') : '';
@@ -251,8 +251,16 @@ const watchPlans = async () => {
   } catch (e) { console.log('plans: ' + e.message); }
   syncPlans();
 };
+// her app: today's plan leads Home, with when to leave and who's got it
+const herNow = () => { const t = today(), c = clock(); return (S.rplans ?? []).filter(p => p.day === t && !p.st.done && (p.start < 0 ? c < 1080 : c < (p.end > p.start ? p.end : p.start + 60))).sort((a, b) => a.start - b.start)[0] ?? null; };
+const herEvent = p => S.events.find(r => r.day === p.day && p.id === planIdOf('ev', r.id, r.day)) ?? null;
+const herLead = p => {
+  const r = herEvent(p), v = r && p.start >= 0 ? visitOf({ r }) : null, who = p.own ? (mine(p) ? U.Y('You’ve got this one.') : U.Y(esc(p.own.name || partner() || 'He') + '’s got this one.')) : 'Nobody’s got this one yet.';
+  return lead({ k: 'Next, ' + esc(nameShort(p.title)), deck: solo(r ? artOf(r) : artOfPlan(p), r ? photoOf(r) : '', r ? U.act('open', { id: r.id }) : ' disabled', p.title + (r ? ', opens its page' : '')), h: p.start >= 0 ? (clock() >= p.start ? 'On now, until ' + hmS(p.end > p.start ? p.end : p.start + 60) : 'Today at ' + hmS(p.start)) : 'Any time today', say: (v && clock() < v.lv ? 'Leave at ' + U.B(hmS(v.lv)) + '. ' : '') + who,
+    btns: (r ? U.btn('Directions', 'dir', { id: r.id }, { i: 'go', em: minsShort(minsToEv(r)) }) : '') + (p.own ? (mine(p) ? U.btn('Hand it back', 'claim', { p: p.id }) : '') : U.gold('I’ve got this', 'claim', { p: p.id }, { i: 'check' })) });
+};
 // her app: his plans, the next two weeks, with who has each and how far along it is
-const herPlans = () => {
-  const t = today(), L = (S.rplans ?? []).filter(p => p.day >= t && p.day <= t + 14 && !p.st.done).sort((a, b) => a.day - b.day || a.start - b.start); if (!L.length) return '';
+const herPlans = (but = null) => {
+  const t = today(), L = (S.rplans ?? []).filter(p => p.id !== but && p.day >= t && p.day <= t + 14 && !p.st.done).sort((a, b) => a.day - b.day || a.start - b.start); if (!L.length) return '';
   return '<div class="herp">' + U.head('Plans', esc(partner() ? 'From ' + partner() : '')) + U.line(endLast(L.map(p => ({ t: esc(dayTag(p.day)), t2: p.start >= 0 ? esc(D.hm(p.start)) : '', i: 'calendar', h: esc(p.title), p: esc([p.place ? p.place + '.' : '', cap(progOf(p).filter(x => x[1]).map(x => x[0].toLowerCase()).join(', ')) + '.'].filter(Boolean).join(' ')) + (p.own ? ' ' + esc(mine(p) ? 'You’ve got this one.' : (p.own.name || partner() || 'He') + '’s got this one.') : '') + (mine(p) ? ' ' + U.a('Hand it back', 'claim', { p: p.id }) : ''), x: p.own ? '' : '<div class="acts">' + U.sm('I’ve got this', 'claim', { p: p.id }, { i: 'check' }) + '</div>' })))) + '</div>';
 };

@@ -7,7 +7,7 @@
 // button take it (Android 12 and later: FamilyAndroid.palette() gives the system's tonal palettes); her iPhone has none to give, so it gets
 // a soft green. What the other colors mean never changes: green yes, coral needs you, violet the nap, tan her work.
 // The look is kept in prefs (look: dark | light | phone)
-const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['phone', 'Phone colors']];
+const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['phone', WEB ? 'Green' : 'Phone colors']];
 const lookNow = () => (LOOKS.some(([k]) => k === S.prefs.look) ? S.prefs.look : 'dark');
 // his wallpaper's palette, as Material 3's roles: a1 (primary), a2 (secondary), a3 (tertiary), n1 and n2 (neutrals), each by tone
 let pal = null;

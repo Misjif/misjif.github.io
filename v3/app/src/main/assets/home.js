@@ -27,7 +27,8 @@ const homeSky = (day, { night = false, pick = null, back = false } = {}) => {
 const lead = ({ k, right = '', deck = '', h, say = '', s = '', btns = '', id = '', live = '' }) => (k || right ? '<div class="in" style="margin-top:14px"><div class="k sb"><span class="k">' + k + '</span>' + right + '</div></div>' : '') + deck + '<div class="in"' + (id ? ' id="' + id + '"' : '') + ' style="margin-top:16px"><div class="big"' + live + '>' + h + '</div>' + (say ? '<p class="say" style="margin-top:7px">' + say + '</p>' : '') + (s ? '<p class="s" style="margin-top:6px">' + s + '</p>' : '') + (btns ? '<div class="hrow" style="margin-top:18px">' + btns + '</div>' : '') + '</div>';
 const solo = (k, photo, act, label) => '<div class="deck solo"><button' + act + ' aria-label="' + esc(label) + '">' + U.pic(k, photo) + '</button></div>';
 const titleOf = o => (o.r ? o.r.title : o.p.n), openOfPick = o => (o.r ? U.act('open', { id: o.r.id }) : U.act('wplace', { id: o.p.id, d: o.day })), pickArt = o => [o.r ? artOf(o.r) : artOfP(o.p), ''];   // the paintings here; a thing's own photo is on its page
-const visitOfPick = o => visitOf(o.r ? { r: o.r } : { p: o.p, day: o.day, start: o.start, end: o.end });
+// a pick you've already penciled in keeps the time you gave it
+const visitOfPick = o => { const pl = WEB ? null : S.plans[o.r ? planIdOf('ev', o.r.id, o.r.day) : planIdOf('idea', o.p.id, o.day)]; return visitOf(pl?.maybe && pl.start >= 0 ? { pl } : o.r ? { r: o.r } : { p: o.p, day: o.day, start: o.start, end: o.end }); };
 const pickLabel = v => { const who = v.who === 'kid' ? ' for ' + (kidName() ? 'you and ' + kidName() : 'the two of you') : '', wet = !v.outd && ['rain', 'drizzle', 'storm'].includes(D.dayStory(S.wx, v.day, today(), clock())?.glyph); if (v.day !== today()) return 'Best' + (who || (v.day === today() + 1 ? ' for tomorrow' : ' for ' + D.sayDay(v.day, { weekday: 'long' }))); const p = v.s >= 1020 ? ' for tonight' : v.nap === 'after' && clock() < v.n1 ? ' after the nap' : ' for ' + (wet ? 'a rainy ' : 'this ') + partOf(v.s); return 'Best' + p + who; };
 const planOfKey = o => Object.values(S.plans).find(p => p.ref === (o.r ? o.r.id : o.p.id) && p.day === o.day);
 // Plan it and its other ways, or what's true once it's planned
@@ -177,14 +178,15 @@ const easyRows = day => {
 const todayView = () => {
   if (WEB && !P?.paired()) return webWelcome();
   const t = today(), sel = S.sel != null && S.sel > t ? S.sel : t, isT = sel === t; if (!isT) return dayPage(sel);
-  textZoom(); const night = nightOn(), c = clock(), who = modeOf(t), asks = P?.ready && P.paired() ? asksAll().filter(a => askNew(a) && a.by !== P.me().id && a.state === 'asked') : [], pl = WEB ? null : outingNow(), rate0 = WEB ? null : toRate(), low = lowOn() && !WEB;
-  const picks = asks.length || pl || night ? [] : nextList().filter(o => !o.pl), L = low ? picks.slice(0, 1 + (S.nextI ?? 0) % Math.max(1, picks.length)).slice(-1) : picks, i = Math.min(S.nextI ?? 0, Math.max(0, picks.length - 1)), first = asks[0] ? visitOf({ r: find(asks[0].ev.id) ?? asks[0].ev }) : picks.length && picks[i].day === t ? visitOfPick(picks[i]) : null;
+  textZoom(); const night = nightOn(), c = clock(), who = modeOf(t), asks = P?.ready && P.paired() ? asksAll().filter(a => askNew(a) && a.by !== P.me().id && a.state === 'asked') : [], pl = WEB ? null : outingNow(), hp = WEB && !night ? herNow() : null, rate0 = WEB ? null : toRate(), low = lowOn() && !WEB;
+  const picks = asks.length || pl || hp || night ? [] : nextList().filter(o => !o.pl), L = low ? picks.slice(0, 1 + (S.nextI ?? 0) % Math.max(1, picks.length)).slice(-1) : picks, i = Math.min(S.nextI ?? 0, Math.max(0, picks.length - 1)), first = asks[0] ? visitOf({ r: find(asks[0].ev.id) ?? asks[0].ev }) : picks.length && picks[i].day === t ? visitOfPick(picks[i]) : null;
   const sky = homeSky(night ? t + 1 : t, { night, pick: first && first.day === t && !night ? [first.lv, first.hm] : null });
-  const leads = new Set([...picks.filter(o => o.day === t).slice(0, 1).map(o => o.key), ...(asks[0] ? [asks[0].ev.id] : [])]);
+  const leads = new Set([...picks.filter(o => o.day === t).slice(0, 1).map(o => o.key), ...(asks[0] ? [asks[0].ev.id] : []), ...(WEB ? (S.rplans ?? []).filter(p => p.day === t).map(p => herEvent(p)?.id) : [])]);
   let h = sky.html;
   if (asks.length) h += askLead(asks[0]);
   else if (night) h += nightLead(t + 1);
   else if (pl) h += planLead(pl);
+  else if (hp) h += herLead(hp);
   else if (rate0) h += rateLead(rate0);
   else if (!S.events.length && !picks.length) h += S.loading ? '<div class="in" style="margin-top:22px"><div class="k">Getting the newest events</div><div style="height:14px"></div><div class="sk" style="height:176px;border-radius:26px"></div><div class="sk" style="width:70%;height:30px;margin-top:16px"></div><div class="sk" style="height:26px"></div></div>' : lead({ k: 'Nothing to show yet', h: WEB ? 'Waiting for the events' : 'No events yet', say: WEB ? esc('They come from ' + theirs() + ' phone each time it opens the app.') : 'Get the newest ones, and this page fills in.', btns: WEB ? '' : U.gold('Get events', 'refresh', null, { i: 'refresh' }) });
   else if (low) h += lowLead(L[0]);
@@ -192,7 +194,7 @@ const todayView = () => {
   else h += lead({ k: esc(partOf(c) === 'evening' ? 'Tonight' : 'Today'), h: 'Nothing left that fits', say: 'Rest counts. ' + U.a('See tomorrow', 'wday', { d: t + 1 }), btns: '' });
   if (rate0 && (asks.length || pl)) h += '<div class="in" style="margin-top:28px">' + U.row('How was ' + esc(rate0.title) + '?', 'One drag, 1 to 10', { act: 'rateit', d: { p: rate0.id } }) + '</div>';
   if (low) return U.page(h + foldLow(), { art: sky.art });
-  h += notesPart(homeNotes()); if (WEB) h += herPlans();
+  h += notesPart(homeNotes()); if (WEB) h += herPlans(asks.length ? null : hp?.id);
   if (WEB && S.week?.text && wkKey(t) <= S.week.wk) h += weekNote();
   if (!night && S.events.length) {
     const dl = dayLine(t, who, leads), n = dl.n, tips = tidbits(t, dayModel(t)), hol = D.holidayOn(t), closed = /Christmas Day|Thanksgiving/.test(hol ?? '');

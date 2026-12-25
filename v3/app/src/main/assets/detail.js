@@ -137,7 +137,7 @@ const PTIP = [
 const placeKnow = p => (p.tips ?? []).map(s => { const m = PTIP.find(([, re]) => re.test(s)); return m ? { g: m[0], i: m[2], s } : { g: 'more', i: 'sparkle', s }; });
 
 // THE GROUND ON TOP: the painting, standing on that day's line
-const pageGround = (day, art, btns, { pick = null, marks = [], done = false } = {}) => { const g = groundOf(day, { pick, marks, done }); return ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: g.S, marks: g.marks, at: g.at, dark: g.dark, veil: 'ev', head: U.top(btns, { l: 'left' }) }); };
+const pageGround = (day, art, btns, { pick = null, marks = [], done = false, own = '' } = {}) => { const g = groundOf(day, { pick, marks, done, own }); return ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: g.S, marks: g.marks, at: g.at, dark: g.dark, veil: 'ev', head: U.top(btns, { l: 'left' }) }); };
 const pickSpan = (v, k = 'ink') => (v.allday || v.over ? {} : { pick: [v.lv, v.hm, k], marks: [[(v.lv + v.hm) / 2, v.day === today() && clock() >= v.lv - 25 && clock() < v.hm ? 'Out until ' + hmB(v.hm) : 'Out ' + hmB(v.lv) + ' to ' + (v.hm === 720 ? 'noon' : hmB(v.hm)), 'c', k === 'need' ? 'n' : '', 4]] });
 
 // one "now" at a time: whatever else needs doing comes after it, and says so quietly

@@ -92,12 +92,14 @@ final class Hill {
             p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.setTextSize(12.5f * fs);
             List<float[]> placed = new ArrayList<>(); float asc = -p.ascent();
             for (JSONArray o : L) {
-                String t = o.optString(1), al = o.optString(2, "c"); float tw = p.measureText(t), q = x(o.optInt(0), w, e), l = "c".equals(al) ? q - tw / 2 : "r".equals(al) ? q - tw : q;
+                String t = o.optString(1), al = o.optString(2, "c"); if (t.startsWith("Dark") && dark > 0 && at5 > dark + 5) continue;   // it's dark: nobody needs to know when
+                float tw = p.measureText(t), q = x(o.optInt(0), w, e), l = "c".equals(al) ? q - tw / 2 : "r".equals(al) ? q - tw : q;
                 l = Math.max(e - 4, Math.min(w - e + 4 - tw, l)); boolean hit = false;
                 for (float[] r : placed) if (l < r[1] + 8 && r[0] < l + tw + 8) { hit = true; break; }
                 if (hit) continue;
                 placed.add(new float[]{l, l + tw}); if (t.startsWith("Dark")) saysDark = true;
-                p.setColor(wordColor(o.optString(3))); cv.drawText(t, l, Math.min(hDp - 3, hill(Math.max(0, Math.min(w, l + tw / 2)), w, y1, yc) + 11 + asc), p);
+                float ty = hill(Math.max(0, Math.min(w, l + tw / 2)), w, y1, yc) + 11; if (nx >= 0 && nx > l - 14 && nx < l + tw + 14) ty = Math.max(ty, hill(nx, w, y1, yc) + 16);   // clear of the dot that says now
+                p.setColor(wordColor(o.optString(3))); cv.drawText(t, l, Math.min(hDp - 3, ty + asc), p);
             }
         }
         if (saysDark && dx < w) { p.setColor(INK); cv.drawCircle(dx, hill(dx, w, y1, yc), 4, p); }

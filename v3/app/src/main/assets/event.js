@@ -93,7 +93,7 @@ const sheetView = id => {
   // ---------- the top ----------
   const daily = days.length >= 5 && days.at(-1) - days[0] + 1 <= days.length * 1.08, kday = daily ? (r.start >= 1020 ? 'every night to ' : 'every day to ') + D.sayDay(days.at(-1), { month: 'long', day: 'numeric' }) : r.day === t ? 'today' : r.day === t + 1 ? 'tomorrow' : D.sayDay(r.day, { month: 'long', day: 'numeric' });
   const span = plan ? {} : pickSpan(v, v.over ? 'dn' : q.k === 'n' ? 'need' : 'ink');
-  let h = pageGround(r.day, art, btns, { ...span, done: v.over }) + '<div class="in" style="padding-top:4px"><div class="k">' + ic(icOf(r)) + '<span>' + esc(k + ', ' + kday + (isNew(r) ? ', new this week' : '')) + '</span></div><h1 class="' + (r.title.length > 44 ? 'long' : '') + '" style="margin-top:5px">' + esc(r.title) + '</h1><p class="say" style="margin-top:11px">' + eventSay(r, v, q, plan, ask, need, dc) + '</p>' +
+  let h = pageGround(r.day, art, btns, { ...span, done: v.over, own: plan?.id }) + '<div class="in" style="padding-top:4px"><div class="k">' + ic(icOf(r)) + '<span>' + esc(k + ', ' + kday + (isNew(r) ? ', new this week' : '')) + '</span></div><h1 class="' + (r.title.length > 44 ? 'long' : '') + '" style="margin-top:5px">' + esc(r.title) + '</h1><p class="say" style="margin-top:11px">' + eventSay(r, v, q, plan, ask, need, dc) + (canAsk(r, v, plan) && !WEB && (better || hard || q.k === 'n') ? ' ' + U.a('Ask ' + esc(askNm()), 'ask', { id: r.id }) + '.' : '') + '</p>' +
     (v.over ? '' : twoFacts(entryBtn(e, 'ev', r.id, { price, plan: mineP }), r.stops?.length ? U.btn('Directions', 'tourmaps', { id: r.id }, { i: 'go', em: 'all ' + r.stops.length, label: 'The whole route in Google Maps' }) : U.btn('Directions', 'dir', { id: r.id }, { i: 'go', em: minsShort(v.dr) }))) + '</div>';
   // ---------- the line ----------
   const L = [], put = x => { if (x) L.push(x); }, [big, rest] = leadOf(r.stops?.length && /^A drive with \d+ stops/.test(a?.text ?? '') ? cap(plur(r.stops.length, 'stop')) + (r.loop ? ', ending where it starts.' : ', in order.') : a?.text), waiting = r.src === 'K' && !a && !WEB && !S.failed[r.id], fail = r.src === 'K' && !a && !!S.failed[r.id];
@@ -128,11 +128,14 @@ const sheetView = id => {
   return U.page(h + U.bar(evBar(r, { plan, mineP, v, q, e, ask, better, hard, ahead })), { art, cls: 'barred' });
 };
 // THE BAR at the foot: the one gold button is what helps most now
+// asking the other phone about it: linked, not asked yet, and nobody has planned it. On his phone it's under Plan it's arrow; where the bar has
+// no arrow (it needs a second look) it's in the sentence. On hers it's the main button: she has no plans of her own
+const askNm = () => askName() || (WEB ? partner() : herName()) || (WEB ? 'him' : 'her'), canAsk = (r, v, plan) => !!(P?.ready && P.paired() && !plan && !v.over && r.day >= today() && !askOf(r.id));
 const evBar = (r, { plan, mineP, v, q, e, ask, better, hard, ahead }) => {
   const id = r.id, inv = () => U.btn('Invite', 'sendopen', { k: 'ev', id, m: 'invite' }, { i: 'userplus' }), anyway = () => U.btn('Plan it anyway', 'plan', { id }), more = { k: 'ev', id, d: r.day, a: r.start, e: r.end };
   if (ask) return U.btn('No', 'ano', { id }) + U.btn('Write back', 'writeback', { id }, { i: 'chat' }) + U.gold('Yes', 'ayes', { id }, { i: 'check' });
   if (!ahead || v.over) return U.btn('Share', 'sendopen', { k: 'ev', id, m: 'share' }, { i: 'share' }) + (r.url ? U.gold('Their page', 'url', { url: r.url }, { i: 'web' }) : '');
-  if (WEB) return inv() + U.gold('Add to calendar', 'addcal', { id }, { i: 'calplus' });
+  if (WEB) return canAsk(r, v, plan) ? U.btn('Calendar', 'addcal', { id }, { i: 'calplus' }) + U.gold('Ask ' + esc(askNm()), 'ask', { id }, { i: 'chat' }) : inv() + U.gold('Add to calendar', 'addcal', { id }, { i: 'calplus' });
   if (mineP?.maybe) return U.btn('Take it off', 'unplan', { p: mineP.id }) + U.gold('Make it a yes', 'mkyes', { p: mineP.id }, { i: 'check' });
   if (mineP) return inv() + U.gold(mineP.gone ? 'The outing' : 'Get ready', 'outing', { p: mineP.id }, { i: 'bag' });
   if (better) return anyway() + U.gold('See ' + D.sayDay(better[0].day, better[0].day - today() < 7 ? { weekday: 'long' } : { month: 'long', day: 'numeric' }), 'open', { id: better[0].id }, { i: 'calendar' });

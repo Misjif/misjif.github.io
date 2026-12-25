@@ -8,7 +8,7 @@ const TIPS = [
   // his phone
   { id: 'n-hill', s: 'today', q: '#view .gr .hit', t: 'Your day, on a hill', x: 'The dot is now. Plans are the bold parts, the nap is violet and her shift is tan. Tap it to see what’s left of the day.' },
   { id: 'n-pick', s: 'today', q: '#deck', w: 'his', t: 'One good idea', x: 'Swipe it for two more. The words under it say when to leave, and if you’re home before the nap.' },
-  { id: 'n-plan', s: 'today', q: '#pkb .split', w: 'his', t: 'Plan it', x: 'The one gold button. It goes in your plans and your calendar. The arrow has more ways, like a maybe.' },
+  { id: 'n-plan', s: 'today', q: '#pkb .sp', w: 'his', t: 'Plan it', x: 'The one gold button. It goes in your plans and your calendar. The arrow has more ways, like a maybe.' },
   { id: 'n-rate', s: 'today', q: '#hrw', w: 'his', t: 'How was it?', x: 'One drag after an outing. What you liked comes up more, and favorites come back next year.' },
   { id: 'n-asks', s: 'today', q: '#view [data-act=ayes]', t: 'A question for you', x: 'When one of you asks about an event, it waits here until it’s answered.' },
   { id: 'h-week3', s: 'today', q: '#view .wknote', w: 'web', t: 'The week ahead', x: 'His weekly summary lands here.' },
@@ -50,7 +50,7 @@ const TIPS = [
   { id: 'v-move3', s: 'event', q: '#panel .dt[data-act=move]', w: 'his', t: 'Move it, not cancel', x: 'Another day of its run, in one tap. Your calendar follows.' },
   { id: 'v-ask3', s: 'event', q: '#panel [data-act=ask]', t: 'Ask each other', x: 'A quick question about this one. The answer is yes, no, or a message.' },
   { id: 'v-send3', s: 'event', q: '#panel .bar [data-act=sendopen]', t: 'Invite them', x: 'A text with when you’re leaving, and a page with the details. They don’t need the app.' },
-  { id: 'v-plan3', s: 'event', q: '#panel .bar .split', w: 'his', t: 'Plan it', x: 'It goes in your plans and your calendar. The arrow has more ways.' },
+  { id: 'v-plan3', s: 'event', q: '#panel .bar .sp', w: 'his', t: 'Plan it', x: 'It goes in your plans and your calendar. The arrow has more ways.' },
   // a place
   { id: 'd-say', s: 'idea', q: '#panel .say', t: 'Is it a good day for it?', x: 'If it’s open, how busy it gets, and when to go.' },
   { id: 'd-day', s: 'idea', q: '#panel .dts', t: 'Another day?', x: 'Tap one, and the visit moves to it.' },

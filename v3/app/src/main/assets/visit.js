@@ -89,10 +89,10 @@ const lineOf = (r, v = null) => { const pl0 = r.place ? shortPlace(r.place) : r.
 const shortPlace = s => String(s).replace(/^The /, '').replace(/^Lexington (Public Library )/, '$1').replace(/^Lexington Public Library\s*[-–·]?\s*/, '').split(' · ')[0].split(/,\s/)[0].trim();
 
 // THE DAY'S LINE on the ground: the nap, her shift, what's planned (or the pick), from what the day holds
-const groundOf = (day, { pick = null, marks = [], done = false } = {}) => {
+const groundOf = (day, { pick = null, marks = [], done = false, own = '' } = {}) => {   // own: the plan the page is about; its words come first
   const kid = little(), [n0, n1] = NAP(), S0 = [], M0 = [], set = sunSet(day), w = isWork(day) ? winOf(day) : null, t = today(), c = day === t ? clock() : null, sh = S.cal?.work?.[day];
   if (w && !WEB) { const a = sh?.s ?? 420; S0.push([a, w[0], 'work']); M0.push([(Math.max(420, a) + Math.min(n0, w[0])) / 2, (herName() || 'She') + ' works', 'c', 'w', 3], [w[0], 'Home at ' + hmB(w[0]), 'c', 'w', 2]); }
-  for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), back = Math.ceil(((WEB ? p.end : endOf(p)) + (WEB ? 20 : driveOf(p))) / 5) * 5, v = Math.min(G19, back), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(back) : 'Out until ' + hmB(back)), 'c', '', 4]); }
+  for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), back = Math.ceil(((WEB ? p.end : endOf(p)) + (WEB ? 20 : driveOf(p))) / 5) * 5, v = Math.min(G19, back), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(back) : 'Out until ' + hmB(back)), 'c', '', p.id === own ? 7 : 4]); }
   if (pick && !S0.some(([a, b, k]) => (k === 'ink' || k === 'gh') && a < pick[1] && b > pick[0])) S0.push([pick[0], pick[1], pick[2] ?? 'gh']);
   if (kid) { const past = c != null && c > n1; S0.push([n0, n1, past ? 'dn' : 'nap']); M0.push([(n0 + n1) / 2, c != null && c >= n0 && c < n1 ? 'Nap until ' + hm0(n1) : 'Nap', 'c', past ? '' : 'z', 5]); M0.push([BED(), 'Bed ' + hmB(BED()), 'r', '', 1]); }
   if (!w && set < G19 && !(c != null && c > set + 5)) M0.push([Math.min(set + 21, 1110), 'Dark ' + hm0(set), 'r', '', 2]);

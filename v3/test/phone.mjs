@@ -663,7 +663,7 @@ await step('tickets, parking and the walk in', async () => {
   await tap('#panel [data-act=lots]', .5, .5, 1000); is('…the closest anyone can use, the private lot left out', await js('[...document.querySelectorAll("#pnl [data-act=parkpick]")].map(b => b.closest(".lots > div, .row, li, .st")?.querySelector("h3, b")?.textContent).join(", ")'), 'Free Lot, Test Garage, Store Lot'); await shot('31d2-lots');
   const asked = (await seen()).filter(x => x.startsWith('overpass-api.de/')); yes('…asked of OpenStreetMap by the places’ points, once each: ' + asked.length, asked.length >= 1 && asked.length <= 3 && asked.every(x => /around%3A800%2C\d+\./.test(x)));
   await tap('#pnl [data-act=parkpick]', .5, .5, 900); await js('FE.S.pnl && FE.back()'); await wait(400); yes('…pick one, and the line goes there', /Free Lot/.test(await body()));
-  await tap('#panel [data-act=ogo]', .5, .5, 1200); yes('on the way: the bar says We’ve parked: ' + await text('#panel .bar'), await has('#panel .bar [data-act=opark]')); await shot('31e-outing-driving');
+  await tap('#panel [data-act=ogo]', .5, .5, 2500); console.log('We’re leaving opens: ' + top()); await home(); yes('on the way: the bar says We’ve parked: ' + await text('#panel .bar'), await has('#panel .bar [data-act=opark]')); await shot('31e-outing-driving');
   await tap('#panel .bar [data-act=opark]', .5, .5, 1600); yes('parked: the tickets come up, the screen all the way up', await js('FE.S.info === "tixshow" && FamilyAndroid.isBright()')); await shot('31f-tickets-at-the-door');
   await back(); yes('…Back is the outing, saying We’re in', await js('FE.S.info === "outing" && !FamilyAndroid.isBright()') && await has('#panel .bar [data-act=oin]')); await tap('#panel .bar [data-act=oin]', .5, .5, 1000); yes('…and in', await js(`!!FE.S.plans[${P}].inside`)); await shot('31f2-inside');
   // a screenshot shared to the app: kept sealed, then "Save it to which plan?"
@@ -689,7 +689,7 @@ await step('the small widgets', async () => {
   if (FAKE) return skip('the small widgets: only on Android');
   await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 2000);
   const xml = ui(); fs.writeFileSync(`${OUT}/ui-small-widgets.xml`, xml); await shot('27-small-widgets');
-  const bar = findAll(xml, /^Search events, places, days$/)[0], pick = findAll(xml, /^One tap: the app picks/)[0];
+  const bar = findAll(xml, /^Search, or say what you want$/)[0], pick = findAll(xml, /^One tap: the app picks/)[0];
   yes('2.5: Next up shows: ' + (findAll(xml, /^Next up: /)[0]?.t ?? ''), findAll(xml, /^Next up/).length >= 1); yes('…the search bar', !!bar); yes('…and Pick for me', !!pick);
   if (bar) { sh(`input tap ${bar.x} ${bar.y}`); await wait(2500); await attach(); yes('the search bar opens Find, ready to type', await until('FE.S.tab === "explore" && document.activeElement?.id === "q"', 8000)); await shot('27a-find-ready'); await key('BACK', 600); }
   await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 1500); const p2 = findAll(ui(), /^One tap: the app picks/)[0];
@@ -781,7 +781,7 @@ await step('the widget’s email from Gmail itself', async () => {
   if (FAKE) return skip('Gmail itself: only on Android');
   await tab('today', 500); sh(`cmd notification disallow_listener ${PKG}/${PKG}.MailListener`); is('not signed in to start with', JSON.parse(await js('FamilyAndroid.gmailState()')).in, false);
   await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(600); await js('FE.ACTS.mailset({ dataset: {} })'); await wait(1000);
-  yes('Settings, The widget’s email: Sign in with Google, before the alerts: ' + await text('#panel [data-act=gmailin]'), /Google/.test(await text('#panel [data-act=gmailin]') ?? '') && await js('(() => { const g = document.querySelector("#panel [data-act=gmailin]"), a = document.querySelector("#panel [data-act=mailaccess]"); return !!g && !!a && !!(g.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING); })()')); await shot('33a-gmail-signin');
+  yes('Settings, The widget’s email: Sign in with Google, before the alerts: ' + await text('#panel [data-act=gmailin]'), /Gmail.*Sign in/.test(await text('#panel [data-act=gmailin]') ?? '') && await js('(() => { const g = document.querySelector("#panel [data-act=gmailin]"), a = document.querySelector("#panel [data-act=mailaccess]"); return !!g && !!a && !!(g.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING); })()')); await shot('33a-gmail-signin');
   await tap('#panel [data-act=gmailin]', .5, .5, 1500); let gs = {};
   for (let i = 0; i < 40; i++) { try { gs = JSON.parse(await js('FamilyAndroid.gmailState()')); } catch { gs = {}; } if (gs.err) break; const t = top(); if (t && t !== MAIN) { console.log('Google’s screen: ' + t); if (i < 3) await shot('33b-google-sheet'); await key('BACK', 1500); } await wait(500); }
   await ensure(); gs = JSON.parse(await js('FamilyAndroid.gmailState()')); await wait(800); const gsay = await body();
@@ -954,7 +954,7 @@ await step('big text', async () => {
   await fits('an event', 'FE.ACTS.open({ dataset: { id: FE.S.events.find(r => !r.deal && r.day > FE.today()).id } })'); await fits('tickets', shut + 'FE.openSheet(FE.S.events.find(r => /^Santa Breakfast/.test(r.title)).id)'); await fits('a place', shut + 'FE.openIdea("aviation")'); await fits('Settings', shut + 'FE.ACTS.info({ dataset: {} })'); await fits('Event sources', 'FE.ACTS.srcs({ dataset: {} })'); await fits('the check-in', shut + 'FE.ACTS.checkin({ dataset: {} })'); await fits('Decide', shut + 'FE.ACTS.decide({ dataset: { d: String(FE.today() + 2), a: "900", e: "1080" } })'); await tab('today', 300);
   if (FAKE) return;
   await key('HOME', 800); await lab('374x419,179x204', 2500); let xml = ui(); await shot('29-big-widgets'); yes('big text: the big and the small widget still show the time, the weather and the answer', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, WX).length >= 2 && findAll(xml, LEAD).length >= 2);
-  await lab('next:179x204,search:374x70,pick:179x70', 2000); xml = ui(); await shot('29-big-small-widgets'); yes('big text: Next up, the search bar and Pick for me keep their words', findAll(xml, /^Next up/).length >= 1 && findAll(xml, /^Search /).length >= 1 && findAll(xml, /^One tap: the app picks/).length >= 1);
+  await lab('next:179x204,search:374x70,pick:179x70', 2000); xml = ui(); await shot('29-big-small-widgets'); yes('big text: Next up, the search bar and Pick for me keep their words', findAll(xml, /^Next up/).length >= 1 && findAll(xml, /^Search, or say/).length >= 1 && findAll(xml, /^One tap: the app picks/).length >= 1);
   sh('settings put system font_scale 1.0'); await wait(1000); await key('HOME', 600); sh(`am force-stop ${PKG}`);
 });
 
