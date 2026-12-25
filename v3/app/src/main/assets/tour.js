@@ -4,6 +4,7 @@
 // Each tip has its own id, so a new feature's tip shows once after an update. To add one: a row here (page, what it points at, title, words)
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 const TIPS = [
+  { id: 'new-3', s: 'today', q: '#pkt, #view .deck + .in', w: 'his', up: 1, t: 'This is 3.0', x: 'Everything you had is still here. Each page starts with the answer, and the rest hangs on one line, in the order you need it.' },   // only where 2.x was before
   { id: 'q-help3', s: 'today', q: '#view .qb', t: 'Tips for any page', x: 'Tap the ? at the top of a page for a short tour of it. Tap it again to stop.' },
   // his phone
   { id: 'n-hill', s: 'today', q: '#view .gr .hit', t: 'Your day, on a hill', x: 'The dot is now. Plans are the bold parts, the nap is violet and her shift is tan. Tap it to see what’s left of the day.' },
@@ -74,14 +75,19 @@ const TIPS = [
 ];
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
-const tipOK = t => !t.w || (t.w === 'web') === WEB;
+// the phone had the app before 3.0: it has seen tips that aren't here any more
+const upgraded = () => Object.keys(S.tips.seen ?? {}).some(k => !TIPS.some(t => t.id === k));
+const tipOK = t => (!t.w || (t.w === 'web') === WEB) && (!t.up || upgraded());
 const TIPPAGES = ['checkin', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs'];
 const screenNow = () => (S.info === true ? 'settings' : S.info ? (TIPPAGES.includes(S.info) ? S.info : null) : S.idea ? 'idea' : S.open ? 'event' : S.tab);
 const shown = q => { for (const e of document.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) return e; } return null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
-let tourNap = null;   // Back on a tip rests the tour for that page, so the next Back can leave the app
-const maybeTour = () => { if (tourNap && tourNap !== screenNow()) tourNap = null; if (!S.tips.on || tour || tourNap || S.pnl || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || S.pnl || !S.tips.on || !tipsAllowed()) return; const L = tipsHere(false); if (L.length) startTour(L); }, 900); };
+let tourAll = false, tourNap = null;   // Back on a tip rests the tour for that page, so the next Back can leave the app
+const maybeTour = () => { if (tourNap && tourNap !== screenNow()) tourNap = null; if (!S.tips.on || tour || tourNap || S.pnl || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || S.pnl || !S.tips.on || !tipsAllowed()) return; 
+  // by themselves only a page's first few come, and only once: the ? and Learn the app (tourAll) have all of them
+  const L = tipsHere(false).filter(t => tourAll || !S.tips.had?.[t.id]), all = tourAll; tourAll = false; if (!L.length) return;
+  if (!all) { S.tips.had ??= {}; for (const t of L) S.tips.had[t.id] = 1; saveTips(); } startTour(all ? L : L.slice(0, L[0].up ? 5 : 4)); }, 900); };
 const startTour = L => { tour = { L, i: 0 }; showTip(); deep(); };   // deep: Android's Back comes to the page while a tip is up
 const endTour = () => { tour = null; $('#tour')?.remove(); deep(); };
 const showTip = () => {
@@ -89,7 +95,7 @@ const showTip = () => {
   const t = tour.L[tour.i], e = shown(t.q);
   if (!e) { tour.L.splice(tour.i, 1); if (!tour.L.length) endTour(); else { tour.i = Math.min(tour.i, tour.L.length - 1); showTip(); } return; }
   S.tips.seen[t.id] = 1; saveTips();
-  if (!e.closest('#tabs, .top, .bar')) e.scrollIntoView({ block: 'center' });
+  if (!e.closest('#tabs, .top, .bar')) e.scrollIntoView({ block: 'center' }); else if (e.closest('.top') && e.getBoundingClientRect().top < 24) (SHEET.hidden ? window : PANEL).scrollTo(0, 0);   // the buttons at the top went up with the page
   requestAnimationFrame(() => requestAnimationFrame(() => drawTip(t, e)));
 };
 // the lit thing, a line from it, and the words at its other end: under it when it's in the upper part of the screen, over it otherwise

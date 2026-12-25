@@ -85,7 +85,7 @@ const goPart = k => {
   else if (k === 'event') { go('today'); const r = live().find(x => !x.deal) ?? S.events[0]; if (r) openSheet(r.id); else toast('Its tips show on the first event you open'); }
   else if (k === 'outing') { const pl = WEB ? null : outingNow(); go('today'); if (pl) openOuting(pl.id); else toast('These show on your next outing day'); }
   else if (k === 'settings') { go('today'); openInfo(); }
-  maybeTour();
+  tourAll = true; maybeTour();
 };
 const playPart = k => { const p = PARTS.find(x => x[0] === k); if (!p) return; for (const t of partTips(p)) delete S.tips.seen[t.id]; goPart(k); };
 const SET_ACTS = {
@@ -95,7 +95,7 @@ const SET_ACTS = {
   wallset: () => { try { A?.setWallpaper ? A.setWallpaper() : A?.system?.('wallpaper'); } catch {} },   // 2.2: Android's own preview, with Set wallpaper
   learn: () => openPage('learn'), times: () => openPage('times'), nudges: () => openPage('nudges'), apps: () => openPage('apps'), about: () => openPage('about'), locp: () => openPnl('loc'),
   lresume: () => { const p = PARTS.find(x => partTips(x).some(t => !S.tips.seen[t.id])); if (p) goPart(p[0]); else toast('You’ve seen every tip'); },
-  lstart: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); maybeTour(); },
+  lstart: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); tourAll = true; maybeTour(); },
   lpart: b => playPart(b.dataset.k),
   offnudge: () => { S.prefs.offNudge = S.prefs.offNudge === false; store.set('prefs', S.prefs); paint(); toWidget(); },
   wsky: () => { S.prefs.wsky = S.prefs.wsky === false; store.set('prefs', S.prefs); paint(); toWidget(); },   // 2.5
