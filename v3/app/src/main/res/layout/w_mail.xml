@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.12: THE NEWEST EMAILS (one to three, his pick), beside the second and third picks, under a privacy cover. The cover opens with
+     a tap on it, or only with the corner button, or (a list) with a swipe up: his pick in Settings. It closes again by itself. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mail"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_marginStart="8dp"
+    android:layout_marginTop="3dp"
+    android:layout_marginBottom="3dp"
+    android:layout_weight="0.62"
+    android:visibility="gone">
+    <LinearLayout
+        android:id="@+id/mrows"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/w_mailbg"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="26dp"
+        android:paddingBottom="5dp">
+        <LinearLayout
+            android:id="@+id/mr1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/mf1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:shadowColor="#A6000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_ink"
+                android:textSize="12.5sp" />
+            <TextView
+                android:id="@+id/ms1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:shadowColor="#A6000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_soft2"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/mr2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/mf2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:shadowColor="#A6000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_ink"
+                android:textSize="12.5sp" />
+            <TextView
+                android:id="@+id/ms2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:shadowColor="#A6000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_soft2"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/mr3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/mf3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:shadowColor="#A6000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_ink"
+                android:textSize="12.5sp" />
+            <TextView
+                android:id="@+id/ms3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:shadowColor="#A6000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_soft2"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <!-- swipe (2.12.1): a list of two pages, the cover and the emails, each exactly as tall as the list (worked out from the widget's
+         size, a little inside the box, centered): a swipe up slides the cover away, down slides it back. 2.12's cover was 14 dp
+         taller than its box, so it slid a little; 2.12.1's first try, a stack of cards, showed the emails' card peeking out -->
+    <ListView
+        android:id="@+id/mlist"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_vertical"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:visibility="gone" />
+    <!-- the cover: an envelope, and how it opens. 2.12.2: clear, so it looks like the widget's own background ("blends in"); the
+         emails under it are hidden, not just covered (INVISIBLE), so nothing shows through -->
+    <LinearLayout
+        android:id="@+id/mcover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical">
+        <ImageView
+            android:id="@+id/mcico"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:alpha="0.85"
+            android:importantForAccessibility="no"
+            android:src="@drawable/wi_mail" />
+        <TextView
+            android:id="@+id/mcovt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:shadowColor="#A6000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:textColor="@color/w_soft2"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+    <!-- the corner button: opens the cover (corner mode) or closes it again -->
+    <ImageView
+        android:id="@+id/meye"
+        tools:ignore="ContentDescription"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_gravity="bottom|end"
+        android:alpha="0.8"
+        android:padding="7dp"
+        android:src="@drawable/wi_eyeoff" />
+</FrameLayout>

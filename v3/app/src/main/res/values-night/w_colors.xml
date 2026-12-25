@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the Home screen widget in the phone's dark theme: the same dusk, deeper -->
+    <color name="w_bg_top">#9E143049</color>
+    <color name="w_bg_deep">#BD0E1633</color>
+    <color name="w_list">#12FFFFFF</color>
+    <color name="w_ink">#F0F4FF</color>
+    <color name="w_soft">#B0C1DC</color>
+    <color name="w_soft2">#C9D5EA</color>
+</resources>

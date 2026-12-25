@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.2: the moving lock screen wallpaper (SkyWallpaper.java) -->
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/wall_desc"
+    android:thumbnail="@drawable/wall_thumb" />

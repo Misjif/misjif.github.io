@@ -1,0 +1,4 @@
+/* Her iPhone's copy of the app: the room the phone keeps at the top and bottom (the Android app gets these from the phone) */
+:root { --safe-t: env(safe-area-inset-top, 20px); --safe-b: env(safe-area-inset-bottom, 0px); --kb: 0px; }
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
+input, textarea { -webkit-user-select: text; user-select: text; }

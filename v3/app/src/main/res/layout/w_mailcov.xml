@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.12.1: the swipe list's first page: the cover, an envelope and "Swipe up to show" (its height set to the list's).
+     2.12.2: clear, like the widget's own background; the emails are on the other page, out of the list's view -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mcrow"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical">
+    <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:alpha="0.85"
+        android:importantForAccessibility="no"
+        android:src="@drawable/wi_mail" />
+    <TextView
+        android:id="@+id/mcrowt"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:shadowColor="#A6000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:textColor="@color/w_soft2"
+        android:textSize="11.5sp" />
+</LinearLayout>

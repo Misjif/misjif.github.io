@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.4: the search bar widget (4 x 1): the bar opens Find with the keyboard up; the map opens Find's map -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sbar" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="18dp" android:paddingEnd="6dp">
+    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/w_i_search" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/stext" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp"
+        android:ellipsize="end" android:maxLines="1" android:text="@string/w_search_hint" android:textColor="@color/w_soft2" android:textSize="15sp" android:shadowColor="#A6000000" android:shadowDy="1" android:shadowRadius="5" />
+    <ImageView android:id="@+id/smap" android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/w_round"
+        android:src="@drawable/w_i_map" android:contentDescription="@string/w_search_map" />
+</LinearLayout>

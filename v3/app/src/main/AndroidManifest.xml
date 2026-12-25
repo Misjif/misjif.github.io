@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Internet for the event sites, the library, the forecast and Wikipedia; the calendar to see what fits (read only, after Android asks).
+     Nothing else. The Home screen widget shows what the app works out, and refreshes in the background every few hours. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- 1.16: plans he commits to go into his own calendar (and come off again) -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- 2.12: to see whether Auto-sync is off for his calendar (then plans reach Google only once it's on); granted at install -->
+    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
+    <!-- the camera: only to scan the other phone's pairing code, inside the app -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- 1.12: the nudges (the weekly check-in, an open weekend), asked for once, two a day at most -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 1.17: where he is, only during a planned outing, to ask how it was once he has left (and with the app closed: all the time) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- the widget's clock opens the phone's alarms; the Clock app asks its callers for this (granted with the app, no question) -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- the widget's refresh waits for a connection: Android grants this one with the app, it asks nothing -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 2.2: the countdown to leaving can show as a Live Update on Android 16 (a promoted notification) -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
+    <!-- 2.13: the widget's email straight from Gmail is checked every 15 minutes or so; this keeps that check after the phone restarts, and
+         (2.13.1) puts the reminders back in then (granted with the app, it asks nothing). Signing in to Gmail happens on Google's own sheet: no permission for it here -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- the weather on the widget opens the phone's own forecast: Pixel Weather, or else a search for the weather -->
+    <queries>
+        <package android:name="com.google.android.apps.weather" />
+        <!-- 1.16: the widget's date opens Nori, his family calendar (or else Google Calendar) -->
+        <package android:name="ai.domusnext.nori" />
+        <package android:name="com.google.android.calendar" />
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
+        <!-- 2.4: Settings, The widget: what each spot opens is his pick among the phone's apps (calendars and clocks first) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_CALENDAR" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <!-- 2.12: Settings, Your apps: the maps apps (directions, Waze for him) and the email apps (the widget's email) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <package android:name="com.waze" />
+        <package android:name="com.google.android.gm" />
+    </queries>
+
+    <application
+        android:label="@string/name"
+        android:icon="@mipmap/icon"
+        android:roundIcon="@mipmap/icon"
+        android:theme="@style/App"
+        android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
+        android:usesCleartextTraffic="false"
+        android:supportsRtl="false">
+
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+
+        <!-- 2.1: the calendar file of a Share or an Invite, read only, to the app it's shared with (Files.java) -->
+        <provider
+            android:name=".Files"
+            android:authorities="app.blackmoor.familyevents.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:label="@string/short_name"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize|stateHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 2.3: Family Events in the phone's Share menu: a link shared to it opens "Add from a link" -->
+            <intent-filter android:label="@string/share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- 2.12: a ticket in the Share menu too: a screenshot, a photo or a PDF goes into a plan's tickets -->
+            <intent-filter android:label="@string/share_ticket">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />   <!-- 2.4: long-press the app icon -->
+        </activity>
+
+        <!-- 2.12: an email on the widget, opened in the email app (MailOpen.java) -->
+        <activity
+            android:name=".MailOpen"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- 2.12: the widget's email: the new-mail alerts of the one email app he picks, read on the phone (MailListener.java).
+             Android asks him to turn on Notification access for it, in its own Settings. -->
+        <service
+            android:name=".MailListener"
+            android:exported="true"
+            android:label="@string/mail_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 2.13: the widget's email straight from Gmail, after he signs in (GmailSync.java): its checks run here, with no screen -->
+        <service
+            android:name=".GmailSync"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- the widget's list: a star is saved without opening the app; everything else opens it (TapActivity.java) -->
+        <activity
+            android:name=".TapActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Family Events, the Home screen widget: the day, its weather, the week, what fits and what's coming -->
+        <receiver
+            android:name=".Nudge"
+            android:exported="false" />
+        <receiver
+            android:name=".Leave"
+            android:exported="false" />
+        <receiver
+            android:name=".Countdown"
+            android:exported="false" />
+        <!-- 2.13.1: after the phone restarts, the morning brief, the leave reminders and How was it go back in at once (Restart.java) -->
+        <receiver
+            android:name=".Restart"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 2.2: the moving lock screen wallpaper: the farm sky of the hour and the weather -->
+        <service
+            android:name=".SkyWallpaper"
+            android:exported="true"
+            android:label="@string/wall_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/sky_wallpaper" />
+        </service>
+        <receiver
+            android:name=".EventsWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/events_widget" />
+        </receiver>
+        <!-- 2.4: the small widgets (SmallWidgets.java) -->
+        <receiver android:name=".SmallWidgets$Next" android:exported="false" android:label="@string/w_next_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_widget" />
+        </receiver>
+        <receiver android:name=".SmallWidgets$Search" android:exported="false" android:label="@string/w_search_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/search_widget" />
+        </receiver>
+        <receiver android:name=".SmallWidgets$Pick" android:exported="false" android:label="@string/w_pick_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pick_widget" />
+        </receiver>
+
+        <!-- the widget's refresh in the background, every few hours, with the app's own page and no screen -->
+        <service
+            android:name=".RefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

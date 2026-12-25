@@ -1,0 +1,260 @@
+package app.blackmoor.familyevents;
+
+import android.Manifest;
+import android.accounts.Account;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.CalendarContract;
+import android.provider.CalendarContract.Calendars;
+import android.provider.CalendarContract.Events;
+import android.util.Log;
+
+import org.json.JSONObject;
+
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.TimeZone;
+
+/**
+ * 1.16: a plan goes into his own calendar (his Google account's main one) the moment he commits to it, and comes off again with
+ * "Not going after all". The app remembers which entries are its own: its own reading of his calendar skips them (they are the
+ * plans themselves, not other things in his day), and it never deletes anything else.
+ */
+final class CalWrite {
+    private static final String TAG = "CalWrite", PREFS = "calwrite";
+
+    static boolean allowed(Context c) {
+        return c.checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+                && c.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    /** The entries the app put in his calendar (event ids). */
+    static Set<String> ours(Context c) { return prefs(c).getStringSet("ids", Collections.emptySet()); }
+
+    private static final String WRITABLE = Calendars.VISIBLE + "=1 AND " + Calendars.CALENDAR_ACCESS_LEVEL + ">=" + Calendars.CAL_ACCESS_CONTRIBUTOR;
+
+    /** His main calendar: the one he picked in Settings (2.12) while it's still there, else a Google account's own (primary) calendar,
+     *  else any calendar of his he can add to. -1 if none. 2.12: in a steady order (by id), so with two Google accounts on the phone
+     *  plans always go to the same one. */
+    static long target(Context c) {
+        long picked = prefs(c).getLong("cal", -1);
+        String[] cols = {Calendars._ID, Calendars.ACCOUNT_TYPE, Calendars.IS_PRIMARY, Calendars.ACCOUNT_NAME, Calendars.OWNER_ACCOUNT};
+        long best = -1; int top = -1;
+        try (Cursor k = c.getContentResolver().query(Calendars.CONTENT_URI, cols, WRITABLE, null, Calendars._ID + " ASC")) {
+            while (k != null && k.moveToNext()) {
+                if (k.getLong(0) == picked) return picked;
+                String type = k.getString(1), name = k.getString(3), owner = k.getString(4);
+                int s = ("com.google".equals(type) ? 4 : 0) + (!k.isNull(2) && k.getInt(2) == 1 ? 2 : 0) + (name != null && name.equals(owner) ? 1 : 0);
+                if (s > top) { top = s; best = k.getLong(0); }
+            }
+        } catch (RuntimeException e) { Log.w(TAG, "no calendars: " + e); }
+        return best;
+    }
+
+    /** 2.12: the calendars plans can go into, for Settings: [{id, name, acct, on (the one they go into now)}] */
+    static String list(Context c) {
+        org.json.JSONArray out = new org.json.JSONArray();
+        long now = target(c);
+        try (Cursor k = c.getContentResolver().query(Calendars.CONTENT_URI, new String[]{Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE}, WRITABLE, null, Calendars._ID + " ASC")) {
+            while (k != null && k.moveToNext()) {
+                String type = k.getString(3), acct = k.getString(2);
+                out.put(new JSONObject().put("id", k.getLong(0)).put("name", k.isNull(1) ? "" : k.getString(1))
+                        .put("acct", CalendarContract.ACCOUNT_TYPE_LOCAL.equals(type) ? "This phone only" : acct == null ? "" : acct).put("on", k.getLong(0) == now));
+            }
+        } catch (RuntimeException | org.json.JSONException e) { Log.w(TAG, "list: " + e); }
+        return out.toString();
+    }
+
+    /** 2.12: his pick of calendar for plans (from the list above) */
+    static boolean pick(Context c, long id) {
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Calendars.CONTENT_URI, id), new String[]{Calendars._ID}, WRITABLE, null, null)) {
+            if (k == null || !k.moveToFirst()) return false;
+        } catch (RuntimeException e) { return false; }
+        prefs(c).edit().putLong("cal", id).apply();
+        return true;
+    }
+
+    /** 2.12: whether this phone sends calendar changes to Google on its own: off when Auto-sync is off for the phone or for that
+     *  account's calendar. Then nothing reaches Google (or Nori) until it's on, so Settings says so. */
+    static boolean syncOff(Context c) {
+        long cal = target(c); if (cal < 0) return false;
+        Account a = accountOf(c, cal); if (a == null) return false;
+        try { return !ContentResolver.getMasterSyncAutomatically() || !ContentResolver.getSyncAutomatically(a, CalendarContract.AUTHORITY); }
+        catch (SecurityException e) { return false; }
+    }
+
+    private static Account accountOf(Context c, long cal) {
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Calendars.CONTENT_URI, cal), new String[]{Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE}, null, null, null)) {
+            if (k == null || !k.moveToFirst() || k.isNull(0) || k.isNull(1) || CalendarContract.ACCOUNT_TYPE_LOCAL.equals(k.getString(1))) return null;
+            return new Account(k.getString(0), k.getString(1));
+        } catch (RuntimeException e) { return null; }
+    }
+
+    /** The account the plans go to, for About ("" if none). */
+    static String name(Context c) {
+        long id = target(c); if (id < 0) return "";
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Calendars.CONTENT_URI, id), new String[]{Calendars.ACCOUNT_NAME, Calendars.CALENDAR_DISPLAY_NAME}, null, null, null)) {
+            if (k != null && k.moveToFirst()) { String a = k.getString(0); return a != null && a.contains("@") ? a : k.getString(1) != null ? k.getString(1) : ""; }
+        } catch (RuntimeException e) { Log.w(TAG, "name: " + e); }
+        return "";
+    }
+
+    /** Adds a plan: {title, where, url, day (the app's day number), start and end (ms, or 0 for all day), plan (its id)}. The new entry's id, or -1. */
+    static long add(Context c, JSONObject p) {
+        if (!allowed(c)) return -1;
+        long cal = target(c); if (cal < 0) return -1;
+        ContentValues v = valuesOf(p);
+        v.put(Events.CALENDAR_ID, cal);
+        Uri u;
+        try {
+            ContentValues w = new ContentValues(v);
+            w.put(Events.CUSTOM_APP_PACKAGE, c.getPackageName());
+            w.put(Events.CUSTOM_APP_URI, "fe-plan://" + Uri.encode(p.optString("plan")));
+            u = c.getContentResolver().insert(Events.CONTENT_URI, w);
+        } catch (RuntimeException e) {   // a calendar that won't take the app's own fields still takes the plan
+            try { u = c.getContentResolver().insert(Events.CONTENT_URI, v); } catch (RuntimeException f) { Log.w(TAG, "not added: " + f); return -1; }
+        }
+        if (u == null) return -1;
+        long id = ContentUris.parseId(u);
+        Set<String> s = new HashSet<>(ours(c)); s.add(String.valueOf(id));
+        prefs(c).edit().putStringSet("ids", s).apply();
+        sendSoon(c, cal);
+        return id;
+    }
+
+    /** 2.12: a plan that moved (Running late, a swap) changes its own entry instead of a removal and a new one: one change to send,
+     *  and Nori never shows both for a while. False if the entry isn't there any more (the page then adds a new one). */
+    static boolean update(Context c, long id, JSONObject p) {
+        if (id <= 0 || !allowed(c) || !ours(c).contains(String.valueOf(id))) return false;
+        Uri one = ContentUris.withAppendedId(Events.CONTENT_URI, id);
+        long cal;
+        try (Cursor k = c.getContentResolver().query(one, new String[]{Events.CALENDAR_ID, Events.DELETED}, null, null, null)) {
+            if (k == null || !k.moveToFirst() || (!k.isNull(1) && k.getInt(1) == 1)) return false;
+            cal = k.getLong(0);
+        } catch (RuntimeException e) { return false; }
+        ContentValues v = valuesOf(p);
+        if (p.optLong("start") > 0) v.put(Events.ALL_DAY, 0);
+        if (!v.containsKey(Events.EVENT_LOCATION)) v.put(Events.EVENT_LOCATION, "");
+        int n;
+        try {
+            ContentValues w = new ContentValues(v);
+            w.put(Events.CUSTOM_APP_URI, "fe-plan://" + Uri.encode(p.optString("plan")));
+            n = c.getContentResolver().update(one, w, null, null);
+        } catch (RuntimeException e) {
+            try { n = c.getContentResolver().update(one, v, null, null); } catch (RuntimeException f) { Log.w(TAG, "not changed: " + f); return false; }
+        }
+        if (n > 0) sendSoon(c, cal);
+        return n > 0;
+    }
+
+    /** What goes into an entry: the title, the place, a line about the app and the event's page, and its times (or all day) */
+    private static ContentValues valuesOf(JSONObject p) {
+        ContentValues v = new ContentValues();
+        v.put(Events.TITLE, p.optString("title"));
+        String where = p.optString("where"), url = p.optString("url");
+        if (!where.isEmpty()) v.put(Events.EVENT_LOCATION, where);
+        v.put(Events.DESCRIPTION, "Planned in Lexington Family Events" + (url.startsWith("https://") ? "\n" + url : ""));
+        long start = p.optLong("start"), end = p.optLong("end"), day = p.optLong("day");
+        if (start > 0) { v.put(Events.DTSTART, start); v.put(Events.DTEND, Math.max(end, start + 30 * 60_000L)); v.put(Events.EVENT_TIMEZONE, "America/New_York"); }
+        else { long u = day * 86_400_000L; v.put(Events.ALL_DAY, 1); v.put(Events.DTSTART, u); v.put(Events.DTEND, u + 86_400_000L); v.put(Events.EVENT_TIMEZONE, "UTC"); }
+        v.put(Events.AVAILABILITY, Events.AVAILABILITY_BUSY);
+        return v;
+    }
+
+    /** 2.10.1: asks for the change to go up to its account now (Google's calendar app, and Nori, only know an entry once it's there).
+     *  2.12: after every change, the removals too (before, a removal waited for the phone's own sync, which Android holds back about
+     *  30 seconds and then fits in when it can, and longer after many changes in a row, as in testing). Sent at the front of the
+     *  queue, past any back-off, and only his changes go up, so it's quick. It keeps to his Auto-sync setting. */
+    private static void sendSoon(Context c, long cal) {
+        Account a = accountOf(c, cal); if (a == null) return;
+        try {
+            Bundle b = new Bundle();
+            b.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true);
+            b.putBoolean(ContentResolver.SYNC_EXTRAS_IGNORE_BACKOFF, true);
+            b.putBoolean(ContentResolver.SYNC_EXTRAS_UPLOAD, true);
+            ContentResolver.requestSync(a, CalendarContract.AUTHORITY, b);
+        } catch (RuntimeException e) { Log.w(TAG, "no sync asked: " + e); }
+    }
+
+    /** 2.12: where an entry is: "sent" (Google has it), "waiting" (on this phone, not sent yet), "local" (a calendar kept only on
+     *  this phone: nothing to send), "gone" (deleted or missing), or ""
+     *  (not one of its own). Your plan says which, so a slow sync shows as one instead of looking like nothing happened. */
+    static String state(Context c, long id) {
+        if (id <= 0 || !ours(c).contains(String.valueOf(id)) || !allowed(c)) return "";
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Events.CONTENT_URI, id), new String[]{Events._SYNC_ID, Events.DELETED, Events.DIRTY, Events.CALENDAR_ID}, null, null, null)) {
+            if (k == null || !k.moveToFirst() || (!k.isNull(1) && k.getInt(1) == 1)) return "gone";
+            Account a = accountOf(c, k.getLong(3));
+            if (a == null) return "local";   // a calendar on this phone only: nothing to send
+            boolean synced = !k.isNull(0) && !k.getString(0).isEmpty(), dirty = !k.isNull(2) && k.getInt(2) == 1;
+            return synced && !dirty ? "sent" : "waiting";
+        } catch (RuntimeException e) { return ""; }
+    }
+
+    /** What "On your calendar" opens, and how: "event" (the entry itself), "day" (its day and hour), "gone" (it isn't in the calendar
+     *  any more), or "" (nothing: not one of its own). */
+    static final class Shown {
+        final Intent intent; final String how;
+        Shown(Intent intent, String how) { this.intent = intent; this.how = how; }
+    }
+
+    /** 1.18: shows one of its own entries in the calendar app. Never anything it didn't add.
+     *  2.10.1: Google's calendar app says "The requested event was not found" for an entry that hasn't reached Google yet (one with
+     *  no sync id: it was just added, or the phone is offline), so such an entry opens on its day and hour instead, where it shows
+     *  once it has. One deleted in the calendar app comes back "gone", so the app can put it back. */
+    static Shown view(Context c, long id) {
+        if (id <= 0 || !ours(c).contains(String.valueOf(id))) return new Shown(null, "");
+        Uri one = ContentUris.withAppendedId(Events.CONTENT_URI, id);
+        if (!allowed(c)) return new Shown(new Intent(Intent.ACTION_VIEW, one), "event");   // can't look: as before
+        String[] cols = {Events.DTSTART, Events.DTEND, Events.ALL_DAY, Events._SYNC_ID, Events.DELETED};
+        try (Cursor k = c.getContentResolver().query(one, cols, null, null, null)) {
+            if (k == null || !k.moveToFirst() || (!k.isNull(4) && k.getInt(4) == 1)) {   // deleted in the calendar app: no longer one of its own
+                Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id)); prefs(c).edit().putStringSet("ids", s).apply();
+                return new Shown(null, "gone");
+            }
+            long start = k.getLong(0), end = k.isNull(1) ? start : k.getLong(1); boolean allDay = !k.isNull(2) && k.getInt(2) == 1;
+            String sync = k.isNull(3) ? "" : k.getString(3);
+            if (sync.isEmpty()) {
+                Uri.Builder b = CalendarContract.CONTENT_URI.buildUpon().appendPath("time");
+                ContentUris.appendId(b, allDay ? noonOf(start) : start);
+                return new Shown(new Intent(Intent.ACTION_VIEW).setData(b.build()), "day");
+            }
+            return new Shown(new Intent(Intent.ACTION_VIEW, one).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end).putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, allDay), "event");
+        } catch (RuntimeException e) { Log.w(TAG, "can't look: " + e); return new Shown(new Intent(Intent.ACTION_VIEW, one), "event"); }
+    }
+
+    /** An all-day entry is kept at midnight UTC of its date: that same date at noon, here. */
+    private static long noonOf(long utcMidnight) {
+        Calendar u = Calendar.getInstance(TimeZone.getTimeZone("UTC")); u.setTimeInMillis(utcMidnight);
+        Calendar l = Calendar.getInstance(); l.clear(); l.set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH), 12, 0);
+        return l.getTimeInMillis();
+    }
+
+    /** Takes one of its own entries back out. Never anything it didn't add. */
+    static boolean drop(Context c, long id) {
+        if (id <= 0 || !allowed(c) || !ours(c).contains(String.valueOf(id))) return false;
+        Uri one = ContentUris.withAppendedId(Events.CONTENT_URI, id);
+        long cal = -1;
+        try (Cursor k = c.getContentResolver().query(one, new String[]{Events.CALENDAR_ID}, null, null, null)) { if (k != null && k.moveToFirst()) cal = k.getLong(0); }
+        catch (RuntimeException e) { Log.w(TAG, "can't look: " + e); }
+        int n;
+        try { n = c.getContentResolver().delete(one, null, null); }
+        catch (RuntimeException e) { Log.w(TAG, "not removed: " + e); return false; }
+        Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id));
+        prefs(c).edit().putStringSet("ids", s).apply();
+        if (n > 0 && cal >= 0) sendSoon(c, cal);   // 2.12: the removal goes up now too, not whenever the phone gets to it
+        return n > 0;
+    }
+}
