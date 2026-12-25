@@ -36,15 +36,16 @@ const winLive = row => { const d = +row.dataset.d, w = winOf(d), r = row.querySe
 const dayShort = d => { const t = today(); return d <= t ? 'today' : d === t + 1 ? 'tomorrow' : d < t + 7 ? D.sayDay(d, { weekday: 'short' }) : D.sayDay(d, { month: 'short', day: 'numeric' }); };
 // BOOK AHEAD BY URGENCY (checkpoint 10): red, yellow, green, blue by when spots run out (D.urgencyOf); deeper is more urgent in a band
 const UBAND = {
-  red: { name: 'Book now', say: 'Or you may miss it: spots run out within 2 days', deep: '#FF5A5F', light: '#FFB8B8', icon: 'alert' },
-  yellow: { name: 'Book this week', say: 'In the next 3 to 6 days', deep: '#FFD23F', light: '#FFEDB3', icon: 'clock' },
-  green: { name: 'Book in 1–2 weeks', say: '7 to 20 days to go', deep: '#3EDC7E', light: '#B0F2CA', icon: 'calendar' },
-  blue: { name: 'No rush', say: '3 weeks or more, or it rarely sells out', deep: '#4DAEFF', light: '#B5DCFF', icon: 'smile' },
-  shut: { name: 'Full or closed', say: 'Check for a waitlist or another date', deep: '#A9B4CC', light: '#A9B4CC', icon: 'alert' },
+  red: { name: 'Book now', say: 'Or you may miss it: spots run out within 2 days', deep: '#FF5A5F', light: '#FFB8B8', ink: '#B3261E', icon: 'alert' },
+  yellow: { name: 'Book this week', say: 'In the next 3 to 6 days', deep: '#FFD23F', light: '#FFEDB3', ink: '#7A5200', icon: 'clock' },
+  green: { name: 'Book in 1–2 weeks', say: '7 to 20 days to go', deep: '#3EDC7E', light: '#B0F2CA', ink: '#17694A', icon: 'calendar' },
+  blue: { name: 'No rush', say: '3 weeks or more, or it rarely sells out', deep: '#4DAEFF', light: '#B5DCFF', ink: '#1C5F8C', icon: 'smile' },
+  shut: { name: 'Full or closed', say: 'Check for a waitlist or another date', deep: '#A9B4CC', light: '#A9B4CC', ink: '#575466', icon: 'alert' },
 };
 const UORDER = ['red', 'yellow', 'green', 'blue'];
 const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
 const uColor = u => { const B = UBAND[u?.band] ?? UBAND.blue; return mixHex(B.deep, B.light, u?.band === 'shut' ? 1 : .2 + .8 * (u?.score ?? .5)); };
+const uInk = u => (UBAND[u?.band] ?? UBAND.blue).ink;   // 2.13.2: the same color, dark, for words on a light card (Light and Phone colors): the bright ones were 1.3 to 2.9 to 1 there
 const urgWords = (o, short = false) => {
   const { b, u } = o, say = short ? x => cap(x) : x => b.how + ': ' + x;
   if (!u || u.band === 'shut' || b.state === 'soon') return short ? bookWords(b) : b.how + ': ' + bookWords(b);
@@ -61,7 +62,7 @@ const bookGroups = list => {
     const L = list.filter(o => (o.u?.band ?? 'shut') === band).sort((x, y) => (m === 'calm' ? x.u.score - y.u.score : y.u.score - x.u.score) || x.r.day - y.r.day);
     if (!L.length) continue;
     const B = UBAND[band];
-    h += '<div class="uhead" style="--u:' + B.deep + '">' + ic(B.icon) + '<h3>' + esc(B.name) + '</h3><span class="n">' + L.length + '</span><span class="say">' + esc(B.say) + '</span></div>' + L.map(bookCard).join('');
+    h += '<div class="uhead" style="--u:' + B.deep + ';--ui:' + B.ink + '">' + ic(B.icon) + '<h3>' + esc(B.name) + '</h3><span class="n">' + L.length + '</span><span class="say">' + esc(B.say) + '</span></div>' + L.map(bookCard).join('');
   }
   return h;
 };
@@ -87,7 +88,7 @@ const askOff = () => bookList().filter(o => o.later && o.b.risk >= 2 && o.b.stat
 const leafOf = r => '<div class="leaf"><span>' + esc(D.sayDay(r.day, { month: 'short' })) + '</span><b>' + D.partsOf(r.day).n + '</b></div>';
 const bookCard = o => {
   const { r, b, f } = o, k = D.KINDS[r.kind], st = b.state, shut = st === 'full' || st === 'closed', meta = D.sayDay(r.day, { weekday: 'short' }) + ' · ' + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : '');
-  return '<article class="ev bk u-' + (o.u?.band ?? 'blue') + '" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + ';--u:' + uColor(o.u) + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + shortDay(r.day) + ', ' + (UBAND[o.u?.band]?.name ?? '') + ', ' + urgWords(o)) + '"></button>' + leafOf(r) +
+  return '<article class="ev bk u-' + (o.u?.band ?? 'blue') + '" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + ';--u:' + uColor(o.u) + ';--ui:' + uInk(o.u) + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + shortDay(r.day) + ', ' + (UBAND[o.u?.band]?.name ?? '') + ', ' + urgWords(o)) + '"></button>' + leafOf(r) +
     '<div class="body"><div class="t">' + esc(r.title) + '</div><div class="m">' + esc(meta) + '</div><div class="bst">' + ic(st === 'soon' ? 'clock' : shut ? 'alert' : 'signup') + esc(urgWords(o)) + '</div><div class="why">' + esc((o.u?.why ?? [b.why]).slice(0, 2).join('. ')) + '</div>' +
     (o.later ? '<div class="st">' + ic('calendar') + 'Her schedule isn’t out yet for that day</div>' : fitLine(f)) +
     '<div class="bk-acts">' + (shut ? '<button class="btn glass sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + 'See page</button>' : '<button class="btn gold sm" data-act="url" data-url="' + esc(r.url) + '">' + ic('web') + (b.how === 'Tickets' ? 'Tickets' : 'Sign up') + '</button>') +

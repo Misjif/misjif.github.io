@@ -63,7 +63,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .wxw { min-width: 0; }
 .wxw b { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; }
 .wxw span { display: block; font-size: 13.5px; color: rgba(255, 255, 255, .86); margin-top: 3px; font-feature-settings: "tnum"; }
-.strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px 10px; margin-top: -8px; scroll-snap-type: x proximity; scrollbar-width: none; position: relative; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px 10px; margin-top: -8px; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; position: relative; }
 .strip::-webkit-scrollbar { display: none; }
 .tile { flex: none; width: 58px; min-height: 82px; padding: 9px 0 8px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; scroll-snap-align: start; background: linear-gradient(180deg, #4677AD, #2F5D93); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 3px 0 #152A55; text-align: center; }
 .tile .wd { font-size: 12px; font-weight: 600; color: #DCE6F6; }
@@ -200,7 +200,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pick .k .ic { width: 15px; height: 15px; }
 .pick b { margin-top: 10px; font-size: 18px; font-weight: 700; line-height: 1.22; padding-right: 22px; }
 .pick .why { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
-.pick .why .ic { width: 17px; height: 17px; color: var(--accent); }
+.pick .why .ic { width: 17px; height: 17px; color: var(--kl); }   /* 2.13.2: the card's own light color: Light's and Phone colors' accent is dark, and vanished on it */
 .pick .extra { margin-top: 7px; height: 22px; line-height: 22px; padding: 0 9px; border-radius: 11px; background: rgba(255, 255, 255, .16); font-size: 12px; font-weight: 700; }
 .pick .st2 { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 12px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .92); }
 .dot { width: 8px; height: 8px; border-radius: 4px; background: currentColor; flex: none; }
@@ -287,7 +287,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .linkbtn { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--sky); font-weight: 600; font-size: 14px; min-height: 40px; }
 .linkbtn .ic { width: 17px; height: 17px; }
 .qwhen { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 2px; padding: 5px 12px; border-radius: 999px; background: rgba(var(--w), .1); font-size: 14px; font-weight: 600; } .qwhen .ic { width: 16px; height: 16px; }   /* 1.19: the day the search understood */
-.linkbtn.qmore { margin: 0 0 4px; min-height: 36px; }
+.linkbtn.qmore { margin: 6px 20px 0; min-height: 40px; }   /* 2.13.2: it started at the screen's very edge */
 .dates { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
 .dates::-webkit-scrollbar { display: none; }
 .dates button { flex: none; min-width: 74px; padding: 9px 10px; border-radius: 16px; background: var(--card2); border: 1px solid var(--line); text-align: center; }
@@ -451,6 +451,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .uhead h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--u); }
 .uhead .n { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #10162E; background: var(--u); }
 .uhead .say { flex-basis: 100%; margin: -2px 0 0 28px; font-size: 13px; color: var(--soft); }
+.wk-row .m.u { color: var(--u); }
+html:not([data-look=dark]) .uhead, html:not([data-look=dark]) .uhead h3, html:not([data-look=dark]) .ev.bk .bst, html:not([data-look=dark]) .ev.bk .bst .ic, html:not([data-look=dark]) .wk-row .m.u { color: var(--ui); }   /* 2.13.2: dark words on light cards; the number's disc and the card's edge keep the bright color */
 .seg.bsort { margin: 6px 16px 2px; }
 
 /* 1.12: the weekly check-in, this weekend, plans */
@@ -494,7 +496,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .callout.rainsw { margin-top: 10px; } .out .callout.rainsw { margin: 0 0 12px; }
 .wkend.rate h2 { font-size: 16px; line-height: 1.3; } .wkend.rate .row { margin-top: 10px; }
 .out-when { margin: -4px 0 10px; color: var(--soft); font-size: 14px; }
-.pack { list-style: none; margin: 0 0 12px; padding: 0; } .pack li + li { border-top: 1px solid rgba(var(--w), .08); }
+ul.pack { list-style: none; margin: 0 0 12px; padding: 0; }   /* 2.13.2: ul: Find's season chips are .pack too, and lost the room at their sides */
+.pack li + li { border-top: 1px solid rgba(var(--w), .08); }
 .pack button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; }
 .pack .tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 2px solid rgba(var(--w), .35); } .pack .tick .ic { width: 18px; height: 18px; color: var(--onMint); }
 .pack button.on .tick { background: var(--mint); border-color: var(--mint); } .pack button.on { color: var(--soft); } .pack button > .ic { width: 20px; height: 20px; color: var(--soft2); flex: none; }
@@ -512,7 +515,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .btn.gotit { margin: 8px 0 0; } .ownt { flex: none; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: rgba(140, 224, 195, .16); color: var(--mint); font-style: normal; font-size: 12px; font-weight: 700; }
 .herplans .hp { padding: 10px 0; border-top: 1px solid rgba(var(--w), .08); } .herplans .wkend-h + .hp { border-top: 0; }
 .hp-t { display: flex; flex-direction: column; gap: 2px; } .hp-t b { font-size: 13.5px; color: var(--mint); } .hp-t span { font-size: 16px; font-weight: 650; } .hp-t i { font-style: normal; font-size: 13px; color: var(--soft); }
-.out .own, .out .btn.gotit { margin: -4px 0 12px; }
+/* 2.13.2: under the ring and its chips, centered as they are (it was pulled up 4 px, into the drive time) */
+.out .own { margin: 10px 0 2px; justify-content: center; } .out .own .linkbtn { margin: 0 0 0 6px; } .out > .btn.gotit { display: flex; width: fit-content; margin: 10px auto 2px; } .planbox .btn.glass.sm.gotit { margin-right: 8px; }
 .planbox > .linkbtn { display: flex; }
 
 /* 1.15: the guided tour: the page dims, the feature stays lit, a bubble says what it does */
@@ -665,9 +669,16 @@ html:not([data-look=dark]) .week .round, html:not([data-look=dark]) .info-top .r
 /* ===== 2.0, batch 2: THE PAINTED SKY at the top of Now (sky.js) ===== */
 /* the painting runs on under the day tiles: the farm's horizon sits behind the weather pills, its field behind the tiles */
 .hero.painted { min-height: calc(var(--safe-t) + 286px); padding-bottom: 18px; overflow: visible; }
+.hero.painted ~ * { position: relative; }   /* 2.13.2: the painting runs on under what follows, so all of it sits on top: a plain card (any day but today, or the notice when the sites don't answer) had its top edge painted over */
 .hero.painted::after { bottom: -118px; height: 150px; background: linear-gradient(180deg, rgba(var(--deep), 0), var(--bg2) 88%); }
 .psky { position: absolute; left: 0; right: 0; top: 0; bottom: -118px; z-index: -2; overflow: hidden; }
 .psky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 32, .40) 0%, rgba(8, 12, 32, 0) 34%); }
+/* 2.13.2: where the clouds are bright (dawn, dusk, snow, the moon), the sky behind the words is deeper, in its own color, down to just
+   above the farm: the date and the weather were about 2 to 1 there. Now every word is at least 4.5 to 1 (3 for the big ones) */
+.psky[data-key^=dawn]::after, .psky[data-key^=dusk]::after { background: radial-gradient(max(330px, 80vw) 124px at 150px 194px, rgba(34, 17, 70, .68) 0 42%, rgba(34, 17, 70, 0) 100%), linear-gradient(180deg, rgba(20, 15, 54, .56) 0, rgba(20, 15, 54, .40) 130px, rgba(20, 15, 54, 0) 226px); }
+.psky[data-key^=snow]::after { background: linear-gradient(180deg, rgba(20, 27, 58, .62) 0, rgba(24, 32, 66, .58) 236px, rgba(24, 32, 66, 0) 312px); }
+.hero[data-tone=dark] .hilo { text-shadow: 0 0 3px rgba(8, 12, 32, .95), 0 0 5px rgba(8, 12, 32, .9), 0 0 10px rgba(8, 12, 32, .8); }   /* the moon can pass right behind it */
+.psky[data-key^=night]::after { background: linear-gradient(180deg, rgba(8, 12, 32, .46) 0, rgba(8, 12, 32, .42) 236px, rgba(8, 12, 32, 0) 306px); }
 .psky .sky-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; }
 .psky.fresh .sky-img:not(.was) { animation: skyIn 2.6s ease both; }
 @keyframes skyIn { from { opacity: 0; } }
@@ -904,9 +915,9 @@ html:not([data-look=dark]) .chip2.a, html:not([data-look=dark]) .osteps i { colo
 .top h1 .addlink { float: right; margin: 4px 0 0; height: 36px; font-size: 13px; font-family: inherit; letter-spacing: 0; }
 .info-body.linkform { padding-bottom: 0; }   /* its own name: .lk is the look thumbnails in Settings */
 .linkform .lk-url { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 14px; color: var(--soft); } .linkform .lk-url .ic { width: 16px; height: 16px; }
-.linkform .field { display: block; margin-top: 10px; } .linkform .field span { display: block; font-size: 13px; color: var(--soft2); margin-bottom: 6px; }
-.linkform .field input { width: 100%; box-sizing: border-box; height: 46px; border-radius: 12px; border: 1px solid rgba(var(--w), .16); background: rgba(var(--w), .06); color: var(--ink); font: inherit; font-size: 16px; padding: 0 12px; color-scheme: inherit; }
-.linkform .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.linkform .field, .su .field { display: block; margin-top: 10px; } .linkform .field span, .su .field span { display: block; font-size: 13px; color: var(--soft2); margin-bottom: 6px; }   /* 2.13.2: .su, the setup's nap times, had no styles of their own */
+.linkform .field input, .su .field input { width: 100%; box-sizing: border-box; height: 46px; border-radius: 12px; border: 1px solid rgba(var(--w), .16); background: rgba(var(--w), .06); color: var(--ink); font: inherit; font-size: 16px; padding: 0 12px; color-scheme: inherit; }
+.linkform .field input:focus, .su .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .lk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .lk-row > * { min-width: 0; }
 .lk-times { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .lk-times button { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: 16px; text-align: left; background: rgba(var(--w), .06); border: 1.5px solid transparent; }

@@ -14,7 +14,7 @@ const skyFile = (phase, kind) => {
   return phase + (kind === 'clear' ? '-clear' : '-cloudy');
 };
 // which words read on it: dark ones on a bright midday sky, light ones on every other
-const skyTone = f => (/^(day-|snow-day)/.test(f) ? 'light' : 'dark');
+const skyTone = f => (/^day-/.test(f) ? 'light' : 'dark');   // 2.13.2: a snowy day takes light ones too: dark ones faded into its gray clouds
 // THE SUN AND THE MOON (2.8, Brian, 22 Dec 20:49: "moving sun and moon (but very slowly to mimic real solar and lunar movement across
 // the sky)"). Where they really are over Lexington, from the usual low-precision formulas (as in SunCalc): the sun to a fraction of a
 // degree, the moon to about a degree, with its phase and the tilt of its lit side. The view faces south (east on the left); the
