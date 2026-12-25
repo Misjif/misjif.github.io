@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- the day's events on the largest widget: the faintest panel, just enough to set the list apart -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/w_list" />
-    <corners android:radius="18dp" />
-</shape>
