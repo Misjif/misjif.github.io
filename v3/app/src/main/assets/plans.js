@@ -20,6 +20,8 @@ const tidyPlans = () => { const t = today(); let n = 0; for (const [id, p] of Ob
 const NAP = () => S.prefs.nap ?? [750, 870];
 const napClash = (a, e) => { const [n0, n1] = NAP(); return a < n1 && e > n0; };
 const SLOTS = () => { const [n0, n1] = NAP(); return [[570, Math.max(630, n0 - 30)], [n1 + 30, n1 + 150]]; };
+// 3.0: when to go to a place that day: the first stretch around the nap when it's open for at least an hour (it could say 9:30 for one that opens at 1)
+const slotFor = (p, day, from = -1) => { for (const [a, e] of SLOTS()) { const s = Math.max(a, from); if (s > e - 45) continue; const st = IDS.statusOf(p, day, s, S.wx); if (st.k === 'open' && st.b - s >= 60) return [s, Math.min(e, st.b)]; if (st.k === 'later' && st.a <= Math.max(e - 45, a) && st.b - st.a >= 60) return [st.a, Math.min(Math.max(e, st.a + 90), st.b)]; if (st.k === 'daily' || st.k === 'unknown') return [s, e]; if (st.k === 'later' && a >= NAP()[1] && st.a <= 1020) return [st.a, Math.min(st.a + 90, st.b)]; } return null; };
 // how much of a hassle: booking, a drive, crowds, the nap, the cost. 1 easy, 2 some hassle, 3 a big outing
 const HWORD = ['', 'Easy', 'Some hassle', 'Big outing'];
 const hassleOf = o => {
@@ -37,11 +39,11 @@ const hassleOf = o => {
 // PLAN MY DAY: the best event or place for the day that fits the family, leaves the nap free, suits the energy, with the least hassle;
 // with a rain backup (indoors, near the same time) when it's outdoors and rain is likely
 const planMyDay = (day, energy = 'ok', skip = []) => {
-  const limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
+  const two = modeOf(day) === 'kid', limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
   for (const r of S.events) {
     if (r.day !== day || r.deal || skip.includes(r.id) || hardFor(r)) continue;
-    const f = D.fitOf(r, S.cal); if (f.s === 'out' || f.s === 'clash') continue;
-    if (day === t && r.start >= 0 && r.start < clock() + 60) continue;
+    const f = D.fitOf(r, S.cal); if (two ? kidFit(r)?.s !== 'ok' : f.s === 'out' || f.s === 'clash') continue;   // 3.0: on her work day, what's good for the two of you
+    if (day === t && r.start >= 0 && r.start < clock() + 60) continue; if (little() && !r.deal && answerOf(visitOf({ r })).k === 'n') continue;   // 3.0: one that cuts into the nap or runs past bedtime isn't a best pick
     if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
     const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS()[0][0] : r.start, e = r.start < 0 ? SLOTS()[0][1] : r.end > r.start ? r.end : r.start + 60;
     out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
@@ -49,12 +51,11 @@ const planMyDay = (day, energy = 'ok', skip = []) => {
   for (const p of IDS.LIST) {
     if (skip.includes(p.id) || (little() && p.hard) || taste('i|' + p.id) <= -100) continue;
     const hz = hassleOf({ p }); if (hz.n > limit) continue;
-    for (const [a, e] of SLOTS()) {
-      if (day === t && a < clock() + 30) continue;
-      const sc = IDS.scoreOf(p, day, a, S.wx, w, null, true, little()); if (!sc) continue;
+    const sl = slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1);
+    if (sl) {
+      const [a, e] = sl, sc = IDS.scoreOf(p, day, a, S.wx, w, null, true, little()); if (!sc) continue;
       const outd = ['park', 'nature', 'horse'].includes(p.c);
       out.push({ key: p.id, p, hz, outd, day, start: a, end: e, s: sc.s - hz.n * 10 - (wet && outd ? 25 : 0) + taste('i|' + p.id) });
-      break;
     }
   }
   out.sort((x, y) => y.s - x.s);

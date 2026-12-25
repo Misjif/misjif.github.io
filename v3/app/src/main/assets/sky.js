@@ -1,20 +1,23 @@
 'use strict';
-// Lexington Family Events 2.0: the painted sky at the top of Now.
+// Lexington Family Events 3.0: the moving sky over the farm, at the top of Home (and Our week and Ideas).
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 
-// THE PAINTED SKY (2.0, batch 2). The farm from Brian's Gemini picture, painted for each time of day and weather (sky/*.webp, made by
-// tools/paint/appsky.py), with what moves drawn on top: clouds drifting, rain, snow, twinkling stars, and the moon crossing the night.
+// THE PAINTED SKY (2.0; painted again, larger and deeper, for 3.0). The farm from Brian's Gemini picture, at each time of day and in each
+// weather (sky/*.webp, 1344 x 1200, made by tools/paint/art.py), with what moves drawn on top: clouds drifting, rain, snow, twinkling stars, and the moon crossing the night.
 // When the phone asks for less motion, nothing moves (app.css). The painting keeps its element across repaints (keepSky), so nothing jumps;
 // a new painting fades in over the one before it
 const WET = ['rain', 'drizzle', 'storm'];
 const skyFile = (phase, kind) => {
   const night = phase === 'night';
   if (kind === 'snow') return night ? 'snow-night' : 'snow-day';
-  if (WET.includes(kind) || kind === 'cloud' || kind === 'fog') return night ? 'rain-night' : 'rain-day';   // an overcast sky, with or without rain
+  if (WET.includes(kind)) return night ? 'rain-night' : 'rain-day';
+  if ((kind === 'cloud' || kind === 'fog') && phase === 'day') return 'cloud-day';   // 3.0: overcast has a sky of its own
   return phase + (kind === 'clear' ? '-clear' : '-cloudy');
 };
-// which words read on it: dark ones on a bright midday sky, light ones on every other
-const skyTone = f => (/^day-/.test(f) ? 'light' : 'dark');   // 2.13.2: a snowy day takes light ones too: dark ones faded into its gray clouds
+// its hue, for the page under it (ui.js, ART)
+const skyArt = (phase, kind) => kind === 'snow' ? 'snow' : WET.includes(kind) ? (phase === 'night' ? 'night' : 'rain') : phase !== 'day' ? phase : kind === 'cloud' || kind === 'fog' ? 'cloud' : 'day';
+// where in the day it is: night, dawn, day or dusk (another day shows its daytime)
+const phaseOf = (day, c) => { if (day !== today()) return 'day'; const x = D.wxDay(S.wx, day), rise = x?.rise > 0 ? x.rise : 450, set = sunSet(day); return c < rise - 40 || c > set + 40 ? 'night' : c < rise + 50 ? 'dawn' : c > set - 70 ? 'dusk' : 'day'; };
 // THE SUN AND THE MOON (2.8, Brian, 22 Dec 20:49: "moving sun and moon (but very slowly to mimic real solar and lunar movement across
 // the sky)"). Where they really are over Lexington, from the usual low-precision formulas (as in SunCalc): the sun to a fraction of a
 // degree, the moon to about a degree, with its phase and the tilt of its lit side. The view faces south (east on the left); the
@@ -34,8 +37,10 @@ const skyAt = ms => {   // az from the south, west positive; alt above the horiz
   const pa = Math.atan2(Math.sin(mp.H), Math.tan(RAD * LAT) * Math.cos(m.dec) - Math.sin(m.dec) * Math.cos(mp.H));
   return { sun: sp, moon: { ...mp, k: (1 + Math.cos(inc)) / 2, tilt: limb - pa } };
 };
-// on the painting: as Now shows it (cover, 26% down), the far ridge is row 740 of 1164; 130 degrees each way spans the width, 60 up the height
-const skyBox = el => { const r = el.getBoundingClientRect(), s = Math.max(r.width / 1080, r.height / 1164); return { w: r.width, h: r.height, hy: (r.height - 1164 * s) * .26 + 740 * s }; };
+// on the painting: it fills the width, 16% of what's left over is cut from its top, and the far ridge is 70% down it; 130 degrees each way
+// spans the width, 60 up the height
+const skyGeo = (W, H) => { const w = Math.max(W, H * 1.12), h = w / 1.12; return { w, h, x: -(w - W) / 2, y: -(h - H) * .16 }; };
+const skyBox = el => { const r = el.getBoundingClientRect(), g = skyGeo(r.width, r.height); return { w: r.width, h: r.height, hy: g.y + .7 * g.h }; };
 // 2.9: never higher than just under the status bar (a high moon slid up behind the clock)
 const skyXY = (b, o, top = 0) => ({ x: b.w * (.5 + Math.max(-1, Math.min(1, o.az / (130 * RAD))) * .46), y: Math.max(top, b.hy - Math.max(-.05, Math.min(1, o.alt / (60 * RAD))) * (b.hy - b.h * .06)) });
 // the moon in its phase: the lit part of its disc (radius 38.4 of the painting's 192), turned toward the sun; the rest faint
@@ -57,9 +62,9 @@ const skyTick = (snap = false) => {
 };
 if (!BG) document.addEventListener('visibilitychange', () => { if (!document.hidden) skyTick(true); });
 // a few stars that twinkle, always in the same places
-const STARS = Array.from({ length: 16 }, (_, i) => { const r = n => ((Math.sin((i + 1) * 12.9898 * n) * 43758.5453) % 1 + 1) % 1; return { x: 4 + r(1) * 92, y: 4 + r(2) * 36, s: 1.4 + r(3) * 1.8, d: 2.2 + r(4) * 3.5, o: r(5) * 5 }; });
-const paintedSky = ({ phase, kind, day = today() }) => {
-  const f = skyFile(phase, kind), night = phase === 'night', wet = WET.includes(kind), open = kind === 'clear' || kind === 'partly';
+const STARS = Array.from({ length: 16 }, (_, i) => { const r = n => ((Math.sin((i + 1) * 12.9898 * n) * 43758.5453) % 1 + 1) % 1; return { x: 4 + r(1) * 92, y: 4 + r(2) * 46, s: 1.4 + r(3) * 1.8, d: 2.2 + r(4) * 3.5, o: r(5) * 5 }; });
+const paintedSky = ({ phase, kind, day = today(), H = 284 }) => {
+  const f = skyFile(phase, kind), W = gW(), g = skyGeo(W, H), night = phase === 'night', wet = WET.includes(kind), open = kind === 'clear' || kind === 'partly';
   let fx = '';
   if (night && open) fx += STARS.map(s => '<i class="tw" style="left:' + s.x.toFixed(1) + '%;top:' + s.y.toFixed(1) + '%;width:' + s.s.toFixed(1) + 'px;height:' + s.s.toFixed(1) + 'px;animation-duration:' + s.d.toFixed(1) + 's;animation-delay:-' + s.o.toFixed(1) + 's"></i>').join('');
   // the sun (by day, a glow through cloud) and the moon (at night, or pale by day if the sky is open), behind the far ridge, under the clouds
@@ -69,7 +74,7 @@ const paintedSky = ({ phase, kind, day = today() }) => {
   if (wet) fx += (kind === 'drizzle' ? '' : '<i class="rain near"></i>') + '<i class="rain far"></i>';
   if (kind === 'snow') fx += '<i class="snow far"></i><i class="snow near"></i>';
   if (kind === 'fog') fx += '<i class="fog"></i>';
-  return '<div class="psky" aria-hidden="true" data-key="' + f + '|' + kind + '" data-day="' + day + '" data-ph="' + phase + '"><img class="sky-img" src="sky/' + f + '.webp" alt="">' + fx + '</div>';
+  return '<div class="psky" aria-hidden="true" data-key="' + f + '|' + kind + '|' + W + 'x' + H + '" data-day="' + day + '" data-ph="' + phase + '"><img class="sky-img" src="sky/' + f + '.webp" alt="" style="left:' + f1(g.x) + 'px;top:' + f1(g.y) + 'px;width:' + f1(g.w) + 'px;height:' + f1(g.h) + 'px">' + fx + '</div>';
 };
 // after a repaint: the same sky keeps its element, so the clouds don't jump (the sun and moon move on); a new one fades in over the old picture
 const keepSky = old => {

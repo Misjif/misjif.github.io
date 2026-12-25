@@ -45,7 +45,7 @@ const KINDS = [
   { name: 'Make and learn', icon: 'palette', light: '#8CE0C3', deep: '#1B6A58', end: '#217D68' },
   { name: 'Get moving', icon: 'bolt', light: '#C6E584', deep: '#46711C', end: '#4F8220' },
   { name: 'Family fun', icon: 'users', light: '#E6ECF8', deep: '#A34E17', end: '#B25A1A' }];
-const kindOf = text => [/story ?time|story ?walk|\bbooks?\b|bookworm|\bread|author/i, /nutcracker|theat(er|re)|ballet|musical|symphony|orchestra|concert|puppet|pageant|movie|\bfilm|matinee|on ice|circus|magic show|(?<!st[ea]+m )\bplays?\b|on stage|\btunes\b/i, /santa|claus|christmas|holiday|nativity|hanukkah|kwanzaa|reindeer|gingerbread|flurries|\blights\b|new year|noon year|valentine|easter|egg hunt|bunny|halloween|trick or treat|trunk or treat|pumpkin|fireworks|fourth of july|thanksgiving|mother.s day|father.s day/i,
+const kindOf = text => [/story ?time|story ?walk|\bbooks?\b|bookworm|\bread|author/i, /nutcracker|theat(er|re)|ballet|musical|symphony|orchestra|concert|puppet|pageant|movie|\bfilm|matinee|on ice|circus|magic show|(?<!(?:st[ea]+m|open|drop[- ]?in|sensory|free|pretend|group|indoor|outdoor|water|creative|baby|toddler|family|unstructured|loose parts) )\bplays?\b(?! ?(?:time|date|group|ground|day|area|space|room|cafe|center|zone|mat|dough|lab|and learn))|on stage|\btunes\b/i, /santa|claus|christmas|holiday|nativity|hanukkah|kwanzaa|reindeer|gingerbread|flurries|\blights\b|new year|noon year|valentine|easter|egg hunt|bunny|halloween|trick or treat|trunk or treat|pumpkin|fireworks|fourth of july|thanksgiving|mother.s day|father.s day/i,
   /gym|swim|skat|hik(e|ing)|sled|\brun\b|\b5k\b|\brace|yoga|danc|sport|soccer|baseball|basketball|leap|trampoline|climb|\bbike|\bride|playground|playdate|garden|\bfarm|nature|outdoor|walk|tumbl|splash|pony|putt|legends game|\bkick|tennis|\bgolf/i, /craft|\barts?\b|paint|clay|pottery|lego|\bste[a]?m\b|science|\blabs?\b|lab$|workshop|cod(e|ing)|robot|\bmak(e|er|ing)\b|build|draw|comic|manga|\bsew|knit|cook|bak(e|ing)|discover|museum|planetarium|learn|class|chess|\bgames?\b|homework|gallery|exhibit/i].findIndex(re => re.test(text));
 const kind = (text, place = '') => { const k = [0, 1, 2, 4, 3, 5].at(kindOf(text)); return k < 5 ? k : /theat|opera|ballet/i.test(place) ? 1 : /swim|gym|skat|trampoline|ymca|\bpark\b(?!way)/i.test(place) ? 4 : /museum|science/i.test(place) ? 3 : 5; };
 const TOTS = /bab(y|ies)|toddler|infant|\btots?\b|little leapers|lapsit|\b0 ?(to|-|–) ?\d|under 5|5 and under/i, KID = /bab|toddler|pre-?k|preschool|child|kid|famil|all ages|tween|elementary|school.?age|grade/i, KIDTEXT = /story ?time|famil|\bkids?\b|child|toddler|bab(y|ies)|preschool|lego|tween|puppet|all ages/i;
@@ -184,7 +184,7 @@ const shiftDays = (events, isShift) => {   // each day a shift touches, as { t: 
   for (const e of events ?? []) {
     if (!isShift(e) || !(e.end > e.begin)) continue;
     const a = e.allDay ? Math.round(e.begin / DAY) : dayOf(e.begin), b = e.allDay ? Math.max(a + 1, Math.round(e.end / DAY)) : dayOf(e.end - 1) + 1;
-    for (let d = a; d < b && d < a + 3; d++) out[d] ??= { t: e.title || 'Work' };
+    for (let d = a; d < b && d < a + 3; d++) out[d] ??= { t: e.title || 'Work', ...(e.allDay ? {} : { s: d === a ? clockOf(e.begin) : 0, e: d === b - 1 ? clockOf(e.end - 1) + 1 : 1440 }) };   // 3.0: and its hours, for the line
   }
   return out;
 };

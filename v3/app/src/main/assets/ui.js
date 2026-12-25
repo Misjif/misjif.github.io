@@ -1,0 +1,138 @@
+'use strict';
+// Lexington Family Events 3.0: the pieces every page is built from, and which painting goes with what. The rules are in v3/DESIGN.md.
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// These take ready-made HTML: whoever calls them escapes what came from outside (esc). Labels and data are escaped here.
+
+// ---------- THE PAINTINGS (tools/paint/art.py): which one, its hue and how strong it is, and the part of it that must stay in view ----------
+// [hue, strength, what to look at across and down it (%), how much of a small picture it may fill]
+const ART = {
+  storytime: [262, .040, 58, 62, 1.12], shows: [324, .055, 56, 60, 1.18], holiday: [205, .040, 32, 52, 1.12], make: [245, .036, 50, 74, 1.2], moving: [215, .042, 54, 58, 1.35], family: [340, .042, 60, 44, 1.15],
+  sled: [237, .045, 53, 72, 1.4], drive: [285, .060, 50, 46, 1.05], museum: [200, .038, 56, 70, 1.25], train: [352, .034, 60, 72, 1.2], party: [292, .062, 38, 38, 1.15], horse: [225, .036, 44, 66, 1.3],
+  nature: [178, .040, 56, 72, 1.2], trip: [278, .044, 56, 76, 1.3], shop: [276, .050, 50, 70, 1.2], play: [356, .044, 52, 62, 1.2], park: [238, .042, 48, 68, 1.2],
+  day: [240, .042], dawn: [294, .045], dusk: [294, .045], night: [272, .050], snow: [243, .050], rain: [228, .050], cloud: [262, .034], page: [250, .040],
+};
+const PARTYWORDS = /\b(party|birthday|celebrat|noon year|new year|balloon|bash|anniversary|jubilee)/i, TRAINWORDS = /\b(model )?(train|railroad|railway|choo)/i, LIGHTWORDS = /\blights?\b|luminar|glow/i, SNOWWORDS = /\bsled|\bsnow(?!\s*(queen|white|flake|globe|man|ball))|\bski\b|\bice skat|winter (hike|walk|fest)/i, MUSEWORDS = /museum|planetarium|explorium|gallery|exhibit|\bhistory\b/i, WOODS = /\bhik(e|es|ing)\b|\btrails?\b|nature|raven run|arboretum|mcconnell springs|birding|forest|woods/i, HORSEWORDS = /\bhorses?\b|\bpony|ponies|keeneland|equine|\bderby\b/i;
+const artOf = r => {
+  const t = (r.title ?? '') + ' ' + (r.place ?? '');
+  if (r.deal) return 'shop'; if (HORSEWORDS.test(r.title ?? '')) return 'horse'; if (TRAINWORDS.test(r.title ?? '')) return 'train';
+  if (r.drive || D.driveThru(r)) return 'drive'; if (r.kind === 2) return LIGHTWORDS.test(r.title) ? 'drive' : PARTYWORDS.test(r.title) ? 'party' : 'holiday';
+  if (r.kind === 4) return SNOWWORDS.test(r.title) || (WOODS.test(t) && [12, 1, 2].includes(D.partsOf(r.day ?? today()).month)) ? 'sled' : WOODS.test(t) ? 'nature' : 'moving';
+  if (PARTYWORDS.test(r.title ?? '')) return 'party'; if (r.kind === 5 && MUSEWORDS.test(t)) return 'museum';
+  return ['storytime', 'shows', 'holiday', 'make', 'moving', 'family'][r.kind] ?? 'family';
+};
+const artOfP = p => ({ park: 'park', nature: 'nature', play: 'play', museum: 'museum', library: 'storytime', horse: 'horse', shop: 'shop', trip: 'trip' }[p.c] ?? 'family');
+const artOfPlan = pl => { const o = srcOf(pl); return o.r ? artOf(o.r) : o.p ? artOfP(o.p) : pl.src === 'invite' ? 'party' : artOf({ title: pl.title, place: pl.place, kind: pl.kind ?? 5, day: pl.day }); };
+// a photo of the thing itself, when its page or Wikipedia has one: it sits on top of the painting, and a photo that doesn't load leaves the painting
+const photoOf = r => aboutOf(r)?.img || S.places.map?.[D.placeOf(r)]?.img || '', photoOfP = p => (p.wiki && S.places.map?.[p.wiki]?.img) || '';
+
+// ---------- WORDS ----------
+const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const nw = n => NUMW[n] ?? String(n), plur = (n, one, many = one + 's') => nw(n) + ' ' + (n === 1 ? one : many);
+const hm0 = m => { const s = D.hm(m).replace(/ ?(AM|PM)$/, ''); return s.includes(':') ? s : s + ':00'; }, hmB = m => hm0(m).replace(/:00$/, '');   // on the line, where the order says which half of the day; and short, 7 for 7:00
+const hmS = m => D.hm(m).replace(/^12 PM$/, 'noon');   // in a sentence: 11 AM, 10:30 AM, noon
+const span0 = (a, b) => hmB(a) + ' to ' + hmB(b);
+// how long, as you would say it
+const durSay = m => { m = Math.max(0, Math.round(m)); if (m < 2) return 'a minute'; if (m < 20) return m + ' minutes'; const r = Math.round(m / 5) * 5; if (r < 55) return r + ' minutes'; if (r <= 70) return 'an hour'; if (r <= 100) return 'an hour and a half'; if (r <= 135) return 'two hours'; if (r <= 165) return 'two and a half hours'; return nw(Math.round(m / 60)) + ' hours'; };
+const durNum = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; };
+const kidOr = (x = 'the little one') => kidName() || x, herOr = (x = 'she') => herName() || askName?.() || x, youTwo = () => (kidName() ? 'You and ' + kidName() : 'You two');
+
+// ---------- THE PIECES ----------
+const U = (() => {
+  const data = d => Object.entries(d ?? {}).map(([k, v]) => v == null || v === false ? '' : ' data-' + k + '="' + esc(v) + '"').join('');
+  const act = (a, d) => ' data-act="' + a + '"' + data(d), lab = l => l ? ' aria-label="' + esc(l) + '"' : '';
+  const Y = s => '<b class="y">' + esc(s) + '</b>', N = s => '<b class="n">' + esc(s) + '</b>', Z = s => '<b class="z">' + esc(s) + '</b>', W = s => '<b class="w">' + esc(s) + '</b>', B = s => '<b>' + esc(s) + '</b>', M = s => '<span class="m">' + esc(s) + '</span>';
+  const c = (k, s) => k === 'y' ? Y(s) : k === 'n' ? N(s) : k === 'z' ? Z(s) : k === 'w' ? W(s) : B(s);
+  // a button: words, icon (i), a quiet second word (em), more classes (c)
+  const btn = (words, a, d, { i = '', em = '', c = '', label = '', x = '' } = {}) => '<button class="btn ' + c + '"' + act(a, d) + lab(label) + x + '>' + (i ? ic(i) : '') + '<span>' + words + '</span>' + (em ? '<em>' + em + '</em>' : '') + '</button>';
+  const sm = (words, a, d, o = {}) => btn(words, a, d, { ...o, c: 'sm ' + (o.c ?? '') }), gold = (words, a, d, o = {}) => btn(words, a, d, { ...o, c: 'go w1 ' + (o.c ?? '') });
+  const a = (words, ac, d, cl = '', label = '') => '<button class="a ' + cl + '"' + act(ac, d) + lab(label) + '>' + words + '</button>';
+  const rb = (icon, ac, d, label, cl = '') => '<button class="rb ' + cl + '"' + act(ac, d) + lab(label) + '>' + ic(icon) + '</button>';
+  // the round buttons at the top: l, the one on the left; bare, on a plain page rather than a picture; stay, it keeps up as you scroll
+  const top = (R, { l = '', bare = false, stay = false, label = '', act: la = 'close' } = {}) => '<div class="top' + (bare ? ' bare' : '') + (stay ? ' stay' : '') + '">' + (l ? rb(l, la, null, label || (l === 'x' ? 'Close' : 'Back')) : '') + '<u></u>' + R.filter(Boolean).join('') + '</div>';
+  const help = () => rb('q', 'tipq', null, 'Tips for this screen', 'qb');
+  const bar = b => '<div class="bar">' + b + '</div>';
+  const split = (words, a1, d1, a2, d2, { i = 'calplus', open = false } = {}) => '<div class="sp" role="group">' + btn(words, a1, d1, { i, c: 'go' }) + '<button class="btn go"' + act(a2, d2) + ' aria-label="More ways to plan it" aria-expanded="' + open + '">' + ic('down') + '</button></div>';
+  // THE LINE. t the time, t2 under it; i its icon ('dot' now, 'ring' nothing there yet, or ready HTML); h a few words, big a sentence, p the rest; r on the right; open: what a tap opens
+  const icon = i => !i ? '' : i === 'dot' ? '<span class="dot"></span>' : i === 'here' ? '<span class="dot i"></span>' : i === 'ring' ? '<span class="ring"></span>' : i.startsWith('<') ? i : ic(i);
+  const stop = ({ t = '', t2 = '', i, h = '', big = '', p = '', p2 = '', c = '', x = '', r = '', open = null, label = '' }) => '<li class="st ' + c + '">' + (open ? '<button class="hit"' + act(...open) + ' aria-label="' + esc(label) + '"></button>' : '') + '<div class="t">' + t + (t2 ? '<small>' + t2 + '</small>' : '') + '</div><i>' + icon(i) + '</i><div>' + (h ? '<h3>' + h + '</h3>' : '') + (big ? '<h4>' + big + '</h4>' : '') + (p ? '<p>' + p + '</p>' : '') + (p2 ? '<p>' + p2 + '</p>' : '') + x + '</div>' + (r ? '<div class="r">' + r + '</div>' : '') + '</li>';
+  const line = (L, st = '') => '<ol class="th"' + (st ? ' style="' + st + '"' : '') + '>' + L.filter(Boolean).map(stop).join('') + '</ol>';
+  const nowStop = (h, p, c = 'far', x = '') => ({ t: '<span class="n">Now</span>', i: 'dot', h: '<span class="n">' + h + '</span>', p, c, x });
+  const nap = (from, until, end = false) => ({ t: hm0(from), i: 'moon', h: until ? 'Nap until ' + hm0(until) : 'Nap', c: 'nap' + (end ? ' end' : '') }), bedtime = m => ({ t: hm0(m), i: 'moon', h: 'Bedtime', c: 'nap end' });
+  const row = (h, p, { act: a1, d, r = 'right', v = '', vc = '', i = '', pic = '', label = '', x = '' } = {}) => { const body = (pic ? '<div class="pc">' + pic + '</div>' : i ? ic(i) : '') + '<div><h3>' + h + '</h3>' + (p ? '<p>' + p + '</p>' : '') + x + '</div>' + (v ? '<div class="v ' + vc + '">' + v + '</div>' : '') + (!r ? '' : r.startsWith('<') ? r : ic(r)); return a1 ? '<button class="row"' + act(a1, d) + lab(label) + '>' + body + '</button>' : '<div class="row">' + body + '</div>'; };
+  const sw = (on, a1, d, label) => '<button class="sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + !!on + '"' + act(a1, d) + lab(label) + '></button>';
+  const rows = (L, cl = '') => '<div class="rows ' + cl + '">' + L.filter(Boolean).join('') + '</div>';
+  const hd = (h, r = '') => '<div class="hd"><h2>' + h + '</h2>' + (r ? (r.startsWith('<') ? r : '<span>' + r + '</span>') : '') + '</div>';
+  const sec = (h, body, r = '', id = '') => '<section class="in sec"' + (id ? ' id="' + id + '"' : '') + '>' + (h ? hd(h, r) : '') + body + '</section>', head = (h, r = '', p = '') => '<div class="in sec">' + hd(h, r) + (p ? '<p class="note1">' + p + '</p>' : '') + '</div>';
+  const seg = (L, on, a1, { key = 'v', tall = false, label = '', d = {} } = {}) => '<div class="seg' + (tall ? ' tall' : '') + '" role="group"' + lab(label) + '>' + L.map(([k, w, s]) => '<button class="' + (k === on ? 'on' : '') + '" aria-pressed="' + (k === on) + '"' + act(a1, { ...d, [key]: k }) + '>' + w + (s ? '<small>' + s + '</small>' : '') + '</button>').join('') + '</div>';
+  const ch = (w, a1, d, { on = false, n = '', i = '', label = '' } = {}) => '<button class="ch' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '"' + act(a1, d) + lab(label) + '>' + (i ? ic(i) : '') + '<span>' + w + '</span>' + (n !== '' && n != null ? '<i>' + n + '</i>' : '') + '</button>', chs = (L, run = false) => '<div class="chs' + (run ? ' run' : '') + '">' + L.filter(Boolean).join('') + '</div>';
+  // PICTURES. A painting cut to a box, its subject kept in view; with the thing's own photo over it when there is one
+  const pic = (k, photo = '', { z = 0, seed = '' } = {}) => { const [, , x = 50, y = 60, z0 = 1.15] = ART[k] ?? ART.family, n = seed ? [...String(seed)].reduce((s, q) => (s * 31 + q.charCodeAt(0)) >>> 0, 7) % 5 : 0; return '<img class="pt" src="art/' + k + '.webp" alt="" loading="lazy" decoding="async" style="--x:' + (x + (n - 2) * (seed ? 4 : 0)) + '%;--y:' + y + '%;--z:' + (z || (seed ? z0 + n * .05 : z0)).toFixed(2) + '">' + (photo ? '<img class="ph" src="' + esc(photo) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : ''); };
+  const tn = (k, photo, seed) => '<span class="tn">' + pic(k, photo, { seed }) + '</span>';
+  const dots = (n, on) => '<span class="dds" role="img" aria-label="' + (on + 1) + ' of ' + n + '">' + Array.from({ length: n }, (_, i) => '<i class="' + (i === on ? 'on' : '') + '"></i>').join('') + '</span>';
+  const page = (body, { art = 'page', cls = '' } = {}) => { const [h, c2] = ART[art] ?? ART.page; return '<div class="pg ' + cls + '" data-h="' + h + '" data-c="' + c2 + '" style="--h:' + h + ';--c:' + c2 + '">' + body + '</div>'; };
+  // a page with only words on top: its name, and the sentence under it
+  const plain = (t, body, { say = '', k = '', icons = null, l = 'left', b = '', art = 'page', top: mid = '', act: la = 'close', label = '' } = {}) => page('<div style="height:calc(var(--safe-t) + 4px)"></div>' + '<div class="top bare stay" style="margin-top:0">' + (l ? rb(l, la, null, label || (l === 'x' ? 'Close' : 'Back')) : '') + (mid ? '<div style="flex:1;align-self:center">' + mid + '</div>' : '<u></u>') + (icons ?? [help()]).filter(Boolean).join('') + '</div><div class="in" style="padding-top:64px">' + (k ? '<div class="k">' + k + '</div>' : '') + '<h1 class="' + (t.length > 44 ? 'long' : '') + '"' + (k ? ' style="margin-top:4px"' : '') + '>' + t + '</h1>' + (say ? '<p class="say" style="margin-top:9px">' + say + '</p>' : '') + '</div>' + body + (b ? bar(b) : ''), { art, cls: b ? 'barred' : '' });
+  const steps = (n, at) => '<div class="steps" role="img" aria-label="Step ' + (at + 1) + ' of ' + n + '">' + Array.from({ length: n }, (_, i) => (i ? '<u class="' + (i <= at ? 'd' : '') + '"></u>' : '') + '<i class="' + (i === at ? 'o' : i < at ? 'd' : '') + '"></i>').join('') + '</div>';
+  const note = (w, i = 'info') => '<p class="note">' + ic(i) + '<span>' + w + '</span></p>';
+  const inp = (l, field) => '<label class="inp"><span>' + l + '</span>' + field + '</label>';
+  // a line lying down, 8 AM to 8 PM: S [from, to, color] in minutes
+  const X8 = m => Math.max(0, Math.min(100, (m - 480) / 720 * 100));
+  const hl = (S0, at = null, st = '') => '<div class="hl"' + (st ? ' style="' + st + '"' : '') + ' aria-hidden="true">' + S0.filter(([a0, b0]) => X8(b0) > X8(a0)).map(([a0, b0, k]) => '<i class="' + (k === 'maybe' ? 'bk' : 'sg-' + k) + '" style="left:' + X8(a0).toFixed(2) + '%;width:' + (X8(b0) - X8(a0)).toFixed(2) + '%"></i>').join('') + (at != null && at >= 480 && at <= 1200 ? '<em style="left:' + X8(at).toFixed(2) + '%"></em>' : '') + '</div>';
+  const hrsl = () => '<div class="hrsl" aria-hidden="true"><span style="left:0">' + D.hm(480).replace(':00', '') + '</span><span style="left:33.33%">' + (clock24() ? '12' : 'Noon') + '</span><span style="left:66.67%">' + D.hm(960).replace(':00', '') + '</span><span style="left:100%">' + D.hm(1200).replace(':00', '') + '</span></div>';
+  const hrs = (L, best, label) => '<div class="hrs" style="--n:' + L.length + '" role="img"' + lab(label) + '>' + L.map(([t, v], i) => '<div class="' + (i === best ? 'on' : '') + '"><i style="height:' + Math.max(4, Math.round(v * 36)) + 'px"></i>' + t + '</div>').join('') + '</div>';
+  return { data, act, lab, Y, N, Z, W, B, M, c, btn, sm, gold, a, rb, top, help, bar, split, stop, line, nowStop, nap, bedtime, row, sw, rows, hd, sec, head, seg, ch, chs, pic, tn, dots, page, plain, steps, note, inp, hl, hrsl, hrs };
+})();
+
+// ---------- THE GROUND: the sky over the farm (or a painting), and the day under it as a gentle hill, 7 AM to 7 PM ----------
+const G7 = 420, G19 = 1140, gW = () => Math.min(document.documentElement.clientWidth || 412, 900), gE = () => (gW() < 400 ? 20 : 24);
+const gX = (m, W = gW(), a = G7, b = G19) => gE() + (Math.min(b, Math.max(a, m)) - a) / (b - a) * (W - 2 * gE());
+const f1 = v => (+v).toFixed(1);
+const hillOf = (H, sag, W) => { const y1 = H - 8, yc = H - 8 - 2 * sag; return { y: x => { const t = x / W; return y1 * (1 - t) ** 2 + 2 * t * (1 - t) * yc + t * t * y1; }, clip: 'M0 0H' + W + 'V' + y1 + 'Q' + W / 2 + ' ' + yc + ' 0 ' + y1 + 'Z' }; };
+// how big the phone's own text setting makes things (Android's text zoom): the labels on the ground need to know
+let tzoom = 0; const textZoom = () => { if (!tzoom) { const e = document.createElement('div'); e.style.cssText = 'position:absolute;visibility:hidden;font:100px/1 sans-serif;height:auto'; e.textContent = 'M'; document.body.append(e); tzoom = Math.max(.8, e.offsetHeight / 100) || 1; e.remove(); document.documentElement.classList.toggle('bigtext', tzoom > 1.1); } return tzoom; };
+// S: what the day holds, [from, to, color]: ink an outing, gh a pick not yet planned, nap, work, need, dn done. marks: [minute, words, 'c' | 'l' | 'r', color, how much it matters].
+// pts: dots on it, [minute, color]. at: now. dark: when it gets dark. inner: the painting or the moving sky. scale: another range than hours (days, minutes away)
+const ground = ({ H = 284, sag = 32, inner, S: S0 = [], marks = [], pts = [], at = null, dark = null, act = '', label = '', scale = null, veil = '', head = '', line = '' }) => {
+  const W = gW(), C = hillOf(H, sag, W), x = scale ? m => gX(m, W, scale[0], scale[1]) : m => gX(m, W), z = textZoom(), pw = 6.9 * z;
+  const path = (p, q) => { let s = ''; for (let i = 0; i <= 24; i++) { const X0 = p + (q - p) * i / 24; s += (i ? 'L' : 'M') + f1(X0) + ' ' + f1(C.y(X0)); } return s; };
+  const seg = (p, q, col, w = 3, glow = 0) => q > p ? (glow ? '<path d="' + path(p, q) + '" style="stroke:' + col + '" stroke-width="' + (w + 9) + '" opacity="' + glow + '"/>' : '') + '<path d="' + path(p, q) + '" style="stroke:' + col + '" stroke-width="' + w + '"/>' : '';
+  const nx = at == null ? null : x(at), ny = nx == null ? 0 : C.y(nx), dx = dark ? x(dark) : W, col = k => k === 'need' ? 'var(--nl)' : 'var(--' + k + ')';
+  // words under the line: the ones that matter most first; one that would touch another is left out (it's said further down the page too)
+  const placed = []; for (const m of marks.map((m, i) => [...m, i]).sort((a, b) => (b[4] ?? 1) - (a[4] ?? 1) || a[5] - b[5])) { const [mm, t, al = 'c', cl = ''] = m, w = t.length * pw, q = x(mm); let l = al === 'c' ? q - w / 2 : al === 'r' ? q - w : q; l = Math.max(gE() - 6, Math.min(W - gE() + 6 - w, l)); if (placed.some(o => l < o.l + o.w + 8 && o.l < l + w + 8)) continue; placed.push({ l, w, t, cl, y: C.y(Math.max(0, Math.min(W, l + w / 2))) + 13 }); }
+  const isDark = marks.some(m => /^Dark/.test(m[1]));
+  return '<div class="gr" style="height:' + (H + 34) + 'px"><div class="grp" style="height:' + H + 'px;clip-path:path(\'' + C.clip + '\')">' + inner + (veil ? '<div class="grv ' + veil + '"></div>' : '') + '</div><svg width="' + W + '" height="' + (H + 34) + '" viewBox="0 0 ' + W + ' ' + (H + 34) + '" aria-hidden="true"><g fill="none" stroke-linecap="round">' +
+    seg(0, W, 'var(--gn)') + seg(Math.max(0, nx ?? 0), Math.min(dx, W), line || 'var(--gl)') + (nx > 0 ? seg(0, nx, 'var(--gp)') : '') + S0.map(([a, b, k]) => seg(x(a) + 3, x(b) - 3, col(k), 7, ['nap', 'ink', 'need', 'work'].includes(k) ? .16 : 0)).join('') +
+    (dark && dx < W && isDark ? '<circle cx="' + f1(dx) + '" cy="' + f1(C.y(dx)) + '" r="4" style="fill:var(--ink)"/>' : '') + pts.map(([m, k]) => '<circle cx="' + f1(x(m)) + '" cy="' + f1(C.y(x(m))) + '" r="6" style="fill:var(--' + k + ');stroke:var(--gk);stroke-width:3"/>').join('') + '</g>' +
+    (nx == null ? '' : '<circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="15" style="fill:var(--ink);opacity:.2"/><circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="8" style="fill:var(--ink)"/>') + '</svg>' +
+    placed.map(o => '<span class="gm ' + o.cl + '" style="left:' + f1(o.l) + 'px;top:' + f1(o.y) + 'px">' + esc(o.t) + '</span>').join('') + (act ? '<button class="hit"' + act + ' aria-label="' + esc(label) + '"></button>' : '') + head + '</div>';
+};
+// a painting behind the ground's hill: whole, its subject standing on the line
+const sceneOf = (k, H, photo = '', at = null) => { const W = gW(), [, , , y = 60] = ART[k] ?? ART.family, w = Math.max(W, H * 1.3176), h = w / 1.3176, top = -(h - H) * (at ?? Math.max(.3, Math.min(.9, (y - 20) / 60))); return '<img src="art/' + k + '.webp" alt="" style="left:' + f1(-(w - W) / 2) + 'px;top:' + f1(top) + 'px;width:' + f1(w) + 'px;height:' + f1(h) + 'px">' + (photo ? '<img class="ph" src="' + esc(photo) + '" alt="" referrerpolicy="no-referrer">' : ''); };
+
+// ---------- THE DAY AS A DIAL: the ground line closed into a circle, 7 AM to 7 PM, open at the bottom ----------
+const dial = ({ inner, at, S: S0 = [], big, small, dark }) => {
+  const W = gW(), R = W < 400 ? 126 : 152, H = 2 * R + 96, cx = W / 2, cy = R + 42, A = m => (-150 + (Math.min(G19, Math.max(G7, m)) - G7) / 720 * 300) * Math.PI / 180, pt = (m, r) => [cx + r * Math.sin(A(m)), cy - r * Math.cos(A(m))];
+  const arc = (a, b) => { const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R); return 'M' + f1(x1) + ' ' + f1(y1) + 'A' + R + ' ' + R + ' 0 ' + ((b - a) / 720 * 300 > 180 ? 1 : 0) + ' 1 ' + f1(x2) + ' ' + f1(y2); }, L = (a, b, col, w = 5, g = 0) => b > a ? (g ? '<path d="' + arc(a, b) + '" style="stroke:' + col + '" stroke-width="' + (w + 12) + '" opacity="' + g + '"/>' : '') + '<path d="' + arc(a, b) + '" style="stroke:' + col + '" stroke-width="' + w + '"/>' : '';
+  const Df = R * 2 - 40, n = Math.min(G19, Math.max(G7, at)), [nx, ny] = pt(n, R), [kx, ky] = pt(dark, R);
+  return '<div class="dial" style="width:' + W + 'px;height:' + H + 'px"><div class="face" style="left:' + f1(cx - Df / 2) + 'px;top:' + f1(cy - Df / 2) + 'px;width:' + Df + 'px;height:' + Df + 'px">' + inner(Df) + '</div><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><g fill="none" stroke-linecap="round">' + L(G7, n, 'var(--gp)') + L(n, Math.max(n, dark), 'var(--gl)') + L(Math.max(n, dark), G19, 'var(--gn)') + S0.map(([a, b, k]) => L(a + 5, b - 5, k === 'need' ? 'var(--nl)' : 'var(--' + k + ')', 12, .14)).join('') + '</g><circle cx="' + f1(kx) + '" cy="' + f1(ky) + '" r="5" style="fill:var(--ink)"/><circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="19" style="fill:var(--ink);opacity:.22"/><circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="11" style="fill:var(--ink)"/></svg>' +
+    [420, 600, 780, 960, 1140].map(m => { const [x, y] = pt(m, R + (m === 420 || m === 1140 ? 28 : W < 400 ? 22 : 26)); return '<span class="gm" style="left:' + f1(x) + 'px;top:' + f1(y - 9) + 'px;transform:translateX(-50%)">' + esc(m === 420 || m === 1140 ? D.hm(m).replace(':00', '') : hmB(m)) + '</span>'; }).join('') + '<div class="mid" style="top:' + f1(cy - 62) + 'px"><b>' + big + '</b><span>' + small + '</span></div></div>';
+};
+
+// ---------- A PANEL: one short choice, up from the bottom. S.pnl says which ({ k, … }); PANELS holds how each is drawn ----------
+const PANELS = {};
+S.pnl = null;
+const pnlEl = () => { let e = $('#pnl'); if (!e) { e = document.createElement('div'); e.id = 'pnl'; e.hidden = true; document.body.append(e); } return e; };
+const paintPnl = (fresh = false) => {
+  if (BG) return; const e = pnlEl(), f = S.pnl && PANELS[S.pnl.k], body = f ? f(S.pnl) : '';
+  if (!body) { if (!e.hidden) { e.hidden = true; e.innerHTML = ''; } S.pnl = null; return; }
+  const old = e.querySelector('.sheet'), y = old?.scrollTop ?? 0; e.hidden = false;
+  const root = SHEET.hidden ? document.documentElement : SHEET; e.style.setProperty('--h', root.style.getPropertyValue('--h') || 250); e.style.setProperty('--c', root.style.getPropertyValue('--c') || .04);
+  if (old && !fresh) { old.innerHTML = body; old.scrollTop = y; } else e.innerHTML = '<div class="dim" data-act="pnlx"></div><div class="sheet" role="dialog" aria-modal="true">' + body + '</div>';
+};
+const openPnl = (k, o = {}) => { S.pnl = { k, ...o }; paintPnl(true); deep(); }, closePnl = () => { if (!S.pnl) return false; S.pnl = null; paintPnl(); deep(); return true; };
+// a choice in a panel: words, what it means, its icon on the right
+const choice = (h, p, a, d, i = 'right', cl = '') => '<button class="row"' + U.act(a, d) + '><div><h3 class="' + cl + '">' + h + '</h3>' + (p ? '<p>' + p + '</p>' : '') + '</div>' + ic(i) + '</button>';
+// drag a panel down by its top edge and it goes
+if (!BG) { let y0 = null, sh = null; addEventListener('touchstart', e => { sh = e.target.closest?.('#pnl .sheet'); y0 = sh && sh.scrollTop <= 0 && e.touches[0].clientY - sh.getBoundingClientRect().top < 64 ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchmove', e => { if (y0 == null) return; sh.style.transform = 'translateY(' + Math.max(0, e.touches[0].clientY - y0) + 'px)'; }, { passive: true }); addEventListener('touchend', e => { if (y0 == null) return; const d = e.changedTouches[0].clientY - y0; y0 = null; if (d > 90) closePnl(); else if (sh) sh.style.transform = ''; }, { passive: true }); }
+// the page's hue, on the tabs, the clock's backing and the panels too
+const tint = root => { const p = (root === SHEET ? PANEL : VIEW).querySelector('.pg'); if (!p) return; root.style.setProperty('--h', p.dataset.h); root.style.setProperty('--c', p.dataset.c); };

@@ -1,5 +1,5 @@
 'use strict';
-// The app's own pictures: line icons, the sky's glyphs, and the hill scene at the top of Today.
+// The app's own pictures: line icons and the sky's glyphs. The paintings are in art/ and sky/ (tools/paint).
 (function (root) {
 const P = {
   today: '<path d="M3 18.5h18M6.2 18.5a5.8 5.8 0 0 1 11.6 0M12 4.5v3M5.5 8.4l1.9 1.9M18.5 8.4l-1.9 1.9M2.8 14h2.2M19 14h2.2"/>',
@@ -34,6 +34,20 @@ const P = {
   go: '<path d="M20.6 3.4 3.6 10.5l7.1 2.8 2.8 7.1z"/>',
   search: '<circle cx="10.6" cy="10.6" r="6.2"/><path d="m15.3 15.3 5 5"/>',
   x: '<path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8"/>',
+  // 3.0
+  q: '<path d="M9 9.2a3 3 0 1 1 4.4 2.7c-1 .5-1.5 1.2-1.5 2.3M12 17.7v.1"/>',
+  lock: '<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  nosig: '<path d="M4 4l16 16M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 4-2.4M14 9.3a10 10 0 0 1 5 2.7M12 19v.1"/>',
+  out: '<path d="M8 6h10v10M18 6 6 18"/>',
+  shuffle: '<path d="M4 7h3.5c5 0 4.5 10 9.5 10h3M4 17h3.5c1.7 0 2.8-1.2 3.6-2.7M13 9.7C13.8 8.2 15 7 17 7h3"/><path d="m17.5 4.5 2.7 2.5-2.7 2.5M17.5 14.5l2.7 2.5-2.7 2.5"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/>',
+  note: '<path d="M5 4h14v11l-5 5H5zM14 20v-5h5"/>',
+  batt: '<rect x="3" y="8" width="15" height="9" rx="2.5"/><path d="M21 11v3M6.5 11v3"/>',
+  home: '<path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15V15H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>',
+  bed: '<path d="M4 18V8M4 15h16v3M20 15v-2a3 3 0 0 0-3-3h-6v5"/><circle cx="7.5" cy="11.5" r="1.5"/>',
+  cup: '<path d="M6 9h10v5a5 5 0 0 1-5 5 5 5 0 0 1-5-5zM16 10.5h1.5a2 2 0 0 1 0 4H16M9 6V4.5M13 6V4.5"/>',
+  brief: '<rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8M4 12.5h16"/>',
+  tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   // 2.12: the widget's email and its cover, and a ticket kept in another app (a wallet, Ticketmaster)
   mail: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.4"/><path d="M4.4 7.2 12 12.6l7.6-5.4"/>',
   eye: '<path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/>',
@@ -101,30 +115,5 @@ const SKYG = {
 };
 const sky = (kind, cls = '', night = false, label = '') => '<svg class="sky' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' + (SKYG[kind] ?? SKYG.cloud)(night) + '</svg>';
 
-// THE HILLS: the Bluegrass under a sky that follows the hour and the weather, with a horse fence on the near hill
-const TONES = {
-  day: ['#3C7BC3', '#9AD2F4', '#4A7FA3', '#33688D', '#24507A'], grey: ['#4C5F82', '#93A7C3', '#4D6684', '#3B5472', '#2A4363'],
-  dawn: ['#33427E', '#F2A86F', '#4C568C', '#384276', '#283363'], dusk: ['#2D2B6C', '#EE8C5F', '#433D7A', '#322E66', '#232A5A'], night: ['#0B1431', '#24386E', '#1E2E5C', '#16244C', '#121D40'],
-};
-const bez = (p0, p1, p2, p3, t) => { const u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
-const NEAR = [[[0, 244], [90, 224], [170, 232], [250, 240]], [[250, 240], [330, 248], [360, 230], [400, 236]]];
-const nearY = x => { const seg = x <= 250 ? NEAR[0] : NEAR[1]; let best = seg[0][1], bd = 1e9; for (let i = 0; i <= 60; i++) { const p = bez(...seg, i / 60); const d = Math.abs(p[0] - x); if (d < bd) { bd = d; best = p[1]; } } return best; };
-const FENCE = (() => { let rails = '', posts = ''; const ys = []; for (let x = 0; x <= 400; x += 8) ys.push([x, nearY(x)]); for (const off of [12, 6]) rails += 'M' + ys.map(([x, y]) => x + ' ' + (y - off).toFixed(1)).join(' L'); for (let x = 14; x < 400; x += 26) { const y = nearY(x); posts += 'M' + x + ' ' + (y - 15).toFixed(1) + 'V' + (y + 1).toFixed(1); } return '<path d="' + rails + '" stroke="rgba(255,255,255,.34)" stroke-width="1.2" fill="none"/><path d="' + posts + '" stroke="rgba(255,255,255,.4)" stroke-width="1.8" fill="none"/>'; })();
-const STARS = (() => { let s = '', seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 26; i++) s += '<circle cx="' + (rnd() * 400).toFixed(0) + '" cy="' + (8 + rnd() * 120).toFixed(0) + '" r="' + (0.5 + rnd() * 1).toFixed(1) + '" fill="#fff" opacity="' + (0.35 + rnd() * 0.55).toFixed(2) + '"/>'; return s; })();
-// phase: day, dawn, dusk or night; sky: the glyph's kind; at: 0 (rise) to 1 (set) for the sun's place on its arc
-const scene = ({ phase = 'day', kind = 'clear', at = 0.5 } = {}) => {
-  const grey = ['cloud', 'fog', 'drizzle', 'rain', 'snow', 'storm'].includes(kind), t = phase === 'day' && grey ? TONES.grey : TONES[phase] ?? TONES.day, night = phase === 'night';
-  const x = 40 + Math.max(0, Math.min(1, at)) * 320, y = 150 - Math.sin(Math.max(0, Math.min(1, at)) * Math.PI) * 105;
-  let s = '<svg class="scene" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="skg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + t[0] + '"/><stop offset="1" stop-color="' + t[1] + '"/></linearGradient>' +
-    '<radialGradient id="glow"><stop offset="0" stop-color="' + (night ? '#FFE9B3' : '#FFE08A') + '" stop-opacity=".55"/><stop offset="1" stop-color="' + (night ? '#FFE9B3' : '#FFE08A') + '" stop-opacity="0"/></radialGradient></defs>' +
-    '<rect width="400" height="260" fill="url(#skg)"/>' + (night ? STARS : '');
-  if (!grey || night) s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="46" fill="url(#glow)"/>' + (night ? '<path fill="#FFE9B3" d="M' + (x + 9) + ' ' + (y - 13) + 'a15 15 0 1 0 6 22a12 12 0 0 1-6-22z"/>' : '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="15" fill="#FFE29A"/>');
-  if (grey || kind === 'partly') { const op = grey ? 0.55 : 0.4; s += '<g fill="#F2F6FF" opacity="' + op + '"><path d="M52 70h70a18 18 0 0 0 2-36 26 26 0 0 0-49-6 20 20 0 0 0-23 42z"/><path d="M250 52h86a20 20 0 0 0 2-40 30 30 0 0 0-56-6 22 22 0 0 0-32 46z"/>' + (grey ? '<path d="M150 104h64a15 15 0 0 0 1-30 22 22 0 0 0-41-5 17 17 0 0 0-24 35z"/>' : '') + '</g>'; }
-  if (kind === 'rain' || kind === 'drizzle' || kind === 'storm') { let r = ''; for (let i = 0; i < 46; i++) { const rx = (i * 37) % 400, ry = 60 + ((i * 53) % 150); r += 'M' + rx + ' ' + ry + 'l-4 12'; } s += '<path d="' + r + '" stroke="#CFE9FF" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>'; }
-  if (kind === 'snow') { let r = ''; for (let i = 0; i < 40; i++) r += '<circle cx="' + ((i * 41) % 400) + '" cy="' + (50 + ((i * 59) % 160)) + '" r="' + (1 + (i % 3) * 0.5) + '"/>'; s += '<g fill="#fff" opacity=".7">' + r + '</g>'; }
-  s += '<path fill="' + t[2] + '" d="M0 202C60 178 120 186 180 196S300 174 400 190V260H0Z"/><path fill="' + t[3] + '" d="M0 222C70 202 140 208 210 218S330 204 400 214V260H0Z"/>' +
-    '<path fill="' + t[4] + '" d="M0 244C90 224 170 232 250 240S360 230 400 236V260H0Z"/>' + FENCE + '</svg>';
-  return s;
-};
-root.ICONS = { ic, sky, scene, has: n => n in P };
+root.ICONS = { ic, sky, has: n => n in P };
 })(typeof window !== 'undefined' ? window : globalThis);
