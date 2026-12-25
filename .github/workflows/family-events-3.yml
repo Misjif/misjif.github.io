@@ -1,0 +1,157 @@
+# 3.0, from the folder v3: the same steps as family-events.yml, run in that folder, with its results on a branch of its own. On a signed
+# release it also builds 2.13.2 again from the repository's root, one version code higher, so the phone can go back to it.
+name: Lexington Family Events 3.0
+on:
+  push:
+    branches: [family-events-android]
+    paths: ['v3/**', '.github/workflows/family-events-3.yml']
+permissions:
+  contents: write
+concurrency:
+  group: family-events-android-3
+  cancel-in-progress: false
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: v3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3", cache-read-only: false }
+
+      - name: The Firebase project's address, for pairing (from the secret FE_FIREBASE; without it, pairing stays off)
+        env:
+          FE_FIREBASE: ${{ secrets.FE_FIREBASE }}
+        run: |
+          mkdir -p out/build
+          node web/config.mjs > app/src/main/assets/fe-config.js
+          if grep -q apiKey app/src/main/assets/fe-config.js; then echo "pairing: on" | tee out/build/pairing.txt; node web/check-firebase.mjs | tee -a out/build/pairing.txt || true
+          else echo "pairing: off" | tee out/build/pairing.txt; fi
+
+      - name: Build
+        run: |
+          mkdir -p out/build
+          set -o pipefail
+          ok=0; for i in 1 2 3; do   # Maven Central sometimes answers "too many requests": wait and try again
+            if gradle --no-daemon --console=plain :app:assembleDebug :app:assembleRelease :app:lintRelease > out/build/build.txt 2>&1; then ok=1; break; fi
+            grep -A6 "What went wrong" out/build/build.txt | head -8; sleep 60; done
+          tail -4 out/build/build.txt; [ $ok = 1 ]
+          T=$(ls -d $ANDROID_HOME/build-tools/3[5-9]* | sort -V | tail -1); echo "T=$T" >> $GITHUB_ENV
+          cp app/build/outputs/apk/release/app-release-unsigned.apk out/build/unsigned.apk
+          $T/zipalign -c -v -P 16 4 out/build/unsigned.apk | tail -2 | tee out/build/align.txt
+          $T/aapt2 dump badging out/build/unsigned.apk > out/build/badging.txt
+          cp app/build/reports/lint-results-release.txt out/build/lint.txt || true
+          bash test/standin.sh out/waze.apk 2>&1 | tee out/build/standin.txt   # the phone test's stand-in for Waze (2.13.1); it stays on this machine
+
+      - name: 2.13.2 again, from the repository's root, one version code above 3.0's (a phone only takes a higher one), to go back to
+        if: ${{ contains(github.event.head_commit.message, '[sign]') }}
+        run: |
+          set -o pipefail
+          C=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -1)
+          rm -rf /tmp/back && mkdir -p /tmp/back && (cd "$GITHUB_WORKSPACE" && cp -r app build.gradle.kts settings.gradle.kts gradle.properties /tmp/back/)
+          cp app/src/main/assets/fe-config.js /tmp/back/app/src/main/assets/fe-config.js
+          sed -i "s/versionCode = [0-9]*/versionCode = $((C + 1))/" /tmp/back/app/build.gradle.kts
+          cd /tmp/back; ok=0; for i in 1 2 3; do if gradle --no-daemon --console=plain :app:assembleRelease > "$GITHUB_WORKSPACE/v3/out/build/back.txt" 2>&1; then ok=1; break; fi; sleep 60; done; [ $ok = 1 ]
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/v3/out/back-unsigned.apk"
+          $T/aapt2 dump badging "$GITHUB_WORKSPACE/v3/out/back-unsigned.apk" | head -1 | tee "$GITHUB_WORKSPACE/v3/out/build/back-badging.txt"
+
+      - name: Sign with the key in the secret FE_SIGNING_KEY, on a commit that says [sign] (without [sign], a signed APK committed to dist/ as before)
+        if: ${{ contains(github.event.head_commit.message, '[sign]') }}
+        env:
+          FE_SIGNING_KEY: ${{ secrets.FE_SIGNING_KEY }}
+        run: |
+          set -o pipefail
+          [ -n "$FE_SIGNING_KEY" ] || { echo "signing: the commit says [sign], but the secret FE_SIGNING_KEY isn't in the repository's settings" | tee out/build/signing.txt; exit 1; }
+          python3 -c 'import cryptography' 2> /dev/null || pip3 install -q --user --break-system-packages cryptography || { sudo apt-get update -q && sudo apt-get install -y -q python3-cryptography; }
+          K="$RUNNER_TEMP/key.pem"; trap 'rm -f "$K"' EXIT
+          (umask 077; printf '%s\n' "$FE_SIGNING_KEY" | tr -d '\r' > "$K")
+          mkdir -p dist; rm -f dist/family-events.apk
+          python3 tools/sign_pem.py out/build/unsigned.apk dist/family-events.apk "$K" 2>&1 | tee out/build/signing.txt
+          # the app's own key (PLAN.md, Build, test, sign, release; its one change was 2.13.1's): with any other, Android won't update the installed app
+          grep -qx 'certificate 76:A3:7C:F7:EE:46:03:6D:14:31:32:0A:F7:BE:E7:BB:9F:64:9F:3B:1E:15:5D:28:0C:CF:3B:4F:CA:D4:3C:6D' out/build/signing.txt \
+            || { echo "signing: that isn't the app's own key, so nothing is signed" | tee -a out/build/signing.txt; rm -f dist/family-events.apk; exit 1; }
+          python3 tools/sign_pem.py out/back-unsigned.apk dist/back-to-2.13.2.apk "$K" 2>&1 | tee out/build/signing-back.txt
+
+      - name: Check the signed APK
+        if: hashFiles('v3/dist/family-events.apk') != ''
+        run: |
+          set -o pipefail
+          { $T/apksigner verify --verbose --print-certs --min-sdk-version 30 dist/family-events.apk
+            $T/zipalign -c -P 16 4 dist/family-events.apk && echo "aligned for 16 KB pages"
+            python3 test/same.py out/build/unsigned.apk dist/family-events.apk; } 2>&1 | tee out/build/signed.txt
+
+      - name: Build results to the branch family-events-android-3-out
+        if: always()
+        run: |
+          rm -rf /tmp/res && mkdir -p /tmp/res && cp -r out/build /tmp/res/ && cd /tmp/res && { date -u; echo "$GITHUB_SHA"; } > when.txt
+          git init -q -b family-events-android-3-out . && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Build of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" family-events-android-3-out
+
+      - name: Enable KVM
+        if: ${{ !contains(github.event.head_commit.message, '[build only]') }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Use the app on an emulated phone
+        if: ${{ !contains(github.event.head_commit.message, '[build only]') }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
+          disable-animations: true
+          working-directory: v3
+          script: bash test/phone.sh
+
+      - name: Post the APK under Releases
+        if: ${{ hashFiles('v3/dist/family-events.apk') != '' && !contains(github.event.head_commit.message, '[build only]') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q '^RELEASE OK' out/phone/release.txt
+          grep -q ' 0 failed' out/phone/test.txt
+          grep -q '^same contents' out/build/signed.txt
+          N=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          if gh release view "family-events-v$N" > /dev/null 2>&1; then gh release upload "family-events-v$N" dist/family-events.apk dist/back-to-2.13.2.apk --clobber
+          else gh release create "family-events-v$N" dist/family-events.apk dist/back-to-2.13.2.apk --target "$GITHUB_SHA" --title "Lexington Family Events $N" --latest=false --notes-file test/notes.md; fi
+          echo "posted v$N" | tee out/phone/posted.txt
+
+      - name: Her iPhone app (a Home Screen web app) to GitHub Pages, at family-events/ on main. Only on a commit that says [her phone] - until then hers stays as it is
+        if: ${{ hashFiles('v3/dist/family-events.apk') != '' && contains(github.event.head_commit.message, '[her phone]') && !contains(github.event.head_commit.message, '[build only]') }}
+        env:
+          FE_FIREBASE: ${{ secrets.FE_FIREBASE }}
+        run: |
+          grep -q '^posted' out/phone/posted.txt
+          node web/build.mjs /tmp/web | tee out/phone/web.txt
+          for i in 1 2 3; do   # another app's build may push to main at the same time: fetch again and retry
+            rm -rf /tmp/site && git clone -q --depth 1 -b main "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" /tmp/site \
+              && rm -rf /tmp/site/family-events && cp -r /tmp/web /tmp/site/family-events && cd /tmp/site \
+              && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+              && git add -A family-events && { git diff --cached --quiet || git commit -q -m "Family Events for iPhone $(cat family-events/version.txt)"; } \
+              && git push -q origin main && cd "$GITHUB_WORKSPACE/v3" && echo "web app on main" | tee -a out/phone/web.txt && exit 0
+            cd "$GITHUB_WORKSPACE/v3"; sleep 20; done; exit 1
+
+      - name: Phone results to the branch family-events-android-3-out
+        if: always()
+        run: |
+          [ -d out/phone ] || exit 0
+          for i in 1 2 3; do   # GitHub sometimes doesn't answer: wait and try again
+            rm -rf /tmp/res2 && git clone -q --depth 1 -b family-events-android-3-out "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" /tmp/res2 && cp -r out/phone /tmp/res2/ && cd /tmp/res2 \
+              && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+              && git add -A && git commit -q -m "Phone test of $GITHUB_SHA" && git push -q origin family-events-android-3-out && exit 0
+            cd /; sleep 30; done; exit 1

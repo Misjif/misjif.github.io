@@ -7,8 +7,6 @@
     <string name="widget_name">Family Events</string>
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>
     <string name="widget_first">Open the app once, and the events show up here</string>
-    <string name="widget_offt">Nothing planned</string>
-    <string name="widget_offn">next 10 days</string>
     <string name="nudge_channel">Plans</string>
     <string name="nudge_channel_desc">One morning brief a day, and when to leave for an outing. Never at night.</string>
     <string name="leave_channel">Leave on time</string>
@@ -17,7 +15,6 @@
     <string name="wall_name">Farm sky</string>
     <string name="wall_desc">The farm from Family Events under the sky of the hour and the weather: clouds drift, stars twinkle, the moon crosses the night, rain and snow fall.</string>
     <string name="widget_weather">Open the weather forecast</string>
-    <string name="widget_nopicks">This week\'s ideas come with the app\'s next update</string>
     <!-- 2.4: app icon shortcuts -->
     <string name="sc_pick">Pick for me</string>
     <string name="sc_pick_long">Pick something for the next open stretch</string>
@@ -30,17 +27,16 @@
     <!-- 2.4: the small widgets -->
     <string name="w_search_name">Family Events search</string>
     <string name="w_search_desc">A search bar for events and places, with the map a tap away</string>
-    <string name="w_search_hint">Search events, places, days</string>
+    <string name="w_search_hint">Search, or say what you want</string>
     <string name="w_search_map">Open the map</string>
     <string name="w_pick_name">Pick for me</string>
     <string name="w_pick_desc">One tap: the app picks something for your next open stretch</string>
     <string name="w_next_name">Next up</string>
     <string name="w_next_desc">Your next plan, and when to leave</string>
-    <string name="w_next">Next up</string>
-    <string name="widget_offgo">Plan one ›</string>
     <string name="widget_again">Again</string>   <!-- 2.12: after one tap at a pick's right; a second within a second swaps it -->
     <string name="mail_listener">Widget email</string>
     <string name="mail_check_channel">Email check</string>
     <string name="mail_check_channel_desc">The test alert from Settings, The widget’s email, Check it</string>
     <string name="share_ticket">Save to a plan’s tickets</string>   <!-- 2.12: in the Share menu, for a picture or a PDF -->   <!-- 2.12: its name in Android's Notification access list -->
+    <string name="w_pick_sub">One good idea</string>
 </resources>

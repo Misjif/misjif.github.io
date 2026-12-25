@@ -14,17 +14,18 @@ const wtapsNow = () => { try { return JSON.parse(A?.widgetTaps?.() ?? '{}'); } c
 const wtapWord = (t, k) => { const x = t[k] ?? {}; return !x.p ? 'The usual' : x.p === 'app' ? 'This app' : x.n || 'An app'; };
 // the widget as it is right now, from the same words the phone draws it with
 const widgetSays = m => {
-  const n = now(), L = m.lead.filter(x => x.u > n), l = L[0]; if (!l) return { h: 'Nothing left today', p: 'Rest counts.', l: null };
-  if (l.k !== 'plan') return { l, h: l.h, p: l.p };
-  if (l.d !== today()) return { l, h: l.t, p: l.w + (l.lv ? '. ' + l.h + '.' : ', any time.') };
+  const n = now(), l = m.lead.find(x => x.u > n), t = today(); if (!l) return { h: 'Nothing left today', p: 'Rest counts, too.', l: null };
+  const w = l.d === t ? '' : (l.d === t + 1 ? 'Tomorrow' : wdLong(l.d)) + '. ';
+  if (l.k !== 'plan') return { l, h: l.h, p: w + l.p };
+  if (l.d !== t) return { l, h: l.t, p: w + (l.lv ? l.h + '.' : 'Any time.') };
   if (!l.lv) return { l, h: l.t, p: 'Any time today.' };
-  return n < l.lv ? { l, h: l.lv - n <= 90 * 60000 ? leaveHead(l.lv) : l.h, p: l.p } : { l, h: l.h2, p: l.t };
+  return n < l.lv ? { l, h: l.lv - n <= 90 * 60000 ? leaveHead(l.lv) : l.h, p: l.p } : n < l.st ? { l, h: 'Time to leave', p: l.p } : { l, h: l.h2, p: l.t };
 };
 const widgetPic = () => {
   let m; try { m = { lead: widgetLeads(), pls: widgetPlans(), wks: widgetWeek(), opn: widgetOpen() }; } catch (e) { console.log('widget: ' + e.message); return ''; }
-  const { l, h, p } = widgetSays(m), t = today(), d = l?.d ?? t, W = gW(), S0 = (W - 2 * gE()) / W, sky = skyNow(t), H = 172, g = l?.l ?? { S: [], M: [], dk: null }, w = S.wx?.now, n = now(), nx = [...m.pls.filter(x => x.u > n && x.g !== l?.pg), ...m.wks.filter(x => x.u > n && x.d > (l?.d ?? t) && (x.o ?? x.i) !== (l?.o ?? l?.i))].slice(0, 1), op = m.opn.filter(x => x.f <= n && x.u > n && x.i !== l?.i).slice(0, 1), ml = mailNow();
+  const { l, h, p } = widgetSays(m), t = today(), d = l?.d ?? t, W = gW(), S0 = (W - 2 * gE()) / W, sky = skyNow(t), H = 172, g = l?.l ?? { S: [], M: [], dk: null }, w = S.wx?.now, hl = D.wxDay(S.wx, t), n = now(), nx = [...m.pls.filter(x => x.u > n && x.g !== l?.pg), ...m.wks.filter(x => x.u > n && x.d > (l?.d ?? t) && (x.o ?? x.i) !== (l?.o ?? l?.i))].slice(0, 1), op = m.opn.filter(x => x.f <= n && x.u > n && x.i !== l?.i).slice(0, 1), ml = mailNow();
   const rows = [...nx.map(x => [esc(x.w), esc(x.t), (x.n ? U.N(esc(x.r)) : esc(x.r))]), ...op.map(x => ['Open', esc(x.t), esc(x.r)]), ...(ml.on ? [[ic('mail'), ml.count ? plur2(ml.count, 'email') : 'No new email yet', ml.count ? 'Tap to uncover' : '']] : [])];
-  return '<div class="wgp" role="img" aria-label="' + esc('The widget now: ' + h + '. ' + p) + '"><div class="wgs" style="width:' + W + 'px;height:' + Math.round((H + 34) * S0) + 'px;transform:scale(' + S0.toFixed(4) + ')">' + ground({ H, sag: 24, inner: S.prefs.wsky === false ? '' : paintedSky({ phase: sky.phase, kind: sky.kind, day: t, H }), veil: 'pt', S: g.S, marks: g.M, at: d === t ? clock() : null, dark: g.dk }) + '</div><div class="wgt"><span>' + esc(D.sayDay(t, { weekday: 'long', month: 'long', day: 'numeric' })) + '</span><span>' + (w ? I.sky(D.skyOf(w.code)) + esc(deg(w.t)) : '') + '</span></div><div class="wgb"><div class="big">' + esc(h) + '</div><p>' + esc(p) + '</p>' + (rows.length ? '<div class="wgr">' + rows.map(([a, b, c]) => '<b>' + a + '</b><span>' + b + '</span><i>' + c + '</i>').join('') + '</div>' : '') + '</div></div>';
+  return '<div class="wgp" role="img" aria-label="' + esc('The widget now: ' + h + '. ' + p) + '"><div class="wgs" style="width:' + W + 'px;height:' + Math.round((H + 34) * S0) + 'px;transform:scale(' + S0.toFixed(4) + ')">' + ground({ H, sag: 24, inner: S.prefs.wsky === false ? '' : paintedSky({ phase: sky.phase, kind: sky.kind, day: t, H }), veil: 'pt', S: g.S, marks: g.M, at: d === t ? clock() : null, dark: g.dk }) + '</div><div class="wgt"><div><b>' + esc(D.hm(clock()).replace(/ [AP]M$/, '')) + '</b><span>' + esc(D.sayDay(t, { weekday: 'long', month: 'long', day: 'numeric' })) + '</span></div><div>' + (w ? '<b>' + I.sky(D.skyOf(w.code)) + esc(deg(w.t)) + '</b>' : '') + (hl ? '<span>High ' + esc(deg(hl.hi)) + ', low ' + esc(deg(hl.lo)) + '</span>' : '') + '</div></div><div class="wgb"><div class="big">' + esc(h) + '</div><p>' + esc(p) + '</p>' + (rows.length ? '<div class="wgr">' + rows.map(([a, b, c]) => '<b>' + a + '</b><span>' + b + '</span><i>' + c + '</i>').join('') + '</div>' : '') + '</div></div>';
 };
 const plur2 = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const wtapsView = () => {

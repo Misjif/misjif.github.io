@@ -188,8 +188,10 @@ public class MainActivity extends Activity {
             if (day > 0 && day < 100000) o.put("day", day);
             if (fold != null && fold.matches("clash|trips|risk|out|big")) o.put("fold", fold);
             if (idea != null && idea.matches("[a-z0-9-]{1,40}")) o.put("idea", idea);   // a place, from the week's picks
+            String plan = i.getStringExtra("plan");   // 3.0: one of his plans, from the widget
+            if (plan != null && plan.matches("[\\w|: .'’&-]{1,200}")) o.put("plan", plan);
             String page = i.getStringExtra("page");
-            if (page != null && page.matches("checkin|weekend|outing|rate|offdays|pick|search|map|mail")) o.put("page", page);   // 2.12: mail, the widget's email settings   // a nudge; 2.4: the small widgets
+            if (page != null && page.matches("checkin|weekend|outing|rate|offdays|pick|search|map|mail|week")) o.put("page", page);   // 2.12: mail, the widget's email settings   // a nudge; 2.4: the small widgets
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
     }

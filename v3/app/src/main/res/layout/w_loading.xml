@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- before the app has run once: where to start -->
+<!-- before the app has run once: where to start. Also the picture in the phone's list of widgets on Android 12 and 13 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -9,31 +9,28 @@
     android:gravity="center"
     android:orientation="vertical"
     android:padding="16dp">
-
     <ImageView
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ws_partly" />
-
     <TextView
         android:id="@+id/lt"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:text="@string/widget_name"
         android:textColor="@color/w_ink"
-        android:textSize="17sp" />
-
+        android:textSize="19sp" />
     <TextView
         android:id="@+id/lm"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="4dp"
         android:gravity="center"
         android:text="@string/widget_first"
-        android:textColor="@color/w_soft2"
-        android:textSize="13sp" />
+        android:textColor="@color/w_soft"
+        android:textSize="14.5sp" />
 </LinearLayout>

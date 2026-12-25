@@ -20,7 +20,7 @@ import java.util.Locale;
 
 /** 2.4: THE SMALL WIDGETS, beside the big one: a search bar (Find, with the map a tap away), Pick for me (one tap, Decide for the
  *  next open stretch), and Next up (the next plan and when to leave, with a live countdown on the day). They draw from the big
- *  widget's data (EventsWidget.model), so they need nothing of their own, and redraw with it. */
+ *  widget's data (EventsWidget.model), so they need nothing of their own, and redraw with it. 3.0: the same dark page, ink and gold as the big one. */
 final class SmallWidgets {
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
     private static final long HOUR = 3_600_000L;
@@ -66,7 +66,7 @@ final class SmallWidgets {
         long now = System.currentTimeMillis(), today = LocalDate.now(ZONE).toEpochDay();
         if (n == null || n.optString("t").isEmpty()) {
             v.setTextViewText(R.id.ntitle, model == null ? "Open the app once" : "Nothing planned yet");
-            v.setTextViewText(R.id.nwhen, model == null ? "to fill this in" : "The week is open");
+            v.setTextViewText(R.id.nwhen, model == null ? "To fill this in" : "The week is open");
             v.setViewVisibility(R.id.nleave, View.GONE);
             v.setViewVisibility(R.id.npick, model == null ? View.GONE : View.VISIBLE);
             v.setOnClickPendingIntent(R.id.nroot, model == null ? EventsWidget.openApp(c, "next", null, -1, null) : EventsWidget.openPage(c, "pick"));
@@ -76,8 +76,8 @@ final class SmallWidgets {
         }
         long day = n.optLong("day"), at = n.optLong("at"), leave = n.optLong("leave");
         String title = n.optString("t"), where = n.optString("where");
-        String when = (day == today ? "Today" : day == today + 1 ? "Tomorrow" : LocalDate.ofEpochDay(day).getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.US))
-                + (at > 0 ? " · " + time(c, at) : "") + (where.isEmpty() ? "" : " · " + where);
+        String when = (day == today ? "Today" : day == today + 1 ? "Tomorrow" : LocalDate.ofEpochDay(day).getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.US))
+                + (at > 0 ? " at " + time(c, at) : "") + (where.isEmpty() || title.contains(where) ? "" : ", " + where);
         v.setTextViewText(R.id.ntitle, title);
         v.setTextViewText(R.id.nwhen, when);
         v.setViewVisibility(R.id.npick, View.GONE);

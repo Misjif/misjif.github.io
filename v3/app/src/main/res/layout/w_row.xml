@@ -1,112 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- an event: its kind's badge (or its date, for coming days), its name, and when and where (or its weather risk, or the clash) -->
+<!-- an event in the tall widget's list: when, its kind, its name and a line about it, and its star -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="58dp"
+    android:minHeight="56dp"
     android:orientation="horizontal"
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
-
-    <FrameLayout
-        android:id="@+id/badge"
-        android:layout_width="40dp"
-        android:layout_height="44dp"
-        android:background="@drawable/w_badge0">
-
-        <ImageView
-            android:id="@+id/icon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no" />
-
-        <LinearLayout
-            android:id="@+id/leaf"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/lwd"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:textColor="@color/w_soft2"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/ldn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:textColor="@color/w_ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </FrameLayout>
-
+    <LinearLayout
+        android:layout_width="50dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/lwd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/w_ink"
+            android:textSize="14.5sp" />
+        <TextView
+            android:id="@+id/ldn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingTop="3dp"
+            android:textColor="@color/w_soft"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="14dp"
+        android:importantForAccessibility="no" />
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
-
         <TextView
             android:id="@+id/t"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
             android:maxLines="2"
             android:textColor="@color/w_ink"
-            android:textSize="15sp" />
-
+            android:textSize="15.5sp" />
         <TextView
             android:id="@+id/m"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
             android:ellipsize="end"
+            android:includeFontPadding="false"
             android:maxLines="1"
+            android:paddingTop="3dp"
             android:textColor="@color/w_soft"
-            android:textSize="13sp" />
+            android:textSize="13.5sp" />
     </LinearLayout>
-
-    <ImageView
-        android:id="@+id/ract"
-        android:layout_width="14dp"
-        android:layout_height="14dp"
-        android:layout_marginStart="8dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/wi_walk"
-        android:visibility="gone" />
-
     <TextView
         android:id="@+id/tail"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
-        android:textColor="@color/w_gold"
-        android:textSize="13sp"
+        android:textColor="@color/w_ink"
+        android:textSize="13.5sp"
         android:visibility="gone" />
-
     <ImageView
         android:id="@+id/star"
-        tools:ignore="ContentDescription"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginStart="2dp"
-        android:padding="8dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="-8dp"
+        android:padding="11dp"
         android:src="@drawable/wi_star"
-        android:visibility="gone" />
+        android:visibility="gone"
+        tools:ignore="ContentDescription" />
 </LinearLayout>

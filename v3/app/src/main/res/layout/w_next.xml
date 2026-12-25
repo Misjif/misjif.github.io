@@ -1,25 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2.4: Next up (2 x 2, any size from 2 x 1): the next plan, when to leave (a live countdown on the day), or Pick for me when nothing is planned -->
+<!-- Next up (2 x 2, any size from 2 x 1): the next plan and when to leave (a live countdown on the day), or Pick for me when nothing is
+     planned -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/nroot" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/w_bg" android:orientation="vertical" android:paddingStart="16dp" android:paddingTop="12dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
-    <TextView android:id="@+id/nlabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium"
-        android:text="@string/w_next" android:textColor="@color/w_gold" android:textSize="12.5sp" android:shadowColor="#A6000000" android:shadowDy="1" android:shadowRadius="5" />
-    <TextView android:id="@+id/ntitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end"
-        android:fontFamily="sans-serif-medium" android:maxLines="2" android:textColor="@color/w_ink" android:textSize="17sp" android:shadowColor="#A6000000" android:shadowDy="1" android:shadowRadius="5" />
-    <TextView android:id="@+id/nwhen" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end"
-        android:maxLines="1" android:textColor="@color/w_soft" android:textSize="13.5sp" android:shadowColor="#A6000000" android:shadowDy="1" android:shadowRadius="5" />
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" tools:ignore="UselessLeaf" />   <!-- the spacer: a plain View isn't allowed in a widget -->
-    <LinearLayout android:id="@+id/nleave" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/w_chip"
-        android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="10dp" android:paddingTop="5dp" android:paddingEnd="12dp" android:paddingBottom="5dp">
-        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/w_i_car" android:importantForAccessibility="no" />
-        <TextView android:id="@+id/nleavet" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textColor="@color/w_ink" android:textSize="14sp" />
-        <Chronometer android:id="@+id/ncount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp"
-            android:fontFamily="sans-serif-medium" android:textColor="@color/w_gold" android:textSize="14sp" />
+    android:id="@+id/nroot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_bg"
+    android:orientation="vertical"
+    android:paddingStart="18dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="14dp">
+    <TextView
+        android:id="@+id/nwhen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/w_soft"
+        android:textSize="14sp" />
+    <TextView
+        android:id="@+id/ntitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:lineSpacingMultiplier="1.04"
+        android:maxLines="3"
+        android:textColor="@color/w_ink"
+        android:textSize="19sp" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        tools:ignore="UselessLeaf" />   <!-- the spacer: a plain View isn't allowed in a widget -->
+    <LinearLayout
+        android:id="@+id/nleave"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/w_i_car" />
+        <TextView
+            android:id="@+id/nleavet"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:textColor="@color/w_ink"
+            android:textSize="15sp" />
+        <Chronometer
+            android:id="@+id/ncount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:textColor="@color/w_gold"
+            android:textSize="15sp" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/npick" android:layout_width="wrap_content" android:layout_height="36dp" android:background="@drawable/w_goldpill"
-        android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="14dp" android:visibility="gone">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="@string/sc_pick" android:textColor="#1B1E2C" android:textSize="14sp" />
-    </LinearLayout>
+    <TextView
+        android:id="@+id/npick"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:background="@drawable/w_goldpill"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/sc_pick"
+        android:textColor="#2A1C00"
+        android:textSize="15sp"
+        android:visibility="gone" />
 </LinearLayout>

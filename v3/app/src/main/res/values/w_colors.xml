@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- the Home screen widget: Bluegrass dusk (light phone theme) -->
-    <!-- 1.11: the background lets the wallpaper through (about 62% at the top to 74% at the bottom, where the words are) -->
-    <color name="w_bg_top">#9E24507A</color>
-    <color name="w_bg_deep">#BD1B2B5E</color>
-    <color name="w_list">#14FFFFFF</color>
-    <color name="w_ink">#FFFFFF</color>
-    <color name="w_soft">#C6D5EE</color>
-    <color name="w_soft2">#DCE6F6</color>
-    <color name="w_gold">#FFC75A</color>
+    <!-- 3.0: the Home screen widgets: the app's dark page (the same in the phone's light and dark themes), its ink, and gold for the one thing to tap -->
+    <color name="w_panel">#0A1C29</color>
+    <color name="w_ink">#F5F6FB</color>
+    <color name="w_soft">#B4BACE</color>
+    <color name="w_soft2">#C9CEDF</color>
+    <color name="w_gold">#FFC34D</color>
 </resources>
