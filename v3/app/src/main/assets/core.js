@@ -254,30 +254,7 @@ const winOf = d => S.cal?.win?.[d] ?? D.WIN, isWork = d => !!S.cal?.work?.[d];
 const iffyWords = f => 'Iffy: ' + hers() + ' work day, ' + (f.car ? 'from the car before bed' : D.span(f.w[0], f.w[1]));
 const outWords = f => (f.why === 'shift' ? 'During ' + hers() + ' shift' : 'Too close to bedtime');
 const fitWords = f => (f?.s === 'iffy' ? iffyWords(f) : f?.s === 'out' ? outWords(f) : f?.s === 'clash' ? clashWords(f.by) : '');
-const fitLine = f => (f?.s === 'iffy' ? '<div class="st iffy">' + ic('alert') + esc(iffyWords(f)) + '</div>' : f?.s === 'out' ? '<div class="st out">' + ic('alert') + esc(outWords(f)) + '</div>' : f?.s === 'clash' ? '<div class="st">' + ic('calx') + esc(clashWords(f.by)) + '</div>' : '');
 const placeLine = r => (r.place || '').replace(/^The /, '') + (r.town ? ', ' + r.town : '');
 const whereTo = r => { const kn = D.knownOf(r); if (kn) return kn.addr; const a = aboutOf(r);   // 1.20: a known place's right entrance first
   if (r.src === 'L') return 'Lexington Public Library ' + r.place.replace(/ Branch$/i, '') + ', Lexington, KY'; return a?.addr || [r.place, r.town || 'Lexington', 'KY'].filter(Boolean).join(', '); };
-const meter = () => '<span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
-
-// A CARD
-const card = (r, o = {}) => {
-  const k = D.KINDS[r.kind], a = aboutOf(r), c = crowd(r), on = !!S.saved[r.id], out = D.isOutdoor(r, a), tags = [], act = D.actOf(r, a), hard = o.hard ?? hardFor(r);
-  const meta = (o.leaf ? D.sayDay(r.day, { weekday: 'short' }) + ' · ' : '') + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : '');
-  if (isNew(r)) tags.push('<span class="tag new">New</span>');
-  if (r.free) tags.push('<span class="tag free">Free</span>'); else if (r.cost || a?.cost) tags.push('<span class="tag">' + esc((r.cost || a.cost).slice(0, 22)) + '</span>');
-  if (!hard && (r.tots || /bab|toddler|infant/i.test(a?.ages ?? ''))) tags.push('<span class="tag">' + ic('smile') + 'Ages 0–3</span>');
-  if (r.drive || D.driveThru(r)) tags.push('<span class="tag">' + ic('car') + 'Drive-thru</span>'); else if (out) tags.push('<span class="tag">' + ic('tree') + 'Outdoors</span>');
-  if (a?.signup) tags.push('<span class="tag">' + ic('signup') + 'Sign-up</span>');
-  // her work day (yellow: iffy, red: out) or his own plans, and the weather's risk
-  const f = o.fit ?? (o.clash ? { s: 'clash', by: o.clash } : null), status = fitLine(f) + kidLine(o.kid) + (o.risk ? '<div class="st warn">' + ic('alert') + esc(riskWords(o.risk)) + '</div>' : '') + (hard ? hardLine(hard) : '');
-  return '<article class="ev' + (f?.s === 'out' ? ' out' : '') + '" style="--kd:' + k.deep + ';--ke:' + k.end + ';--kl:' + k.light + '"><button class="ev-hit" data-act="open" data-id="' + esc(r.id) + '" aria-label="' + esc(r.title + ', ' + (o.leaf ? shortDay(r.day) + ', ' : '') + meta + (fitWords(f) ? ', ' + fitWords(f) : '') + ', ' + ACTWORD[act.n].toLowerCase() + ', ' + c.word.toLowerCase() + ' crowd likely') + '"></button>' +
-    (o.leaf ? '<div class="leaf"><span>' + esc(D.sayDay(r.day, { month: 'short' })) + '</span><b>' + D.partsOf(r.day).n + '</b></div>' : '<div class="badge">' + ic(k.icon) + '</div>') +
-    '<div class="body"><div class="t">' + esc(r.title) + '</div><div class="m">' + esc(meta) + '</div>' + status + '<div class="tags">' + tags.slice(0, 3).join('') + actTag(act.n, act.why) + '<span class="tag c' + c.level + '">' + meter() + esc(c.word) + '</span></div></div>' +
-    '<button class="star' + (on ? ' on' : '') + '" data-act="save" data-id="' + esc(r.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Saved: ' : 'Save ') + esc(r.title) + '">' + ic('star') + '</button></article>';
-};
-const sec = (title, n, icon, cls = '') => '<div class="sec' + (cls ? ' ' + cls : '') + '">' + ic(icon) + '<h2>' + esc(title) + (n ? '<span class="n">' + n + '</span>' : '') + '</h2></div>';
-const fold = (key, title, n, icon, inner) => '<button class="sec fold ' + key + '" data-act="fold" data-k="' + key + '" aria-expanded="' + !S.fold[key] + '">' + ic(icon) + '<h2>' + esc(title) + '<span class="n">' + n + '</span></h2>' + ic(S.fold[key] ? 'down' : 'up') + '</button>' + (S.fold[key] ? '' : inner);
-const empty = (icon, title, words, button = '') => '<div class="empty"><div class="disc">' + ic(icon) + '</div><b>' + esc(title) + '</b>' + esc(words) + (button ? '<div class="row" style="justify-content:center">' + button + '</div>' : '') + '</div>';
-const skeleton = n => Array.from({ length: n }, () => '<div class="skel"></div>').join('');
 

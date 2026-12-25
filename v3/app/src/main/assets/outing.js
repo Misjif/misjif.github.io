@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: Outing day and its screen.
+// Lexington Family Events 3.0: outing day. One line from packing to the nap, with the step you're on lit, and the way there, in and home on it.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // OUTING DAY (1.13): a plan's day, one step at a time: pack, get ready, go, there, and after (two taps)
 // Drive minutes from Lexington for an event in another town (a place has its own). Leave by = start − drive − 10 (a little one into the car)
@@ -16,7 +16,6 @@ const rateKey = pl => { const o = srcOf(pl); return o.p ? 'i|' + o.p.id : o.r ? 
 const toRate = () => Object.values(S.plans).filter(p => p.left && p.score == null && !p.st?.done && p.src !== 'invite' && p.day >= today() - 3).sort((a, b) => b.left - a.left)[0] ?? null;   // 1.17: only once he has left it
 const outdoorPlan = pl => { const o = srcOf(pl); return o.p ? o.p.io === 'out' || ['park', 'nature', 'horse'].includes(o.p.c) : o.r ? D.isOutdoor(o.r, aboutOf(o.r)) : false; };
 const rainLikely = pl => { const w = IDS.dayWeather(S.wx, pl.day, today(), clock()); return !!w && (w.wet || (w.x?.p ?? 0) >= 50); };
-const rainBanner = pl => pl.rain && outdoorPlan(pl) && rainLikely(pl) ? '<div class="callout rainsw">' + ic('umbrella') + '<div><b>Rain is likely</b><span>Switch to the backup, ' + esc(pl.rain.title) + '?</span><button class="btn glass sm" data-act="oswitch" data-p="' + esc(pl.id) + '" style="margin-top:8px">Switch</button></div></div>' : '';
 // the packing list: from the kind of outing, the weather, and a little one's needs
 const packOf = pl => {
   const o = srcOf(pl), w = IDS.dayWeather(S.wx, pl.day, today(), clock()), out = outdoorPlan(pl), L = [], add = (k, t, i) => L.push({ k, t, i });
@@ -35,9 +34,9 @@ const packOf = pl => {
   if (/farm|zoo|animal|petting|pony/.test(words) || cat === 'horse') add('hands', 'Hand wipes', 'drop');
   if (pl.src === 'invite') add('gift', 'The gift', 'gift');
   if (TIXON && tixOf(pl.id).length) add('charge', 'The phone charged: your tickets are on it', 'phone');   // 2.12: the pros' first rule
+  for (const x of pl.packX ?? []) add(x.k, x.t, 'bag');   // 3.0: what he added himself
   return L;
 };
-const rateCard = pl => '<section class="wkend rate" id="rate" aria-label="How was it?"><div class="wkend-h">' + ic('smile') + '<h2>' + esc('How was ' + pl.title + '?') + '</h2></div><div class="row"><button class="btn gold" data-act="rateit" data-p="' + esc(pl.id) + '">' + ic('star') + 'Rate it, 1 to 10</button><button class="linkbtn" data-act="rateno" data-p="' + esc(pl.id) + '">Not now</button></div></section>';   // 1.17: only once he has left it
 const rate = (pl, liked) => { const k = rateKey(pl); if (k) { S.history[k] = { ...(S.history[k] ?? {}), liked, at: pl.day, title: pl.title }; store.set('history', S.history); } pl.rated = liked ? 1 : 0; if (!liked) pl.st = { ...pl.st, done: true }; savePlans(); };
 const again = (pl, yes) => { const k = rateKey(pl); if (k && S.history[k]) { S.history[k].again = yes; store.set('history', S.history); } pl.again = yes; pl.st = { ...pl.st, done: true }; savePlans(); };
 // a "Liked it" or "Not really" tapped on the evening's notification, with the app closed
@@ -52,13 +51,12 @@ const traditions = () => {
   }
   return out.slice(0, 2);
 };
-const tradBox = () => { const L = traditions(); return L.length ? '<div class="box trad"><h3>A year ago, you liked</h3>' + L.map(o => '<button class="wkp" data-act="' + (o.r ? 'open' : 'wplace') + '" data-id="' + esc(o.r ? o.r.id : o.p.id) + '" data-d="' + (o.r ? o.r.day : satOf(today())) + '"><b>' + esc(o.r ? D.sayDay(o.r.day, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Again?') + '</b><span>' + esc(o.title) + '</span>' + ic('right') + '</button>').join('') + '</div>' : ''; };
 
 // 2.0 (batch 2): the outing on one screen, as drawn. A ring counts down to leaving, the steps have their times and their if-thens
 // (rule 4: the app remembers), "Running late" moves it all, and We're leaving opens directions. Packing, tickets, notes and How was it stay
 const leaveAt = pl => { const lv = leaveOf(pl); return lv == null ? null : lv + (pl.late ?? 0); };
 const thereBy = pl => pl.start + (pl.src === 'idea' ? 0 : pl.late ?? 0);   // a place moves with its plan; an event's start stays, so it's when you get there
-const openOuting = id => { const pl = S.plans[id]; if (!pl) return; remember(); S.out = { id }; S.info = 'outing'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked'); PANEL.innerHTML = outingView(); PANEL.scrollTop = 0; deep(); };
+const openOuting = id => { const pl = S.plans[id]; if (!pl) return; S.out = { id }; openPage('outing'); };
 const coldFor = pl => { const w = IDS.dayWeather(S.wx, pl.day, today(), clock()); return !!w?.x && w.x.hi <= 7; };
 // the steps: when, then what. Times come from leaving; the if-thens come from the kind of outing, the nap, the weather and a little one
 const outSteps = pl => {
@@ -84,72 +82,93 @@ const outSteps = pl => {
   L.push({ k: 'if-much', w: 'If it’s too much: leave early. A short trip still counts.' });
   return L;
 };
-// the ring: the last hour before leaving, with each step's time on it and where now is; the car at the top is leaving
-const outRing = (pl, c, today_) => {
-  const lv = leaveAt(pl), R = 118, C = 140, W = 60, pt = f => [C + R * Math.cos(Math.PI * (2 * f - .5)), C + R * Math.sin(Math.PI * (2 * f - .5))];
-  const live = today_ && lv != null && !pl.gone && c < lv, f = live ? Math.max(0, Math.min(1, 1 - (lv - c) / W)) : 1;
-  const arc = f >= .999 ? '<circle cx="' + C + '" cy="' + C + '" r="' + R + '" fill="none" stroke="url(#og)" stroke-width="12"/>' : f > .002 ? (() => { const [x, y] = pt(f); return '<path d="M' + C + ' ' + (C - R) + 'A' + R + ' ' + R + ' 0 ' + (f > .5 ? 1 : 0) + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" fill="none" stroke="url(#og)" stroke-width="12" stroke-linecap="round"/>'; })() : '';
-  const marks = lv == null ? '' : outSteps(pl).filter(x => x.at != null && x.at < lv && x.at > lv - W).map(x => { const [mx, my] = pt(1 - (lv - x.at) / W); return '<circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="7" class="' + (x.done || (today_ && x.at <= c) ? 'mk done' : 'mk') + '"/>'; }).join('');
-  const [kx, ky] = pt(f);
-  return '<svg class="oring" viewBox="0 0 280 280" aria-hidden="true"><defs><linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC75A"/><stop offset="1" stop-color="#FF8A7A"/></linearGradient></defs><circle cx="' + C + '" cy="' + C + '" r="' + R + '" class="otrack" stroke-width="14" fill="none"/>' + arc + marks +
-    (live ? '<circle cx="' + kx.toFixed(1) + '" cy="' + ky.toFixed(1) + '" r="13" class="oknob"/>' : '') + '<circle cx="' + C + '" cy="' + (C - R) + '" r="17" class="ocar"/><g transform="translate(' + (C - 9) + ' ' + (C - R - 9) + ') scale(.75)" class="ocar-ic">' + I.ic('car').replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g></svg>';
+// ---------- THE OUTING, on one line ----------
+const tick = (on, a, d, label) => '<button class="tick' + (on ? ' on' : '') + '"' + U.act(a, d) + ' aria-pressed="' + !!on + '" aria-label="' + esc(label) + '"><i>' + (on ? ic('tick') : '') + '</i></button>';
+const packTick = pl => { const L = packOf(pl), got = new Set(pl.pack ?? []), own = new Set((pl.packX ?? []).map(x => x.k)); return '<div class="ck">' + L.map(i => '<button' + U.act('opack', { k: i.k }) + ' aria-pressed="' + got.has(i.k) + '" class="' + (got.has(i.k) ? 'on' : '') + '"><i>' + (got.has(i.k) ? ic('tick') : '') + '</i><span>' + esc(packShort(i)) + '</span></button>').join('') + '</div><div class="acts">' + U.sm('Add something', 'packadd', null, { i: 'add' }) + (own.size ? U.sm('Take off what you added', 'packclear') : '') + '</div>'; };
+// a few words each, so two fit side by side
+const PACKSHORT = { diapers: 'Diapers, wipes', clothes: 'Spare clothes', snacks: 'Snacks, water', toy: 'A toy or book', rain: 'Rain jackets', warm: 'Warm coats', sun: 'Sun hats', stroller: 'Stroller', pay: 'A way to pay', card: 'Library card', swim: 'Swim things', socks: 'Grip socks', hands: 'Hand wipes', gift: 'The gift', charge: 'Charged phone' };
+const packShort = i => (i.k === 'pay' && /^Tickets/.test(i.t) ? 'Tickets' : PACKSHORT[i.k] ?? i.t);
+// the closest place to park that's likely open, or the one he picked
+const lotOf = pl => { const d = TIXON ? destOf(pl) : {}, got = d.at ? PARK[parkKey(d.at)] : null, L = got ? parkPicks(pl, d.at, got.L) : null, on = L && pl.lot ? L.find(x => Math.abs(pl.lot.at[0] - x.at[0]) < 1e-4 && Math.abs(pl.lot.at[1] - x.at[1]) < 1e-4) : null; return { L, x: on ?? null, first: L?.[0] ?? null, st: PARKQ.get(pl.id) }; };
+const lotSay = x => (x.fee === 'free' ? 'Free' : x.fee === 'paid' ? 'Paid' : 'Fee unknown') + ', ' + walkWords(x.m) + (x.open === false ? '. Likely closed then' : '');
+const lotRows = (pl, L) => '<div class="lots">' + L.map((x, i) => { const on = pl.lot && Math.abs(pl.lot.at[0] - x.at[0]) < 1e-4 && Math.abs(pl.lot.at[1] - x.at[1]) < 1e-4; return '<div><div><h3>' + esc(lotName(x)) + '</h3><p>' + esc(lotSay(x)) + '</p></div>' + (on ? '<button class="btn sm no y" ' + U.act('parkpick', { p: pl.id, i }) + ' aria-pressed="true">' + ic('check') + '<span>Going here</span></button>' : U.sm('Park here', 'parkpick', { p: pl.id, i }, { label: 'Park at ' + lotName(x) })) + '</div>'; }).join('') + '</div>';
+// everything about parking, a tap away before leaving, and on the line on the way
+const parkMore = pl => {
+  const o = srcOf(pl), { L, st } = lotOf(pl), d = destOf(pl), mtr = meterNote(d.at, pl), own = o.p?.park || '', pass = tixOf(pl.id).filter(t => t.w === 'park').length;
+  return (own ? '<p class="s">' + esc(dotted(own)) + '</p>' : '') + (pass ? '<p class="s" style="margin-top:6px">' + U.Y('Your parking pass is saved.') + ' ' + U.a('Show it', 'tixpark', { p: pl.id }) + '</p>' : '') +
+    (L ? (L.length ? lotRows(pl, L) + '<p class="m" style="margin-top:12px">From OpenStreetMap, closest first. ' + (pl.gone ? (pl.lot ? 'Directions takes you there.' : 'Pick one, and Directions takes you there.') : pl.lot ? 'We’re leaving takes you there.' : 'Pick one, and We’re leaving takes you there.') + '</p>' : '<p class="s">No public lots within a ten-minute walk. Look for street parking, or its own lot.</p>') : st === 'fail' ? '<p class="s">Couldn’t look up parking just now. ' + U.a('Try again', 'parkagain', { p: pl.id }) + '</p>' : st === 'none' ? '<p class="s">The map couldn’t place this one. Look for signs near the entrance.</p>' : '<p class="s">Finding parking near it…</p>') +
+    (mtr ? '<p class="s" style="margin-top:12px">' + esc(mtr) + '</p>' : '');
 };
-const bigTime = m => { const t = D.hm(m), x = /^(.*?)\s?(AM|PM)$/.exec(t); return x ? esc(x[1]) + '<small>' + x[2] + '</small>' : esc(t); };   // 5:40 PM, the PM smaller so it fits the ring
-const minsWords = m => m >= 60 ? '<b>' + Math.floor(m / 60) + '</b><i>h</i>' + (m % 60 ? ' <b>' + (m % 60) + '</b><i>min</i>' : '') : '<b>' + Math.max(0, m) + '</b><i>min</i>';
+const planWhere = pl => (pl.place && pl.src !== 'idea' && !pl.title.includes(shortPlace(pl.place)) ? shortPlace(pl.place) : '');   // where, when its name doesn't say so. A place's own is its part of town
+const spotSay = pl => (pl.spot ? '“' + esc(pl.spot) + '”' : '');
 const outingView = () => {
-  const pl = S.out && S.plans[S.out.id];
-  let h = '<div class="info-top otop"><button class="round" data-act="close" aria-label="Close">' + ic('x') + '</button><div class="ot-t"><small>Outing</small><h1>' + esc(pl ? pl.title : 'Outing') + '</h1></div>' + (pl ? '<span class="chip2">' + ic('clock') + esc(D.hm(clock())) + '</span>' : '') + '</div><div class="info-body ci out">';
-  if (!pl) return h + '<p class="ci-p">This outing isn’t planned anymore.</p></div>';
-  const t = today(), isToday = pl.day === t, c = clock(), lv = leaveAt(pl), by = pl.start >= 0 ? thereBy(pl) : null, end = endOf(pl), o = srcOf(pl), drive = !!(o.r && (o.r.drive || D.driveThru(o.r)));
-  let k, big, sub;
-  if (!isToday) { k = pickDay(pl.day) + (lv != null ? ' · leave at' : ''); big = lv != null ? bigTime(lv) : 'Any time'; sub = lv != null ? 'there by ' + D.hm(by) : 'No set time'; }
-  else if (lv == null) { k = 'Today'; big = 'Any time'; sub = 'Go when it suits the nap'; }
-  else if (c < lv && !pl.gone) { k = 'Leave in'; big = minsWords(lv - c); sub = 'at ' + D.hm(lv); }
-  else if (c < by) { k = pl.gone ? 'On the way' : 'Time to leave'; big = pl.gone ? bigTime(by) : 'Now'; sub = pl.gone ? 'there by then' : 'there by ' + D.hm(by); }
-  else if (c < end) { k = 'On now, till'; big = bigTime(end); sub = 'Have fun'; }
-  else { k = 'All done'; big = '<b>' + ic('check') + '</b>'; sub = 'How was it?'; }
-  h += '<div class="oring-w">' + outRing(pl, c, isToday) + '<div class="oring-c"><span class="k">' + esc(k) + '</span><span class="big num">' + big + '</span><span class="sub">' + esc(sub) + '</span></div></div>';
-  const chips = []; if (driveOf(pl) && !drive) chips.push(['car', 'About ' + driveOf(pl) + ' min in the car', '']); if (drive) chips.push(['car', 'From the car', ''], ['moon', 'Pajamas fine', 'g']); if (pl.late) chips.push(['clock', 'Moved ' + pl.late + ' min', 'a']);
-  h += '<div class="ochips">' + chips.map(([i, w, cl]) => '<span class="chip2 ' + cl + '">' + ic(i) + esc(w) + '</span>').join('') + '</div>' + ownBox(pl) + planBBox(pl) + rainBanner(pl);
-  // 2.12: what comes first follows the day: before leaving, the packing; on the way, where to park; parked, the tickets, at the top
-  const phase = !isToday || !pl.gone ? 'before' : !pl.parked ? 'drive' : !pl.inside ? 'parked' : 'in';
-  if (phase === 'parked') h += tixOutBox(pl, true);
-  if (phase === 'drive' && !drive) h += parkBox(pl, true);
-  // the steps
-  const L = outSteps(pl), nowK = !isToday ? null : (pl.gone && L.find(x => (x.k === 'park' || x.k === 'walk') && !x.done)?.k) || L.find(x => x.at != null && !x.done && x.at + 10 > c)?.k;
-  h += '<ol class="osteps">' + L.map(x => { const st = x.done ? 'done' : x.k === nowK ? 'now' : x.at == null ? 'if' : 'next', soon = x.k === nowK && x.at > c ? inWords(x.at - c) : '';
-    return '<li class="' + st + '"><button data-act="ostep" data-k="' + x.k + '"' + (x.at == null ? ' disabled' : ' aria-pressed="' + !!x.done + '"') + '><span class="odot">' + (x.done ? ic('check') : x.at == null ? ic('info') : '') + '</span><span class="ow">' + (x.at != null ? '<em>At ' + esc(D.hm(x.at)) + ':</em> ' : '') + esc(x.w) + '</span>' + (soon ? '<i>' + esc(soon) + '</i>' : '') + '</button></li>'; }).join('') + '</ol>';
-  h += phase === 'before' ? oPackBox(pl) + tixOutBox(pl, false) + (drive ? '' : parkBox(pl, false)) : (phase === 'parked' ? '' : tixOutBox(pl, false)) + (phase === 'drive' || drive ? '' : parkBox(pl, true)) + oPackBox(pl);
-  h += oThereBox(pl, isToday && (pl.gone || c >= (lv ?? 0)));
-  // the bottom: We're leaving (then Directions, then How was it) and Running late
-  const dirAct = o.r ? 'data-act="dir" data-id="' + esc(o.r.id) + '"' : o.p ? 'data-act="idir" data-id="' + esc(o.p.id) + '"' : '';
-  let bar = '';
-  const tx = TIXON ? tixOf(pl.id) : [], pid = esc(pl.id);
-  if (isToday && c >= end || isToday && c >= (by ?? end) && (pl.inside || (drive && pl.gone))) bar = pl.src === 'invite' ? '<button class="btn gold grow" data-act="odone" data-p="' + esc(pl.id) + '">' + ic('check') + 'Done</button>' : pl.score != null ? '<p class="ci-ok">' + ic('check') + 'Rated ' + pl.score + ' of 10. The picks learn from it.</p>' : '<button class="btn gold grow" data-act="rateit" data-p="' + esc(pl.id) + '">' + ic('star') + 'How was it?</button>';
-  else if (isToday && !pl.gone && lv != null) bar = '<button class="btn gold grow" data-act="ogo" data-p="' + pid + '">' + ic('car') + 'We’re leaving</button><button class="btn glass grow" data-act="olate" data-p="' + pid + '">' + ic('clock') + 'Running late? Move it all 10 min</button>';
-  else if (isToday && pl.gone && !pl.parked && !drive) bar = '<button class="btn gold grow" data-act="opark" data-p="' + pid + '">' + ic('parking') + 'We’ve parked</button>' + (dirAct ? '<button class="btn glass grow" data-act="odir" data-p="' + pid + '">' + ic('go') + 'Directions</button>' : '');   // 2.12
-  else if (isToday && pl.parked && !pl.inside && !drive) bar = '<button class="btn gold grow" data-act="oin" data-p="' + pid + '">' + ic('check') + 'We’re in</button>' + (tx.length ? '<button class="btn glass grow" data-act="tixin" data-p="' + pid + '">' + ic('ticket') + (tx.length > 1 ? 'Show the tickets' : 'Show the ticket') + '</button>' : '');
-  else if (isToday && pl.inside && tx.length) bar = '<button class="btn glass grow" data-act="tixin" data-p="' + pid + '">' + ic('ticket') + (tx.length > 1 ? 'Show the tickets' : 'Show the ticket') + '</button>';
-  else if (dirAct) bar = '<button class="btn gold grow" ' + (isToday && pl.gone ? 'data-act="odir" data-p="' + pid + '"' : dirAct) + '>' + ic('go') + 'Directions</button>';
-  return h + (bar ? '<div class="obar">' + bar + '</div>' : '') + '</div>';
+  const pl = S.out && S.plans[S.out.id]; if (!pl) return U.plain('Outing', '', { say: 'This outing isn’t planned any more.', l: 'x' });
+  const t = today(), isT = pl.day === t, c = clock(), lv = leaveAt(pl), by = pl.start >= 0 ? thereBy(pl) : null, end = endOf(pl), o = srcOf(pl), dr = driveOf(pl), car = !!(o.r && (o.r.drive || D.driveThru(o.r))), kid = little(), nm = kidName() || 'the little one', v = visitOf({ pl }), art = artOfPlan(pl), pid = pl.id, where = isT ? planWhere(pl) : '';
+  const phase = isT && c >= end || pl.left ? 'done' : !isT || !pl.gone ? 'before' : car ? 'in' : !pl.parked ? 'drive' : !pl.inside ? 'parked' : 'in', pack = packOf(pl), got = pack.filter(i => (pl.pack ?? []).includes(i.k)).length, left = pack.length - got, tx = TIXON ? tixOf(pid) : [], need = TIXON && !tx.length && tixNeed(pl) && !pl.tixNo, ap = tx.find(x => x.k === 'app'), dressAt = lv == null ? -1 : lv - 10, cold = coldFor(pl), lot = !WEB && !car && lv != null ? lotOf(pl) : {}, hm = v.start < 0 ? null : Math.ceil((end + dr) / 5) * 5, [n0, n1] = NAP();
+  if (!WEB && TIXON && !car && lv != null && !lot.L && !lot.st && phase !== 'done') parkLoad(pl);
+  const dress = cold ? 'Coats, hats and shoes' : kid ? 'Shoes on, a fresh diaper' : 'Shoes on', inMin = m => 'In ' + (m < 20 ? plur(m, 'minute') : durSay(m)) + '.', live = phase === 'before' && isT && lv != null && c < lv + 1;
+  // what it says at the top
+  let h, say;
+  if (phase === 'done') { h = pl.left || c >= end ? 'All done' : ''; say = pl.score != null ? U.Y('You gave it ' + pl.score + ' of 10.') + ' The picks learn from it.' : 'However it went, going counts.'; }
+  else if (phase === 'before') {
+    h = !isT ? (lv != null ? 'Leave at ' + hmS(lv) : 'Any time') : lv == null ? 'Any time today' : live ? leaveHead(D.msOf(t, lv)) : 'Time to leave';
+    const p1 = !left ? U.Y('Everything’s packed.') : got ? 'You’ve packed ' + nw(got) + ' of ' + nw(pack.length) + ' things.' : U.N(cap(plur(left, 'thing'))) + ' to pack.', nx = isT && lv != null ? (dressAt > c && !pl.steps?.dress ? U.B((cold ? 'Coats are' : 'Shoes are') + ' next,') + ' at ' + hm0(dressAt) + '.' : c < lv ? 'Then out the door.' : 'You’d be there by ' + U.B(hmS(Math.max(by, c + dr))) + '.') : isT ? 'Go when it suits the nap.' : esc(dayAtSay(pl.day) + ', ' + (dr >= 55 ? durNum(dr) : dr + ' minutes') + ' away.');
+    say = (isT ? p1 + ' ' + nx : nx + ' ' + p1) + (pl.late ? ' Moved ' + pl.late + ' minutes.' : '');
+  } else if (phase === 'drive') { const lm = pl.gone ? D.clockOf(pl.gone) - lv : 0; h = 'There by ' + hmS(Math.max(c + 1, D.clockOf(pl.gone) + dr)); say = (lm <= 5 ? U.Y('You left on time.') : 'You left ' + durSay(lm) + ' late, and that’s fine.') + (lot.x ? ' Park at ' + esc(lotName(lot.x)) + ', ' + esc(walkWords(lot.x.m)) + ' from the door.' : pl.lot ? ' Park at ' + esc(pl.lot.n) + '.' : ''); }
+  else if (phase === 'parked') { const m = by - c; h = m > 1 ? 'Starts in ' + (m < 20 ? m + ' minutes' : durSay(m)) : 'It’s starting now'; say = (m > 1 ? U.Y('You’re early.') : 'Walk in when you’re ready.') + (lot.x ? ' It’s ' + esc(walkWords(lot.x.m).replace(/^a minute/, 'a minute')) + (lot.x.fee === 'free' ? ', and it’s free to park.' : '.') : tx.length ? ' Your tickets are ready.' : ' Take your time.'); }
+  else { h = hm != null ? 'Home by ' + hmS(hm) : 'You’re out'; say = 'It ends at ' + hmS(end) + '. ' + U.B('Leaving early is fine,') + ' and a short trip still counts.'; }
+  // the line
+  const L = [], put = (at, s) => L.push({ at, ...s }), mark = hm0(c), tixP = tx.length ? U.a(cap(plur(tx.length, 'ticket')) + ',', 'tixin', { p: pid }) + (phase === 'before' ? ' saved here.' : ' ready to show.') : need ? U.a('No tickets saved yet', 'tix', { p: pid }) + '.' : '';
+  const crowdW = o.r ? CROWDSAY[crowd(o.r).level] : o.p && pl.start >= 0 ? CROWDSAY[IDS.crowdOf(o.p, pl.day, pl.start, S.wx).level] : '', actW = o.r ? ACTSAY[D.actOf(o.r, aboutOf(o.r)).n] : o.p?.act ? ACTSAY[o.p.act[0]] : '', facts = [actW, crowdW].filter(Boolean).join(', ');
+  const B = WEB ? null : planB(pl), wet = pl.rain && outdoorPlan(pl) && rainLikely(pl);
+  if (phase === 'before' && (wet || B?.swaps?.length)) put(-20, { t: U.N('Plan B'), i: B?.k === 'cold' ? 'snow' : 'umbrella', h: U.N(esc(B?.why ?? 'Rain is likely')), p: 'Indoors, at the same time. Nothing lost.', c: 'far', x: '<div class="lots">' + [...(pl.rain ? ['<div><div><h3>' + esc(pl.rain.title) + '</h3><p>Your backup</p></div>' + U.sm('Switch', 'oswitch', { p: pid }) + '</div>'] : []), ...(B?.swaps ?? []).filter(x => x.title !== pl.rain?.title).slice(0, 2).map(x => '<div><div><h3>' + esc(x.title) + '</h3><p>' + esc(x.k === 'ev' ? cap(hmS(x.at)) : cap(span0(B.a, B.e))) + '</p></div>' + U.sm('Switch', 'bswap', { p: pid, k: x.k, id: x.id }, { label: 'Switch to ' + x.title }) + '</div>')].join('') + '</div>' });
+  if (phase === 'before') {
+    const first = isT ? (left ? U.N('Now') : 'Done') : pl.day - 1 === t ? 'Tonight' : esc(wdShort(pl.day - 1));
+    put(-10, { t: first, t2: !isT && pl.day - 1 !== t ? 'evening' : '', i: left ? (isT ? 'dot' : 'bag') : 'check', h: left ? (isT ? U.N('Pack') : 'Pack') : 'Packed', x: packTick(pl), c: '' });
+    if (lv != null) {
+      if (ap) put(lv - 15, { t: hm0(lv - 15), i: 'phone', h: 'Open your tickets', p: 'In ' + esc(ap.n || 'their app') + ', once, so they load while you have signal.', r: tick(pl.steps?.tixapp, 'ostep', { k: 'tixapp' }, 'Opened your tickets'), c: pl.steps?.tixapp ? 'past' : '' });
+      put(dressAt, { t: hm0(dressAt), i: 'smile', h: dress, p: car && kid ? 'Pajamas are fine.' : isT && dressAt > c ? esc(inMin(dressAt - c)) : '', r: tick(pl.steps?.dress, 'ostep', { k: 'dress' }, dress), c: pl.steps?.dress ? 'past' : '' });
+      put(lv, { t: hm0(lv), i: 'car', h: 'Leave home', p: esc(cap((dr >= 55 ? durNum(dr) : dr + ' minutes') + '’ drive.').replace(/min’ drive/, 'min drive').replace(/h’ drive/, 'h drive')) + (kid && dr >= 40 && Math.abs(lv - n0) <= 20 ? ' ' + U.Z('The nap is the drive.') + ' Keep the car quiet.' : kid && pl.start >= 0 && !car && napClash(pl.start, end) ? ' If the nap runs late, leave anyway. ' + esc(cap(nm)) + ' can finish it in the car.' : '') });
+      if (!car && !WEB) put(lv + dr, { t: hm0(lv + dr), i: 'parking', h: pl.lot ? 'Park at ' + esc(pl.lot.n) : 'Park', p: lot.x ? esc(lotSay(lot.x)) + '. ' + (lot.L.length > 1 ? U.a(cap(plur(lot.L.length - 1, 'other')) + ' close by', 'lots', { p: pid }) : '') : lot.first ? 'Closest: ' + esc(lotSay(lot.first).toLowerCase()) + '. ' + U.a('Pick where', 'lots', { p: pid }) : lot.L ? 'No public lots close by. ' + U.a('More on parking', 'lots', { p: pid }) : lot.st === 'busy' || !lot.st ? 'Finding parking near it…' : U.a('More on parking', 'lots', { p: pid }) });
+    }
+  } else {
+    if (pl.gone && phase !== 'done') put(D.clockOf(pl.gone), { t: hm0(D.clockOf(pl.gone)), i: 'check', h: 'Left home', c: 'past' });
+    if (phase === 'drive') { const to = Math.max(1, D.clockOf(pl.gone) + dr - c); put(c, { t: 'Now', i: 'here', h: 'On the way', p: esc(cap(plur(to, 'minute')) + ' to go.') }); put(Math.max(c + 1, D.clockOf(pl.gone) + dr), { t: hm0(Math.max(c + 1, D.clockOf(pl.gone) + dr)), i: 'parking', h: 'Where to park', x: '<div style="margin-top:6px">' + parkMore(pl) + '</div>' }); }
+    if (pl.parked && !car && phase !== 'done') put(D.clockOf(pl.parked), { t: hm0(D.clockOf(pl.parked)), i: phase === 'parked' ? 'parking' : 'check', h: 'Parked' + (pl.lot ? ' at ' + esc(pl.lot.n) : ''), p: spotSay(pl) || (phase === 'parked' ? 'The level, the row, a landmark.' : ''), c: phase === 'parked' ? '' : 'past', x: phase === 'parked' ? '<div class="acts">' + U.sm(pl.spot ? 'Change it' : 'Say where', 'spotset', { p: pid }, { i: pl.spot ? '' : 'note' }) + '</div>' : '' });
+    if (phase === 'parked') { if (pack.some(i => i.k === 'socks') && !pl.steps?.socks) put(c, { ...U.nowStop('Socks on', 'Most play areas want a pair on every foot.', ''), r: tick(false, 'ostep', { k: 'socks' }, 'Socks on') }); put(Math.max(c + 1, by - 5), { t: hm0(Math.max(c + 1, by - 5)), i: 'ticket', h: 'Walk in', p: tx.length ? esc(cap(plur(tx.length, 'ticket')) + ', a swipe apart.').replace('One ticket, a swipe apart.', 'One ticket.') : need ? 'No tickets saved. ' + U.a('Add them', 'tix', { p: pid }) : 'Nothing to show at the door.', x: tx.length ? '<div class="acts">' + U.sm(tx.length > 1 ? 'Show them' : 'Show it', 'tixin', { p: pid }, { i: 'ticket' }) + '</div>' : '' }); }
+    if (phase === 'in') { const at = pl.inside ? D.clockOf(pl.inside) : by ?? c, e = by - at; if (pl.inside) put(at, { t: hm0(at), i: 'check', h: 'Walked in', p: e >= 3 ? esc(cap(plur(e, 'minute')) + ' early.') : '', c: 'past' }); put(Math.max(c, at) + .1, { t: 'Now', i: 'here', big: esc(pl.title), p: esc(end > c ? 'Another ' + (end - c < 60 ? plur(end - c, 'minute') : durSay(end - c).replace(/^an? /, '')) + '.' : ''), c: 'on' }); if (!car) put(end, { t: hm0(end), i: 'parking', h: 'Back to the car', p: spotSay(pl) || (pl.lot ? esc(pl.lot.n) + '.' : '') }); }
+  }
+  if (phase === 'before' || phase === 'drive' || phase === 'parked') put(pl.start < 0 ? 900 : Math.max(by, phase === 'before' ? 0 : c + 2), { t: pl.start < 0 ? 'Any' : hm0(by), t2: pl.start < 0 ? 'time' : 'to ' + hmB(end), i: o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'gift', big: esc(pl.title), p: [tixP, facts ? esc(cap(facts) + '.') : ''].filter(Boolean).join(' '), p2: car && kid ? 'If ' + esc(nm) + ' falls asleep, keep driving. Seeing it once is enough.' : pl.rain && outdoorPlan(pl) && !wet ? 'If it rains, ' + U.a('switch to ' + esc(pl.rain.title), 'oswitch', { p: pid }) + '.' : outdoorPlan(pl) && cold ? 'If it’s too cold, keep it short. The car is the warm-up spot.' : '', c: 'on', open: o.r ? ['open', { id: o.r.id }] : o.p ? ['wplace', { id: o.p.id, d: pl.day }] : null, label: pl.title + ', opens its page' });
+  if (hm != null && phase !== 'done') { const gap = n0 - hm; put(Math.max(hm, isT ? c + 3 : 0), { t: hm0(hm), i: 'home', h: 'Home', p: phase === 'before' ? (kid && dr >= 40 && Math.abs(end + 10 - n0) <= 30 ? U.Z('The nap is the drive home.') : 'If it’s too much, leave early. A short trip still counts.') : kid && gap >= 15 && gap < 240 ? esc(cap(durSay(gap)) + ' to eat before the nap.') : '' }); if (kid && hm < n0 && n0 - hm <= 180) put(n0, U.nap(n0, null)); }
+  if (phase === 'done') { if (pl.gone) put(1, { t: hm0(D.clockOf(pl.gone)), i: 'check', h: 'Left home', c: 'past' }); if (pl.inside) put(2, { t: hm0(D.clockOf(pl.inside)), i: 'check', h: 'Walked in', c: 'past' }); put(3, { t: hm0(pl.left ? D.clockOf(pl.left) : end), i: 'check', h: esc(pl.title), p: pl.left ? 'You headed home.' : 'It’s over.', c: 'past' }); }
+  L.sort((a, b) => a.at - b.at); if (L.length && !/nap/.test(L.at(-1).c ?? '')) L[L.length - 1].c = ((L.at(-1).c ?? '') + ' end').trim(); else if (L.length) L[L.length - 1].c = 'nap end';
+  // under it: whose it is, notes, its page
+  const k = rateKey(pl), url = o.r?.url || o.p?.url || '', nm2 = askName() || herName(), mineIt = pl.own && mine(pl), tips = o.p?.tips?.length ? placeKnow(o.p).slice(0, 2).map(x => esc(dotted(x.s))).join(' ') : '';
+  const rows = [phase !== 'done' ? U.row(pl.own ? esc(mineIt ? 'You’ve got this one' : (pl.own.name || nm2 || 'She') + '’s got this one') : 'Who’s got this one?', pl.own ? (mineIt ? 'So ' + esc(nm2 || 'the other of you') + ' can let it go' : 'You can let it go') : 'So the other can let it go', { r: pl.own && !mineIt ? '' : U.sm(pl.own ? 'Hand it back' : 'I’ve got it', 'claim', { p: pid }) }) : '',
+    TIXON && phase === 'before' ? U.row(tx.length ? 'Your tickets' : 'Tickets or a booking', tx.length ? esc(cap(tixCount(tx).replace(/\d+/g, q => nw(+q)))) + ' saved' : need ? 'None saved yet. A photo of them works' : 'Nothing needed. You can save one anyway', { act: 'tix', d: { p: pid } }) : '',
+    k && A?.pickPhoto && (phase === 'in' || phase === 'done') ? U.row('Add a photo', 'It goes in Our year, and stays on this phone', { act: 'yrphoto', d: { k }, r: 'camera' }) : '',
+    k ? U.row('Notes for next time', S.notes[k] ? '“' + esc(S.notes[k].length > 90 ? S.notes[k].slice(0, 90) + '…' : S.notes[k]) + '”' : 'Parking, the best spot, what to bring', { act: 'outnote', d: { p: pid }, r: 'note' }) : '',
+    url ? U.row('Its own page', esc(D.hostOf(url) || ''), { act: 'url', d: { url }, r: 'web' }) : '', locAsk()];
+  const late = U.btn('10 min late', 'olate', { p: pid }, { i: 'clock' }), go1 = (w, a, i) => U.gold(w, a, { p: pid }, { i }), dir = U.btn('Directions', 'odir', { p: pid }, { i: 'go' });
+  const bar = phase === 'done' ? (pl.src === 'invite' ? go1('Done', 'odone', 'check') : pl.score != null ? U.btn('Our year', 'year', null, { i: 'star', c: 'w1' }) : U.btn('Not now', 'ratex', { p: pid }) + go1('How was it?', 'rateit', 'star')) : phase === 'before' ? (isT && lv != null ? late + go1('We’re leaving', 'ogo', 'car') : U.btn('Directions', 'odir', { p: pid }, { i: 'go', em: minsShort(dr), c: 'w1' })) : phase === 'drive' ? dir + go1('We’ve parked', 'opark', 'parking') : phase === 'parked' ? (tx.length ? U.btn(tx.length > 1 ? 'Tickets' : 'Ticket', 'tixin', { p: pid }, { i: 'ticket' }) : dir) + go1('We’re in', 'oin', 'check') : (tx.length ? U.btn(tx.length > 1 ? 'Tickets' : 'Ticket', 'tixin', { p: pid }, { i: 'ticket' }) : '') + go1('Heading home', 'ohome', 'home');
+  const g = groundOf(pl.day), outS = lv == null ? [] : [[phase === 'before' ? lv : Math.min(lv, D.clockOf(pl.gone ?? D.msOf(pl.day, lv))), hm, phase === 'done' ? 'dn' : 'ink']], outW = lv == null ? '' : phase === 'before' ? (isT ? 'Out until ' + hmN(hm) : 'Out ' + hmN(lv) + ' to ' + hmN(hm)) : phase === 'drive' ? 'There by ' + hmN(Math.max(c + 1, D.clockOf(pl.gone) + dr)) : phase === 'done' ? 'Out for ' + durSay(hm - lv) : 'Home by ' + hmN(hm);
+  return U.page(ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: [...g.S.filter(x => x[2] !== 'ink'), ...outS], marks: [...(outW ? [[(lv + hm) / 2, outW, 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help(), o.r ? U.rb('share', 'share', { id: o.r.id }, 'Share it') : ''], { l: 'x' }) }) +
+    '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'gift') + '<span>' + esc(pl.title + (where ? ' at ' + where : '')) + '</span></div><h1 style="margin-top:5px"' + (live ? ' data-leave="' + D.msOf(t, lv) + '"' : '') + '>' + esc(h) + '</h1><p class="say" style="margin-top:9px">' + say + '</p></div>' + U.line(L, 'margin-top:32px') +
+    (tips && phase !== 'done' ? '<div class="in" style="margin-top:28px"><p class="para">' + tips + '</p></div>' : '') + '<div class="in" style="margin-top:36px">' + U.rows(rows) + '</div>' + U.bar(bar), { art, cls: 'barred' });
 };
-const oPackBox = pl => {
-  const L = packOf(pl), got = new Set(pl.pack ?? []), all = L.every(i => got.has(i.k));
-  return '<div class="box opack"><h3>Pack</h3><ul class="pack">' + L.map(i => '<li><button data-act="opack" data-k="' + i.k + '" aria-pressed="' + got.has(i.k) + '"' + (got.has(i.k) ? ' class="on"' : '') + '><span class="tick">' + (got.has(i.k) ? ic('check') : '') + '</span>' + ic(i.i) + esc(i.t) + '</button></li>').join('') + '</ul>' + (all ? '<p class="ci-ok">' + ic('check') + 'Packed</p>' : '') + '</div>';
+// the page keeps up with the clock while it's open (not while a panel is, or something's being typed)
+let outMin = -1; if (!BG) setInterval(() => { if (document.visibilityState !== 'visible' || S.info !== 'outing' || S.pnl) return; const m = clock(); if (m !== outMin) { outMin = m; paintSheet(); } }, 10000);
+PANELS.lots = ({ p }) => { const pl = S.plans[p]; return pl ? U.hd('Where to park') + parkMore(pl) + closeRow() : ''; };
+PANELS.spot = ({ p }) => { const pl = S.plans[p]; return pl ? U.hd('Where did you park?') + '<label class="fld">' + ic('parking') + '<input id="ospot" type="text" maxlength="80" value="' + esc(pl.spot ?? '') + '" placeholder="Third row, by the big sign" autocomplete="off" enterkeyhint="done"></label><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Keep it', 'ospot', null, { i: 'check' }) + '</div>' : ''; };
+PANELS.outnote = ({ p }) => { const pl = S.plans[p], k = pl && rateKey(pl); return k ? U.hd('For next time') + '<p class="s" style="margin-top:-10px">It comes back on its page, before you go again.</p><textarea id="onote" rows="3" maxlength="500" placeholder="Parking, the best spot, what to bring" style="margin-top:12px">' + esc(S.notes[k] ?? '') + '</textarea><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Keep it', 'onote', null, { i: 'check' }) + '</div>' : ''; };
+PANELS.packadd = () => U.hd('What else is coming?') + '<label class="fld">' + ic('bag') + '<input id="packx" type="text" maxlength="40" placeholder="The blue blanket" autocomplete="off" enterkeyhint="done"></label><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Add it', 'packsave', null, { i: 'check' }) + '</div>';
+const OUT_ACTS = {
+  lots: b => openPnl('lots', { p: b.dataset.p }), spotset: b => { openPnl('spot', { p: b.dataset.p }); setTimeout(() => $('#ospot')?.focus(), 260); }, outnote: b => openPnl('outnote', { p: b.dataset.p }),
+  packadd: () => { openPnl('packadd'); setTimeout(() => $('#packx')?.focus(), 260); }, packclear: () => { const pl = S.plans[S.out?.id]; if (!pl) return; delete pl.packX; savePlans(); paintSheet(); },
+  packsave: () => { const pl = S.plans[S.out?.id], w = ($('#packx')?.value ?? '').trim().slice(0, 40); if (!pl || !w) { $('#packx')?.focus(); return; } pl.packX = [...(pl.packX ?? []), { k: 'x' + (now() % 1e8), t: cap(w) }].slice(-8); pl.st = { ...pl.st, packed: false }; savePlans(); closePnl(); paintSheet(); },
+  ohome: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.left = now(); savePlans(); toast('Safe drive home'); if (pl.src === 'invite') { ACTS.odone(b); return; } paint(); },
 };
-// there: what it's like, the tickets, and notes for next time (the last two also before, so nothing is lost)
-const oThereBox = (pl, there) => {
-  const o = srcOf(pl), k = rateKey(pl), url = o.r?.url || o.p?.url || '', tags = [], park = o.p?.park ?? '';
-  if (o.r) { const a = aboutOf(o.r), c = crowd(o.r), act = D.actOf(o.r, a); tags.push([D.isOutdoor(o.r, a) ? 'tree' : 'house', D.isOutdoor(o.r, a) ? 'Outdoors' : 'Indoors'], ['people', c.word], ['walk', ACTWORD[act.n]]); }
-  else if (o.p) { tags.push([o.p.io === 'out' ? 'tree' : 'house', o.p.io === 'out' ? 'Outdoors' : o.p.io === 'both' ? 'Indoors and out' : 'Indoors']); if (o.p.act) tags.push(['walk', ACTWORD[o.p.act[0]]]); }
-  let h = '<div class="box othere"><h3>' + (there ? 'There' : 'When you get there') + '</h3>' + (tags.length ? '<div class="tags otags">' + tags.map(([i, w]) => '<span class="tag">' + ic(i) + esc(w) + '</span>').join('') + '</div>' : '');
-  if (park && WEB) h += '<p class="opark">' + ic('pin') + '<span><b>Parking:</b> ' + esc(park) + '</span></p>';   // 2.12: on his phone it's in Parking
-  if (o.p?.tips?.length) h += '<ul class="otips">' + o.p.tips.slice(0, 2).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-  const link = url ? '<button class="linkbtn" data-act="url" data-url="' + esc(url) + '">' + ic('web') + 'Their page</button>' : '';
-  h += link;   // 2.12: tickets and confirmations have their own box (tix.js)
-  if (k) h += '<label class="field"><span>Notes for next time: parking, the best spot, what to bring</span><textarea id="onote" rows="3" maxlength="500">' + esc(S.notes[k] ?? '') + '</textarea></label><button class="btn glass sm" data-act="onote">' + ic('check') + 'Keep it</button>';
-  return h + '</div>';
-};
+
 // PLAN B FOR WEATHER (idea 2): rain or real cold on an outdoor plan brings indoor swaps at the same time, two at most, each one tap
 const threatOf = pl => {
   if (!outdoorPlan(pl) || pl.day < today()) return null;
@@ -175,11 +194,6 @@ const planB = pl => {
   L.sort((x, y) => y.s - x.s);
   return { ...th, a, e, swaps: L.slice(0, 2) };
 };
-const planBBox = pl => {
-  const b = planB(pl); if (!b || !b.swaps.length) return '';
-  return '<div class="box planb"><div class="pb-h">' + ic(b.k === 'rain' ? 'umbrella' : 'snow') + '<div><b>Plan B, indoors</b><span>' + esc(b.why) + '. Same time, nothing lost:</span></div></div>' +
-    b.swaps.map(x => '<div class="pb-r"><span><b>' + esc(x.title) + '</b><i>' + esc(x.k === 'ev' ? D.hm(x.at) : D.span(b.a, b.e)) + ' · indoors</i></span><button class="btn glass sm" data-act="bswap" data-p="' + esc(pl.id) + '" data-k="' + x.k + '" data-id="' + esc(x.id) + '">Swap</button></div>').join('') + '</div>';
-};
 // 2.2: the countdown to leaving on the lock screen (Countdown.java): today's outing, or nothing once he's left
 const countdownOf = () => {
   const pl = outingNow(); if (!pl || pl.gone) return null;
@@ -201,9 +215,6 @@ const needsBook = pl => { const o = srcOf(pl); return !!(o.r && D.bookOf(o.r, ab
 const bookedOf = pl => { const o = srcOf(pl); return !!(pl.st?.booked || (o.r && S.book[o.r.id]?.s === 'booked')); };
 const progOf = pl => { const L = [['Planned', true]]; if (pl.need ?? needsBook(pl)) L.push(['Booked', bookedOf(pl)]); L.push(['Packed', !!pl.st?.packed], ['Done', !!pl.st?.done]); return L; };
 const progLine = pl => '<span class="prog" aria-label="' + esc(progOf(pl).map(([w, on]) => w + (on ? ' yes' : ' not yet')).join(', ')) + '">' + progOf(pl).map(([w, on]) => '<em' + (on ? ' class="on"' : '') + '>' + (on ? ic('check') : '') + w + '</em>').join('') + '</span>';
-const ownBox = pl => pl.own ? '<p class="own">' + ic(mine(pl) ? 'check' : 'users') + '<b>' + esc(ownWord(pl)) + '</b>' + (mine(pl) ? '<button class="linkbtn" data-act="claim" data-p="' + esc(pl.id) + '">Hand it back</button>' : '') + '</p>'
-  : '<button class="btn glass sm gotit" data-act="claim" data-p="' + esc(pl.id) + '">' + ic('check') + 'I’ve got this</button>';
-const ownTag = pl => pl.own ? '<em class="ownt">' + esc(mine(pl) ? 'You' : pl.own.name || askName() || (WEB ? 'Him' : 'Her')) + '</em>' : '';
 // small wins: outings this month (done, or their day has passed)
 const outingsThisMonth = () => { const t = today(), P0 = D.partsOf(t); return Object.values(S.plans).filter(p => p.src !== 'invite' && (p.st?.done || p.day < t) && D.partsOf(p.day).month === P0.month && D.partsOf(p.day).year === P0.year).length; };
 const restThisMonth = () => { const t = today(), P0 = D.partsOf(t), m = d => { const p = D.partsOf(d); return p.month === P0.month && p.year === P0.year; }; return Object.keys(S.rest).map(Number).filter(m).length + Object.keys(S.off).map(Number).filter(d => m(d) && D.partsOf(d).weekday !== 0 && D.partsOf(d).weekday !== 6).length; };   // 2.2: rest kept on purpose is a win (rule 7)
@@ -241,8 +252,6 @@ const watchPlans = async () => {
 };
 // her app: his plans, the next two weeks, with who has each and how far along it is
 const herPlans = () => {
-  const t = today(), L = (S.rplans ?? []).filter(p => p.day >= t && p.day <= t + 14 && !p.st.done).sort((a, b) => a.day - b.day || a.start - b.start);
-  if (!L.length) return '';
-  return '<section class="wkend planned herplans" aria-label="Plans"><div class="wkend-h">' + ic('calendar') + '<h2>Plans</h2><span>' + esc(partner() ? 'From ' + partner() : '') + '</span></div>' + L.map(p => '<div class="hp"><div class="hp-t"><b>' + esc(D.sayDay(p.day, { weekday: 'short', month: 'short', day: 'numeric' }) + (p.start >= 0 ? ' · ' + D.hm(p.start) : '')) + '</b><span>' + esc(p.title) + '</span>' + (p.place ? '<i>' + esc(p.place) + '</i>' : '') + '</div>' + progLine(p) + ownBox(p) + '</div>').join('') + '</section>';
+  const t = today(), L = (S.rplans ?? []).filter(p => p.day >= t && p.day <= t + 14 && !p.st.done).sort((a, b) => a.day - b.day || a.start - b.start); if (!L.length) return '';
+  return '<div class="herp">' + U.head('Plans', esc(partner() ? 'From ' + partner() : '')) + U.line(endLast(L.map(p => ({ t: esc(dayTag(p.day)), t2: p.start >= 0 ? esc(D.hm(p.start)) : '', i: 'calendar', h: esc(p.title), p: esc([p.place ? p.place + '.' : '', cap(progOf(p).filter(x => x[1]).map(x => x[0].toLowerCase()).join(', ')) + '.'].filter(Boolean).join(' ')) + (p.own ? ' ' + esc(mine(p) ? 'You’ve got this one.' : (p.own.name || partner() || 'He') + '’s got this one.') : '') + (mine(p) ? ' ' + U.a('Hand it back', 'claim', { p: p.id }) : ''), x: p.own ? '' : '<div class="acts">' + U.sm('I’ve got this', 'claim', { p: p.id }, { i: 'check' }) + '</div>' })))) + '</div>';
 };
-

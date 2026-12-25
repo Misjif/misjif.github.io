@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: Pairing, and asking each other about an event.
+// Lexington Family Events 3.0: linking the two phones, and asking each other about an event.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // PAIRING, the same in both apps: show this phone's code, or scan the other's, with the camera inside the app
 let memberOff = null, memberHook = null;
@@ -33,20 +33,25 @@ const watchAsks = async () => {
   if (asksOff || !P?.ready || !P.paired()) return;
   try { asksOff = await P.asks(m => { S.asks = m; tidyAsks(); planYeses(); askRedraw(); }); } catch (e) { console.log('asks: ' + e.message); }
 };
-const pairBox = () => {
-  if (!P) return '';
-  if (!P.ready) return '<div class="box"><h3>Pair phones</h3><p style="margin-top:0">Link this phone with your partner’s, to ask each other about events. It turns on with the next setup step.</p></div>';
-  const them = others().map(m => (m.name || 'Someone') + '’s ' + (m.kind === 'web' ? 'iPhone' : 'phone'));
-  return '<div class="box pairbox"><h3>Pair phones</h3><p style="margin-top:0">' + (P.paired() && them.length ? ic('check') + ' Paired with ' + esc(them.join(' and ')) + '.' : 'Link this phone with your partner’s' + (WEB ? '' : ', so their app shows these events and what fits the family') + '. Then you can ask each other about events.') + '</p>' +
-    '<label class="field"><span>Your first name</span><input id="pairname" type="text" autocomplete="given-name" maxlength="30" value="' + esc(P.name()) + '" placeholder="So the other phone knows who’s asking"></label>' +
-    '<div class="row"><button class="btn gold" data-act="pairshow">' + ic('qr') + 'Show my code</button><button class="btn glass" data-act="pairscan">' + ic('camera') + 'Scan a code</button></div>' +
-    (P.paired() ? '<div class="row"><button class="linkbtn" data-act="unpair">Unpair this phone</button></div>' : '') + '</div>';
+// LINKING THE PHONES: what it's for, what's shared, and how; and once linked, what goes where and the way out
+const theirName = () => askName() || herName() || '', theirPhone = () => (theirName() ? theirName() + '’s phone' : WEB ? 'his phone' : 'her phone');
+const pairsView = () => {
+  if (!P?.ready) return U.plain('Link the phones', '<div class="in" style="margin-top:24px"><p class="para">It turns on with the next setup step.</p></div>', {});
+  const them = others(), nm = theirName(), she = WEB ? 'He' : 'She', kid = !WEB && kidName();
+  if (P.paired() && them.length) {
+    const m = them[0], never = WEB ? 'Nothing from either calendar goes, only whether each event fits.' : U.B('Never ' + (kid ? esc(kid) + '’s' : 'your little one’s') + ' details,') + ' and never what’s on your calendars.', drop = S.unpair;
+    return U.plain('You’re linked', U.line([{ i: 'check', h: U.Y(esc((m.name || 'Someone') + '’s ' + (m.kind === 'web' ? 'iPhone' : 'phone') + ' answered')), p: m.at > 0 ? 'It joined ' + esc(agoWords(m.at)) + '.' : '' }, { i: 'chat', h: 'Ask ' + (WEB ? 'him' : 'her') + ' about an event', p: WEB ? 'From its page.' : 'From its page, with the arrow by Plan it.' }, { i: 'smile', h: 'Say who’s got it', p: 'So the other one can let it go.' }, { i: 'web', h: 'Add from a link', p: 'It shows up on both phones.', c: 'end' }], 'margin-top:32px').replace('<ol class="th"', '<ol class="th nt"') +
+      U.sec('What ' + (WEB ? 'comes from his phone' : 'her phone gets'), '<p class="para">' + (WEB ? 'The events, his plans, and what fits the family. ' : 'The events, your plans and answers, who’s got it, links you add, and whether each event fits. ') + never + '</p>') +
+      '<div class="in" style="margin-top:32px">' + U.inp('Your first name', '<input id="pairname" type="text" autocomplete="given-name" maxlength="30" value="' + esc(P.name()) + '">') + '<div style="height:18px"></div>' + U.rows([U.row('Link another phone', 'A new one, or this one again', { act: 'pairshow', r: 'qr' }), U.row(U.N(drop ? 'Tap again to stop sharing' : 'Stop sharing'), 'Both phones forget each other', { act: 'unpair' })]) + '</div>', { say: 'Plans and answers show up on both phones.', b: U.gold('Done', 'pairdone', null, { i: 'check' }) });
+  }
+  return U.plain('Link ' + esc(nm ? nm + '’s phone' : 'your two phones'), '<div class="in" style="margin-top:26px">' + U.inp('Your first name', '<input id="pairname" type="text" autocomplete="given-name" maxlength="30" value="' + esc(P.name()) + '" placeholder="So they know who’s asking">') + '</div>' +
+    U.sec('What’s shared', '<p class="para">' + (WEB ? 'The events, what fits the family, plans, answers, and links you add. Nothing from either calendar goes, only what fits.' : 'Picks, plans, answers, who’s got it, and links you add. ' + U.B('Never ' + (kid ? esc(kid) + '’s' : 'your little one’s') + ' details,') + ' and never what’s on your calendars.') + '</p>') +
+    U.head('How it works') + U.line([{ t: '1', i: 'qr', h: 'One phone shows its code', p: 'Point the other one’s camera at it, from this same page.' }, { t: '2', i: 'phone', h: 'That’s it', p: she + ' sees the events here, and you can both see who’s got what.' }, { t: '3', i: 'chat', h: 'Ask away', p: 'Yes, no or a message, on both phones.', c: 'end' }]),
+    { say: 'Ask each other in the app, instead of a text that gets lost.', b: U.btn('Scan ' + (WEB ? 'his' : 'hers'), 'pairscan', null, { i: 'camera' }) + U.gold('Show my code', 'pairshow', null, { i: 'qr' }) });
 };
-const pairView = mode => '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>' + (mode === 'show' ? 'Your pairing code' : 'Scan their code') + '</h1></div><div class="info-body pairing">' +
-  (mode === 'show'
-    ? '<div class="qrbox" role="img" aria-label="Pairing code">' + P.svg(P.code()) + '</div><p class="center">On the other phone: <b>About → Pair phones → Scan a code</b>, then point it at this code.</p>'
-    : '<div class="scanbox"><video id="pairvideo" playsinline muted></video><i class="scanframe"></i></div><p class="center">Point the camera at the code on the other phone: <b>About → Pair phones → Show my code</b>.</p>') +
-  '<p class="center quietline" id="pairwait" role="status">' + (mode === 'show' ? 'Waiting for the other phone…' : 'Starting the camera…') + '</p></div>';
+const pairView = mode => (mode === 'show'
+  ? U.plain('Show this to ' + esc(theirName() || (WEB ? 'him' : 'her')), '<div class="in" style="margin-top:26px"><div class="qrc" role="img" aria-label="Pairing code">' + P.svg(P.code()) + '</div><p class="s" id="pairwait" role="status" style="text-align:center;margin-top:18px">Waiting for the other phone…</p></div><div class="in" style="margin-top:28px">' + U.note('On the other phone: Settings, Link phones, Scan. It’s a key only your two phones know, so don’t send a picture of it.', 'lock') + '</div>', { icons: [], b: U.btn('Close', 'close', null, { c: 'w1' }) })
+  : '<div class="pg scanp" data-h="250" data-c=".02"><video id="pairvideo" playsinline muted></video><i class="scanframe"></i>' + U.top([], { l: 'x' }) + '<div class="in" style="padding-top:116px"><h1>Point it at ' + (WEB ? 'his' : 'her') + ' code</h1><p class="say" style="margin-top:8px">It’s on ' + esc(theirPhone()) + ', under Settings, Link phones.</p></div><p id="pairwait" role="status">Starting the camera…</p></div>');
 const pairSay = t => { const w = $('#pairwait'); if (w) w.textContent = t; };
 const paired = () => { watchMembers(); watchAsks(); watchPlans(); if (WEB) startFeed(); else { sharedJ = ''; share(); } };
 const openPair = async mode => {
@@ -54,10 +59,10 @@ const openPair = async mode => {
   const n = ($('#pairname')?.value ?? P.name()).trim();
   if (!n) { toast('Add your first name first'); $('#pairname')?.focus(); return; }
   P.name(n);
-  remember(); S.info = 'pair'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked');
-  PANEL.innerHTML = pairView(mode); PANEL.scrollTop = 0;
+  P.stop?.(); if (S.info !== 'pair') remember(); S.info = 'pair'; S.open = null; S.idea = null; SHEET.hidden = false; document.documentElement.classList.add('locked');
+  PANEL.innerHTML = pairView(mode); PANEL.scrollTop = 0; tint(SHEET); deep();
   const kind = WEB ? 'web' : 'android';
-  const done = who => { pairSay('Paired' + (who ? ' with ' + who : '') + '.'); toast('Paired'); paired(); setTimeout(() => { if (S.info === 'pair') back(); }, 1500); };
+  const done = who => { pairSay('Linked' + (who ? ' with ' + who : '') + '.'); toast('Linked'); paired(); setTimeout(() => { if (S.info === 'pair') { back(); if (S.info === 'pairs') paintSheet(); } }, 1500); };
   if (mode === 'show') {
     try {
       await P.hello(kind);

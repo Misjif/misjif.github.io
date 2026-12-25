@@ -24,7 +24,7 @@ const paint = () => {
   deep(); if (S.pnl) paintPnl();
 };
 // the pages over a tab, by S.info
-const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView() };
+const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), times: () => timesView(), nudges: () => nudgesView(), apps: () => appsView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView() };
 const paintSheet = (fresh = false) => {
   if (S.info === 'pair') return; const y = PANEL.scrollTop, side = fresh ? [] : [...PANEL.querySelectorAll('.chs.run, .dts')].map(e => e.scrollLeft);
   PANEL.innerHTML = S.info ? (PAGES[S.info] ?? settingsView)() : S.idea ? ideaSheet(S.idea) : S.open ? sheetView(S.open) : ''; tint(SHEET);
@@ -87,6 +87,7 @@ const ACTS = {
   ...FIND_ACTS,   // 3.0: the sentence, the sorts, the panels (find.js)
   ...PLACE_ACTS,   // 3.0: Ideas, a place's page, where home is (places.js)
   ...WEEK_ACTS,   // 3.0: Our week and its lists, and the way back from everything (week.js)
+  ...OUT_ACTS,   // 3.0: outing day (outing.js)
   ...PLAN_ACTS,   // 3.0: Plans, and Plan the week (plans.js)
   toastdo: () => { const f = toastDo; $('#toast').classList.remove('show', 'act'); toastDo = null; f?.(); },
   ...SEND_ACTS,   // 2.0: Share it or Invite them, and Plan it's arrow (send.js)
@@ -125,13 +126,13 @@ const ACTS = {
   calask: () => { askedWrite = false; askCalWrite(); },
   outing: b => openOuting(b.dataset.p),
   // 2.0: the outing on one screen: a step ticked, We're leaving (directions open), Running late (it all moves 10 min), Plan B's swap
-  ostep: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k; if (k === 'pack') { $('.opack')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } if (k === 'door') { ACTS.ogo({ dataset: { p: pl.id } }); return; } if (k === 'park' || k === 'walk') { const f = k === 'park' ? 'parked' : 'inside'; if (pl[f]) { pl[f] = null; if (k === 'park') pl.inside = null; savePlans(); paintSheet(); } else ACTS[k === 'park' ? 'opark' : 'oin']({ dataset: { p: pl.id } }); return; } pl.steps = { ...pl.steps, [k]: !pl.steps?.[k] }; savePlans(); paintSheet(); },   // 2.12: parked and in, from the steps too
+  ostep: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k; if (k === 'door') { ACTS.ogo({ dataset: { p: pl.id } }); return; } if (k === 'park' || k === 'walk') { const f = k === 'park' ? 'parked' : 'inside'; if (pl[f]) { pl[f] = null; if (k === 'park') pl.inside = null; savePlans(); paintSheet(); } else ACTS[k === 'park' ? 'opark' : 'oin']({ dataset: { p: pl.id } }); return; } pl.steps = { ...pl.steps, [k]: !pl.steps?.[k] }; savePlans(); paintSheet(); },   // 2.12: parked and in, from the steps too
   ogo: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.gone = now(); savePlans(); const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (pl.lot?.at) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); toast(pl.lot ? 'Off to ' + pl.lot.n : 'Have a good drive'); paint(); },   // 2.12: to the parking he picked, in his maps app
   odir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (pl.lot?.at && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },
   olate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; if (pl.src === 'idea') { pl.start += 10; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + 10; reCal(pl); } else pl.late = (pl.late ?? 0) + 10; savePlans(); toast('Moved 10 min: leave at ' + D.hm(leaveAt(pl))); paint(); },   // 2.12: its calendar entry moves too, in place
   bswap: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const r = b.dataset.k === 'ev' ? find(b.dataset.id) : null, p = b.dataset.k === 'idea' ? ideaById(b.dataset.id) : null; if (!r && !p) return; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start >= 0 ? pl.start : SLOTS()[0][0], pl.start >= 0 ? endOf(pl) : SLOTS()[0][1]); swapPlan(pl, np, { swapped: pl.title }); toast('Swapped to ' + np.title); paint(); },
   opack: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k, got = pl.pack ?? []; pl.pack = got.includes(k) ? got.filter(x => x !== k) : [...got, k]; pl.st = { ...pl.st, packed: packOf(pl).every(i => pl.pack.includes(i.k)) }; savePlans(); paintSheet(); },
-  onote: () => { const pl = S.plans[S.out?.id], k = pl && rateKey(pl); if (!k) return; const v = ($('#onote')?.value ?? '').trim().slice(0, 500); if (v) S.notes[k] = v; else delete S.notes[k]; store.set('notes', S.notes); toast('Kept for next time'); },
+  onote: () => { const pl = S.plans[S.out?.id], k = pl && rateKey(pl); if (!k) return; const v = ($('#onote')?.value ?? '').trim().slice(0, 500); if (v) S.notes[k] = v; else delete S.notes[k]; store.set('notes', S.notes); closePnl(); paintSheet(); toast('Kept for next time'); },
   orate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; rate(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Glad it was good' : 'Noted'); paint(); },
   oagain: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; again(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'It’ll come back around' : 'Noted'); paint(); },
   odone: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; savePlans(); closeSheet(); },
@@ -140,9 +141,9 @@ const ACTS = {
   tnext: () => { if (!tour) return; if (tour.i < tour.L.length - 1) { tour.i++; showTip(); } else endTour(); },
   tback: () => { if (!tour || !tour.i) return; tour.i--; showTip(); },
   tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; saveTips(); endTour(); },
-  toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Tips won’t pop up on their own now. Tap ? at the top of a screen for its tips'); if (!SHEET.hidden) paintSheet(); },
-  tipq: () => { if (tour) { endTour(); return; } const L = tipsHere(true).filter(t => t.id !== 'q-help'); if (L.length) startTour(L); else toast('No tips for this screen'); },   // 2.7.2: the "?": a second tap stops them
-  tips: () => { S.tips.on = !S.tips.on; saveTips(); paintSheet(); tipQ(); },
+  toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Off. The ? at the top of a page still plays them'); if (!SHEET.hidden) paintSheet(); },
+  tipq: () => { if (tour) { endTour(); return; } const L = tipsHere(true).filter(t => t.id !== 'q-help3'); if (L.length) startTour(L); else toast('No tips for this page'); },   // 2.7.2: the "?": a second tap stops them
+  tips: () => { S.tips.on = !S.tips.on; saveTips(); paintSheet(); },
   treplay: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); if (S.tab !== 'today') go('today'); scrollTo(0, 0); maybeTour(); },
   offdays: () => openOffdays(),
   oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; paintSheet(); },
@@ -158,7 +159,6 @@ const ACTS = {
   rateit: b => openRate(b.dataset.p),
   rateno: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; pl.skipRate = true; savePlans(); paint(); },
   locon: () => A?.askLoc?.(), locno: () => { S.prefs.locNo = true; store.set('prefs', S.prefs); toast('About → Location turns it on later'); paint(); },
-  ciinvadd: () => { const w = ($('#invw')?.value ?? '').trim(), d = dayOfInput($('#invd')?.value), tm = /^(\d{2}):(\d{2})$/.exec($('#invt')?.value ?? ''), r = dayOfInput($('#invr')?.value); if (!w || d == null) { toast('Add what it is and the day'); return; } const st = tm ? +tm[1] * 60 + +tm[2] : -1; addPlan({ id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), d), src: 'invite', ref: null, day: d, start: st, end: st < 0 ? -1 : st + 120, title: w, place: '', ...(r != null ? { rsvp: r } : {}) }); closePnl(); toast('Added to your plans'); paint(); },
   cifav: () => { S.prefs.herfav = ($('#herfav')?.value ?? '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); store.set('prefs', S.prefs); S.ci.favEdit = false; S.ci.herSkip = []; paintSheet(); },
   cifavedit: () => { S.ci.favEdit = true; paintSheet(); },
   ciherplan: () => { const s = forHer(); if (!s) return; if (s.r) addPlan(planOfEvent(s.r)); else { const slot = SLOTS()[0]; addPlan(planOfPlace(s.p, s.d, slot[0], slot[1])); } toast('Planned'); paint(); },
@@ -172,7 +172,8 @@ const ACTS = {
   achange: b => { S.askEdit = b.dataset.id; if (S.open === b.dataset.id) paintSheet(); else ACTS.open(b); },
   adrop: async b => { try { await P.drop(b.dataset.id); toast('Taken back'); } catch (e) { toast('Couldn’t take it back (' + e.message + ')'); } },
   pairscan: () => openPair('scan'),
-  unpair: async () => { await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('Unpaired'); if (S.info) paintSheet(); else paint(); },
+  pairs: () => { S.unpair = false; openPage('pairs'); }, pairdone: () => { const n = ($('#pairname')?.value ?? '').trim(); if (n && n !== P.name()) { P.name(n); P.hello(WEB ? 'web' : 'android').catch(() => {}); } back(); },
+  unpair: async () => { if (!S.unpair) { S.unpair = true; paintSheet(); setTimeout(() => { if (S.unpair) { S.unpair = false; if (S.info === 'pairs') paintSheet(); } }, 5000); return; } S.unpair = false; await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('The phones forgot each other'); if (S.info) paintSheet(); else paint(); },
   info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { delete S.saved[r.id]; toast('Removed from Saved'); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
   fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
@@ -192,16 +193,9 @@ const ACTS = {
   wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
   wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
   mode: b => { S.mode = { d: S.sel ?? today(), m: b.dataset.m }; paint(); },
-  kday: b => { const w = +b.dataset.w; S.kd.has(w) ? S.kd.delete(w) : S.kd.add(w); b.classList.toggle('on', S.kd.has(w)); b.setAttribute('aria-pressed', S.kd.has(w)); },
-  kidsave: () => { const v = id => $('#' + id)?.value ?? ''; S.prefs.kid = { name: v('kname').trim().slice(0, 24), born: v('kyear') + '-' + v('kmon'), care: { days: [...(S.kd ?? [])].sort(), from: +v('kfrom') || 480, to: +v('kto') || 1020 } }; store.set('prefs', S.prefs); S.kidEdit = false; S.kd = null; paint(); if (S.info === 'setup') paintSheet(); toast('Saved on this phone, locked'); },
-  kidedit: () => { S.kidEdit = true; S.kd = null; paint(); },
-  kidcancel: () => { S.kidEdit = false; S.kd = null; paint(); if (S.info === 'setup') paintSheet(); },
   adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
   wreset: b => { const d = +b.dataset.d; setWin(d, D.WIN[0], D.WIN[1]); paint(); },
-  shiftyes: () => { const g = S.cal?.guess; if (!g) return; S.prefs.shift = g.key; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); if (S.info === 'setup') paintSheet(); toast(cap(hers()) + ' work days are marked'); }); },
-  shiftno: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); if (S.cal) S.cal.guess = null; paint(); if (S.info === 'setup') paintSheet(); toast('You can turn it on later under About'); },
   shiftoff: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast('Work days are no longer marked'); }); },
-  shiftfind: async () => { delete S.prefs.shift; store.set('prefs', S.prefs); await readCalendar(); fresh(); if (S.cal?.guess) { H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); } else { S.prefs.shift = ''; store.set('prefs', S.prefs); toast('No repeating work entries in the next six weeks'); paint(); } },
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
   dir: b => { const r = find(b.dataset.id); if (!r) return; navTo(whereTo(r)); },   // 2.12: in his maps app (Settings, Your apps)
@@ -223,7 +217,7 @@ const ACTS = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACTS[b.dataset.act]?.(b, e); });   // 2.1: a menu's choice closes the menu
 // 1.15: the tour follows whatever the screen shows: a new screen's tips, or a tip moved by a redraw
-if (!BG) { S.tips.seen ??= {}; let mo = 0; const look = () => { clearTimeout(mo); mo = setTimeout(() => { tipQ(); if (tour) showTip(); else maybeTour(); }, 120); }; new MutationObserver(look).observe(VIEW, { childList: true }); new MutationObserver(look).observe(PANEL, { childList: true }); addEventListener('resize', look); look(); }
+if (!BG) { S.tips.seen ??= {}; let mo = 0; const look = () => { clearTimeout(mo); mo = setTimeout(() => { if (tour) showTip(); else maybeTour(); }, 120); }; new MutationObserver(look).observe(VIEW, { childList: true }); new MutationObserver(look).observe(PANEL, { childList: true }); addEventListener('resize', look); look(); }
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it
 let qT = 0; document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; $('#clearq').hidden = !S.q; $('#fbtns').hidden = !!S.q; clearTimeout(qT); qT = setTimeout(() => { S.fmore = S.fneed = false; if (S.tab === 'explore') exploreParts(); }, 110); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('a[role=button]')) { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } });

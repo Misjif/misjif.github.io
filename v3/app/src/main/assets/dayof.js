@@ -42,10 +42,3 @@ const dayOfRun = async () => {
     store.set('dayof', S.dayof); store.set('about', S.about); paint();
   } finally { dayOfBusy = false; }
 };
-// on the event's page: what the morning's check found
-const dayOfBox = r => {
-  const k = dayOfOf(r); if (!k) return '';
-  const [cls, i, w] = k.ok === null ? ['z', 'refresh', 'Couldn’t check'] : k.ok ? ['g', 'check', 'Still on'] : ['r', 'alert', 'Changed'];
-  return '<div class="box dayof' + (k.ok === false ? ' bad' : '') + '"><div class="do-h">' + ic('refresh') + '<b>' + (k.ok === null ? 'Tried' : 'Checked') + ' their page at ' + esc(D.hm(D.clockOf(k.at))) + '</b><span class="chip2 ' + cls + '">' + ic(i) + w + '</span></div>' +
-    (k.notes.length ? '<ul>' + k.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '<p>Nothing changed since you planned it.</p>') + '</div>';
-};

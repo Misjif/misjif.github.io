@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: Share it or Invite them, on every event and place (2.0 batch 2; the canvas's Share 1 to 3).
+// Lexington Family Events 3.0: Share it or Invite them, for every event and place.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 
 // What goes: a plain text, a calendar file, and a link to a details page that needs no app. The page is on the GitHub Pages site
@@ -24,18 +24,15 @@ const sendThing = s => {
   }
   return null;
 };
-const relDay = (day, start) => { const t = today(); return day === t ? (start >= 1020 ? 'tonight' : 'today') : day === t + 1 ? (start >= 1020 ? 'tomorrow night' : 'tomorrow') : 'on ' + D.sayDay(day, { weekday: 'long' }); };
+const relDay = (day, start) => { const t = today(), md = D.sayDay(day, { month: 'long', day: 'numeric' }); return day === t ? (start >= 1020 ? 'tonight' : 'today') + ', ' + md + ',' : day === t + 1 ? 'tomorrow' + (start >= 1020 ? ' night' : '') + ', ' + md + ',' : D.sayDay(day, { weekday: 'long' }) + ', ' + md; };   // the date is always in it: a message is read on another day, too
 const costWords = c => /^free$/i.test(c) ? 'free' : /^[A-Z][a-z]/.test(c) ? c[0].toLowerCase() + c.slice(1) : c;
 const sendOpts = (o, s) => { const inv = s.m === 'invite', canLeave = inv && o.lv != null && o.day != null && o.day >= today(); return { inv, canLeave, leave: canLeave && s.leave !== false, ics: o.day != null && s.ics !== false, link: s.link !== false }; };
-// the words, as a friend would write them
+// the words, as a friend would write them. Shared: what, when and where, a line each
 const sendWords = (o, opt) => {
-  const date = o.day != null ? D.sayDay(o.day, { weekday: 'short', month: 'short', day: 'numeric' }) : '', at = o.at ? ' at the ' + o.at.replace(/^the /i, '') : '';
-  let t;
-  if (opt.inv) t = 'Want to come with us? ' + o.title + (o.day != null ? ', ' + relDay(o.day, o.start) + ' (' + date + ').' : '?') +
-    (opt.leave ? ' We’re leaving at ' + D.hm(o.lv) + ' and getting there about ' + D.hm(o.by) + '.' : o.day != null && o.start >= 0 ? ' It’s ' + D.span(o.start, o.end) + '.' : '');
-  else t = o.title + (o.day != null ? ': ' + date + (o.start >= 0 ? ', ' + D.span(o.start, o.end) : '') : '') + (o.where && !o.tip && !o.title.includes(o.where) ? ', at ' + o.where + at : '') + '.';
-  if (o.cost) t += ' It’s ' + costWords(o.cost) + '.';
-  if (o.tip) t += ' ' + o.tip; else if (opt.inv && o.addr && o.day != null) t += ' It’s at ' + (o.where && !o.title.includes(o.where) ? o.where + ', ' : '') + o.addr.replace(/, Lexington, KY \d{5}$/, '') + '.';
+  const st = s => s.replace(/, Lexington, KY \d{5}$/, ''), at = o.where && !o.title.includes(o.where) ? o.where.replace(/^The /, 'the ') : '', in1 = o.at ? ', ' + o.at.replace(/^the /i, 'the ') : '', tm = o.start >= 0 ? hmS(o.start).replace('\u00a0', ' ') : '', span = o.start >= 0 ? D.span(o.start, o.end).replace(' – ', ' to ') : '';
+  if (!opt.inv) return [o.title, o.day != null ? D.sayDay(o.day, { weekday: 'long', month: 'long', day: 'numeric' }) + (span ? ', ' + span : '') : '', [at ? 'At ' + at + in1 : o.addr ? 'At ' + st(o.addr) : '', o.cost ? (at || o.addr ? costWords(o.cost) : cap(costWords(o.cost))) : ''].filter(Boolean).join(', '), o.tip].filter(Boolean).join('\n');
+  let t = 'Want to come with us? ' + o.title + (o.day != null ? ', ' + relDay(o.day, o.start) + (tm ? ' at ' + tm : '') : '') + (at ? ' at ' + at : '') + '.';
+  t = t.replace(/,(\.| at )/, '$1'); if (opt.leave) t += ' We leave at ' + hmS(o.lv).replace('\u00a0', ' ') + '.'; if (o.cost) t += ' It’s ' + costWords(o.cost) + '.'; if (o.tip) t += ' ' + o.tip; else if (o.addr && o.day != null) t += ' The address is ' + st(o.addr) + '.';
   return t;
 };
 // the link: everything the details page shows, inside it
@@ -60,37 +57,30 @@ const icsOf = (o, link) => {
 };
 const shortTitle = t => { if (t.length <= 28) return t; let s = t.split(/\s*:\s+|\s+(?:at|in|on|with|-|–|—)\s+/i)[0]; if (s.length > 32) s = s.slice(0, 33).replace(/\s+\S*$/, ''); return s.replace(/[\s,;:–—-]+$/, '') || t.slice(0, 32); };   // 2.7: ends on a whole word
 const icsName = o => (shortTitle(o.title).replace(/'/g, '’').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}’ ]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Event') + '.ics';
-// THE SHEET: Share it or Invite them, what they get, three switches, Send and Copy
-const sendSheet = () => {
-  const s = S.send; if (!s) return ''; const o = sendThing(s); if (!o) return '';
-  const opt = sendOpts(o, s), words = sendWords(o, opt), sw = (k, w, on) => '<div class="srow sw ss-sw"><span class="sx"><b>' + esc(w) + '</b></span><button class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(w) + '" data-act="sendtog" data-k="' + k + '"><i></i></button></div>';
-  const short = shortTitle(o.title), card = short + (o.day != null ? ' · ' + relDay(o.day, o.start).replace(/^on /, '') : '');
-  return '<div class="ss-scrim" data-act="sendclose"></div><section class="sendsheet" role="dialog" aria-modal="true" aria-label="Share or invite"><div class="ss-top"><b>Send ' + esc(short) + '</b><button class="round" data-act="sendclose" aria-label="Close">' + ic('x') + '</button></div>' +
-    '<div class="seg ss-seg" role="radiogroup" aria-label="Share or invite"><button role="radio" aria-checked="' + !opt.inv + '" data-act="sendmode" data-m="share"' + (opt.inv ? '' : ' class="on"') + '>Share it</button><button role="radio" aria-checked="' + opt.inv + '" data-act="sendmode" data-m="invite"' + (opt.inv ? ' class="on"' : '') + '>Invite them</button></div>' +
-    '<div class="ss-box"><span class="k">What they get</span><p>' + esc(words) + '</p>' +
-    (opt.link ? '<div class="ss-card"><span class="ss-th" aria-hidden="true">' + ic(opt.inv ? 'userplus' : 'web') + '</span><span><b>' + esc(card) + '</b><i>Details, directions' + (o.day != null ? ', add to calendar' : '') + '</i></span></div>' : '') +
-    (opt.ics ? '<div class="ss-card"><span class="ss-th" aria-hidden="true">' + ic('calplus') + '</span><span><b>' + esc(icsName(o)) + '</b><i>A calendar file: a tap adds it to theirs</i></span></div>' : '') + '</div>' +
-    (opt.canLeave ? sw('leave', 'Say when we’re leaving', opt.leave) : '') + (o.day != null ? sw('ics', 'Add a calendar file', opt.ics) : '') + sw('link', 'A link to a details page', opt.link) +
-    '<p class="ss-note">Only what’s in the box is sent, nothing from your calendars. They don’t need the app.</p>' +
-    '<div class="row ss-b"><button class="btn gold grow" data-act="sendgo">' + ic('send') + 'Send</button><button class="btn glass" data-act="sendcopy">' + ic('copy') + 'Copy</button></div></section>';
+// THE PAGE: Share it or Invite them, the message itself (change any word), and what goes with it
+const sendText = (o, opt) => S.send.text ?? sendWords(o, opt);
+const sendView = () => {
+  const s = S.send, o = s && sendThing(s); if (!o) return U.plain('Send it', '', { say: 'It isn’t listed any more.' });
+  const opt = sendOpts(o, s), row = (h, p, k, on) => U.row(h, p, { r: U.sw(on, 'sendtog', { k }, h) }), art = s.k === 'ev' ? artOf(find(s.id) ?? {}) : artOfP(ideaById(s.id));
+  return U.plain(opt.inv ? 'Ask them along' : 'Send it', '<div class="in" style="margin-top:22px">' + U.seg([['share', 'Share it'], ['invite', 'Invite them']], opt.inv ? 'invite' : 'share', 'sendmode', { key: 'm', label: 'Share or invite' }) + '<div class="bub" id="sendtxt" role="textbox" aria-multiline="true" aria-label="The message. Change any word" contenteditable="plaintext-only" style="margin-top:22px">' + esc(sendText(o, opt)) + '</div></div><div class="in" style="margin-top:34px">' +
+    U.rows([opt.canLeave ? row('Say when we’re leaving', esc(hmS(o.lv)) + ', from home', 'leave', opt.leave) : '', row('Link to the details', 'A page of its own, with directions. They don’t need the app', 'link', opt.link), o.day != null ? row('Add a calendar file', 'So it goes on theirs in one tap', 'ics', opt.ics) : '']) + '<div style="margin-top:30px">' + U.note('Only what’s in the bubble is sent. Nothing from your calendars.', 'lock') + '</div></div>',
+    { say: opt.inv ? 'Change any word before it goes.' : 'To anyone, in any app.', art, b: U.btn('Copy', 'sendcopy', null, { i: 'copy' }) + U.gold('Send', 'sendgo', null, { i: 'send' }) });
 };
+if (!BG) document.addEventListener('input', e => { if (e.target.id === 'sendtxt' && S.send) S.send.text = e.target.innerText; });
 const sendNow = copy => {
   const s = S.send, o = s && sendThing(s); if (!o) return;
-  const opt = sendOpts(o, s), link = opt.link ? sendLink(o, opt) : '', text = sendWords(o, opt) + (link ? '\n' + link : ''), ics = opt.ics ? icsOf(o, link) : '';
-  if (copy) { if (A?.copy) A.copy(text); else navigator.clipboard?.writeText(text).catch(() => {}); S.send = null; paintSheet(); toast('Copied'); return; }
+  const opt = sendOpts(o, s), link = opt.link ? sendLink(o, opt) : '', text = sendText(o, opt).trim() + (link ? '\n' + link : ''), ics = opt.ics ? icsOf(o, link) : '';
+  if (copy) { if (A?.copy) A.copy(text); else navigator.clipboard?.writeText(text).catch(() => {}); toast('Copied'); return; }
   if (A) { if (ics && A.shareFile) A.shareFile(o.title, text, icsName(o), ics); else A.share(o.title, text); }
   else if (navigator.share) {
     const f = ics && typeof File === 'function' ? new File([ics], icsName(o), { type: 'text/calendar' }) : null;
     (f && navigator.canShare?.({ files: [f] }) ? navigator.share({ title: o.title, text, files: [f] }) : navigator.share({ title: o.title, text })).catch(() => {});
   } else navigator.clipboard?.writeText(text).then(() => toast('Copied')).catch(() => {});
-  S.send = null; paintSheet();
 };
 const SEND_ACTS = {
-  sendopen: b => { S.evMore = null; S.send = { k: b.dataset.k, id: b.dataset.id, d: b.dataset.d ? +b.dataset.d : null, m: b.dataset.m || 'share' }; paintSheet(); },
-  sendmode: b => { if (!S.send) return; S.send.m = b.dataset.m; paintSheet(); },
-  sendtog: b => { if (!S.send) return; const k = b.dataset.k; S.send[k] = S.send[k] === false; paintSheet(); },
+  sendopen: b => { S.send = { k: b.dataset.k, id: b.dataset.id, d: b.dataset.d ? +b.dataset.d : null, m: b.dataset.m || 'share' }; openPage('send'); },
+  sendmode: b => { if (!S.send) return; S.send.m = b.dataset.m; delete S.send.text; paintSheet(); },
+  sendtog: b => { if (!S.send) return; const k = b.dataset.k; S.send[k] = S.send[k] === false; if (k === 'leave') delete S.send.text; paintSheet(); },
   sendgo: () => sendNow(false),
   sendcopy: () => sendNow(true),
-  sendclose: () => { S.send = null; paintSheet(); },
-  evmore: b => { S.evMore = S.evMore === b.dataset.id ? null : b.dataset.id; paintSheet(); },
 };

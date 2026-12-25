@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: What the Home screen widget shows.
+// Lexington Family Events 3.0: What the Home screen widget shows.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // THE HOME SCREEN WIDGET: what it shows, worked out here by the app's own rules, and handed to the phone. Temperatures stay in °C.
 const widgetTips = () => {
@@ -14,6 +14,35 @@ const widgetTips = () => {
   if (nx) out.push({ i: 'ticket', l: 'Book ahead', v: nx.r.title + ' · ' + bookWords(nx.b), d: nx.r.day, o: nx.r.id });
   out.push({ i: 'tag', l: 'Free, next 7 days', v: free + ' event' + (free === 1 ? '' : 's') });
   return out.slice(0, 4);
+};
+// 3.0: IT SAYS WHAT HOME SAYS: the first answer, the day it's on as a line, then the next plan and somewhere open now. Worked out here,
+// drawn by the phone. A lead is good until `u`: the phone shows the first one that still is, so the widget stays right between refreshes
+const widgetLeads = () => {
+  const t = today(), c = clock(), out = [], w1 = d => (d === t ? '' : d === t + 1 ? 'Tomorrow' : wdLong(d)), ms = (d, m) => D.msOf(d, Math.max(0, Math.min(1439, m)));
+  const line = (d, pick) => { const g = groundOf(d, { pick }); return { S: g.S.map(([a, b, k]) => [Math.round(a), Math.round(b), k]), M: g.marks.map(([m, w, al = 'c', cl = '', pr = 1]) => [Math.round(m), w, al, cl, pr]), dk: g.dark ?? 0 }; };
+  for (let d = t; d <= t + 3 && out.length < 8; d++) {
+    const pls = plansOn(d).filter(p => !p.maybe && (d > t || p.start < 0 || endOf(p) > c)), when = w1(d);
+    for (const p of pls) {
+      const v = visitOf({ pl: p }), lv = p.start >= 0 ? leaveAt(p) : null, at = p.start >= 0 ? hmS(p.start) : '', pl0 = p.place ? shortPlace(p.place) : '', own = !pl0 || p.title.includes(pl0);
+      out.push({ k: 'plan', d, u: ms(d, p.start < 0 ? 1200 : endOf(p) + 10), lv: lv == null ? 0 : ms(d, lv), hm: ms(d, v.hm), h: lv == null ? p.title : 'Leave at ' + hmS(lv), h2: 'Home by ' + hmS(v.hm), t: p.title, p: p.title + (own ? '' : ' at ' + pl0) + (at ? (own ? ' at ' : ', at ') + at : ''), w: when, pg: p.id, l: line(d, null) });
+    }
+    if (pls.length) continue;
+    if (keptFree(d)) { if (d === t && c < 1140) out.push({ k: 'rest', d, u: ms(d, 1140), h: 'Kept free', p: 'On purpose. Nothing to pack.', w: when, l: line(d, null) }); continue; }
+    for (const o of (d === t ? nextList().filter(o => o.day === t && !o.pl) : picksFor(d)).slice(0, 3)) {
+      const v = visitOfPick(o), n = titleOf(o), nap = v.nap === 'before' ? ', and home before the nap' : v.nap === 'after' ? ', after the nap' : '', any = v.flex || !!o.p, st = o.p ? statusWords(o.p, d).t : v.allday ? 'Any time' : 'Until ' + hmS(v.open[1]);
+      out.push({ k: 'pick', d, u: ms(d, any ? Math.max(v.e, (v.open?.[1] ?? v.e)) - 45 : v.lv + 10), h: any ? n : n + (/\bat\b/i.test(n) ? ', ' : ' at ') + hmB(v.s), p: (when ? when + '. ' : '') + (any ? st + '. ' + cap(awaySay(v.dr)) + '.' : 'Leave at ' + hmS(v.lv) + nap + '.'), w: when, ...(o.r ? { o: o.r.id } : { i: o.p.id }), l: line(d, [v.lv, v.hm]) });
+    }
+  }
+  return out;
+};
+const widgetPlans = () => { const t = today(), c = clock(), L = []; for (let d = t; d <= t + 21 && L.length < 6; d++) for (const p of plansOn(d)) { if (d === t && p.start >= 0 && endOf(p) <= c) continue; const lv = p.start >= 0 ? leaveAt(p) : null; L.push({ g: p.id, d, u: D.msOf(d, Math.min(1439, p.start < 0 ? 1200 : endOf(p))), t: p.title, w: d === t ? 'Today' : d < t + 7 ? wdShort(d) : D.sayDay(d, { month: 'short', day: 'numeric' }), r: p.maybe ? 'A maybe' : p.src === 'invite' && p.rsvp != null && p.rsvp >= t ? 'Answer by ' + wdShort(p.rsvp) : lv == null ? 'Any time' : 'Leave ' + hmB(lv), n: p.src === 'invite' && p.rsvp != null && p.rsvp >= t ? 1 : 0 }); } return L; };
+// with no plans, this week's picks stand in: something to book, something for the little one, a day out for everyone
+const widgetWeek = () => { const wp = weekPicks(), out = []; for (const [slot] of WSLOTS) { const o = wp[slot]?.[0]; if (o) out.push({ s: slot, d: o.d, u: D.msOf(o.d, 1200), t: o.r ? o.r.title : o.p.n, w: o.d === today() ? 'Today' : wdShort(o.d), r: o.r ? (o.when ? o.when.split(' · ')[0] : o.r.start >= 0 ? hmB(o.r.start) : 'All day') : priceOfP(o.p), ...(o.r ? { o: o.r.id } : { i: o.p.id }) }); } return out.sort((a, b) => (b.s === 'book') - (a.s === 'book') || a.d - b.d); };
+// somewhere open right now: the best few, of different kinds, quiet ones first. Each is good while it's open
+const widgetOpen = () => {
+  const t = today(), c = clock(), w = IDS.dayWeather(S.wx, t, t, c), kid = little(), L = IDS.LIST.map(p => ({ p, sw: statusWords(p, t) })).filter(o => (o.sw.k === 'open' || o.sw.k === 'later') && o.sw.st.b && o.sw.st.b - c > 60 && !(kid && o.p.hard) && o.p.c !== 'trip').map(o => ({ ...o, sc: IDS.scoreOf(o.p, t, c, S.wx, w, null, false, kid)?.s ?? -999, cr: ideaCrowd(o.p, t) })).filter(o => o.sc > -500).sort((a, b) => b.sc - a.sc), out = [], n = {};
+  for (const o of L) { if ((n[o.p.c] ?? 0) >= 2 || out.length >= 8) continue; n[o.p.c] = (n[o.p.c] ?? 0) + 1; out.push({ i: o.p.id, d: t, f: D.msOf(t, Math.max(0, o.sw.k === 'later' ? o.sw.st.a : 0)), u: D.msOf(t, Math.min(1439, o.sw.st.b - 40)), t: o.p.n, r: o.p.cost === 0 ? 'Free' : priceOfP(o.p), b: 'Until ' + hmB(o.sw.st.b) }); }
+  return out;
 };
 const widgetModel = () => {
   const t = today(), c = clock(), days = [];
@@ -38,7 +67,8 @@ const widgetModel = () => {
   }
   const wp = weekPicks(), pk = o => ({ ...(o.u ? { u: o.u } : {}), w: pickDay(o.d), k: o.key, t: o.r ? o.r.title : o.p.n, m: o.when ?? pickDay(o.d) + ' · ' + (o.p.area || ''), ...(o.r ? { o: o.r.id } : { p: o.p.id }), d: o.d });
   const week = { k: wkState().k, slots: WSLOTS.map(([slot, label]) => ({ s: slot, l: label ?? kidLabel(), c: wp[slot].map(pk) })) };
-  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, clk: clockMode(), cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel(), next: nextModel(), sky: S.prefs.wsky !== false, off: (L => L ? { n: L.length, w: hers() } : null)(offNudge()) };
+  return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, clk: clockMode(), cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel(), next: nextModel(), sky: S.prefs.wsky !== false, off: (L => L ? { n: L.length, w: hers(), d: L[0], t: !knownWork() ? 'The weekend’s open' : (herName() || 'She') + '’s off ' + (L[0] === t ? 'today' : L[0] === t + 1 ? 'tomorrow' : L[0] < t + 7 ? wdLong(L[0]) : monDay(L[0])) } : null)(offNudge()),
+    lead: widgetLeads(), pls: widgetPlans(), wks: widgetWeek(), opn: widgetOpen() };
 };
 let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
 let wAt = 0;

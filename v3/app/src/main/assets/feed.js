@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: What his phone hands her app, and her app's side.
+// Lexington Family Events 3.0: What his phone hands her app, and her app's side.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // HIS PHONE, PAIRED: it hands the events and what fits the family to her app. No calendar entries go: only each event's fit and her work days.
 let shareT = 0, sharedJ = '';
@@ -39,11 +39,12 @@ if (WEB) {
   const fit0 = D.fitOf;
   D.fitOf = (r, cal) => S.feedFit?.[r.id] ?? (S.cal && r.day >= S.cal.from && r.day <= S.cal.to ? { s: 'open' } : fit0(r, null));
 }
-const webShareBox = () => '<div class="box"><h3>Shared from ' + esc(partner() || 'the other phone') + '</h3><p style="margin-top:0">The events, what fits the family and your work days come from ' + esc(theirs()) + ' phone each time it opens the app' + (S.feedAt ? ', last on ' + esc(new Date(S.feedAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) : '') + '. Nothing from either calendar is shared, only what fits.</p></div>';
-// her app before it is paired: what it is, how to put it on the Home Screen, then the pairing
+// her app before it's linked: the farm, putting it on the Home Screen first, then the other phone's code
 const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-const webWelcome = () => '<div class="welcome"><div class="welcome-ic">' + ic('calendar') + '</div><h1>Family Events</h1><p>Lexington family events, the weather, and what fits the family, shared from your partner’s phone.</p>' +
-  (standalone() ? '' : '<div class="callout">' + ic('share') + '<div><b>Put it on your Home Screen first</b><span>In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. It opens full screen, like an app, and that’s how notifications will reach you.</span></div></div>') +
-  pairBox() + '</div>';
-
-
+const webWelcome = () => {
+  const home = standalone(), H = 300, nm = partner() || 'the other phone', L = home
+    ? [{ t: '1', i: 'qr', h: 'On ' + esc(partner() ? nm + '’s phone' : nm) + ', show the code', p: 'It’s under Settings, Link phones.' }, { t: '2', i: 'camera', h: 'Point this one at it', p: 'It’s a key only your two phones know.' }, { t: '3', i: 'check', h: 'That’s it', p: 'Events, plans and questions show up here.', c: 'end' }]
+    : [{ t: '1', i: 'share', h: 'Tap Share', p: 'The square with the arrow, at the bottom of Safari.' }, { t: '2', i: 'add', h: 'Add to Home Screen', p: 'You may have to scroll down a little.' }, { t: '3', i: 'qr', h: 'Open it, and scan the code', p: 'It’s on the other phone, under Settings, Link phones.', c: 'end' }];
+  return U.page('<div class="pic" style="height:' + H + 'px">' + sceneSky(H, .58, 'day', 'partly') + '<div class="fadeb"></div></div><div class="in" style="padding-top:' + (H - 40) + 'px"><h1>' + (home ? 'Link the phones' : 'Put it on your Home Screen first') + '</h1><p class="say" style="margin-top:9px">' + (home ? 'The events and what fits the family come from your partner’s phone.' : 'Then it opens full screen, like any other app.') + '</p></div>' + U.line(L, 'margin-top:32px') +
+    (home ? '<div class="in" style="margin-top:28px">' + U.inp('Your first name', '<input id="pairname" type="text" autocomplete="given-name" maxlength="30" value="' + esc(P?.name?.() ?? '') + '" placeholder="So they know who’s asking">') + '</div>' : '') + '<div class="in" style="margin-top:28px"><div class="hrow">' + (home ? U.btn('Show my code', 'pairshow', null, { i: 'qr' }) + U.gold('Scan the code', 'pairscan', null, { i: 'camera' }) : U.a('Or link the phones right here', 'pairs')) + '</div></div>', { art: 'day' });
+};

@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.6: HIS OWN EVENT SOURCES (batch 7). Settings → Event sources says where the events come from and how each
+// Lexington Family Events 3.0: where the events come from, and his own sources. Settings → Event sources says where the events come from and how each
 // source is doing; his own have "Only kids and family events" and Remove. Add a source: he pastes a calendar link or a place's events
 // page, the phone reads it and finds its events (feeds.js), the app shows what it found and how many are new, and he adds it. From
 // then on it's read on every refresh (here and in the widget's own refresh), six weeks ahead, and an event that two sources list
@@ -49,24 +49,22 @@ const readOne = async x => {
 
 // SETTINGS → EVENT SOURCES
 const srcCount = pick => { const t = today(); return S.events.filter(r => r.day >= t && pick(r)).length; };
-const srcState = (k, n) => { const h = S.health[k]; return h ? { bad: true, t: (h.why === 'form' ? 'Page changed · ' : 'No answer · ') + ago(h.bad) } : { bad: false, t: n === 1 ? '1 event' : n + ' events' }; };
-const srcSummary = () => { const bad = Object.keys(S.health).filter(srcLabel).length; return bad ? bad + ' not working' : S.srcs.length ? 2 + S.srcs.length + ' sources' : ''; };
-const srcSwitch = (act, id, title, sub, on, name) => '<div class="srow sw"><span class="sx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><button class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(title + (name ? ', ' + name : '')) + '" data-act="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '><i></i></button></div>';
-const mineBox = x => {
-  const st = srcState('H:' + x.id, srcCount(r => r.src === 'H' && r.sid === x.id)), drop = S.srcDrop === x.id;
-  return '<div class="box srcbox"><div class="srchead">' + ic('web') + '<div><b>' + esc(x.name) + '</b><small>' + esc(D.hostOf(x.page || x.feed) + ' · ' + (KINDWORD[x.kind] ?? 'Events')) + '</small></div><span class="sv' + (st.bad ? ' bad' : '') + '">' + esc(st.t) + '</span></div>' +
-    srcSwitch('srckids', x.id, 'Only kids and family events', '', !!x.kids, x.name) +
-    '<div class="srcacts"><button class="btn glass sm" data-act="url" data-url="' + esc(x.page || x.feed) + '">' + ic('web') + 'Its page</button><button class="btn glass sm' + (drop ? ' danger' : '') + '" data-act="srcdrop" data-id="' + esc(x.id) + '" aria-label="' + esc((drop ? 'Tap again to remove ' : 'Remove ') + x.name) + '">' + ic('x') + (drop ? 'Tap again to remove' : 'Remove') + '</button></div></div>';
+const srcBad = k => { const h = S.health[k]; return !h ? '' : U.N(h.why === 'form' ? 'Its page changed.' : 'No answer since ' + (D.dayOf(h.bad) === today() ? hmS(D.clockOf(h.bad)) + ' today' : D.dayOf(h.bad) === today() - 1 ? 'yesterday' : monDay(D.dayOf(h.bad))) + '.') + ' You’re seeing what it had then'; };
+const srcSummary = () => { const bad = Object.keys(S.health).filter(srcLabel).length; return bad ? cap(nw(bad)) + (bad === 1 ? ' isn’t' : ' aren’t') + ' answering' : S.srcs.length ? 'Two built in, and ' + nw(S.srcs.length) + ' of yours' : 'Two built in. Add your own'; };
+const kidsSw = (on, act, id, p, name) => U.row('Only kids and family events', p, { r: U.sw(on, act, { id }, 'Only kids and family events' + (name ? ', ' + name : '')) });
+const srcMine = x => {
+  const n = srcCount(r => r.src === 'H' && r.sid === x.id), open = S.srcs.length === 1 || S.srcOpen === x.id, drop = S.srcDrop === x.id, bad = srcBad('H:' + x.id);
+  return U.row(esc(x.name), bad || esc(D.hostOf(x.page || x.feed) + ', ' + (KINDWORD[x.kind] ?? 'events').toLowerCase().replace('wordpress', 'WordPress').replace('squarespace', 'Squarespace').replace('localist', 'Localist')), { act: S.srcs.length > 1 ? 'srcopen' : null, d: { id: x.id }, v: String(n), r: S.srcs.length > 1 ? (open ? 'up' : 'down') : '', label: x.name + ', ' + n + ' events' }) +
+    (open ? kidsSw(!!x.kids, 'srckids', x.id, '', x.name) + '<div class="acts" style="margin-top:0">' + U.sm('Its page', 'url', { url: x.page || x.feed }, { i: 'web' }) + U.sm(drop ? 'Tap again to remove' : 'Remove', 'srcdrop', { id: x.id }, { c: drop ? 'n' : '', label: (drop ? 'Tap again to remove ' : 'Remove ') + x.name }) + '</div>' : '');
 };
+const srcField = v => '<label class="fld">' + ic('web') + '<input id="sa-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="A calendar link, or an events page" aria-label="A calendar link, or a place’s events page" value="' + esc(v ?? '') + '"></label>';
+const SRCWORKS = '<p class="para" style="margin-top:20px;font-size:15px;line-height:23px">' + '<b>These work:</b> an iCal, .ics or Subscribe link, a public Google or Outlook calendar, and most places’ own events pages. <b>These don’t:</b> Facebook and Instagram, which need a sign-in.</p>', srcSafe = () => '<div style="margin-top:18px">' + U.note('Your phone asks only for the page. Nothing about your family goes with it.', 'lock') + '</div>';
 const srcsView = () => {
-  const row = (icon, title, sub, st) => '<div class="srow">' + ic(icon) + '<span class="sx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span><span class="sv' + (st.bad ? ' bad' : '') + '">' + esc(st.t) + '</span></div>';
-  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>Event sources</h1></div><div class="info-body set srcs">';
-  h += '<p class="snote">Each one is read every few hours, six weeks ahead. An event that two of them list shows once, with a link to the other.</p>';
-  h += slabel('Built in') + '<div class="sgroup">' + row('calendar', 'Lex Fun 4 Kids', 'Lexington’s family events calendar', srcState('K', srcCount(r => r.src === 'K' && !r.deal))) + row('book', 'The library’s calendar', 'Lexington Public Library, for children and families', srcState('L', srcCount(r => r.src === 'L'))) + '</div>';
-  h += slabel('Yours') + (S.srcs.length ? S.srcs.map(mineBox).join('') : '<p class="snote">None yet. Add a place’s calendar or events page, and its events join the rest: in Find, on Now and on the widget.</p>');
-  h += S.srcs.length >= MAXSRC ? '<p class="snote">That’s ' + MAXSRC + ', the most it keeps. Remove one to add another.</p>' : '<button class="btn gold srcadd" data-act="srcadd">' + ic('calplus') + 'Add a source</button>';
-  h += '<div class="box"><h3>What works</h3><p style="margin-top:0">A calendar link: one marked iCal, .ics, Subscribe or Add to calendar, or a public Google or Outlook calendar. Or a place’s events page: most list their events in a way the app can read.</p><p>Facebook and Instagram pages need a sign-in, so they can’t be read. Events for grown-ups only are left out.</p></div>';
-  return h + '</div>';
+  const bad = Object.keys(S.health).filter(srcLabel).length, full = S.srcs.length >= MAXSRC, bk = srcBad('K'), bl = srcBad('L');
+  const h = '<div class="in" style="margin-top:28px">' + U.rows([U.row('Lex Fun 4 Kids', bk || 'Lexington’s family calendar', { v: String(srcCount(r => r.src === 'K' && !r.deal)), r: '' }), U.row('The library’s calendar', bl || 'For children and families', { v: String(srcCount(r => r.src === 'L')), r: '' })]) + (bad ? '<div class="acts" style="margin-top:20px">' + U.sm('Try it again', 'refresh', null, { i: 'refresh' }) + '</div>' : '') + '</div>' +
+    U.sec('Yours', S.srcs.length ? U.rows(S.srcs.map(srcMine)) : '<p class="para">None yet. Add a place’s calendar, and its events join the rest: in Find, on Home and on the widget.</p>', S.srcs.length ? String(S.srcs.length) : '') +
+    U.sec('Add another', full ? '<p class="para">That’s ' + nw(MAXSRC) + ', the most it keeps. Remove one to add another.</p>' : srcField('') + SRCWORKS + srcSafe());
+  return U.plain('Event sources', h, { say: bad ? U.N(cap(nw(bad)) + (bad === 1 ? ' isn’t' : ' aren’t') + ' answering.') + ' The others are fine.' : U.B('Read every few hours,') + ' six weeks ahead.', b: full ? '' : U.btn('Paste', 'sapaste', null, { i: 'copy' }) + U.gold('Find its events', 'saread', null, { i: 'search' }) });
 };
 
 // ADD A SOURCE: the link, what it found, then add it
@@ -81,33 +79,27 @@ const FAILS = {
   full: ['That’s ' + MAXSRC + ' sources', 'Remove one to add another.'],
 };
 const srcAddView = () => {
-  const a = S.sa ?? { state: 'enter', url: '' };
-  let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>Add a source</h1></div><div class="info-body linkform srcform">';
-  if (a.state === 'reading') return h + '<p class="lk-url">' + ic('web') + esc(D.hostOf(a.url)) + '</p><div class="lk-reading"><div class="skel thin"></div><div class="skel thin" style="width:70%"></div><p class="ci-p">Looking for its events…</p></div></div>';
+  const a = S.sa ?? { state: 'enter', url: '' }, box = x => '<div class="in" style="margin-top:22px">' + x + '</div>';
+  if (a.state === 'reading') return U.plain('Looking for its events', box('<label class="fld">' + ic('web') + '<input type="url" value="' + esc(a.url) + '" disabled aria-label="The link"></label>') + '<div class="in" style="margin-top:28px"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div>', { say: 'It can take half a minute.' });
   if (a.state === 'found') {
-    const f = a.found, rows = a.kids ? a.rk : a.ra, n = rows.length, dup = a.kids ? a.dk : a.da, seen = new Set(), next = rows.filter(r => { const k = D.seriesOf(r); if (seen.has(k)) return false; seen.add(k); return true; });
-    h += '<p class="lk-url">' + ic('web') + esc(D.hostOf(f.page) + ' · ' + (KINDWORD[f.kind] ?? 'Events')) + '</p>';
-    h += '<label class="field"><span>Name</span><input id="sa-name" type="text" maxlength="60" value="' + esc(a.name ?? f.name) + '"></label>';
-    h += '<div class="box sa-found"><div class="sa-n"><b class="num">' + n + '</b><span>' + (n === 1 ? 'event' : 'events') + ' in the next six weeks' + (n && dup ? (dup >= n ? ', all of them already in the app' : ': ' + (n - dup) + ' new, ' + dup + ' already in the app') : '') + '</span></div>' +
-      (n ? next.slice(0, 6).map(r => '<div class="sa-ev"><b>' + esc(r.title) + '</b><i>' + esc(shortDay(r.day) + ' · ' + when(r) + (r.place ? ' · ' + r.place : '')) + '</i>' + (a.twins.has(r.id) ? '<span class="tag">' + ic('check') + 'Already in the app</span>' : '') + '</div>').join('') + (next.length > 6 ? '<p class="snote">and more</p>' : '')
-        : a.kids && a.ra.length ? '<p>None of its ' + a.ra.length + ' events say they’re for kids or families. Turn off “Only kids and family events” to see them.</p>' : '<p>Nothing coming up yet. Add it, and its events show up as they’re posted.</p>') + '</div>';
-    if (a.rk.length < a.ra.length) h += '<div class="sgroup">' + srcSwitch('sakids', '', 'Only kids and family events', a.rk.length + ' of its ' + a.ra.length + ' say they’re for kids or families', !!a.kids) + '</div>';
-    return h + '<div class="obar sa-bar"><button class="btn gold grow" data-act="sasave">' + ic('calplus') + 'Add this source</button><button class="btn glass grow" data-act="saback">Try another link</button></div></div>';
+    const f = a.found, rows = a.kids ? a.rk : a.ra, n = rows.length, dup = a.kids ? a.dk : a.da, seen = new Set(), next = rows.filter(r => { const k = D.seriesOf(r); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5), last = n ? Math.max(...rows.map(r => r.day)) : 0, own = f.kind === 'ics' || f.kind === 'localist';
+    const L = endLast(next.map(r => ({ t: esc(r.day === today() ? 'Today' : r.day - today() < 7 ? wdShort(r.day) : monDay(r.day)), t2: esc(r.start >= 0 ? D.hm(r.start) : 'all day'), i: icOf(r), h: esc(r.title), p: a.twins.has(r.id) ? 'Already in the app.' : r.place ? esc(shortPlace(r.place)) + '.' : '' })));
+    return U.plain(esc(a.name ?? f.name), (n ? U.line(L, 'margin-top:32px') + (n > next.length ? '<div class="in" style="margin-top:18px"><p class="s">And ' + nw(n - next.length) + ' more, through ' + esc(D.sayDay(last, { month: 'long', day: 'numeric' })) + '.</p></div>' : '') : '<div class="in" style="margin-top:28px"><p class="para">' + (a.kids && a.ra.length ? 'None of its ' + nw(a.ra.length) + ' events say they’re for kids or families. Turn off the switch below to see them.' : 'Nothing coming up yet. Add it, and its events show up as they’re posted.') + '</p></div>') +
+      '<div class="in" style="margin-top:32px">' + (a.rk.length < a.ra.length ? kidsSw(!!a.kids, 'sakids', '', cap(nw(a.rk.length)) + ' of its ' + nw(a.ra.length) + ' say they’re for kids') + '<div style="height:14px"></div>' : '') + U.inp('Its name', '<input id="sa-name" type="text" maxlength="60" value="' + esc(a.name ?? f.name) + '" autocomplete="off">') + '<div style="margin-top:22px">' + U.note('Read with every refresh from now on. Your phone asks only for the page.', 'lock') + '</div></div>',
+      { k: esc(cap(plur(n, 'event')) + ' in the next six weeks'), say: (own ? 'It has its own calendar, so it stays up to date.' : 'Its events page says when and where, so the app can read it.') + (dup ? ' ' + (dup >= n ? 'All of them are here already.' : cap(nw(dup)) + (dup === 1 ? ' is' : ' are') + ' here already.') : ''), art: n ? artOf(rows[0]) : 'page', b: U.btn('Another link', 'saback') + U.gold('Add this source', 'sasave', null, { i: 'check' }) });
   }
-  if (a.state === 'fail') { const [b, w] = FAILS[a.why] ?? FAILS.none; h += '<div class="callout">' + ic('alert') + '<div><b>' + esc(b) + '</b><span>' + esc(w) + '</span></div></div>'; }
-  h += '<label class="field"><span>A calendar link, or a place’s events page</span><input id="sa-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…" value="' + esc(a.url ?? '') + '"></label>';
-  h += '<div class="row two sa-row"><button class="btn glass" data-act="sapaste">' + ic('copy') + 'Paste</button><button class="btn gold" data-act="saread">' + ic('search') + 'Find its events</button></div>';
-  return h + '<p class="snote">Your phone reads the page now, then every few hours. It asks only for the page: nothing about you or your family goes with it.</p></div>';
+  const bad = a.state === 'fail' ? FAILS[a.why] ?? FAILS.none : null;
+  return U.plain('Add a source', box(srcField(a.url)) + '<div class="in">' + SRCWORKS + srcSafe() + '</div>', { say: bad ? U.N(bad[0] + '.') + ' ' + esc(bad[1]) : 'A place whose events you’d like to see here.', b: U.btn('Paste', 'sapaste', null, { i: 'copy' }) + U.gold('Find its events', 'saread', null, { i: 'search' }) });
 };
 // how many of a source's events the app already has (from another source): the ones that would show once
 const twinsOf = rows => { const g = D.twins([...S.events, ...rows], twinInfo, srcPri), mine = new Set(rows.map(r => r.id)), out = new Set(); for (const [id, x] of g) if (mine.has(id) !== mine.has(x.keep.id)) out.add(mine.has(id) ? id : x.keep.id); return out; };
 const srcRead = async raw => {
   const url = D.linkOf(raw), t = today(), shown = url || String(raw ?? '').trim();
-  const fail = why => { S.sa = { state: 'fail', why, url: shown }; if (S.info === 'srcadd') paintSheet(); };
+  const fail = why => { S.sa = { state: 'fail', why, url: shown }; if (S.info === 'srcs') openPage('srcadd'); else if (S.info === 'srcadd') paintSheet(); };
   if (!url) return fail('link');
   if (S.srcs.length >= MAXSRC) return fail('full');
   if (S.srcs.some(x => x.page === url || x.feed === url)) return fail('dup');
-  S.sa = { state: 'reading', url }; paintSheet();
+  S.sa = { state: 'reading', url }; if (S.info === 'srcs') openPage('srcadd'); else paintSheet();
   let f;
   try { f = await D.findSource(getSrc, url, t); }
   catch (e) { if (S.sa?.url !== url) return; const m = String(e?.message ?? e); return fail(/^net/.test(m) ? 'net' : FAILS[m] ? m : 'none'); }
@@ -128,8 +120,8 @@ const srcSave = () => {
   const n = srcCount(r => r.src === 'H' && r.sid === x.id); toast('Added ' + x.name + (n ? ': ' + n + ' new event' + (n === 1 ? '' : 's') : ''));
 };
 const SRC_ACTS = {
-  srcs: () => { remember(); S.info = 'srcs'; S.srcDrop = null; paintSheet(); PANEL.scrollTop = 0; maybeTour(); },
-  srcadd: () => { if (S.srcs.length >= MAXSRC) { toast('That’s ' + MAXSRC + ' sources: remove one first'); return; } remember(); S.sa = { state: 'enter', url: '' }; S.info = 'srcadd'; paintSheet(); PANEL.scrollTop = 0; setTimeout(() => $('#sa-url')?.focus(), 300); },
+  srcs: () => { S.srcDrop = null; openPage('srcs'); }, srcopen: b => { S.srcOpen = S.srcOpen === b.dataset.id ? null : b.dataset.id; S.srcDrop = null; paintSheet(); },
+  srcadd: () => { if (S.srcs.length >= MAXSRC) { toast('That’s ' + MAXSRC + ' sources: remove one first'); return; } S.sa = { state: 'enter', url: '' }; openPage('srcadd'); setTimeout(() => $('#sa-url')?.focus(), 300); },
   sapaste: async () => { let u = ''; try { u = String(A?.paste?.() ?? '').trim(); } catch { } if (!u) try { u = (await navigator.clipboard.readText()).trim(); } catch { } const l = D.linkOf(u); if (!l) { toast('No link to paste'); return; } const e = $('#sa-url'); if (e) e.value = l; },
   saread: () => { const e = $('#sa-url'); e?.blur(); srcRead(e?.value ?? S.sa?.url ?? ''); },
   sakids: () => { if (!S.sa?.found) return; saName(); S.sa.kids = !S.sa.kids; paintSheet(); },
@@ -144,5 +136,5 @@ const SRC_ACTS = {
     delete S.health['H:' + id]; store.set('health', S.health); S.err = healthWords();
     fresh(); save(); paint(); share(); toast(x.name + ' and its events are gone');
   },
-  lksrc: () => { const u = S.lk?.url; if (!u) return; closeSheet(); openInfo(); SRC_ACTS.srcs(); remember(); S.sa = { state: 'enter', url: u }; S.info = 'srcadd'; paintSheet(); srcRead(u); },   // from Add from a link: a page that lists many events
+  lksrc: () => { const u = S.lk?.url; if (!u) return; closeSheet(); openInfo(); SRC_ACTS.srcs(); S.sa = { state: 'enter', url: u }; openPage('srcadd'); srcRead(u); },   // from Add from a link: a page that lists many events
 };
