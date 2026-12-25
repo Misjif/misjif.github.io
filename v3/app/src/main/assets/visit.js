@@ -17,7 +17,7 @@ const HOMES = [['downtown', 'Downtown', 38.0470, -84.4975], ['hamburg', 'Hamburg
 const homeAt = () => { const h = HOMES.find(x => x[0] === S.prefs.home) ?? HOMES[0]; return [h[2], h[3]]; }, homeName = () => HOMES.find(x => x[0] === S.prefs.home)?.[1] ?? '';
 const milesOf = (a, b) => { const y = (a[0] - b[0]) * 69.05, x = (a[1] - b[1]) * 69.17 * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180); return Math.hypot(x, y); };
 const minsFrom = at => { const m = milesOf(homeAt(), at), t = 3 + Math.min(m, 6) * 1.25 / 26 * 60 + Math.max(0, m - 6) * 1.18 / 64 * 60; return t < 30 ? Math.max(5, Math.round(t)) : Math.round(t / 5) * 5; };
-const minsToEv = r => { const at = evGeo(r) ?? geoOf(whereOf(r)); return at ? minsFrom(at) : r.town ? TOWNMIN[r.town] ?? 45 : 20; }, minsToPl = p => { const own = minsOf(p.drive); if (own >= 30) return own; const at = geoOf(IDS.whereOf(p, today())?.a || p.addr); return at ? minsFrom(at) : own ?? 20; };
+const minsToEv = r => { const at = evGeo(r) ?? geoOf(whereOf(r)), town = r.town ? TOWNMIN[r.town] ?? 45 : 20, m = at ? minsFrom(at) : town; return r.town && m < town * .55 ? town : m; }, minsToPl = p => { const own = minsOf(p.drive); if (own >= 30) return own; const at = geoOf(IDS.whereOf(p, today())?.a || p.addr); return at ? minsFrom(at) : own ?? 20; };
 const awaySay = m => (m >= 55 ? durNum(m) : m + ' minutes') + ' away';
 
 // A VISIT. o: { r } an event · { p, day, start, end } a place · { pl } a plan. Times are minutes of the day; who: 'family', or 'kid' (the two of you)
@@ -92,9 +92,9 @@ const shortPlace = s => String(s).replace(/^The /, '').replace(/^Lexington (Publ
 const groundOf = (day, { pick = null, marks = [], done = false } = {}) => {
   const kid = little(), [n0, n1] = NAP(), S0 = [], M0 = [], set = sunSet(day), w = isWork(day) ? winOf(day) : null, t = today(), c = day === t ? clock() : null, sh = S.cal?.work?.[day];
   if (w && !WEB) { const a = sh?.s ?? 420; S0.push([a, w[0], 'work']); M0.push([(Math.max(420, a) + Math.min(n0, w[0])) / 2, (herName() || 'She') + ' works', 'c', 'w', 3], [w[0], 'Home at ' + hmB(w[0]), 'c', 'w', 2]); }
-  for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), v = Math.min(G19, (WEB ? p.end : endOf(p)) + (WEB ? 20 : driveOf(p))), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(v) : 'Out until ' + hmB(v)), 'c', '', 4]); }
+  for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), back = Math.ceil(((WEB ? p.end : endOf(p)) + (WEB ? 20 : driveOf(p))) / 5) * 5, v = Math.min(G19, back), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(back) : 'Out until ' + hmB(back)), 'c', '', 4]); }
   if (pick && !S0.some(([a, b, k]) => (k === 'ink' || k === 'gh') && a < pick[1] && b > pick[0])) S0.push([pick[0], pick[1], pick[2] ?? 'gh']);
   if (kid) { const past = c != null && c > n1; S0.push([n0, n1, past ? 'dn' : 'nap']); M0.push([(n0 + n1) / 2, c != null && c >= n0 && c < n1 ? 'Nap until ' + hm0(n1) : 'Nap', 'c', past ? '' : 'z', 5]); M0.push([BED(), 'Bed ' + hmB(BED()), 'r', '', 1]); }
-  if (!w && set < G19) M0.push([Math.min(set + 21, 1110), 'Dark ' + hm0(set), 'r', '', 2]);
+  if (!w && set < G19 && !(c != null && c > set + 5)) M0.push([Math.min(set + 21, 1110), 'Dark ' + hm0(set), 'r', '', 2]);
   return { S: S0, marks: [...M0, ...marks], dark: set, at: c };
 };

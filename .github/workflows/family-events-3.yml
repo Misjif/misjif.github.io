@@ -51,17 +51,24 @@ jobs:
           cp app/build/reports/lint-results-release.txt out/build/lint.txt || true
           bash test/standin.sh out/waze.apk 2>&1 | tee out/build/standin.txt   # the phone test's stand-in for Waze (2.13.1); it stays on this machine
 
-      - name: 2.13.2 again, from the repository's root, one version code above 3.0's (a phone only takes a higher one), to go back to
-        if: ${{ contains(github.event.head_commit.message, '[sign]') }}
+      - name: 2.13.2 again, from the repository's root, one version code above 3.0's (a phone only takes a higher one), to go back to - and as a test build, for the phone test's way there and back
+        if: ${{ !contains(github.event.head_commit.message, '[build only]') && !contains(github.event.head_commit.message, '[look]') }}
         run: |
           set -o pipefail
           C=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -1)
           rm -rf /tmp/back && mkdir -p /tmp/back && (cd "$GITHUB_WORKSPACE" && cp -r app build.gradle.kts settings.gradle.kts gradle.properties /tmp/back/)
           cp app/src/main/assets/fe-config.js /tmp/back/app/src/main/assets/fe-config.js
           sed -i "s/versionCode = [0-9]*/versionCode = $((C + 1))/" /tmp/back/app/build.gradle.kts
-          cd /tmp/back; ok=0; for i in 1 2 3; do if gradle --no-daemon --console=plain :app:assembleRelease > "$GITHUB_WORKSPACE/v3/out/build/back.txt" 2>&1; then ok=1; break; fi; sleep 60; done; [ $ok = 1 ]
+          cd /tmp/back; ok=0; for i in 1 2 3; do if gradle --no-daemon --console=plain :app:assembleDebug :app:assembleRelease > "$GITHUB_WORKSPACE/v3/out/build/back.txt" 2>&1; then ok=1; break; fi; sleep 60; done; [ $ok = 1 ]
           cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/v3/out/back-unsigned.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/v3/out/was-debug.apk"
           $T/aapt2 dump badging "$GITHUB_WORKSPACE/v3/out/back-unsigned.apk" | head -1 | tee "$GITHUB_WORKSPACE/v3/out/build/back-badging.txt"
+
+      - name: 2.13.2 as it was posted, for the signed check of the way there and back
+        if: ${{ contains(github.event.head_commit.message, '[sign]') && !contains(github.event.head_commit.message, '[build only]') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download family-events-v2.13.2 --repo "$GITHUB_REPOSITORY" --pattern family-events.apk --output out/was-2.13.2.apk && ls -l out/was-2.13.2.apk
 
       - name: Sign with the key in the secret FE_SIGNING_KEY, on a commit that says [sign] (without [sign], a signed APK committed to dist/ as before)
         if: ${{ contains(github.event.head_commit.message, '[sign]') }}

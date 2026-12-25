@@ -22,7 +22,7 @@ const picksFor = (day, n = 3, skip = []) => {
   pfMemo.v.set(q, out); return out;
 };
 const NEXT_ACTS = {
-  nxdir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, pl.day)?.a || o.p.addr || '') : (pl.place || ''); if (pl.lot?.at && pl.gone && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },   // 2.12: in his maps app
+  nxdir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const where = goesTo(pl) || srcOf(pl).p?.addr || ''; if (pl.lot?.at && pl.gone && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },   // 2.12: in his maps app
   lowday: () => { S.low = lowOn() ? 0 : today(); store.set('low', S.low); S.nextI = 0; paint(); if (!lowOn()) toast('Everything’s back'); },
   mkyes: b => { const p = S.plans[b.dataset.p]; if (!p) return; delete p.maybe; savePlans(); toCal(p); toast('It’s a yes: planned'); paint(); },
   pencil: b => { const r = find(b.dataset.id), d = +b.dataset.d; const p = r ? planOfEvent(r) : (() => { const x = ideaById(b.dataset.id); return x ? planOfPlace(x, d, +b.dataset.s, +b.dataset.e) : null; })(); if (!p) return; addPlan({ ...p, maybe: true }); closePnl(); toast('Penciled in: a maybe, not in your calendar'); paint(); },

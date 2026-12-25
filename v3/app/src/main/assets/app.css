@@ -31,7 +31,7 @@
 /* these take the hue of the painting on the page (--h, --c), so each page, the sheet and the panels work them out for themselves */
 :root, .pg, #sheet, #pnl { --pg: oklch(.172 .03 var(--h)); --pt: oklch(.262 var(--c) var(--h)); --pm: oklch(.232 var(--c) var(--h)); --sheet: linear-gradient(180deg, oklch(.302 .046 var(--h)), oklch(.262 .04 var(--h)) 220px); --sheetf: oklch(.27 .04 var(--h)); --shade: oklch(.09 .035 var(--h) / .55); --dim: oklch(.10 .03 var(--h) / .66); --gk: oklch(.24 .035 var(--h)); }
 html[data-look=light] {
-  --ink: #141A33; --soft: #454D6B; --mute: #5F6886; --kick: #3C4462;
+  --ink: #141A33; --soft: #454D6B; --mute: #586080; --kick: #3C4462;
   --hair: rgba(20, 28, 70, .13); --ln: rgba(24, 34, 90, .24); --press: rgba(24, 34, 90, .06);
   --fill: linear-gradient(180deg, rgba(34, 46, 110, .07), rgba(34, 46, 110, .105)); --fillf: rgba(34, 46, 110, .085); --lip: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(24, 34, 90, .05);
   --glass: rgba(255, 255, 255, .8); --glassi: #141A33;

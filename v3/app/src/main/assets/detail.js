@@ -36,7 +36,7 @@ const monDay = d => D.sayDay(d, { month: 'short', day: 'numeric' }), dayTag = d 
 const entryBtn = (e, k, id, { price = '', plan = null } = {}) => {
   const n = plan && !WEB && TIXON ? tixOf(plan.id).length : 0, pr = esc(tightPrice(price)), b = (w, i, em = '') => (e.url ? U.btn(w, 'entry', { u: e.url, st: e.st, k, id }, { i, em, label: w + (em ? ', ' + em : '') + ', opens the page' }) : quietFact(w + (em ? ', ' + em : ''), i));
   if (n) return U.btn(n > 1 ? 'Show tickets' : 'Show ticket', 'tixin', { p: plan.id }, { i: 'ticket', em: n > 1 ? n : '' });
-  if (e.st === 'booked') return b('Booked', 'check', e.url ? 'page' : '');
+  if (e.st === 'booked') return b(e.url ? 'Your booking' : 'Booked', 'check');
   if (e.st === 'page') return b('Open the list', 'web');
   if (e.st === 'shut') return e.url ? b(e.h === 'Full' && /wait-?list/i.test(aboutOf(find(id) ?? { title: '' })?.text ?? '') ? 'Waitlist' : 'Their page', 'web') : quietFact(e.h === 'Full' ? 'It’s full' : 'Sign-up closed', 'alert');
   if (e.st === 'soon') return k === 'ev' && !WEB ? U.btn('Remind me', 'remind', { id }, { i: 'bell', em: esc(monDay(D.dayOf(e.b.opens))) }) : b('Sign up', 'signup', esc(monDay(D.dayOf(e.b.opens))));
@@ -170,7 +170,7 @@ const ideaOfEv = r => { const s = (r.place || '') + ' ' + (r.town || ''); return
 const wikiPart = pl0 => (pl0?.text ? '<p class="para" style="margin-top:16px">' + esc(pl0.text.length > 300 ? pl0.text.slice(0, 300).replace(/\s+\S*$/, '') + '…' : pl0.text) + ' ' + U.a('Wikipedia', 'url', { url: pl0.url }) + '</p>' : '');
 PANELS.where = ({ id }) => {
   const r = find(id); if (!r) return ''; const kn = D.knownOf(r), pl0 = S.places.map?.[D.placeOf(r)] ?? null, p = ideaOfEv(r), t = today(), name = kn ? kn.where.split(',')[0] : r.place || 'Lexington';
-  const tips = kn?.tips?.map(x => x[1]) ?? [], more = [...new Map(live().filter(x => !x.deal && x.day >= t && x.place && x.place === r.place && D.seriesOf(x) !== D.seriesOf(r)).sort(byTime).map(x => [D.seriesOf(x), x])).values()];
+  const tips = (kn?.tips ?? []).filter(x => x[0] !== 'calx' || shutAhead(r, kn)).map(x => x[1]), more = [...new Map(live().filter(x => !x.deal && x.day >= t && x.place && x.place === r.place && D.seriesOf(x) !== D.seriesOf(r)).sort(byTime).map(x => [D.seriesOf(x), x])).values()];
   return U.hd(esc(name)) + '<p class="s" style="margin-top:-10px">' + esc(dotted(streetSay(r))) + '</p>' + (pl0?.img ? '<div class="hero" style="height:150px;margin-top:16px">' + U.pic(artOf(r), pl0.img) + '</div>' : '') + wikiPart(pl0) + (tips.length ? '<p class="para" style="margin-top:16px">' + tips.map(x => esc(dotted(x))).join(' ') + '</p>' : '') +
     '<div style="margin-top:18px">' + U.rows([p ? U.row('Go any day', esc('Its hours, and when it’s quiet'), { act: 'wplace', d: { id: p.id, d: Math.max(t, r.day) } }) : '', ...more.slice(0, 3).map(x => U.row(esc(x.title), esc(shortDay(x.day) + (x.start >= 0 ? ', ' + hmS(x.start) : '')), { act: 'open', d: { id: x.id } }))]) + '</div>' + '<div class="foot">' + U.btn('Close', 'pnlx') + U.btn('Directions', 'dir', { id }, { i: 'go', c: 'w1' }) + '</div>';
 };

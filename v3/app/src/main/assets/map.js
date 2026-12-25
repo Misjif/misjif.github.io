@@ -102,6 +102,6 @@ const mapCard = () => {
   c.innerHTML = '<div class="mcard"><button class="row"' + (q ? U.act('open', { id: q.r.id }) : U.act('wplace', { id: p.id, d: ideaDay() })) + '><div class="pc">' + U.pic(q ? artOf(q.r) : artOfP(p)) + '</div><div><h3>' + esc(h) + '</h3><p>' + sub + '</p></div>' + ic('right') + '</button>' + (more > 0 ? '<p class="s" style="margin-top:12px">' + U.a('And ' + plur(more, 'more thing') + ' here', 'fhere', { k: g.k }) + '</p>' : '') + '<div class="hrow" style="margin-top:18px">' + U.btn('Directions', q ? 'dir' : 'idir', { id: q ? q.r.id : p.id }, { i: 'go', em: minsShort(g.m), c: 'w1' }) + (next && next.k !== g.k ? U.btn('Next nearest', 'fmnext', { k: next.k }) : '') + '</div></div>';
 };
 const MAP_ACTS = {
-  fmap: () => { S.fmap = !S.fmap; if (!S.fmap) { try { FM?.map.remove(); } catch { } FM = null; } document.documentElement.classList.toggle('mapon', S.fmap); VIEW.innerHTML = ''; paint(); scrollTo(0, 0); },
-  fmnext: b => mapPick(b.dataset.k), ideamap: () => { resetFind(); S.when = 'week'; S.fmap = true; VIEW.innerHTML = ''; go2('explore'); document.documentElement.classList.add('mapon'); },
+  fmap: () => { S.fmap = !S.fmap; if (!S.fmap) { try { FM?.map.remove(); } catch { } FM = null; } VIEW.innerHTML = ''; paint(); scrollTo(0, 0); },
+  fmnext: b => mapPick(b.dataset.k), ideamap: () => { resetFind(); S.when = 'week'; S.fmap = true; VIEW.innerHTML = ''; go2('explore'); },
 };

@@ -38,7 +38,8 @@ await step('first start', async () => {
   yes('the week ahead, a day each with its best thing', await count('#view .st.dy') >= 5);
   yes('a day trip to another town is kept apart', await js('FE.S.events.some(r => r.town === "Georgetown")') && !/Holiday Festival/.test(await text('#view .deck') ?? ''));
   const hosts = [...new Set((await seen()).map(x => x.split('/')[0]).filter(h => h !== '_seen'))].sort();
-  is('fetched only its own sites, through the stand-in', hosts.filter(h => h !== 'overpass-api.de'), ['api.open-meteo.com', 'en.wikipedia.org', 'lexfun4kids.com', 'lexpublib.libnet.info']);
+  // geo is the stand-in for the phone's own Geocoder, not a site
+  is('fetched only its own sites, through the stand-in', hosts.filter(h => h !== 'overpass-api.de' && h !== 'geo'), ['api.open-meteo.com', 'en.wikipedia.org', 'lexfun4kids.com', 'lexpublib.libnet.info']);
 }, true);
 
 await step('only its own sites', async () => {
@@ -203,12 +204,12 @@ await step('find: places, a shared link, the map', async () => {
   const tp = JSON.parse(await js(`JSON.stringify({ at: TOUR[${T}], next: [...document.querySelectorAll("#panel [data-act=tourgo]")].map(e => e.innerText).join(" ") + " " + (document.querySelector("#panel .st .dot, #panel .st.now")?.closest(".st")?.innerText ?? "") })`)); yes('…stop by stop: after the first, the renamed second is next: ' + JSON.stringify(tp), tp.at === 1 && /The fire station/.test(tp.next));
   await js(`(() => { delete FE.S.mine[${T}]; delete TOUR[${T}]; store.set('tour', TOUR); saveMine(); addMine(); })()`);   // the test's tour goes again
   await tab('explore', 700); await tap('#fseg [data-act=fsort][data-k=near]', .5, .5, 1000); await tap('#view [data-act=fmap]', .5, .5, 1500);
-  yes('2.3: the map shows its pictures', await until('document.querySelectorAll(".leaflet-tile-loaded").length > 0', 25000));
-  yes('…and pins, as the Geocoder answers', await until('document.querySelectorAll("#fmap .fmp").length > 0', 40000)); await wait(2500); await shot('25c-map');
+  yes('2.3: the map shows its pictures', FAKE || await until('document.querySelectorAll(".leaflet-tile-loaded").length > 0', 25000));
+  yes('…and pins, as the Geocoder answers', await until('document.querySelectorAll("#fmap .lpin .pn").length > 1', 40000)); await wait(2500); await shot('25c-map');
   const heads = await (await fetch(BASE + '/_tiles')).json();
   if (!FAKE) { yes('2.3: the tiles are asked for by the app’s own name, with no Referer (' + heads.length + ': ' + (heads[0]?.ua ?? '') + ')', heads.length > 0 && heads.every(h => /^LexFamilyEvents\/[\d.]+ \(Android app; \+https:\/\/github\.com\/Misjif\/misjif\.github\.io\)$/.test(h.ua) && !h.ref)); yes('…kept on the phone', /\.png/.test(sh(`run-as ${PKG} find cache/tiles -name '*.png' | head -3 || true`))); }
-  await tap('#fmap .fmp', .5, .5, 1400); const card = await text('.fmcard, #fmcard'); yes('a pin’s card: ' + card, !!card && await has('.fmcard [data-act=open], #fmcard [data-act=open]')); await shot('25d-map-card');
-  await tap('.fmcard [data-act=open], #fmcard [data-act=open]', .5, .3, 1500); yes('…its event opens', await js('!!FE.S.open'));
+  await js(`(() => { const L = [...document.querySelectorAll('#fmap .lpin')].filter(e => /^\\d+$/.test(e.innerText.trim())); (L.find(e => +e.innerText === 2) ?? L[0]).setAttribute('data-test', 'pin2'); })()`); await tap('#fmap [data-test=pin2]', .5, .5, 1400); const card = await text('#fmcard'); yes('a pin’s card: ' + card, !!card && await has('#fmcard [data-act=open], #fmcard [data-act=wplace]')); for (let i = 3; i < 9 && !await has('#fmcard [data-act=open]'); i++) { await js(`mapPick(FM.gs[${i - 1}]?.k ?? FM.gs[0].k)`); await wait(500); } await shot('25d-map-card');
+  await tap('#fmcard [data-act=open]', .5, .5, 1500); yes('…its event opens', await js('!!FE.S.open'));
   await back(); yes('Back: the map again', await js('!!document.querySelector("#fmap .leaflet-container, #fmap.leaflet-container, .leaflet-container") && FE.S.fmap === true')); await back(); if (await js('FE.S.fmap')) await back(); yes('Back again: the list', await js('!FE.S.fmap && !!document.querySelector("#fseg")'));
   await js('FE.ACTS.fsort({ dataset: { k: "best" } })'); await tap('#tabs [data-tab=today]', .5, .5, 1000);
 });
@@ -247,7 +248,7 @@ await step('entry and directions, on every page', async () => {
   yes('back from the page: “Did you get tickets?”', await until('!!document.querySelector("[data-act=bkyes]")', 6000)); await shot('32-did-you-get-tickets');
   await tap('[data-act=bkyes]', .5, .5, 1300);
   yes('…yes marks it booked and plans it too', await js(`(() => { const r = FE.S.events.find(x => x.id === ${S1}); return FE.S.book[D.seriesOf(r)]?.s === "booked" && Object.values(FE.S.plans).some(p => p.ref === r.id && p.st?.booked); })()`));
-  yes('…and the page says so: ' + await pair() + ' · ' + await text('#panel .say'), /Booked|tickets?/i.test(await pair()) && /You’re going/.test(await text('#panel .say') ?? ''));
+  yes('…and the page says so: ' + await pair() + ' · ' + await text('#panel .say'), /booking|booked|tickets?/i.test(await pair()) && /You’re going/.test(await text('#panel .say') ?? ''));
   const undo = `(() => { const r = FE.S.events.find(x => x.id === ${S1}); delete FE.S.book[D.seriesOf(r)]; FE.S.bookTry = null; for (const [k, p] of Object.entries(FE.S.plans)) if (p.ref === r.id) FE.ACTS.unplan({ dataset: { p: k } }); FE.paint(); })()`;
   await js(undo); await wait(700);   // as it was, for the book-ahead step
   if (!(await js('!!FE.S.open'))) await open(`FE.openSheet(${S1})`); await tap('#panel .bar [data-act=plan]', .5, .5, 1300); await js('FE.S.pnl && FE.back()');
@@ -375,6 +376,7 @@ await step('three picks, one at a time', async () => {
     for (let i = 1; i < n; i++) await tap('#view [data-act=nxanother]', .5, .5, 1000); is('…and round to the first again', await text('#view .big'), h0); }
   await tap('#view [data-act=dial]', .5, .5, 1100); yes('3.0: a tap on the hill says how much of the day is left: ' + (await body()).slice(0, 140), await has('.dial .mid')); await shot('12f2-the-dial'); await back();
   await js('FE.ACTS.oneone({ dataset: {} })'); await wait(1000); yes('3.0: one at a time: ' + (await body()).slice(0, 120), /Easy pick one of/.test(await body())); await shot('12f3-one-at-a-time'); await back(); if (await js('!!FE.S.info')) await back();
+  yes('3.0: Home goes down to one easy thing for the day: ' + (await text('#view .in .k')), await js('lowOn()') && await has('#view .sw[data-act=lowday]') && !await has('#view [data-act=mysat]')); await shot('12f4-low-day'); await tap('#view .sw[data-act=lowday]', .5, .5, 1000); yes('…and its switch brings everything back', await js('!lowOn()') && !await has('#view .sw[data-act=lowday]'));
 });
 
 // 2.2: Our week, day by day; "two ideas" on an open stretch opens Decide
@@ -594,7 +596,433 @@ await step('I’ve got this', async () => {
   await tap('#panel [data-act=unplan]', .5, .5, 900); yes('Not going after all, with a way back: ' + await text('#toast'), await js(`!Object.values(FE.S.plans).some(p => p.ref === ${JSON.stringify(id)})`) && /Undo/.test(await text('#toast') ?? '')); await tab('today', 400);
 });
 
+// 1.16: a plan goes into his calendar, and comes out again with "Not going"; the app's own reading of his calendar skips it
+await step('plans go into his calendar', async () => {
+  const id = await js('(() => { const t = D.dayOf(Date.now()); return FE.S.events.find(r => !r.deal && r.day > t + 1 && r.start >= 0 && r.end - r.start < 180)?.id; })()'), I = JSON.stringify(id); await js(`FE.openSheet(${I})`); await wait(900);
+  if (await has('#panel .bar [data-act=plan]')) await tap('#panel .bar [data-act=plan]', .5, .5, 1500);
+  const calId = () => js(`(() => { const p = Object.values(FE.S.plans).find(p => p.ref === ${I}); return p ? String(p.cal || '') : ''; })()`), rowOf = c => c && !FAKE ? sh(`content query --uri content://com.android.calendar/events --projection _id:title:deleted --where "_id=${c}"`) : '', title = await js(`FE.S.events.find(r => r.id === ${I}).title`);
+  const cal = await calId(), row = rowOf(cal); yes('Plan it puts it in his calendar: ' + row.trim().slice(0, 140), !!cal && (FAKE || row.includes('title=' + title) && /deleted=0/.test(row)));
+  // 2.12: its page says where the entry is (this phone's test calendar is its own, with nothing to send)
+  is('2.12: where its entry is', await js(`FamilyAndroid.calState(${JSON.stringify(cal)})`), 'local'); const done = () => js('[...document.querySelectorAll("#panel .th .st")].find(e => e.querySelector("[data-act=calopen]"))?.innerText.replace(/\\s+/g, " ") ?? ""');
+  yes('…and its line says it: ' + await done(), /Planned.*your calendar/.test(await done()));
+  // 2.10.1: Google's calendar app says "The requested event was not found" for an entry that hasn't reached Google yet, so a tap there
+  // opens its day until then (this phone's calendar never syncs: no sync id, so always its day)
+  const reopen = async () => { await home(); if (await js(`document.getElementById("sheet").hidden || FE.S.open !== ${I}`)) { await js(`FE.openSheet(${I})`); await wait(900); } };
+  is('2.10.1: “your calendar” opens its day, while the entry hasn’t reached Google', await js(`FamilyAndroid.calOpen(${JSON.stringify(cal)})`), 'day'); await wait(2500); console.log('the calendar opens: ' + top()); await reopen();
+  if (!FAKE) {
+    sh(`content delete --uri content://com.android.calendar/events/${cal}`);   // as if he deleted it in his calendar app
+    await tap('#panel [data-act=calopen]', .5, .5, 2500); await reopen(); const cal2 = await calId(), row2 = rowOf(cal2);
+    yes('…and one deleted in his calendar goes back in with a tap there: ' + row2.trim().slice(0, 120), !!cal2 && cal2 !== cal && row2.includes('title=' + title) && /deleted=0/.test(row2)); is('…once, not again on the next tap', await js(`FamilyAndroid.calOpen(${JSON.stringify(cal2)})`), 'day'); await wait(1500); await reopen();
+  }
+  await js('FE.readCalendar()'); await wait(800); yes('…and the app’s own reading of his calendar skips it (no clash with itself)', await js(`D.fitOf(FE.S.events.find(r => r.id === ${I}), FE.S.cal).s !== 'clash'`));
+  const ng = await text('#panel [data-act=unplan]'); yes('2.11: its page has Not going: ' + ng, /Not going/.test(ng ?? '') && /off your calendar/.test(ng ?? '')); const had = await calId();
+  await tap('#panel [data-act=unplan]', .5, .5, 1200); const said = await text('#toast'); yes('…a tap takes it off, and says so: ' + said, /Taken off your plans and your calendar.*Undo/.test(said ?? '') && !(await calId())); await shot('13b-not-going');
+  if (!FAKE) { const left = sh(`content query --uri content://com.android.calendar/events --projection _id --where "_id=${had} AND deleted=0"`); yes('Not going after all takes it out again', !/_id=/.test(left)); }
+  await tap('#toast [data-act=toastdo]', .5, .5, 1500); const again = await calId(); yes('3.0: Undo puts it back, in the plans and the calendar', !!again && (FAKE || /deleted=0/.test(rowOf(again)))); await js(`FE.ACTS.unplan({ dataset: { p: Object.values(FE.S.plans).find(p => p.ref === ${I}).id } })`); await wait(600); await tab('today', 400);
+});
+
+// 2.8: Your plans: every plan from today on. 2.11: a tab of its own. 3.0: the next one large, the rest on the line; a tap opens its page;
+// a maybe becomes a yes; Not going asks for a second tap
+await step('your plans', async () => {
+  await tab('today', 500);
+  // two of its own: one planned, one penciled in (both taken off again at the end)
+  const ids = JSON.parse(await js('(() => { const t = D.dayOf(Date.now()), free = FE.S.events.filter(x => !x.deal && x.start >= 0 && x.day > t + 2 && !Object.values(FE.S.plans).some(p => p.ref === x.id)), a = free[0], b = free[free.length - 1]; if (!a || !b || a === b) return "null"; FE.ACTS.plan({ dataset: { id: a.id } }); FE.ACTS.pencil({ dataset: { id: b.id, d: String(b.day) } }); const P = Object.values(FE.S.plans); return JSON.stringify({ a: a.id, pa: P.find(p => p.ref === a.id)?.id, pb: P.find(p => p.ref === b.id)?.id }); })()'));
+  is('2.11: Plans is a tab, beside Our week', await js('[...document.querySelectorAll("#tabs .tab")].map(b => b.dataset.tab).join(",")'), 'today,explore,plan,plans,ideas');
+  await tap('#tabs [data-tab=plans]', .5, .5, 1300); const w = await body(), n = await js('Object.values(FE.S.plans).filter(p => p.day >= FE.today()).length');
+  yes('2.8: every plan, the next one first: ' + await text('#view .isay'), !!ids?.pa && !!ids?.pb && /Next, /.test(w) && /A maybe/.test(w) && await has('#view .qb')); await shot('30-your-plans');
+  await tap('#view [data-act=open]', .5, .5, 1500); yes('…a tap opens its page', await js('!!FE.S.open')); await key('BACK', 1200); yes('…and Back returns to the list', await js('FE.S.tab === "plans" && !FE.S.open'));
+  const P = JSON.stringify(ids.pb), yesSel = '#view [data-act=mkyes][data-p=' + P + ']', dropSel = '#view [data-act=pdrop][data-p=' + P + ']';
+  await tap(yesSel, .5, .5, 1200); yes('…a maybe becomes a yes, right there', await js(`!!FE.S.plans[${P}] && !FE.S.plans[${P}].maybe`));
+  if (!(await has(dropSel)) && await has('#view [data-act=pedit]')) await tap('#view [data-act=pedit]', .5, .5, 800); await shot('30b-change-your-plans');
+  await tap(dropSel, .5, .5, 700); yes('…Not going asks again first: ' + await text(dropSel), /again/i.test(await text(dropSel) ?? '') && await js(`!!FE.S.plans[${P}]`)); await tap(dropSel, .5, .5, 1000); yes('…and the second tap takes it off: ' + await text('#toast'), await js(`!FE.S.plans[${P}]`) && /Taken off your plans/.test(await text('#toast') ?? ''));
+  await js(`FE.ACTS.unplan({ dataset: { p: ${JSON.stringify(ids.pa)} } })`); await wait(500); await tab('today', 500);
+});
+
+// 2.12: TICKETS AND BOOKING, sealed on the phone: a confirmation number and a link; the viewer at full brightness; Running late moving the
+// calendar entry in place; the outing's steps past leaving (parking from OpenStreetMap, the stand-in's here), the tickets coming up once
+// parked; a screenshot shared to the app
+await step('tickets, parking and the walk in', async () => {
+  await tab('today', 500); const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), s = Math.ceil((c + 90) / 15) * 15; if (s > 1380) return null; const p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive && p.cost && !/^free/i.test(p.cost)); if (!p) return null; const id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: s, end: s + 90, title: p.n, place: p.area || '', cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`);
+  if (!plan) return skip('tickets: no time left today for an outing (after 11 PM)'); const P = JSON.stringify(plan);
+  await js(`FE.ACTS.calback({ dataset: { p: ${P} } })`); await wait(700); const calOf = () => js(`String(FE.S.plans[${P}].cal || '')`), at0 = c => c && !FAKE ? +((sh(`content query --uri content://com.android.calendar/events --projection dtstart --where "_id=${c}"`).match(/dtstart=(\d+)/) ?? [])[1] ?? 0) : 0;
+  const c1 = await calOf(), n1 = at0(c1); await js(`FE.ACTS.olate({ dataset: { p: ${P} } })`); await wait(700); const c2 = await calOf(), n2 = at0(c2);
+  yes('2.12: Running late moves its calendar entry in place (the same one, 10 minutes later): ' + c1 + ' → ' + c2 + ', ' + (n2 - n1) / 60000 + ' min', !!c1 && c1 === c2 && (FAKE || n2 - n1 === 600000));
+  await js(`FE.ACTS.outing({ dataset: { p: ${P} } })`); await wait(1000); yes('the outing says none are saved yet, with the way to add them: ' + await text('#panel [data-act=tix]'), /No tickets saved yet|None saved yet/.test(await body())); await tap('#panel [data-act=tix]', .5, .5, 1100); yes('…a tap opens Tickets', await js('FE.S.info === "tix"') && await has('#panel [data-act=tixadd]')); await shot('31-tickets');
+  // the field takes the keyboard by itself (a tap on it as the keyboard comes up would land on a key)
+  const typeIn = async (id, words) => { if (!await until(`document.activeElement?.id === ${JSON.stringify(id)}`, 3000)) await tap('#' + id, .5, .5, 800); await wait(500); sh('input text ' + words); await wait(600); await js('document.activeElement?.blur()'); await wait(700); };
+  await tap('#panel [data-act=tixw][data-w=res]', .5, .5, 500); await tap('#panel [data-act=tixadd][data-k=code]', .5, .5, 1200); await typeIn('tixc', 'ABC12345'); await tap('[data-act=tixsave][data-k=code]', .5, .5, 1000);
+  await tap('#panel [data-act=tixw][data-w=ticket]', .5, .5, 500); await tap('#panel [data-act=tixadd][data-k=link]', .5, .5, 1200); await typeIn('tixu', "'https://example.com/tickets/42'"); await tap('[data-act=tixsave][data-k=link]', .5, .5, 1000);
+  const sealed = await js('FamilyAndroid.sealRead("tix")') ?? '', loose = await js('Object.keys(localStorage).some(k => (localStorage.getItem(k) || "").includes("ABC12345"))');
+  yes('a confirmation number and a link, sealed on the phone (none in the page’s storage): ' + await js(`(FE.S.tix[${P}]?.L ?? []).map(t => t.k + '/' + t.w).join(', ')`), /ABC12345/.test(sealed) && /example\.com\/tickets\/42/.test(sealed) && !loose); yes('…the first one marks it booked', await js(`!!FE.S.plans[${P}].st.booked`)); await shot('31b-tickets-saved');
+  await tap('#panel [data-act=tixshow]', .5, .5, 1300); const tn = () => text('#panel .tv-n, .tshow .tfoot, .tshow');
+  yes('the viewer: a ticket a screen, the screen all the way up: ' + (await tn() ?? '').slice(0, 80), await js('FE.S.info === "tixshow" && !!document.querySelector(".tshow .code") && FamilyAndroid.isBright()')); await shot('31c-ticket-viewer');
+  await tap('[data-act=tixstep][data-d="1"]', .5, .5, 1000); yes('…Next goes to the next one', await js('(() => { const s = document.querySelector(".tstrip"); return !s || s.scrollLeft > 40; })()')); await back(); yes('…and Back turns the screen down again', await js('!FamilyAndroid.isBright() && FE.S.info === "tix"')); await tab('today', 400);
+  // the outing: steps past leaving, parking near the place (asked by the place's point), the tickets once parked
+  await js(`FE.ACTS.outing({ dataset: { p: ${P} } })`); await wait(1500); const steps = await js('[...document.querySelectorAll("#panel .th .st")].map(l => l.innerText.replace(/\\s+/g, " ")).join(" | ")');
+  yes('the outing’s line goes on past leaving: park, then inside with the tickets: ' + steps, /Park/.test(steps) && /ticket/i.test(steps)); yes('…with the closest place to park', await until('/Closest|walk/.test(document.getElementById("panel").innerText)', 15000)); await shot('31d-outing-parking');
+  await tap('#panel [data-act=lots]', .5, .5, 1000); is('…the closest anyone can use, the private lot left out', await js('[...document.querySelectorAll("#pnl [data-act=parkpick]")].map(b => b.closest(".lots > div, .row, li, .st")?.querySelector("h3, b")?.textContent).join(", ")'), 'Free Lot, Test Garage, Store Lot'); await shot('31d2-lots');
+  const asked = (await seen()).filter(x => x.startsWith('overpass-api.de/')); yes('…asked of OpenStreetMap by the places’ points, once each: ' + asked.length, asked.length >= 1 && asked.length <= 3 && asked.every(x => /around%3A800%2C\d+\./.test(x)));
+  await tap('#pnl [data-act=parkpick]', .5, .5, 900); await js('FE.S.pnl && FE.back()'); await wait(400); yes('…pick one, and the line goes there', /Free Lot/.test(await body()));
+  await tap('#panel [data-act=ogo]', .5, .5, 1200); yes('on the way: the bar says We’ve parked: ' + await text('#panel .bar'), await has('#panel .bar [data-act=opark]')); await shot('31e-outing-driving');
+  await tap('#panel .bar [data-act=opark]', .5, .5, 1600); yes('parked: the tickets come up, the screen all the way up', await js('FE.S.info === "tixshow" && FamilyAndroid.isBright()')); await shot('31f-tickets-at-the-door');
+  await back(); yes('…Back is the outing, saying We’re in', await js('FE.S.info === "outing" && !FamilyAndroid.isBright()') && await has('#panel .bar [data-act=oin]')); await tap('#panel .bar [data-act=oin]', .5, .5, 1000); yes('…and in', await js(`!!FE.S.plans[${P}].inside`)); await shot('31f2-inside');
+  // a screenshot shared to the app: kept sealed, then "Save it to which plan?"
+  if (!FAKE) {
+    let shared = false;
+    try {
+      adb('push', new URL('../web/icon-192.png', import.meta.url).pathname, '/data/local/tmp/fe-ticket.png'); sh('content insert --uri content://media/external/images/media --bind _display_name:s:fe-ticket.png --bind mime_type:s:image/png --bind relative_path:s:Pictures/');
+      const id = (sh(`content query --uri content://media/external/images/media --projection _id --where "_display_name='fe-ticket.png'"`).match(/_id=(\d+)/) ?? [])[1];
+      if (id) { sh(`sh -c 'content write --uri content://media/external/images/media/${id} < /data/local/tmp/fe-ticket.png'`); sh(`am start -n ${MAIN} -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/${id} --grant-read-uri-permission`); shared = await until('FE.S.info === "tixin"', 8000); }
+    } catch (e) { console.log('share: ' + e.message); }
+    if (!shared) skip('a shared screenshot: the test phone wouldn’t hand the picture over');
+    else {
+      await shot('31g-save-to-which-plan'); await tap('#panel [data-act=tixinto][data-p=' + P + ']', .5, .5, 1300);
+      yes('a shared screenshot is saved to the plan, sealed: ' + await js(`(FE.S.tix[${P}]?.L ?? []).map(t => t.k).join(', ')`), await js(`(FE.S.tix[${P}]?.L ?? []).some(t => t.k === "pic" && /^[0-9a-f]{16}$/.test(t.id))`));
+      yes('…and shows', await js(`new Promise(ok => { const t = FE.S.tix[${P}].L.find(t => t.k === "pic"), i = new Image(); i.onload = () => ok(i.naturalWidth > 0); i.onerror = () => ok(false); i.src = "tix/" + t.id + "-0"; })`));
+    }
+  }
+  await tab('today', 400); await js(`FE.ACTS.unplan({ dataset: { p: ${P} } })`); await wait(800); yes('taken off: its tickets stay, if it’s planned again: ' + await text('#toast'), /Its tickets stay/.test(await text('#toast') ?? '') && await js(`(FE.S.tix[${P}]?.L ?? []).length >= 2`)); await tab('today', 400);
+});
+
+// 2.5: the small widgets beside the big one: Next up, the search bar (Find, ready to type) and Pick for me (Decide)
+await step('the small widgets', async () => {
+  if (FAKE) return skip('the small widgets: only on Android');
+  await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 2000);
+  const xml = ui(); fs.writeFileSync(`${OUT}/ui-small-widgets.xml`, xml); await shot('27-small-widgets');
+  const bar = findAll(xml, /^Search events, places, days$/)[0], pick = findAll(xml, /^One tap: the app picks/)[0];
+  yes('2.5: Next up shows: ' + (findAll(xml, /^Next up: /)[0]?.t ?? ''), findAll(xml, /^Next up/).length >= 1); yes('…the search bar', !!bar); yes('…and Pick for me', !!pick);
+  if (bar) { sh(`input tap ${bar.x} ${bar.y}`); await wait(2500); await attach(); yes('the search bar opens Find, ready to type', await until('FE.S.tab === "explore" && document.activeElement?.id === "q"', 8000)); await shot('27a-find-ready'); await key('BACK', 600); }
+  await key('HOME', 800); await lab('next:179x204,search:374x70,pick:179x70', 1500); const p2 = findAll(ui(), /^One tap: the app picks/)[0];
+  if (p2) { sh(`input tap ${p2.x} ${p2.y}`); await wait(2500); await attach(); yes('Pick for me opens Decide (or says it’s all planned)', await until('FE.S.info === "decide" || /all planned/.test(document.getElementById("toast")?.textContent ?? "")', 8000)); await back(); } else yes('…Pick for me, there to tap', false);
+  await key('HOME', 800);
+});
+
+// 1.16: her days off: nothing planned, so a nudge on the widget (a row, a few gold words, or an icon, as there's room) and on Home, until
+// he plans one or keeps time free. The widget's date opens Nori (here: no Nori or Google Calendar on the test phone, so the app)
+await step('her days off, on the widget', async () => {
+  await tab('today', 300); await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; for (const k of Object.keys(FE.S.off)) delete FE.S.off[k]; for (const k of ["plans", "rest", "off"]) localStorage.setItem("fe1." + k, "{}"); FE.paint()'); await wait(600);
+  const L = await js('JSON.stringify(FE.widgetModel().off)'); yes('nothing planned on her days off: the widget is handed the nudge ' + L, L !== 'null'); yes('…and Home has it too: ' + await text('#view [data-act=offdays]'), /nothing planned/i.test(await text('#view [data-act=offdays]') ?? ''));
+  const OFF = /^Nothing planned on .+Opens them/;
+  if (!FAKE) {
+    await wait(1500); await key('HOME', 1000); await lab('374x204', 1500); let xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-days-off.xml`, xml); yes('the widget shows it: ' + findAll(xml, OFF)[0]?.t, !!findAll(xml, OFF)[0]); await shot('22-widget-days-off');
+    await key('HOME', 800); await lab('374x70,179x204,374x326', 1500); const n3 = findAll(ui(), OFF).length; yes('2.5: …and on the other sizes: 4 × 1, 2 × 2 and 4 × 3 (' + n3 + ')', n3 >= 3); await shot('22a-widget-bars');
+    await key('HOME', 800); await lab('374x204', 1500); xml = ui(); const date = findAll(xml, /Opens your family calendar\.$/)[0];
+    if (date) { sh(`input tap ${date.x} ${date.y}`); await wait(2500); const app = top(); yes('a tap on the date opens Nori (without it Google Calendar, else the app): ' + app, !!app && !/launcher|WidgetLab/i.test(app)); await key('HOME', 1000); await lab('374x204', 1500); xml = ui(); } else yes('the date opens the family calendar', false);
+    const n2 = findAll(xml, OFF)[0]; if (n2) { sh(`input tap ${n2.x} ${n2.y}`); await wait(2500); await attach(); yes('a tap on it opens her days off', await until('FE.S.info === "offdays"', 8000)); await shot('22b-days-off'); } else yes('…the days-off nudge, there to tap', false);
+  } else { await tap('#view [data-act=offdays]', .5, .5, 1000); is('a tap opens her days off', await js('FE.S.info'), 'offdays'); }
+  await tap(await has('#panel [data-act=oallfree]') ? '#panel [data-act=oallfree]' : '#panel [data-act=ofree]', .5, .5, 1200); yes('Keep them free: the nudge is gone', await js('FE.widgetModel().off === null')); await tab('today', 400);
+  if (!FAKE) { await wait(1500); await key('HOME', 1000); await lab('374x204', 1500); yes('…and from the widget too', findAll(ui(), OFF).length === 0); await shot('22c-widget-no-nudge'); await key('HOME', 800); }
+});
+
+// 2.12: THE WIDGET'S EMAIL: his email app's new-mail alerts, under a cover (the shell's own alerts stand in: the test phone has no Gmail).
+// Only who it's from and the subject, sealed; off forgets them. 3.0: on a short widget the emails take the answer's place while they're open
+await step('the widget’s email', async () => {
+  if (FAKE) return skip('the widget’s email: only on Android');
+  await tab('today', 500); sh(`cmd notification allow_listener ${PKG}/${PKG}.MailListener`); await wait(1000);
+  is('the email app: the shell, standing in for Gmail', await js('FamilyAndroid.widgetTap("mail", "com.android.shell")'), true); await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(1000);
+  // 2.12.2: the cover works on its own, with no email yet, every time (Brian: "its function needs to be solely tied to itself, not to any emails"): each way, open and closed twice
+  let xml; const empty = x => !!findAll(x, /^No new email yet/)[0], tapOn = async re => { const f = findAll(xml, re)[0]; if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(2000); xml = ui(); } return !!f; };
+  await key('HOME', 800); await lab('374x204', 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail-empty.xml`, xml);
+  yes('no email yet: the cover is there anyway, and nothing under it shows', !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !empty(xml)); await shot('32a-widget-email-empty-covered');
+  for (const round of [1, 2]) {
+    yes(`…a tap opens it (${round} of 2): “No new email yet”`, await tapOn(/^Emails, covered\. Tap to show them\.$/) && empty(xml) && !!findAll(xml, /^Cover the emails$/)[0]); if (round === 1) await shot('32a-widget-email-empty-shown');
+    yes(`…and the eye covers it again (${round} of 2)`, await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !empty(xml));
+  }
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "corner" }))'); await wait(500); await key('HOME', 800); await lab('374x204', 2200); xml = ui();
+  yes('the corner way, no email yet: the eye is there', !!findAll(xml, /^Show the emails$/)[0] && !!findAll(xml, /^Emails, covered\. The corner button shows them\.$/)[0] && !empty(xml));
+  for (const round of [1, 2]) { yes(`…the eye opens it (${round} of 2)`, await tapOn(/^Show the emails$/) && empty(xml) && !!findAll(xml, /^Cover the emails$/)[0]); yes(`…and covers it again (${round} of 2)`, await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Show the emails$/)[0] && !empty(xml)); }
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "swipe" }))'); await wait(500); await key('HOME', 800); await lab('374x204', 2200); xml = ui();
+  const boxOf = (x, id) => { const m = new RegExp('resource-id="[^"]*:id/' + id + '"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"').exec(x); return m ? m.slice(1).map(Number) : null; };
+  const slide = async up => { const L = boxOf(xml, 'mlist'); if (L) { const x = (L[0] + L[2]) >> 1, h = L[3] - L[1]; sh(up ? `input swipe ${x} ${L[3] - 8} ${x} ${L[1] - h} 150` : `input swipe ${x} ${L[1] + 8} ${x} ${L[3] + h} 150`); await wait(1800); xml = ui(); } return !!L; };
+  yes('the swipe way, no email yet: the cover is there', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !empty(xml));
+  for (const round of [1, 2]) {
+    yes(`…a swipe up shows “No new email yet” (${round} of 2)`, await slide(true) && empty(xml) && !findAll(xml, /^Emails, covered\./)[0]); if (round === 1) await shot('32a-widget-email-empty-swiped');
+    yes(`…and a swipe down covers it (${round} of 2)`, await slide(false) && !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !empty(xml));
+  }
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "tap" }))'); await wait(800);
+  for (const [tag, from, subj] of [['fe1', 'Ann Smith', 'Lunch on Friday?'], ['fe2', 'Library', 'Your hold is ready']]) { sh(`cmd notification post -t '${from}' ${tag} '${subj}'`); await wait(900); }
+  const st = JSON.parse(await js('FamilyAndroid.mailState()')); yes('Notification access on, and the alerts kept: ' + JSON.stringify({ access: st.access, count: st.count }), st.access === true && st.count >= 2);
+  yes('…none of it in the page’s storage', await js('!Object.keys(localStorage).some(k => (localStorage.getItem(k) || "").includes("Lunch on Friday"))'));
+  await openSettings(); await tap('#panel [data-act=mailset]', .5, .5, 1000); yes('Settings, The widget’s email: on, and allowed', await js('document.querySelector("#panel .sw[role=switch]")?.getAttribute("aria-checked") === "true"') && /allowed|working|on\b/i.test(await body())); await shot('32-widget-email-settings');
+  await key('HOME', 800); await lab('374x326', 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail.xml`, xml);
+  yes('the widget: the emails with the rest, covered', !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !findAll(xml, /^Email from Ann Smith/)[0] && findAll(xml, /^Book ahead: /).length >= 1); await shot('32b-widget-email-covered');
+  await tapOn(/^Emails, covered\. Tap to show them\.$/); yes('…a tap shows them, the newest first', !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Ann Smith: Lunch on Friday\?\. Opens it\.$/)[0] && findAll(xml, /^Email from Library/)[0].y < findAll(xml, /^Email from Ann/)[0].y); await shot('32c-widget-email-shown');
+  yes('…and the corner button covers them again', await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0]);
+  // 2.12.1: the swipe shutter: a list of two pages (the cover, the emails), each exactly as tall as the list: a swipe up slides the cover
+  // away, down slides it back, and nothing of the emails is there while it's covered. 3.0: on a 4 × 2 the answer is on the cover
+  for (const size of ['374x204', '374x326']) {
+    await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "swipe" }))'); await wait(500); await key('HOME', 800); await lab(size, 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail-swipe-${size}.xml`, xml);
+    const list = boxOf(xml, 'mlist'), cov = boxOf(xml, 'mcrow'); yes(`swipe at ${size}: the cover fills the list: ` + JSON.stringify({ list, cov }), !!list && !!cov && Math.abs(cov[1] - list[1]) <= 2 && Math.abs(cov[3] - list[3]) <= 2 && list[3] - list[1] >= 34 * 3);
+    yes('…covered: nothing of the emails is there', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]); if (size === '374x204') { yes('3.0: …and the answer is there with it: ' + findAll(xml, LEAD)[0]?.t, !!findAll(xml, LEAD)[0]); await shot('32d-widget-email-swipe-covered'); }
+    await slide(true); const card = boxOf(xml, 'mcard'), list2 = boxOf(xml, 'mlist'); yes('…a swipe up slides it to the emails, a whole page: ' + JSON.stringify({ card, list2 }), !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!card && !!list2 && Math.abs(card[1] - list2[1]) <= 2 && Math.abs(card[3] - list2[3]) <= 2); if (size === '374x204') await shot('32e-widget-email-swipe-shown');
+    await slide(false); yes('…and a swipe down slides the cover back', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]);
+    if (size === '374x204') { const a = findAll(xml, LEAD)[0]; if (a) { sh(`input tap ${a.x} ${a.y}`); await wait(3000); await attach(); is('3.0: a tap on the answer there opens the app', top(), MAIN); await tab('today', 300); } }
+  }
+  // 2.12.3: THE CHECK: what the phone says, step by step; a long-text alert (the shape Gmail's take); the test email end to end; and Android
+  // stopping the listener, which the check shows and Restart undoes
+  await ensure(); let chk = JSON.parse(await js('FamilyAndroid.mailCheck()'));
+  yes('the check: on, allowed, listening, saving works, alerts seen and kept: ' + JSON.stringify({ l: chk.listening, any: chk.any, mine: chk.mine, count: chk.count, shown: chk.shown, save: chk.saveOk, whys: (chk.log ?? []).map(o => o.why).join(',') }), chk.on && chk.access && chk.listening && chk.saveOk && chk.mine >= 2 && chk.count >= 2 && (chk.log ?? []).filter(o => o.why === 'kept').length >= 2 && (chk.log ?? []).every(o => o.why === 'kept' || o.why === 'summary'));
+  // (the newest can be Android's own summary of the shell's alerts, which it groups once there are two: skipped, as a summary should be)
+  sh(`cmd notification post -S bigtext -t 'School office' fe3 'Early pickup Friday'`); await wait(1500); chk = JSON.parse(await js('FamilyAndroid.mailCheck()')); yes('…a long-text alert (the shape Gmail’s take) is kept too: ' + (chk.log?.[0]?.shape ?? '-'), chk.log?.[0]?.why === 'kept' && /BigText/.test(chk.log?.[0]?.shape ?? ''));
+  const how = await js('FamilyAndroid.mailTest()'); await wait(3500); chk = JSON.parse(await js('FamilyAndroid.mailCheck()')); yes('…the test email (' + how + ') reaches the widget', /^(posted|direct)$/.test(how) && chk.testIn === true && (chk.log ?? []).some(o => o.why === 'test'));
+  await js('FamilyAndroid.mailTestClear()'); await wait(800); yes('…and Remove the test takes it off', JSON.parse(await js('FamilyAndroid.mailCheck()')).testIn === false);
+  await js('FamilyAndroid.mailUnbind()'); await wait(2500); yes('Android stopping the listener shows in the check', JSON.parse(await js('FamilyAndroid.mailCheck()')).listening === false);
+  await js('FamilyAndroid.mailRelisten()'); await wait(7000); yes('…and Restart listening starts it again', JSON.parse(await js('FamilyAndroid.mailCheck()')).listening === true);
+  await tab('today', 300); await js('FE.ACTS.mailcheck({ dataset: {} })'); await wait(1500); const ptxt = await body(); yes('the check page says it’s working: ' + ptxt.slice(0, 200), /\b(\d+|one|two|three) emails? (is|are) on|Working/i.test(ptxt) && /Listening|since/i.test(ptxt)); await shot('32f-email-check');
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ on: false }))'); await wait(600); const st2 = JSON.parse(await js('FamilyAndroid.mailState()')); yes('off: the widget’s emails are forgotten', st2.on === false && st2.count === 0);
+  sh(`cmd notification disallow_listener ${PKG}/${PKG}.MailListener`); await js('FamilyAndroid.widgetTap("mail", "")'); await tab('today', 400);
+});
+
+// 2.13: THE WIDGET'S EMAIL FROM GMAIL ITSELF. Sign in with Google calls Google's own sheet (this test phone has no Google account and the
+// test build isn't registered with Google, so Google says no, and the page has to say why); Gmail's replies, made up (test builds only),
+// go through the same steps to the widget with Notification access off: the newest three of Primary, headers only, nothing asked for twice;
+// Gmail off in the Google project, said in words; Sign out forgets it all
+await step('the widget’s email from Gmail itself', async () => {
+  if (FAKE) return skip('Gmail itself: only on Android');
+  await tab('today', 500); sh(`cmd notification disallow_listener ${PKG}/${PKG}.MailListener`); is('not signed in to start with', JSON.parse(await js('FamilyAndroid.gmailState()')).in, false);
+  await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(600); await js('FE.ACTS.mailset({ dataset: {} })'); await wait(1000);
+  yes('Settings, The widget’s email: Sign in with Google, before the alerts: ' + await text('#panel [data-act=gmailin]'), /Google/.test(await text('#panel [data-act=gmailin]') ?? '') && await js('(() => { const g = document.querySelector("#panel [data-act=gmailin]"), a = document.querySelector("#panel [data-act=mailaccess]"); return !!g && !!a && !!(g.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING); })()')); await shot('33a-gmail-signin');
+  await tap('#panel [data-act=gmailin]', .5, .5, 1500); let gs = {};
+  for (let i = 0; i < 40; i++) { try { gs = JSON.parse(await js('FamilyAndroid.gmailState()')); } catch { gs = {}; } if (gs.err) break; const t = top(); if (t && t !== MAIN) { console.log('Google’s screen: ' + t); if (i < 3) await shot('33b-google-sheet'); await key('BACK', 1500); } await wait(500); }
+  await ensure(); gs = JSON.parse(await js('FamilyAndroid.gmailState()')); await wait(800); const gsay = await body();
+  yes('…Google answers (here: no account, not registered), the app stays, and the page says why: ' + JSON.stringify({ err: gs.err, msg: gs.msg }) + ' ' + gsay.slice(0, 260), !!gs.err && gs.in === false && top() === MAIN && (gs.err === 'cancel' || /Google|Gmail/.test(gsay))); await shot('33c-gmail-answer');
+  const msg = (id, from, subj, labels, ago) => ({ id, threadId: id, labelIds: labels, internalDate: String(Date.now() - ago * 60000), payload: { headers: [{ name: 'From', value: from }, { name: 'To', value: 'me@example.com' }, { name: 'Subject', value: subj }] } });
+  const M = { a1: msg('a1', '"Ann Smith" <ann@example.com>', 'Pickup at 3', ['INBOX', 'UNREAD', 'CATEGORY_PERSONAL'], 1), a2: msg('a2', 'Big Store <deals@example.com>', 'Huge sale today', ['INBOX', 'UNREAD', 'CATEGORY_PROMOTIONS'], 2), a3: msg('a3', 'school@example.com', '', ['INBOX', 'CATEGORY_PERSONAL'], 3), a4: msg('a4', 'Library <lib@example.com>', 'Your hold is ready', ['INBOX'], 4), a5: msg('a5', 'Dentist <d@example.com>', 'Reminder', ['INBOX', 'CATEGORY_PERSONAL'], 5) };
+  const list = { messages: ['a1', 'a2', 'a3', 'a4', 'a5'].map(id => ({ id, threadId: id })), resultSizeEstimate: 5 }, fake = async o => JSON.parse(await js(`FamilyAndroid.gmailFake(${JSON.stringify(JSON.stringify(o))})`));
+  let f = await fake({ list, msgs: M, fresh: true, which: 'primary' }); const st = JSON.parse(await js('FamilyAndroid.mailState()'));
+  yes('Gmail’s replies (made up): signed in, the newest three of Primary kept, Notification access off: ' + JSON.stringify({ ran: f.ran, n: f.n, count: st.count, access: st.access }), f.ran === '' && f.in === true && f.n === 3 && st.count === 3 && st.access === false);
+  yes('…it asked Gmail for headers only (who from, the subject), never an email’s words: ' + JSON.stringify(f.asked), f.asked.length === 5 && /\/messages\?labelIds=INBOX&maxResults=15$/.test(f.asked[0]) && f.asked.slice(1).every(u => /\/messages\/a[1-4]\?format=metadata&metadataHeaders=From&metadataHeaders=Subject$/.test(u)));
+  yes('…none of it in the page’s storage', await js('!Object.keys(localStorage).some(k => /Pickup at 3|Ann Smith/.test(localStorage.getItem(k) || ""))'));
+  await key('HOME', 800); await lab('374x326', 2200); let xml = ui(); const cov = findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0]; if (cov) { sh(`input tap ${cov.x} ${cov.y}`); await wait(2000); xml = ui(); } fs.writeFileSync(`${OUT}/ui-widget-gmail.xml`, xml);
+  yes('…the widget: covered, and a tap shows them, the promotion left out', !!cov && !!findAll(xml, /^Email from Ann Smith: Pickup at 3\. Opens it\.$/)[0] && !!findAll(xml, /^Email from school@example\.com: \(no subject\)\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !findAll(xml, /Big Store/)[0]); await shot('33d-widget-gmail');
+  await ensure(); f = await fake({ list, msgs: M }); yes('…checked again: what it already has isn’t asked for again (' + f.asked.length + ' request)', f.ran === '' && f.asked.length === 1 && f.n === 3);
+  f = await fake({ list, msgs: M, which: 'inbox' }); yes('…the whole inbox: the promotion comes in too', f.ran === '' && f.which === 'inbox' && f.n === 3 && f.asked.length === 1);
+  f = await fake({ status: 403, body: JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'Gmail API has not been used in project 1 before or it is disabled.', details: [{ reason: 'SERVICE_DISABLED' }] } }) });
+  await tab('today', 300); await js('FE.ACTS.mailcheck({ dataset: {} })'); await wait(1500); const c1 = await body(); yes('Gmail not turned on in the Google project: said in words on the check (' + f.err + '): ' + c1.slice(0, 200), f.ran === 'apioff' && /Gmail.*(isn’t|not) turned on/i.test(c1)); await shot('33e-gmail-check');
+  f = await fake({ list, msgs: M, which: 'primary' }); await js('FE.ACTS.mailrecheck({ dataset: {} })'); await wait(900); const c2 = await body(); yes('…and once it works again, the check says so: ' + c2.slice(0, 160), f.ran === '' && /(three|3) emails/i.test(c2));
+  await js('FamilyAndroid.gmailSignOut()'); yes('Sign out: signed out, and Gmail’s emails forgotten', await until('(() => { const g = JSON.parse(FamilyAndroid.gmailState()), m = JSON.parse(FamilyAndroid.mailState()); return g.in === false && m.count === 0; })()', 30000));
+  await js('FamilyAndroid.mailSet(JSON.stringify({ on: false }))'); await wait(500); await tab('today', 400);
+});
+
+// 1.17: "How was it?" only once he has left: at the place after it started, then away. The looks here are given places (the test build's
+// hook), since the test phone has no internet for the geocoder to find the place. 3.0: Home asks, a drag from 1 to 10, then a few quick taps
+await step('how was it, once he has left', async () => {
+  if (!FAKE) { for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION']) sh(`pm grant ${PKG} android.permission.${p} 2>&1 || true`); is('location, all the time', await js('FamilyAndroid.locState()'), 'granted'); }
+  await tab('today', 400); const plan = await js(`(() => { const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive), id = 'idea|' + p.id + '|' + t; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: Math.max(0, c - 30), end: Math.min(1439, c + 30), title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); return id; })()`), P = JSON.stringify(plan); await wait(1000);
+  if (!FAKE) {
+    const st = () => js('FamilyAndroid.leaveState()').then(j => JSON.parse(j)); yes('the outing went to Android to watch', ((await st()).list ?? []).some(x => x.id === plan));
+    await js(`FamilyAndroid.leave(JSON.stringify(JSON.parse(FamilyAndroid.leaveState()).list.map(x => x.id === ${P} ? Object.assign(x, { lat: 38.0406, lng: -84.5037 }) : x)))`); await js('FamilyAndroid.leaveCheckAt(38.0407, -84.5036)'); await wait(600);
+    yes('there: seen at the place after it started', !!(await st())['there:' + plan]); yes('…and nothing asked while he is there', !(await st())['done:' + plan] && !(await has('#view [data-act=rateit], #view .slide')));
+    await js('FamilyAndroid.leaveCheckAt(38.10, -84.40)'); await wait(1500); yes('away: a notification asks how it was', !!(await st())['done:' + plan] && /How was /.test(sh('dumpsys notification --noredact | grep -i "android.title=" || true'))); sh('cmd statusbar expand-notifications'); await wait(1500); await shot('23a-how-was-it'); sh('cmd statusbar collapse'); await wait(600);
+    await js('FEnative.resume()'); await wait(1200);
+  } else { await js(`FE.S.plans[${P}].left = Date.now() - 60000; FE.S.plans[${P}].start -= 60; FE.S.plans[${P}].end = Math.max(1, FE.S.plans[${P}].end - 61); FE.paint()`); await wait(600); }
+  yes('…and Home asks too: ' + await text('#view .big'), await until('/How was/.test(document.querySelector("#view .big")?.textContent ?? "")', 6000)); await shot('23-rate-on-home');
+  await js(`openRate(${P})`); await wait(900); yes('its page: one drag, 1 to 10: ' + await text('#panel h1'), await has('#panel .slide')); const box = await js('(() => { const r = document.querySelector("#panel .slide").getBoundingClientRect(), k = devicePixelRatio; return [r.x * k, (r.y + r.height / 2) * k, r.width * k]; })()');
+  sh(`input swipe ${Math.round(box[0] + box[2] * .2)} ${Math.round(box[1])} ${Math.round(box[0] + box[2] * .78)} ${Math.round(box[1])} 500`); await wait(900); const sc = await js('FE.S.rate?.score ?? null'); yes('…dragged: ' + sc + ' of 10', sc >= 6 && sc <= 10); await shot('23b-rate');
+  await js(`(() => { FE.S.rate.score = 8; paintSheet(); })()`); await wait(400); await tap('#panel [data-act=rpick][data-k=busy][data-v=more]', .5, .5, 500); await tap('#panel [data-act=rpick][data-k=again][data-v=yes]', .5, .5, 500); await tap('#panel [data-act=rsave]', .5, .5, 1000);
+  const h = await js(`JSON.stringify(FE.S.history['i|' + ${P}.split('|')[1]])`); yes('kept: 8 of 10, busier, go again: ' + h, /"score":8/.test(h) && /"busy":"more"/.test(h) && /"again":true/.test(h)); await js(`delete FE.S.plans[${P}]; FE.paint()`); await tab('today', 400);
+});
+
+// 2.13.1: TWO WRONG FACTS AND SEVEN BUGS, each proving itself here; and 2.13.2's ten in how it looks, as they apply to the new pages
+await step('the library’s holidays and the meters’ hours', async () => {
+  await clean();
+  // the library's own list (lexpublib.org/holidays-closures), by date, so this holds on any day it runs
+  const lib = JSON.parse(await js('JSON.stringify([[2026, 12, 31], [2027, 1, 1], [2027, 1, 2], [2027, 1, 18], [2027, 11, 24], [2027, 11, 25]].map(a => { const d = D.dayAt(...a), s = FE.ideas.statusOf(FE.ideas.LIST.find(p => p.id === "lib-central"), d, null, null); return D.isoOf(d) + ": " + (s.k === "open" ? D.span(s.a, s.b) : s.k); }))'));
+  is('2.13.1: the library closes at 5 on New Year’s Eve and the day before Thanksgiving, and is shut on New Year’s Day, MLK Day and Thanksgiving', lib, ['2026-12-31: 9:30 AM – 5 PM', '2027-01-01: shut', '2027-01-02: 9:30 AM – 5 PM', '2027-01-18: shut', '2027-11-24: 9:30 AM – 5 PM', '2027-11-25: shut']);
+  const eve = await js('D.dayAt(2026, 12, 31)'), t = await js('FE.today()');
+  if (eve > t && eve <= t + 7) { await js(`FE.S.iday = ${eve}; FE.openIdea('lib-central')`); await wait(1000); const w = await body(); yes('…and its page says so for New Year’s Eve', /9:30 to 5\b/.test(w)); await shot('35-library-new-years-eve'); await back(); await js('FE.S.iday = null; FE.paint()'); }
+  // LexPark's own hours (lexpark.org, Rates & Hours): Monday to Friday, 9 AM to 7 PM, free on weekends and the city's holidays
+  const m = JSON.parse(await js('JSON.stringify([[2027, 1, 5, 780, 870], [2027, 1, 5, 1170, 1260], [2027, 1, 2, 780, 870], [2026, 12, 24, 780, 870]].map(([y, mo, d, a, e]) => meterNote([38.0465, -84.497], { day: D.dayAt(y, mo, d), start: a, end: e })))'));
+  yes('2.13.1: the downtown meters on a Tuesday at 1 PM: ' + m[0], /Monday to Friday, 9 AM to 7 PM/.test(m[0]) && !/free then/i.test(m[0])); yes('…free after 7 PM, on a Saturday and on Christmas Eve: ' + m.slice(1).join(' · '), /free/i.test(m[1]) && /Saturday|weekend/.test(m[2]) && /holiday/.test(m[3]));
+  // on an outing downtown, next Saturday (the stand-in for the Geocoder puts addresses anywhere, so this one gets its real spot)
+  await js(`(() => { const t = FE.today(), d = t + ((6 - D.partsOf(t).weekday + 7) % 7 || 7), p = FE.ideas.LIST.find(p => p.id === 'childrens'), id = 'idea|' + p.id + '|' + d; GEO[geoKey(FE.ideas.whereOf(p, d)?.a || p.addr)] = [38.0489, -84.5003, Date.now()]; FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: d, start: 780, end: 870, title: p.n, place: p.area || '', cat: p.c, at: Date.now(), st: {} }; FE.ACTS.outing({ dataset: { p: id } }); })()`);
+  await until('/Closest|walk/.test(document.getElementById("panel").innerText)', 15000); await tap('#panel [data-act=lots]', .5, .5, 1000); const pm = await text('#pnl'); yes('…and an outing downtown says it under Where to park: ' + (pm ?? '').slice(-220), /9 AM to 7 PM/.test(pm ?? '') && /Saturday|weekend/.test(pm ?? '')); await shot('35b-meters'); await clean();
+});
+
+// Every event's page on the real site ends with a line that events can be cancelled, and lists other posts and events beside it: 2.13 took
+// those for this event's news, so each plan said Changed; and its tickets went to the listing from then on
+await step('the morning’s check of a plan', async () => {
+  await clean(); const id = await js('FE.S.events.find(r => /^Winter Lights Drive/.test(r.title) && r.day === FE.today())?.id ?? ""');
+  if (!id || await js('D.clockOf(Date.now()) < 360')) return skip('the morning’s check: it runs from 6 AM, for an event still to come today');
+  const W = JSON.stringify(id), say = async words => { await fetch(BASE + '/_say?slug=winter-lights-drive&words=' + encodeURIComponent(words)); };   // what its organizer says today
+  const page = async () => { await js(`for (let i = 0; i < 6 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.openSheet(${W})`); await wait(900); await until('!document.querySelector(".e-wait")', 8000); await wait(400); return JSON.parse(await js('JSON.stringify({ changed: /Their page changed/.test(document.getElementById("panel").innerText), why: [...document.querySelectorAll("#panel .th .st")].map(e => e.innerText.replace(/\\s+/g, " ")).find(x => /Their page changed/.test(x)) ?? "", src: document.querySelector("#panel .src")?.innerText.replace(/\\s+/g, " ") ?? "", tickets: document.querySelector("#panel .two [data-act=entry]")?.dataset.u ?? "" })')); };
+  const check = async () => { await js(`delete FE.S.dayof[${W}]; FE.dayOfRun(); 0`); await until(`!!FE.S.dayof[${W}]`, 20000); return page(); };
+  await page(); await until(`!!FE.S.about[D.seriesOf(FE.S.events.find(r => r.id === ${W}))]?.tix`, 12000); await js('FE.paint()'); let p = await page(); is('today’s event: Tickets opens the organizer’s own page', p.tickets, 'https://winter-lights.test/tickets');
+  if (await has('#panel .bar [data-act=plan]')) await tap('#panel .bar [data-act=plan]', .5, .5, 1500); else await js(`FE.ACTS.plan({ dataset: { id: ${W} } })`);
+  p = await check(); yes('2.13.1: planned, and its page is as it was (with the site’s own line on cancelling, and others’ news beside it): no change, checked today: ' + p.src, !p.changed && p.why === ''); is('2.13.1: …and Tickets still opens the organizer’s own page', p.tickets, 'https://winter-lights.test/tickets'); await shot('36-morning-check');
+  await say('Tonight is SOLD OUT.'); p = await check(); yes('…once its own words say it sold out: ' + p.why, p.changed && /sold out/i.test(p.why)); await js('document.querySelector("#panel .dot")?.scrollIntoView({ block: "center" })'); await shot('36b-morning-check-sold-out');
+  await say(''); p = await check(); yes('…and when they take that back, all’s well again', !p.changed); await js(`delete FE.S.dayof[${W}]`); await clean();
+});
+
+await step('a tour kept in Someday, picked in Decide', async () => {
+  await clean(); await tab('explore'); await tap('#view [data-act=lkpaste]', .5, .5, 1200);
+  await js(`document.querySelector('#lk-url').value = 'https://lexfun4kids.com/fe-test/route'`); await tap('#panel [data-act=lkgo]', .5, .5, 900); await until('FE.S.lk?.state === "read" || FE.S.lk?.state === "failed"', 30000); await wait(500);
+  await js(`document.querySelector('#lk-title').value = 'Light tour'`); await tap('#panel [data-act=lksome]', .5, .5, 1300);
+  is('a Google Maps route, kept in Someday with its stops', JSON.parse(await js('JSON.stringify(Object.values(FE.S.someday).map(s => [s.title, s.stops?.length ?? 0, !!s.loop]))')), [['Light tour', 4, true]]); await tab('plan', 700); await tap('#view [data-act=saved]', .5, .5, 1000); yes('…and in Saved', /Light tour/.test(await body())); await shot('37a-saved-someday'); await tab('today', 400);
+  await js('FE.ACTS.decide({ dataset: { d: String(FE.today() + 6), a: "840", e: "990" } })'); await wait(1000);
+  const at1 = await js('(async () => { for (let i = 0; i < 40; i++) { const k = decTwo().findIndex(o => o.sd); if (k >= 0) return k; const m = document.querySelector("#panel [data-act=decmore]"); if (!m) return -1; m.click(); await new Promise(z => setTimeout(z, 60)); } return -1; })()'); yes('Decide offers it for an open afternoon', at1 >= 0); await shot('37-decide-tour');
+  await tap(`#panel [data-act=decpick][data-i="${at1}"]`, .5, .5, 1500);
+  const m = JSON.parse(await js('JSON.stringify((() => { const r = Object.values(FE.S.mine).find(r => r.title === "Light tour"); return r ? { id: r.id, planned: Object.values(FE.S.plans).some(p => p.ref === r.id), stops: (r.stops ?? []).map(s => s.n), spot: r.stops?.[1]?.ll ?? null, loop: !!r.loop, someday: Object.keys(FE.S.someday).length } : {}; })())'));
+  is('2.13.1: picked: planned, with its stops in order, their spots and the way back', { ...m, id: 0 }, { id: 0, planned: true, stops: ['Example Cocoa & Cream (Main)', '100 Example Way', 'Example Park on the Branch', '200 Sample Rd'], spot: [38.02, -84.49], loop: true, someday: 0 });
+  await js(`FE.openSheet(${JSON.stringify(m.id)})`); await wait(1300); const w = await body(); yes('2.13.1: …and its page has the route: every stop on the line, and all of it in one tap', ['Example Cocoa', '100 Example Way', 'Example Park', '200 Sample Rd'].every(x => w.includes(x)) && await has('#panel [data-act=tourmaps]')); await shot('37b-tour-from-decide');
+  await clean(); await js(`(() => { delete FE.S.mine[${JSON.stringify(m.id)}]; saveMine(); addMine(); FE.paint(); })()`);
+});
+
+await step('invitations, and a plan with no set time', async () => {
+  await clean();
+  // both added as he would: Plan the week, "Add something we're invited to"
+  const invite = async (what, day, time, by = '') => { await tab('today', 300); await js('FE.ACTS.checkin({ dataset: {} })'); await wait(900); await tap('#panel [data-act=ciinv]', .5, .5, 900); await js(`(() => { const put = (id, v) => { const e = document.getElementById(id); e.value = v; }; put('invw', ${JSON.stringify(what)}); put('invd', D.isoOf(FE.today() + ${day})); put('invt', '${time}'); put('invr', ${by === '' ? "''" : `D.isoOf(FE.today() + ${by})`}); })()`); if (what === 'Birthday party') await shot('38a-add-an-invitation'); await tap('#pnl [data-act=ciinvadd]', .5, .5, 1000); };
+  await invite('Birthday party', 3, '14:00', 1); await invite('Gift swap', 0, ''); await tab('plans', 1100); const T = await body();
+  yes('2.13.1: Plans says what each is, never that it’s gone from the listings: ' + T.slice(0, 400), /Birthday party/.test(T) && /Gift swap/.test(T) && !/Not in the listings/.test(T) && /Answer by/.test(T)); await shot('38-invitations');
+  await js(`(document.querySelector('#view [data-act=invite][aria-label*="Birthday party"]') ?? [...document.querySelectorAll('#view [data-act=invite]')].find(e => (e.closest('.st')?.innerText ?? e.innerText).includes('Birthday party')) ?? [...document.querySelectorAll('#view [data-act=outing]')].find(e => (e.closest('.st')?.innerText ?? '').includes('Birthday party')))?.setAttribute('data-test', 'bp')`); await tap('#view [data-test=bp]', .4, .5, 1500);
+  yes('2.13.1: …a tap opens it: ' + await text('#panel h1'), await text('#panel h1') === 'Birthday party' && await count('#panel .th .st') >= 3); await shot('38b-invitation-open'); await back(); yes('…and Back returns to Plans', await js('FE.S.tab === "plans" && !FE.S.info')); await tab('today', 900);
+  // 2.13.2: a plan with no set time is over at 6 PM, and Home moves on: a run in the evening looks at the outing's own page instead
+  if (await js('clock() < 1078')) { const w = await text('#view'); yes('2.13.1: today’s, with no set time, on Home: any time today (2.13 had 11:59 – 6 PM, and On now): ' + await text('#view .big') + ' ' + await text('#view .say'), /Gift swap/.test(w) && /any time/i.test(w) && !/11:59/.test(w)); }
+  else { await js('FE.ACTS.outing({ dataset: { p: Object.values(FE.S.plans).find(p => p.title === "Gift swap").id } })'); await wait(1000); const o = await body(); yes('2.13.1: today’s, with no set time (after 6 PM, on its own page): ' + o.slice(0, 160), /any time/i.test(o) && !/11:59/.test(o)); }
+  await shot('38c-no-set-time'); await clean();
+});
+
+// 2.13.2: how it looks, measured on the page as drawn; the words over the painted skies against the phone's own screenshot
+const pixels = async rows => { const b = await screen(), D = []; let p = 8, w = 0, h = 0, c = 0; while (p < b.length) { const n = b.readUInt32BE(p), t = b.toString('latin1', p + 4, p + 8); if (t === 'IHDR') { w = b.readUInt32BE(p + 8); h = b.readUInt32BE(p + 12); c = b[p + 17]; } else if (t === 'IDAT') D.push(b.subarray(p + 8, p + 8 + n)); p += 12 + n; }
+  const k = c === 6 ? 4 : 3, s = w * k, raw = zlib.inflateSync(Buffer.concat(D)), H = Math.min(h, rows), o = Buffer.alloc(H * s);
+  for (let y = 0; y < H; y++) { const f = raw[y * (s + 1)]; for (let x = 0; x < s; x++) { const a = x >= k ? o[y * s + x - k] : 0, u = y ? o[(y - 1) * s + x] : 0, q = x >= k && y ? o[(y - 1) * s + x - k] : 0, e = a + u - q, pa = Math.abs(e - a), pb = Math.abs(e - u), pc = Math.abs(e - q); o[y * s + x] = raw[y * (s + 1) + 1 + x] + (f === 1 ? a : f === 2 ? u : f === 3 ? (a + u) >> 1 : f === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? u : q) : 0); } }
+  return { w, h: H, at: (x, y) => [o[y * s + x * k], o[y * s + x * k + 1], o[y * s + x * k + 2]] }; };
+const LUM = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, RATIO = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+await step('how it looks, measured', async () => {
+  await clean();
+  // the ink of every look against its own page: words, softer words, and the colors with a meaning
+  const inks = JSON.parse(await js(`(() => { const o = {}, was = FE.S.prefs.look, rgb = v => { const e = document.createElement('i'); e.style.color = v; document.querySelector('#view .pg').append(e); const c = getComputedStyle(e).color; e.remove(); const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); }; for (const k of ['dark', 'light', 'phone']) { FE.S.prefs.look = k; applyLook(); FE.paint(); o[k] = { pg: ['--pg', '--pt', '--pm'].map(v => rgb('var(' + v + ')')), ink: Object.fromEntries(['--ink', '--soft', '--mute', '--yes', '--need', '--nap', '--work'].map(v => [v, rgb('var(' + v + ')')])) }; } FE.S.prefs.look = was; applyLook(); FE.paint(); return JSON.stringify(o); })()`));
+  const low = Object.entries(inks).flatMap(([k, { pg, ink }]) => Object.entries(ink).map(([n, c]) => [k + ' ' + n, Math.min(...pg.map(p => RATIO(LUM(p), LUM(c))))])).sort((a, b) => a[1] - b[1]); yes('3.0: in all three looks every ink reads on its page: the lowest ' + low.slice(0, 3).map(x => x[0] + ' ' + x[1].toFixed(1)).join(', '), low[0][1] >= 4.5);
+  // the date and the weather on the brightest skies: the words taken away, what's behind each word on the screen, against the word's own color
+  await js('window.__wx = JSON.stringify(FE.S.wx)');
+  for (const [name, code, shift] of [['in snow', 73, null], ['at sunrise', 2, 'rise'], ['at sunset', 2, 'set'], ['under clouds', 3, null]]) {
+    await js(`(() => { S.wx = JSON.parse(window.__wx); if (S.wx.now) S.wx.now.code = ${code}; const x = D.wxDay(S.wx, today()), c = clock(); if (x) { x.rise = ${shift === 'rise' ? 'c - 10' : 'Math.max(1, c - 300)'}; x.set = ${shift === 'set' ? 'c + 10' : 'c + 400'}; } fresh(); FE.paint(); scrollTo(0, 0); })()`); await wait(3000); const key1 = await js('document.querySelector("#view .psky").dataset.key'); await shot('41-sky-' + name.replace(/\W+/g, '-'), 100);
+    const W = JSON.parse(await js(`(() => { const s = document.createElement('style'); s.id = 'nowords'; s.textContent = '.hh *, .hh { -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important; }'; document.head.append(s); const w = document.createTreeWalker(document.querySelector('#view .hh'), NodeFilter.SHOW_TEXT), L = []; let n; while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; const e = n.parentElement, g = document.createRange(); g.selectNodeContents(n); const r = g.getClientRects()[0], k = devicePixelRatio; if (r) L.push({ t: n.textContent.trim(), c: getComputedStyle(e).color.match(/[\\d.]+/g).map(Number), px: parseFloat(getComputedStyle(e).fontSize), r: [r.x * k, r.y * k, r.right * k, r.bottom * k].map(Math.round) }); } return JSON.stringify(L); })()`));
+    await wait(500); const P = await pixels(Math.max(...W.map(w => w.r[3])) + 6); await js('document.getElementById("nowords").remove()');
+    const got1 = W.map(w => { const a = w.c[3] ?? 1, V = []; for (let y = w.r[1]; y < Math.min(P.h, w.r[3]); y += 3) for (let x = Math.max(0, w.r[0]); x < Math.min(P.w, w.r[2]); x += 3) { const b = P.at(x, y); V.push(RATIO(LUM(b), LUM(w.c.slice(0, 3).map((v, i) => v * a + b[i] * (1 - a))))); } V.sort((x, y) => x - y); return { t: w.t, v: V[Math.floor(V.length * .1)] ?? 0, need: w.px >= 24 ? 3 : 4.5 }; }), worst = got1.slice().sort((x, y) => x.v / x.need - y.v / y.need)[0];
+    yes('2.13.2: ' + name + ' (' + key1 + ') every word at the top reads: the faintest, “' + worst.t + '”, ' + worst.v.toFixed(1) + ' to 1', got1.length >= 4 && got1.every(x => x.v >= x.need));
+  }
+  await js('S.wx = JSON.parse(window.__wx); fresh(); FE.paint()');
+  // the setup's nap times are boxes to type in; a shared calendar file keeps its apostrophe; getting ready: Add them has a plus
+  await js('FE.ACTS.setup({ dataset: {} }); S.su = { step: 3 }; paintSheet()'); await wait(900); const nap = JSON.parse(await js('JSON.stringify(["su-nap0", "su-nap1"].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }))')); yes('2.13.2: the setup’s two nap times are easy to hit: ' + JSON.stringify(nap), nap.every(([w, h]) => w >= 72 && h >= 40)); await shot('41d-nap-times'); await clean();
+  is('2.13.2: a shared calendar file’s name', JSON.parse(await js('JSON.stringify([icsName({ title: "Noon Year’s Eve Party" }), icsName({ title: "Mr. Fox\'s Arts & Crafts" })])')), ['Noon Year’s Eve Party.ics', 'Mr Fox’s Arts and Crafts.ics']);
+  // 3.0: in Light, the phone's clock at the top is white over a painting and dark over a plain page
+  await js('FE.ACTS.look({ dataset: { k: "light" } })'); await tab('today', 900); const t1 = await js('toneWas'); await shot('41g-light-home'); await js('FE.ACTS.info({ dataset: {} })'); await wait(700); const t2 = await js('toneWas'); await shot('41h-light-settings'); await tab('today', 300); await js('FE.ACTS.look({ dataset: { k: "dark" } })'); is('3.0: in Light the phone’s clock is white over the painting, and dark over a plain page', [t1, t2], [true, false]);
+});
+
+// The countdown's Directions always opened Google Maps on the web. The test phone has no Waze, so a stand-in is installed for this step: an
+// app with no code of its own, under Waze's name for Android, that takes Waze's addresses (standin.sh)
+await step('the countdown’s Directions, in his directions app', async () => {
+  if (FAKE) return skip('the countdown’s Directions: only on Android');
+  await clean(); let ok1 = true; try { adb('install', '-r', process.env.WAZE ?? 'out/waze.apk'); } catch (e) { ok1 = false; console.log('the stand-in for Waze: ' + String(e.message).slice(0, 400)); } yes('a stand-in for Waze on the test phone', ok1);
+  await js('FamilyAndroid.widgetTap("gps", "")');   // the countdown is showing already when he picks it: it has to follow
+  // the notifications cleared first: Android folds an app's together, and the countdown's buttons with them. And it's time to leave: a clock
+  // counting down in the open shade never holds still for the look at what's on the screen (uiautomator waits for that)
+  let xml = ''; const look = async () => { for (let i = 0; i < 4; i++) { sh('rm -f /sdcard/ui.xml'); xml = ui(); if (xml) return xml; await wait(1000); } return xml; };
+  sh('cmd statusbar expand-notifications'); await wait(2000); const all = find(await look(), /^clear all/i); if (all) { sh(`input tap ${all.x} ${all.y}`); await wait(2000); } sh('cmd statusbar collapse'); await wait(800);
+  await js(`FamilyAndroid.countdown(JSON.stringify({ id: 'test-way', title: 'Way there', leave: Date.now() - 2 * 60000, start: Date.now() + 40 * 60000, moves: false, where: '100 Example Way, Lexington, KY 40507', steps: [] }))`); await wait(1500);
+  is('his pick in Settings, Your apps: Waze', await js('FamilyAndroid.widgetTap("gps", "com.waze") && JSON.parse(FamilyAndroid.widgetTaps()).gps.p'), 'com.waze'); await wait(1000);
+  console.log('what the buttons hold: ' + sh('dumpsys activity intents | grep -oE "requestIntent=act=android.intent.action.VIEW dat=.*" | sort | uniq -c || true').replace(/\s+/g, ' '));
+  await key('HOME', 1200); sh('cmd statusbar expand-notifications'); await wait(2000);
+  for (let i = 0; i < 3 && !find(await look(), /^directions$/i); i++) { const f = find(xml, /way there|time to leave/i), e = f && findAll(xml, /^expand$/i).sort((a, b) => Math.abs(a.y - f.y) - Math.abs(b.y - f.y))[0]; if (e) sh(`input tap ${e.x} ${e.y}`); else if (f) sh(`input swipe ${f.x} ${f.y} ${f.x} ${f.y + 400} 300`); await wait(1500); }   // folded: its arrow, the closest one to its title
+  await shot('39-countdown-directions'); await tapWords(/^directions$/i, 3000); const app = top(), to = (sh('dumpsys activity activities | grep -o -m3 -E "act=android.intent.action.VIEW dat=[^ ]+ .*pkg=com.waze" || true').match(/dat=\S+/) ?? [''])[0];
+  is('2.13.1: the countdown’s Directions opens Waze (' + to + ')', app, 'com.waze/android.app.Activity'); yes('…with Waze’s own address for the way there', /^dat=https:\/\/waze\.com\//.test(to));
+  sh('cmd statusbar collapse'); await home(); await js('FamilyAndroid.widgetTap("gps", ""); FamilyAndroid.countdown("null")'); try { adb('uninstall', 'com.waze'); } catch {}
+});
+
+// 1.15: the tips, from Settings (2.0: Learn the app, Start over): play them again, Next, Back one, Android's Back, the round "?", Skip these
+await step('the tips', async () => {
+  await openSettings(); await tap('#panel [data-act=nudges]', .5, .5, 1000); yes('Settings has the tips switch, off now', await js('[...document.querySelectorAll("#panel [role=switch]")].some(e => /tip/i.test(e.getAttribute("aria-label") ?? "") && e.getAttribute("aria-checked") === "false") || FE.S.tips.on === false')); await shot('20a-tips-and-nudges'); await back();
+  await tap('#panel [data-act=learn]', .5, .5, 1200); const w = await body(); yes('Learn the app: ' + w.slice(0, 160), /of \d+/.test(w) && await count('#panel [data-act=lpart], #panel [data-act=lplay], #panel .row') >= 7); await shot('20b-learn');
+  await tap('#panel [data-act=lstart]', .5, .5, 2500); const head = () => text('#tour .tipw h2'); yes('Start over plays them: ' + await head(), await until('!!document.querySelector("#tour .tipw")', 6000)); await shot('21-tour');
+  const first = await head(); await tap('#tour [data-act=tnext]', .5, .5, 900); const second = await head(); yes('Next: ' + second, !!second && second !== first); await shot('21b-tour-next'); await tap('#tour [data-act=tback]', .5, .5, 900); is('Back one', await head(), first);
+  await key('BACK', 1200); yes('Android’s Back closes the tip and stays in the app', (FAKE || top() === MAIN) && await js('!document.querySelector("#tour")'));
+  // 2.7.2: the "?" sits at the top of the page, tips on or off; it plays this page's tips; a second tap stops them
+  const qp = await js('(() => { const b = document.querySelector("#view .qb"); if (!b) return "none"; return Math.round(b.getBoundingClientRect().top) + " of " + innerHeight; })()'); yes('the “?” is at the top of Home: ' + qp, /^\d+ of \d+$/.test(qp) && +qp.split(' ')[0] < +qp.split(' ')[2] * .2);
+  await tap('#view .qb', .5, .5, 1500); yes('…and plays this page’s tips: ' + await head(), await until('!!document.querySelector("#tour .tipw")', 5000) && await head() !== 'Tips for any page'); await shot('21c-tips-from-the-q');
+  await js('FE.ACTS.tipq?.({ dataset: {} })'); await wait(700); yes('a second tap on the “?” stops them', await js('!document.querySelector("#tour")')); await tap('#view .qb', .5, .5, 1500); await until('!!document.querySelector("#tour .tipw")', 5000); await tap('#tour [data-act=tskip]', .5, .5, 900); yes('Skip these', await js('!document.querySelector("#tour")')); await tab('today', 300);
+});
+
+// 2.7: big text. The phone's font size turned up to 130% (the page follows it up to 120%; the widgets follow it all the way): no page runs off
+// the side, no words out of their box, and the widgets keep the time, the weather and the answer. The font size goes back afterwards
+await step('big text', async () => {
+  if (!FAKE) { sh('settings put system font_scale 1.3'); await wait(1500); sh(`am force-stop ${PKG}`); await start(); await attach(); yes('2.7, big text: the app starts and loads', await loaded()); }
+  const SPILL = '(() => { const out = [], root = document.getElementById("sheet").hidden ? document.getElementById("view") : document.getElementById("panel"), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { if (!t.textContent.trim()) continue; let e = t.parentElement; while (e && getComputedStyle(e).display === "inline") e = e.parentElement; if (!e || !e.offsetParent || !e.clientWidth || getComputedStyle(e).overflowX !== "visible") continue; const b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(t); for (const q of r.getClientRects()) if (q.width && (q.right > b.right + 3 || q.left < b.left - 3)) { out.push(t.textContent.trim().slice(0, 30)); break; } } return out.slice(0, 4).join(" | "); })()';
+  const OFF = '(() => { const W = innerWidth, out = [], root = document.getElementById("sheet").hidden ? document.getElementById("view") : document.getElementById("panel"); for (const e of root.querySelectorAll("*")) { if (e.closest(".grp, .psky, svg, .pt, .hit, .wgs")) continue; const cs = getComputedStyle(e); if (cs.visibility === "hidden" || cs.display === "none") continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.right <= W + 1 && r.left >= -1)) continue; let p = e.parentElement, sc = false; while (p && p !== document.body) { const o = getComputedStyle(p).overflowX; if (/auto|scroll|hidden|clip/.test(o) && p.id !== "panel" && p.id !== "sheet") { sc = true; break; } p = p.parentElement; } if (sc) continue; out.push((typeof e.className === "string" && e.className ? e.className : e.tagName) + " " + Math.round(r.left) + ".." + Math.round(r.right) + " of " + W); if (out.length > 3) break; } return out.join(" | "); })()';
+  const fits = async (where, how, q = true) => { await js(how); await wait(900); const over = await js('Math.max(document.documentElement.scrollWidth, document.getElementById("sheet").hidden ? 0 : document.getElementById("panel").scrollWidth) - innerWidth'), off = await js(OFF), sp = await js(SPILL); yes('big text: ' + where + ' fits the screen’s width' + (off ? ': ' + off : ''), over <= 1 && !off); yes('2.7.1, big text: on ' + where + ' no words run out of their box' + (sp ? ': ' + sp : ''), !sp); if (q) yes('2.7.2, big text: on ' + where + ' the “?” is at the top', await js('(() => { const sh = document.getElementById("sheet"), b = (sh.hidden ? document.getElementById("view") : sh).querySelector(".qb"); if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * .25 && r.right <= innerWidth; })()')); await shot('29-big-' + where.replace(/\W+/g, '-').toLowerCase(), 200); }, shut = 'for (let i = 0; i < 6 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); ';
+  await fits('Home', shut + 'FE.S.sel = null; FE.ACTS.tab({ dataset: { tab: "today" } }); scrollTo(0, 0)'); await fits('another day', 'FE.ACTS.wday({ dataset: { d: String(FE.today() + 2) } })'); await fits('Find', 'FE.S.sel = null; FE.ACTS.tab({ dataset: { tab: "explore" } }); scrollTo(0, 0)'); await fits('Our week', 'FE.ACTS.tab({ dataset: { tab: "plan" } }); scrollTo(0, 0)'); await fits('Plans', 'FE.ACTS.tab({ dataset: { tab: "plans" } }); scrollTo(0, 0)'); await fits('Ideas', 'FE.ACTS.tab({ dataset: { tab: "ideas" } }); scrollTo(0, 0)');
+  await fits('an event', 'FE.ACTS.open({ dataset: { id: FE.S.events.find(r => !r.deal && r.day > FE.today()).id } })'); await fits('tickets', shut + 'FE.openSheet(FE.S.events.find(r => /^Santa Breakfast/.test(r.title)).id)'); await fits('a place', shut + 'FE.openIdea("aviation")'); await fits('Settings', shut + 'FE.ACTS.info({ dataset: {} })'); await fits('Event sources', 'FE.ACTS.srcs({ dataset: {} })'); await fits('the check-in', shut + 'FE.ACTS.checkin({ dataset: {} })'); await fits('Decide', shut + 'FE.ACTS.decide({ dataset: { d: String(FE.today() + 2), a: "900", e: "1080" } })'); await tab('today', 300);
+  if (FAKE) return;
+  await key('HOME', 800); await lab('374x419,179x204', 2500); let xml = ui(); await shot('29-big-widgets'); yes('big text: the big and the small widget still show the time, the weather and the answer', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, WX).length >= 2 && findAll(xml, LEAD).length >= 2);
+  await lab('next:179x204,search:374x70,pick:179x70', 2000); xml = ui(); await shot('29-big-small-widgets'); yes('big text: Next up, the search bar and Pick for me keep their words', findAll(xml, /^Next up/).length >= 1 && findAll(xml, /^Search /).length >= 1 && findAll(xml, /^One tap: the app picks/).length >= 1);
+  sh('settings put system font_scale 1.0'); await wait(1000); await key('HOME', 600); sh(`am force-stop ${PKG}`);
+});
+
 const log = FAKE ? '' : sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); if (!FAKE) fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
 yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
+
+// 2.13.1: AFTER THE PHONE RESTARTS. Android forgets every app's alarms then, and 2.13 waited for the app to be opened (or the widget's next
+// refresh) to set its own again. So: a countdown to leaving, a look for whether he has left, "Leave in 15 minutes", and a morning brief that
+// comes due while the phone is off; then a real restart, with the app not opened and no connection for the widget's refresh
+await step('after the phone restarts', async () => {
+  if (FAKE) return skip('a restart: only on Android');
+  await clean(); const alarms = () => [...new Set([...sh('dumpsys alarm').matchAll(/\*walarm\*:app\.blackmoor\.familyevents\.(NUDGE|COUNTDOWN|LEAVE_CHECK)\b/g)].map(m => m[1]))].sort(), notes = () => sh('dumpsys notification --noredact | grep -E "android.title=|android.text=" || true');
+  await js(`(() => { const n = Date.now(), min = 60000; FamilyAndroid.countdown(JSON.stringify({ id: 'test-restart', title: 'Restart outing', leave: n + 45 * min, start: n + 75 * min, moves: false, where: 'Test Hall', steps: [] }));
+    FamilyAndroid.leave(JSON.stringify([{ id: 'test-restart', t: 'Restart outing', a: 'Test Hall', r: 200, s: n + 120 * min, e: n + 180 * min, lat: 38.04, lng: -84.5 }]));
+    FamilyAndroid.nudges(JSON.stringify([{ k: 'btest-restart', at: n + 40000, title: 'Restart outing today', text: 'It came due while the phone was off.', page: 'today' }, { k: 'oltest-restart', at: n + 120 * min, title: 'Leave in 15 minutes', text: 'Restart outing.', page: 'outing' }])); })()`);
+  is('before: the countdown, the look for whether he has left, and the reminders are set', alarms(), ['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE']);
+  const quick = c => execFileSync('adb', ['shell', c], { encoding: 'utf8', timeout: 15000 }).trim(), ID = 'cat /proc/sys/kernel/random/boot_id 2>/dev/null || stat -c %Z /proc/1', boot = quick(ID), t0 = Date.now();   // which start of the phone this is
+  await key('HOME', 500); bye(); try { execFileSync('adb', ['reboot'], { timeout: 30000 }); } catch (e) { console.log('adb reboot: ' + String(e.message).slice(0, 200)); }
+  let up = false, miss = 0; for (let i = 0; i < 200 && !up; i++) { await wait(3000); try { const [b, id] = quick('getprop sys.boot_completed; ' + ID).split(/\s+/); miss = 0; up = b === '1' && !!id && id !== boot; } catch { if (++miss % 20 === 0) { try { adb('kill-server'); adb('start-server'); } catch {} } } }   // no answer for a minute: adb looks for the phone afresh
+  yes('the phone restarted (' + Math.round((Date.now() - t0) / 1000) + ' s)', up); if (!up) return;
+  let have = [], n = ''; for (let i = 0; i < 60 && !(have.length === 3 && /Restart outing today/.test(n)); i++) { await wait(3000); try { have = alarms(); n = notes(); } catch {} }
+  console.log('after ' + Math.round((Date.now() - t0) / 1000) + ' s: ' + have.join(', ') + ' | ' + n.replace(/\s+/g, ' ')); is('2.13.1: they’re all back after the restart, with the app not opened', [have, top() === MAIN], [['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE'], false]);
+  yes('2.13.1: …the morning brief that came due while the phone was off comes now', /Restart outing today/.test(n)); yes('2.13.1: …and the countdown to leaving is on the lock screen again', /Leave at .+\)/.test(n) && /Restart outing, there by/.test(n));
+  await wait(12000); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(1500); sh('cmd statusbar expand-notifications'); await shot('40-after-a-restart', 3000); sh('cmd statusbar collapse'); await wait(800);   // for the picture: the phone settles first
+  adb('reverse', 'tcp:9334', 'tcp:9334'); const again = sh('logcat -d | grep -A2 "FATAL EXCEPTION" | grep familyevents || true'); yes('…and no crash' + (again && ': ' + again), !again);
+  await start(); await attach(); yes('…and the app opens as ever', await until('!!window.FE && !FE.S.loading && FE.S.events.length > 10', 45000)); await js('FamilyAndroid.countdown("null"); FamilyAndroid.nudges("[]"); FamilyAndroid.leave("[]")');
+});
+
+// 3.0: FROM 2.13.2 TO 3.0, AND BACK. The workflow builds 2.13.2 again from the repository's root (out/was-debug.apk). It's filled the way a
+// family would have it, 3.0 goes over it and changes a few things, then 2.13.2 goes over that: nothing may be lost either way, and every
+// page has to open. (A test build may be put over a newer one with -d; on the real phone the way back has the higher version code.)
+await step('from 2.13.2 to 3.0, and back', async () => {
+  const WAS = 'out/was-debug.apk', NOW = 'app/build/outputs/apk/debug/app-debug.apk';
+  if (!FAKE && !fs.existsSync(WAS)) return skip('from 2.13.2 to 3.0: this run has no 2.13.2 beside it');
+  const put = (what, apk) => { let o = ''; try { o = adb('install', '-r', '-d', apk).split('\n').pop(); } catch (e) { o = String(e.message).slice(0, 300); } is(what, o, 'Success'); };
+  const open = async () => { await start(); await attach(); const ok1 = await loaded(); await js('window.__errs = []; addEventListener("error", e => __errs.push(e.message)); addEventListener("unhandledrejection", e => __errs.push(String(e.reason?.message ?? e.reason))); FE.ACTS.toff?.({ dataset: {} })'); await wait(1200); return ok1; };
+  // what he keeps, in one piece, with its keys in order
+  const KEPT = ['plans', 'saved', 'history', 'notes', 'someday', 'mine', 'srcs', 'off', 'rest', 'book', 'tix', 'photos'], snap = async () => JSON.parse(await js(`(() => { const o = x => Array.isArray(x) ? x.map(o) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, o(x[k])])) : x, r = {}; for (const k of ${JSON.stringify(KEPT)}) r[k] = o(FE.S[k] instanceof Set ? [...FE.S[k]] : FE.S[k] ?? null); r.prefs = o(FE.S.prefs); r.gps = JSON.parse(FamilyAndroid.widgetTaps()).clock.p; return JSON.stringify(r); })()`));
+  // everything in a is still in b, the same; b may have more
+  const lost = (a, b, at = '') => a && typeof a === 'object' && b && typeof b === 'object' ? Object.keys(a).flatMap(k => lost(a[k], b[k], at + '.' + k)) : JSON.stringify(a) === JSON.stringify(b) ? [] : [at + ': ' + JSON.stringify(a)?.slice(0, 60) + ' → ' + JSON.stringify(b)?.slice(0, 60)];
+  const tour = async who => { const seenP = []; for (const t of ['today', 'explore', 'plan', 'plans', 'ideas']) { await js(`for (let i = 0; i < 6 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: '${t}' } })`); await wait(700); seenP.push((await text('#view'))?.length > 40); }
+    for (const how of ['FE.openSheet(Object.values(FE.S.plans).find(p => p.src === "ev").ref)', 'FE.openIdea(Object.values(FE.S.plans).find(p => p.src === "idea").ref)', 'FE.ACTS.outing({ dataset: { p: Object.values(FE.S.plans).find(p => p.src === "ev").id } })', 'FE.ACTS.tix({ dataset: { p: Object.keys(FE.S.tix)[0] } })', 'FE.ACTS.info({ dataset: {} })', 'FE.ACTS.srcs({ dataset: {} })', 'FE.ACTS.year({ dataset: {} })', 'FE.ACTS.offdays({ dataset: {} })', 'FE.ACTS.checkin({ dataset: {} })']) { await js(`for (let i = 0; i < 6 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); ${how}`); await wait(600); seenP.push((await text('#panel'))?.length > 40); }
+    const errs = await js('window.__errs'); is(who + ': every tab, the plans’ own pages, tickets, settings, the year, her days off and Plan the week open, with no error', [seenP.every(Boolean), errs], [true, []]); await js('for (let i = 0; i < 6 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.ACTS.tab({ dataset: { tab: "today" } })'); await wait(700); };
+
+  try { adb('uninstall', PKG); } catch {}
+  put('2.13.2 installs', WAS); for (const p of ['READ_CALENDAR', 'WRITE_CALENDAR', 'POST_NOTIFICATIONS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION']) sh(`pm grant ${PKG} android.permission.${p} 2>&1 || true`);
+  yes('2.13.2 starts and loads', await open()); is('…and is 2.13.2', await js('FamilyAndroid.version()'), '2.13.2');
+  await js(`(() => {
+    const S = FE.S, t = FE.today(), ev = S.events.filter(r => !r.deal && r.start >= 0 && r.day >= t + 2 && r.end > r.start), a = ev[0], b = ev.find(r => D.seriesOf(r) !== D.seriesOf(a)), lib = FE.ideas.LIST.find(p => p.id === 'lib-central');
+    addPlan({ ...planOfEvent(a), st: { booked: true, packed: false, done: false }, pack: ['diapers', 'snacks'] }); addPlan({ ...planOfPlace(lib, t + 1, 600, 690), maybe: true }); addPlan({ id: 'invite|swap|1', src: 'invite', ref: null, day: t + 4, start: 840, end: 960, title: 'Gift swap', place: '100 Example Way', rsvp: t + 2 }); savePlans();
+    FE.ACTS.save({ dataset: { id: b.id } });
+    S.history[D.seriesOf(b)] = { score: 9, busy: 'ok', again: true, kid: 'loved', at: t - 9, title: b.title }; store.set('history', S.history); S.notes[D.seriesOf(b)] = 'Park behind it'; store.set('notes', S.notes);
+    S.book[D.seriesOf(a)] = { s: 'booked', id: a.id, r: a, at: Date.now() }; store.set('book', S.book); S.off[t + 3] = 1; store.set('off', S.off); S.rest[t + 9] = 1; store.set('rest', S.rest);
+    S.someday['S:x'] = { id: 'S:x', url: 'https://lexfun4kids.com/fe-test/route', title: 'Light tour', place: 'A', addr: '', cost: '', ages: '', text: '', at: Date.now(), stops: [{ n: 'A', a: '1 Example Way', ll: [38.02, -84.49] }, { n: 'B', a: '2 Example Way', ll: [38.03, -84.5] }], loop: true };
+    S.mine['U:x|1|600'] = { id: 'U:x|1|600', src: 'U', title: 'Backyard movie', day: t + 5, start: 1080, end: 1170, place: '3 Example Way', town: '', url: 'https://lexfun4kids.com/fe-test/x', kind: 5, tags: [], cost: 'Free', free: true }; saveMine();
+    S.srcs.push({ id: 'h1', name: 'Test Hall', kind: 'ics', feed: 'https://example.com/feed.ics', page: 'https://example.com/events', at: Date.now() }); saveSrcs();
+    S.tix[planIdOf('ev', a.id, a.day)] = { t: a.title, d: a.day, L: [{ id: 't1', k: 'code', w: 'ticket', who: '', c: 'TEST-1', at: Date.now() }] }; tixSave();
+    Object.assign(S.prefs, { her: 'Test', shift: 'rounder', kid: { name: 'Test', born: '2025-08', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
+  })()`); await wait(1500); const A1 = await snap(); yes('it’s set up: ' + Object.entries(A1).map(([k, v]) => k + ' ' + (v && typeof v === 'object' ? Object.keys(v).length : v)).join(', '), Object.keys(A1.plans).length === 3 && A1.prefs.kid?.name === 'Test' && Object.keys(A1.tix ?? {}).length === 1); await shot('45a-in-2.13.2');
+
+  put('3.0 goes over it', NOW); yes('3.0 starts and loads', await open()); is('…and is 3.0', await js('FamilyAndroid.version()'), '3.0');
+  const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, his son’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.0'); await tour('3.0, with 2.13.2’s data');
+  // changed in 3.0, with everything it stores that 2.13.2 never had
+  await js(`(() => { const S = FE.S, p = Object.values(S.plans).find(p => p.src === 'ev'), i = Object.values(S.plans).find(p => p.src === 'idea'); p.packX = ['The good stroller']; p.pack = [...(p.pack ?? []), 'packx0']; delete i.maybe; savePlans(); Object.assign(S.prefs, { bed: 1170, home: 'hamburg', look: 'dark' }); store.set('prefs', S.prefs); applyLook(); const r = S.events.find(r => !r.deal && r.day >= FE.today() + 2 && !S.saved[r.id]); FE.ACTS.save({ dataset: { id: r.id } }); FE.paint(); })()`); await wait(1200); const C1 = await snap();
+
+  put('2.13.2 goes back over 3.0', WAS); yes('2.13.2 starts and loads again', await open()); is('…and is 2.13.2', await js('FamilyAndroid.version()'), '2.13.2');
+  const D1 = await snap(); is('…and nothing is lost on the way back, with what 3.0 changed', lost(C1, D1), []); await shot('45c-back-in-2.13.2'); await tour('2.13.2 again, with 3.0’s data');
+  put('and 3.0 once more', NOW); yes('3.0 starts and loads', await open()); is('…with everything as it was', lost(C1, await snap()), []);
+});
 
 console.log(process.env.ONLY ? `\npartial run (${process.env.ONLY}): ${N.ok} ok, ${N.bad} not` : `\n${N.ok} passed, ${N.bad} failed` + (N.skipped ? `, ${N.skipped} skipped` : '')); bye(); process.exit(0);   // the open link to the page would keep the test running

@@ -167,7 +167,7 @@ const exploreParts = () => {
 };
 const paintFind = () => { exploreView(); if (S.pnl) paintPnl(); };
 // Back, in Find: the big map, then what's typed, then the sentence back to how it starts
-const findBack = () => { if (S.fmap) { S.fmap = false; VIEW.innerHTML = ''; paint(); return true; } if (S.q) { FIND_ACTS.clearq(); return true; } if (S.kind >= 0 || S.pack || S.flags.size || S.fwho || S.when !== 'week') { resetFind(); S.when = 'week'; paint(); scrollTo(0, 0); return true; } return false; };
+const findBack = () => { if (S.fmap) { MAP_ACTS.fmap(); return true; } if (S.q) { FIND_ACTS.clearq(); return true; } if (S.kind >= 0 || S.pack || S.flags.size || S.fwho || S.when !== 'week') { resetFind(); S.when = 'week'; paint(); scrollTo(0, 0); return true; } return false; };
 const resetFind = () => { S.flags.clear(); S.kind = -1; S.pack = null; S.q = ''; S.fwho = null; S.whenQ = 'all'; S.fmore = S.fneed = false; const q = $('#q'); if (q) q.value = ''; };
 
 // ---------- ITS PANELS: a word in the sentence, tapped ----------

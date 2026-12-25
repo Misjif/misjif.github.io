@@ -11,7 +11,7 @@ const VIEWS = { today: () => todayView(), plan: () => ourWeekView(), plans: () =
 const paint = () => {
   if (BG) return;
   toWidget(); toNudges(); syncPlans(); calSync(); toLeave(); toCountdown();
-  const y = scrollY;
+  const y = scrollY; document.documentElement.classList.toggle('mapon', S.tab === 'explore' && !!S.fmap && !WEB);   // the big map has the whole screen, whichever way it's opened or closed
   if (S.tab === 'explore') exploreView();
   else {
     icrowds.clear(); const oldSky = VIEW.querySelector('.psky'), side = [...VIEW.querySelectorAll('.deck, .chs.run, .dts')].map(e => e.scrollLeft);   // the painted sky keeps its element, so what moves in it doesn't jump; what was swiped stays swiped
@@ -135,7 +135,7 @@ const ACTS = {
   // 2.0: the outing on one screen: a step ticked, We're leaving (directions open), Running late (it all moves 10 min), Plan B's swap
   ostep: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k; if (k === 'door') { ACTS.ogo({ dataset: { p: pl.id } }); return; } if (k === 'park' || k === 'walk') { const f = k === 'park' ? 'parked' : 'inside'; if (pl[f]) { pl[f] = null; if (k === 'park') pl.inside = null; savePlans(); paintSheet(); } else ACTS[k === 'park' ? 'opark' : 'oin']({ dataset: { p: pl.id } }); return; } pl.steps = { ...pl.steps, [k]: !pl.steps?.[k] }; savePlans(); paintSheet(); },   // 2.12: parked and in, from the steps too
   ogo: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.gone = now(); savePlans(); const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (pl.lot?.at) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); toast(pl.lot ? 'Off to ' + pl.lot.n : 'Have a good drive'); paint(); },   // 2.12: to the parking he picked, in his maps app
-  odir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (pl.lot?.at && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },
+  odir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const where = goesTo(pl); if (pl.lot?.at && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },
   olate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; if (pl.src === 'idea') { pl.start += 10; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + 10; reCal(pl); } else pl.late = (pl.late ?? 0) + 10; savePlans(); toast('Moved 10 min: leave at ' + D.hm(leaveAt(pl))); paint(); },   // 2.12: its calendar entry moves too, in place
   bswap: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const r = b.dataset.k === 'ev' ? find(b.dataset.id) : null, p = b.dataset.k === 'idea' ? ideaById(b.dataset.id) : null; if (!r && !p) return; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start >= 0 ? pl.start : SLOTS()[0][0], pl.start >= 0 ? endOf(pl) : SLOTS()[0][1]); swapPlan(pl, np, { swapped: pl.title }); toast('Swapped to ' + np.title); paint(); },
   opack: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k, got = pl.pack ?? []; pl.pack = got.includes(k) ? got.filter(x => x !== k) : [...got, k]; pl.st = { ...pl.st, packed: packOf(pl).every(i => pl.pack.includes(i.k)) }; savePlans(); paintSheet(); },

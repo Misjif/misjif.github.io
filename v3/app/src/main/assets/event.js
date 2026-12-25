@@ -8,11 +8,13 @@ const KINDSAY = ['Storytime', 'Show', 'Holiday', 'Make and learn', 'Get moving',
 // said in their own places, once
 const evKnow = (r, a, risk, out, kn) => {
   const t = [], x = D.wxDay(S.wx, r.day), car = r.drive || D.driveThru(r), st = r.start;
-  for (const [i, s] of kn?.tips ?? []) t.push({ g: i === 'calx' ? 'when' : i === 'pin' || i === 'car' || i === 'parking' ? 'go' : 'more', i, s });
+  for (const [i, s] of kn?.tips ?? []) if (i !== 'calx' || shutAhead(r, kn)) t.push({ g: i === 'calx' ? 'when' : i === 'pin' || i === 'car' || i === 'parking' ? 'go' : 'more', i, s });
   if (out && x?.set > 0 && st >= 0 && (r.end > st ? r.end : st + 60) > x.set + 20 && !car) t.push({ g: 'dark', s: 'A flashlight helps on the way out' });
   if (car && !kn) t.push({ g: 'more', s: 'The line is longest right after dark on weekends' });
   return t;
 };
+// a day it's closed for, said only while that day is still ahead in its run
+const shutAhead = (r, kn) => { if (!kn?.closed?.length) return false; const last = Math.max(r.day, ...othersOf(r).map(x => x.day)); for (let d = today(); d <= last; d++) { const p = D.partsOf(d); if (kn.closed.some(([m, n]) => m === p.month && n === p.n)) return true; } return false; };
 // the days it runs, in words: "Every day but Monday, through February 7."
 const runSay = L => {
   const n = L.length; if (n < 3) return ''; const span = L[n - 1] - L[0] + 1, wds = [...new Set(L.map(d => D.partsOf(d).weekday))], thru = ' through ' + D.sayDay(L[n - 1], { month: 'long', day: 'numeric' }) + '.', wdn = w => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w];
@@ -56,7 +58,7 @@ const dateChip = (o, r, plan) => { const f = D.fitOf(o, S.cal), x = D.wxDay(S.wx
 const datesOf = (r, others, plan, kn, out) => {
   if (!others.length) return ''; const L = plan ? others.filter(o => o.day !== plan.day && !plansOn(o.day).length) : others; if (!L.length) return '';
   const lit = LIGHTWORDS.test(r.title), days = [...new Set([r, ...others].map(x => x.day))].sort((a, b) => a - b), here = D.wxDay(S.wx, r.day), best = (lit || out) && here && D.skyOf(here.code) !== 'clear' ? L.map(o => [o, D.wxDay(S.wx, o.day)]).filter(([o, x]) => x && ['clear', 'partly'].includes(D.skyOf(x.code)) && x.p < 20 && !['out', 'clash'].includes(D.fitOf(o, S.cal).s)).sort((a, b) => a[1].p - b[1].p || (D.skyOf(a[1].code) === 'clear' ? -1 : 1))[0] : null;
-  const say = plan ? 'The plan moves, with its calendar entry.' : [runSay(days), kn?.closed?.length ? 'Closed on Christmas Day.' : '', best ? D.sayDay(best[0].day, { weekday: 'long' }) + ' looks ' + (D.skyOf(best[1].code) === 'clear' ? 'clearest.' : 'driest.') : ''].filter(Boolean).join(' ');
+  const say = plan ? 'The plan moves, with its calendar entry.' : [runSay(days), shutAhead(r, kn) ? 'Closed on Christmas Day.' : '', best ? D.sayDay(best[0].day, { weekday: 'long' }) + ' looks ' + (D.skyOf(best[1].code) === 'clear' ? 'clearest.' : 'driest.') : ''].filter(Boolean).join(' ');
   return U.sec(plan ? 'Can’t make it? Move it' : r.start >= 1020 ? 'Another night' : 'Another day', (say ? '<p class="s" style="margin-top:-12px">' + esc(say) + '</p>' : '') + '<div class="dts">' + L.slice(0, 14).map(o => dateChip(o, r, plan)).join('') + '</div>');
 };
 // where it's listed: its source, the others that list it too, and whether it's still on this morning
@@ -68,8 +70,8 @@ const srcLine = (r, dc) => {
 // A TOUR (a Google Maps route he added): each stop on the line, a tap from directions to it. With the points known, the minutes between are too
 const tourStops = r => {
   const L = r.stops, n = L.length, at = Math.max(0, Math.min(+TOUR[r.id] || 0, n + (r.loop ? 1 : 0))), hop = (a, b) => (a?.ll && b?.ll ? Math.max(2, Math.round(milesOf(a.ll, b.ll) * 1.3 / 27 * 60 + 1)) : null), out = []; let m = r.start >= 0 ? r.start : null;
-  L.forEach((s, i) => { const g = i ? hop(L[i - 1], s) : 0; if (i && m != null) m = g == null ? null : m + 4 + g; out.push({ at: (r.start >= 0 ? r.start : 600) + i * .01, t: m != null ? hm0(m) : '', i: i < at ? 'check' : '<b class="pi">' + (i + 1) + '</b>', h: esc(s.n), p: esc([i && g != null ? g + ' minutes’ drive.' : '', s.a && s.a !== s.n ? dotted(s.a.replace(/,?\s*(KY|Kentucky)\b.*$/i, '')) : '', s.note ? dotted(s.note) : ''].filter(Boolean).join(' ')), r: ic('go'), c: i < at ? 'past' : '', open: ['tourgo', { id: r.id, i }], label: 'Directions to stop ' + (i + 1) + ', ' + s.n + (i < at ? ', done' : '') }); });
-  if (r.loop) { const g = hop(L[n - 1], L[0]); out.push({ at: (r.start >= 0 ? r.start : 600) + n * .01, t: m != null && g != null ? hm0(m + 4 + g) : '', i: at > n ? 'check' : 'refresh', h: 'Back to ' + esc(L[0].n), p: g != null ? g + ' minutes’ drive.' : '', r: ic('go'), c: at > n ? 'past' : '', open: ['tourgo', { id: r.id, i: n }], label: 'Directions back to ' + L[0].n }); }
+  L.forEach((s, i) => { const g = i ? hop(L[i - 1], s) : 0; if (i && m != null) m = g == null ? null : m + 4 + g; const nx = at > 0 && i === at, tm = m != null ? hm0(m) : ''; out.push({ at: (r.start >= 0 ? r.start : 600) + i * .01, t: nx ? U.N('Next') : tm, t2: nx ? tm : '', i: nx ? 'dot' : i < at ? 'check' : '<b class="pi">' + (i + 1) + '</b>', h: esc(s.n), p: esc([i && g != null ? g + ' minutes’ drive.' : '', s.a && s.a !== s.n ? dotted(s.a.replace(/,?\s*(KY|Kentucky)\b.*$/i, '')) : '', s.note ? dotted(s.note) : ''].filter(Boolean).join(' ')), r: ic('go'), c: i < at ? 'past' : '', open: ['tourgo', { id: r.id, i }], label: 'Directions to stop ' + (i + 1) + ', ' + s.n + (i < at ? ', done' : '') }); });
+  if (r.loop) { const g = hop(L[n - 1], L[0]), nx = at === n, tm = m != null && g != null ? hm0(m + 4 + g) : ''; out.push({ at: (r.start >= 0 ? r.start : 600) + n * .01, t: nx ? U.N('Next') : tm, t2: nx ? tm : '', i: nx ? 'dot' : at > n ? 'check' : 'refresh', h: 'Back to ' + esc(L[0].n), p: g != null ? g + ' minutes’ drive.' : '', r: ic('go'), c: at > n ? 'past' : '', open: ['tourgo', { id: r.id, i: n }], label: 'Directions back to ' + L[0].n }); }
   return { L: out, at, end: m };
 };
 
@@ -94,7 +96,7 @@ const sheetView = id => {
   let h = pageGround(r.day, art, btns, { ...span, done: v.over }) + '<div class="in" style="padding-top:4px"><div class="k">' + ic(icOf(r)) + '<span>' + esc(k + ', ' + kday + (isNew(r) ? ', new this week' : '')) + '</span></div><h1 class="' + (r.title.length > 44 ? 'long' : '') + '" style="margin-top:5px">' + esc(r.title) + '</h1><p class="say" style="margin-top:11px">' + eventSay(r, v, q, plan, ask, need, dc) + '</p>' +
     (v.over ? '' : twoFacts(entryBtn(e, 'ev', r.id, { price, plan: mineP }), r.stops?.length ? U.btn('Directions', 'tourmaps', { id: r.id }, { i: 'go', em: 'all ' + r.stops.length, label: 'The whole route in Google Maps' }) : U.btn('Directions', 'dir', { id: r.id }, { i: 'go', em: minsShort(v.dr) }))) + '</div>';
   // ---------- the line ----------
-  const L = [], put = x => { if (x) L.push(x); }, [big, rest] = leadOf(a?.text), waiting = r.src === 'K' && !a && !WEB && !S.failed[r.id], fail = r.src === 'K' && !a && !!S.failed[r.id];
+  const L = [], put = x => { if (x) L.push(x); }, [big, rest] = leadOf(r.stops?.length && /^A drive with \d+ stops/.test(a?.text ?? '') ? cap(plur(r.stops.length, 'stop')) + (r.loop ? ', ending where it starts.' : ', in order.') : a?.text), waiting = r.src === 'K' && !a && !WEB && !S.failed[r.id], fail = r.src === 'K' && !a && !!S.failed[r.id];
   put(lastStop(rateKey({ src: 'ev', ref: r.id, title: r.title })));
   if (dc?.ok === false) put({ at: -10, ...U.nowStop('Their page changed', dc.notes.map(x => esc(x)).join(' ')) });
   if (ahead && !v.over) {

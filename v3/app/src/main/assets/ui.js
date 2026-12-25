@@ -14,6 +14,7 @@ const ART = {
 const PARTYWORDS = /\b(party|birthday|celebrat|noon year|new year|balloon|bash|anniversary|jubilee)/i, TRAINWORDS = /\b(model )?(train|railroad|railway|choo)/i, LIGHTWORDS = /\blights?\b|luminar|glow/i, SNOWWORDS = /\bsled|\bsnow(?!\s*(queen|white|flake|globe|man|ball))|\bski\b|\bice skat|winter (hike|walk|fest)/i, MUSEWORDS = /museum|planetarium|explorium|gallery|exhibit|\bhistory\b/i, WOODS = /\bhik(e|es|ing)\b|\btrails?\b|nature|raven run|arboretum|mcconnell springs|birding|forest|woods/i, HORSEWORDS = /\bhorses?\b|\bpony|ponies|keeneland|equine|\bderby\b/i;
 const artOf = r => {
   const t = (r.title ?? '') + ' ' + (r.place ?? '');
+  if (r.stops?.length) return LIGHTWORDS.test(r.title ?? '') ? 'drive' : 'trip';   // a route you added: a drive with stops
   if (r.deal) return 'shop'; if (r.drive || D.driveThru(r)) return 'drive'; if (HORSEWORDS.test((r.title ?? '').replace(/horse park/i, ''))) return 'horse'; if (TRAINWORDS.test(r.title ?? '')) return 'train';
   if (r.kind === 2) return LIGHTWORDS.test(r.title) ? 'drive' : PARTYWORDS.test(r.title) ? 'party' : 'holiday';
   if (r.kind === 4) return SNOWWORDS.test(r.title) || (WOODS.test(t) && [12, 1, 2].includes(D.partsOf(r.day ?? today()).month)) ? 'sled' : WOODS.test(t) ? 'nature' : 'moving';
