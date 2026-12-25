@@ -2,7 +2,7 @@ name: Lexington Family Events Android app
 on:
   push:
     branches: [family-events-android]
-    paths-ignore: ['v3/**', '.github/workflows/family-events-3.yml']   # 3.0 lives in v3 and has a workflow of its own
+    paths-ignore: ['v3/**', '*.md', '.github/workflows/family-events-3.yml']   # 3.0 lives in v3 and has a workflow of its own
 permissions:
   contents: write
 concurrency:

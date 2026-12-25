@@ -6,10 +6,13 @@ Family events in Lexington, Kentucky, as a real Android app: Lex Fun 4 Kids and 
 
 **Work in progress:** [PLAN.md](PLAN.md) has the plan, its status and how to build, sign and release, for whoever continues.
 
+**3.0** (the whole app, redone) lives in its own folder, [`v3/`](v3), with the rules of its look in [v3/DESIGN.md](v3/DESIGN.md). The rest of this repository is 2.13.2, kept as it was, to go back to: each 3.x release also posts `back-to-2.13.2.apk`, which goes over 3.x without clearing anything. See [PLAN.md](PLAN.md), 3.0.
+
 ## What is where
 
 | Path | What it is |
 |---|---|
+| `v3/` | 3.0: `app/`, `test/`, `tools/` and `web/`, laid out as below, and `DESIGN.md`. `tools/paint/` makes its paintings. Built and tested by `.github/workflows/family-events-3.yml`, results on the branch `family-events-android-3-out` |
 | `app/src/main/assets/` | The app's screens. `data.js`: the sources and what the app works out from them (calendar fit, weather risk, crowd estimate, school days, holidays). `ideas.js`: the places of the Ideas tab (hours, seasons, holiday closures, prices, checked December 2026) and their open status, busy estimate and picks for the day. `app.js`: the screens. `icons.js`: icons, the sky's glyphs, the hills. `app.css`: the look. `pair.js`: pairing two phones and the shared place, over `fb.js` (Firebase) and `qr.js` (QR codes). `fe-config.js`: the Firebase project's address, written by the build |
 | `app/src/main/java/` | What only the phone can do: fetch the four sites, read the calendar, fill in a new calendar event, share, open links and maps, Back, the screen's edges. `EventsWidget`: the Home screen widget. `RefreshJob`: the widget's refresh in the background, with the app's own page and no screen |
 | `app/src/main/res/` | Icon, start picture, theme, and the widget's layouts and pictures (`wi_*` and `ws_*` are made from `icons.js` by `test/vectors.mjs`) |
