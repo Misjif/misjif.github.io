@@ -24,7 +24,7 @@ const applyLook = () => {
   el.dataset.look = k; css.textContent = '';
   if (k === 'phone') { const q = phoneHue(); css.textContent = ':root[data-look=phone], :root[data-look=phone] .pg, :root[data-look=phone] #sheet, :root[data-look=phone] #pnl { --h: ' + q.h + ' !important; --c: ' + q.c.toFixed(3) + ' !important; --go1: ' + q.g1 + '; --go2: ' + q.g2 + '; --go3: ' + q.g3 + '; --goi: ' + q.gi + '; }'; }
   document.querySelector('meta[name=color-scheme]')?.setAttribute('content', k === 'light' ? 'light' : 'dark');
-  try { A?.look?.(k === 'phone' ? 'dark' : k); } catch {}   // the status bar's icons: light on Dark and Phone colors, dark on Light
+  try { A?.look?.(k === 'phone' ? 'dark' : k); } catch {} if (typeof toneWas !== 'undefined') { toneWas = null; setTimeout(tone, 60); }   // the status bar's icons: light on Dark and Phone colors, dark on Light
 };
 
 // THE TIME SETTING: like the phone (the default), 12-hour or 24-hour, everywhere the app shows a time (D.hm and D.span, so the screens,

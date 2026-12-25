@@ -37,7 +37,7 @@ const TIPS = [
   { id: 'p-ci3', s: 'plan', q: '#view [data-act=checkin]', w: 'his', t: 'Plan the week', x: 'Five minutes, one step at a time, and a summary to send her.' },
   { id: 'p-book3', s: 'plan', q: '#view [data-act=bsortp]', t: 'Book ahead', x: 'What needs a ticket or a sign-up, soonest to run out first.' },
   { id: 'p-win', s: 'plan', q: '#view .win', w: 'his', t: 'When you’re all free', x: 'On her work days, drag the ends to when all of you could go out.' },
-  { id: 'p-saved', s: 'plan', q: '#view [data-act=saved]', t: 'Kept for later', x: 'Everything you starred, and links with no date yet.' },
+  { id: 'p-saved', s: 'plan', q: '#view [data-act=saved]', t: 'Saved for later', x: 'Everything you starred, and links with no date yet.' },
   // Plans
   { id: 'l-next', s: 'plans', q: '#view .big', t: 'What’s next', x: 'When to leave, and what’s still to pack or book.' },
   { id: 'l-edit', s: 'plans', q: '#view [data-act=pedit]', w: 'his', t: 'Change them', x: 'Move one, or take it off. Your calendar follows.' },

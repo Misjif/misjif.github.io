@@ -171,7 +171,7 @@ const notesPart = L => (L.length ? '<div class="in" style="margin-top:32px"><div
 const easyRows = day => {
   if (WEB) return ''; const t = today(), sat = satOf(t), w = weekendOf(sat), which = sat > t || clock() + 30 <= SLOTS()[1][0] ? 'Saturday' : 'Sunday', off = offDays().filter(d => !plansOn(d).length && !keptFree(d)), done = S.checkin.last === ciWeek(), wd = D.partsOf(t).weekday;
   return U.sec('Make it easy', U.rows([w.s === 'open' && (wd >= 4 || wd === 0 || wd === 6) ? U.row('Plan my ' + which, 'One outing, around the nap', { act: 'mysat' }) : '', U.row('Plan the week', done ? 'Done for this week. Look again any time' : 'Five minutes, one step at a time', { act: 'checkin', r: done ? 'check' : 'right' }),
-    off.length ? U.row(esc(cap(hers()) + (knownWork() ? ' days off' : ' weekends')), esc(cap(plur(off.length, 'of them has', 'of them have')) + ' nothing planned'), { act: 'offdays' }) : '',
+    off.length ? U.row(esc(knownWork() ? cap(hers()) + ' days off' : 'Weekends and holidays'), esc(cap(plur(off.length, 'has', 'have')) + ' nothing planned'), { act: 'offdays' }) : '',
     !lowOn() ? U.row('Low on energy?', 'One easy thing at a time, just for today', { act: 'oneone', r: 'batt' }) : '', !plansOn(t).length ? (keptFree(t) ? U.row('Today’s kept free', 'On purpose. It counts', { act: 'ounfree', d: { d: t }, r: 'check', label: 'Today’s kept free. Tap to undo' }) : U.row('Keep today empty', 'Rest counts, too', { act: 'ofree', d: { d: t }, r: 'moon' })) : '']), '', 'wkend');
 };
 const todayView = () => {
@@ -252,7 +252,7 @@ const oneView = () => {
   const o = x.o, v = visitOfPick(o), [k, a] = leaveSay(v), [ak, ph] = pickArt(o), saved = o.r ? S.saved[o.r.id] : S.ideas[o.p.id];
   return U.page(ground({ H, inner: sceneOf(ak, H, ph), S: [...g.S.filter(s => s[2] !== 'ink'), ...(o.day === t ? [[v.lv, v.hm, 'ink']] : [])], marks: [[(v.lv + v.hm) / 2, 'Out ' + hmB(v.lv) + ' to ' + hmB(v.hm), 'c', '', 6], ...g.marks.filter(m => /^Nap/.test(m[1]))], at: g.at, veil: 'ev', head: top }) +
     '<div class="in" style="margin-top:18px">' + head + '<h1 class="' + (titleOf(o).length > 40 ? 'long' : '') + '" style="margin-top:6px">' + esc(titleOf(o)) + '</h1><p class="say" style="margin-top:10px">' + U.c(k, a.replace(/\.$/, v.flex || o.p ? '.' : ',')) + ' ' + esc(v.flex || o.p ? homeSay(v) : homeSay(v).replace(/^You’re/, 'and you’re').replace(/^The/, 'and the')) + '</p><p class="s" style="margin-top:8px">' + esc(factsOf(v)) + '</p></div><div style="height:40px"></div>' +
-    '<div class="bar two1">' + U.btn('Not today', 'onenext', null, { i: 'x', c: 'w1' }) + U.gold('Plan it', o.r ? 'plan' : 'planidea', { id: o.key, d: o.day, a: v.s, e: v.e, one: 1 }, { i: 'calplus' }) + '<p style="width:100%;text-align:center">' + U.a(saved ? 'Kept for later' : 'Keep it for later', o.r ? 'save' : 'isave', { id: o.key }) + '</p></div>', { art: ak, cls: 'barred' });
+    '<div class="bar two1">' + U.btn('Not today', 'onenext', null, { i: 'x', c: 'w1' }) + U.gold('Plan it', o.r ? 'plan' : 'planidea', { id: o.key, d: o.day, a: v.s, e: v.e, one: 1 }, { i: 'calplus' }) + '<p style="width:100%;text-align:center">' + U.a(saved ? 'Saved for later' : 'Save it for later', o.r ? 'save' : 'isave', { id: o.key }) + '</p></div>', { art: ak, cls: 'barred' });
 };
 
 // ---------- PLAN MY SATURDAY: one proposal, on its line, with a backup if it rains ----------

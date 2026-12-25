@@ -515,6 +515,9 @@ public class EventsWidget extends AppWidgetProvider {
         return now < st ? new String[]{"Time to leave", l.optString("p"), "Time to leave"} : new String[]{l.optString("h2"), l.optString("t"), l.optString("h2")};
     }
 
+    /** A sentence too long for one line: its first part ("Until 10 PM."), or without its time ("Lexington Children’s Museum"). */
+    private static String brief1(String t) { int k = t.indexOf(". "); return k > 5 ? t.substring(0, k + 1) : t.replaceAll(",? at \\d[\\d:]*(.[AP]M)?$", ""); }
+
     /** One row: when (or its icon), what, a word at the right; what a tap does, and two quick taps at the right. */
     private static final class Line {
         String a = "", r = "", say = "", rsay = "", slot = "", key = ""; CharSequence t = ""; int icon = 0, end = 0, rank = 99, order = 99, rtint = SOFT, atint = INK; boolean again = false; PendingIntent tap, rtap;
@@ -541,7 +544,7 @@ public class EventsWidget extends AppWidgetProvider {
         if (wk != null && p.getLong("wk.k", -1) != wk.optLong("k")) { SharedPreferences.Editor e = p.edit().putLong("wk.k", wk.optLong("k")); for (String sl : SLOTS) e.remove("wk." + sl); e.apply(); }   // a new week starts over
         for (int k = 0; slots != null && k < slots.length(); k++) {
             JSONObject sl = slots.optJSONObject(k); if (sl == null) continue;
-            String slot = sl.optString("s"), label = sl.optString("l"), no = "\n" + p.getString("wk." + slot, "") + "\n";
+            String slot = sl.optString("s"), label = sl.optString("l").replace(" & ", " and "), no = "\n" + p.getString("wk." + slot, "") + "\n";
             JSONArray cs = sl.optJSONArray("c"); JSONObject o = null; int left = 0;
             for (int j = 0; cs != null && j < cs.length(); j++) { JSONObject x = cs.optJSONObject(j); if (x == null || no.contains("\n" + x.optString("k") + "\n") || x.optLong("d") < today || had.contains(x.optString("t"))) continue; if (o == null) o = x; left++; }
             if (o == null) continue;
@@ -573,7 +576,7 @@ public class EventsWidget extends AppWidgetProvider {
         }
         return L;
     }
-    private static String offSay(JSONObject off) { int n = off.optInt("n", 1); String w = off.optString("w", "her"); return "Nothing planned on " + w + " " + (n == 1 ? "day off" : n + " days off") + " in the next 10 days. Opens them, to plan one or keep time free."; }
+    private static String offSay(JSONObject off) { int n = off.optInt("n", 1); String w = off.optString("w", "her"); return "Nothing planned on " + (n == 1 ? w + " day off" : n + " of " + w + " days off") + " in the next 10 days. Opens them, to plan one or keep time free."; }
     private static String cap(String s) { return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.US) + s.substring(1); }
     private static void swap(Context c, Line x, int id, String slot, String key, String label) {
         SharedPreferences p = prefs(c); x.slot = slot; x.key = key;
@@ -600,7 +603,7 @@ public class EventsWidget extends AppWidgetProvider {
         if (x.tap != null) r.setOnClickPendingIntent(R.id.lrow, x.tap);
         r.setContentDescription(R.id.lrow, x.say.isEmpty() ? String.valueOf(x.t) : x.say);
         if (x.rtap != null) { r.setOnClickPendingIntent(R.id.lend, x.rtap); r.setContentDescription(R.id.lend, x.rsay); }
-        if (Build.VERSION.SDK_INT >= 31 && minH > 34) r.setInt(R.id.lrow, "setMinimumHeight", Math.round(minH * c.getResources().getDisplayMetrics().density));
+        if (Build.VERSION.SDK_INT >= 31) r.setInt(R.id.lrow, "setMinimumHeight", Math.round(minH * c.getResources().getDisplayMetrics().density));
         return r;
     }
 
@@ -713,9 +716,11 @@ public class EventsWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.wbig, s[0]); v.setTextViewText(R.id.wsub, s[1]); v.setOnClickPendingIntent(R.id.wlead, go); v.setContentDescription(R.id.wlead, s[0] + ". " + s[1] + " " + opens);
         Mail mail = mailOf(c); List<Line> rest = linesFor(c, model, id, lead, now, today);
         if (bar || tiny) {   // one row high: what comes first, or two cells wide just the time and the weather; her empty days off as a few gold words
-            boolean chip = off != null && (tiny || w >= 300); v.setViewVisibility(R.id.offchip, chip ? View.VISIBLE : View.GONE);
-            if (bar && linesOf(c, s[0], 17, true, w - 172 - (chip ? 40 : 0)) > 1) v.setTextViewText(R.id.wbig, s[2]);
-            if (chip) { if (tiny) v.setTextViewText(R.id.offchip, "Plan it"); v.setOnClickPendingIntent(R.id.offchip, openPage(c, "offdays")); v.setContentDescription(R.id.offchip, offSay(off)); }
+            boolean chip = off != null && bar && w >= 300; v.setViewVisibility(R.id.offchip, chip ? View.VISIBLE : View.GONE);
+            float in1 = w - 172 - (chip ? 40 : 0);
+            if (bar && linesOf(c, s[0], 17, true, in1) > 1) v.setTextViewText(R.id.wbig, s[2]);
+            if (bar && linesOf(c, s[1], 13.5f, false, in1) > 1) v.setTextViewText(R.id.wsub, brief1(s[1]));
+            if (chip) { v.setOnClickPendingIntent(R.id.offchip, openPage(c, "offdays")); v.setContentDescription(R.id.offchip, offSay(off)); }
             if (tiny) v.setViewVisibility(R.id.wbody, View.GONE);
             return v;
         }
@@ -729,13 +734,17 @@ public class EventsWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.wbig, big);
         v.setTextViewTextSize(R.id.wbig, TypedValue.COMPLEX_UNIT_SP, bigSp); v.setTextViewTextSize(R.id.wsub, TypedValue.COMPLEX_UNIT_SP, subSp);
         if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 21); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 19); v.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, 12.5f); v.setTextViewTextSize(R.id.cond, TypedValue.COMPLEX_UNIT_SP, 12); }
-        int bl = Math.min(bigMax, linesOf(c, big, bigSp, true, in)), sl = Math.min(subMax, linesOf(c, s[1], subSp, false, in)); v.setInt(R.id.wbig, "setMaxLines", bigMax); v.setInt(R.id.wsub, "setMaxLines", subMax);
-        float leadH = bl * lineH(c, bigSp, true) * 1.04f + sl * lineH(c, subSp, false) * 1.1f + 9, headH = 7 + 4 + lineH(c, wide ? 24 : 21, true) + 11 + lineH(c, wide ? 14 : 12.5f, true), rowH = (wide ? 34 : 45) * Math.max(1, fs * .92f), foot = 8;
+        boolean goldBar = !wide && h < 250 && off != null; String sub = s[1];   // two by two: her empty days off get a line of their own, and the sentence keeps to one
+        if (goldBar) { subMax = 1; if (linesOf(c, sub, subSp, false, in) > 1) { sub = brief1(sub); v.setTextViewText(R.id.wsub, sub); } }
+        v.setViewVisibility(R.id.offbar, goldBar ? View.VISIBLE : View.GONE);
+        if (goldBar) { v.setTextViewText(R.id.offbar, off.optString("t", "Plan " + off.optString("w", "her") + " day off")); v.setOnClickPendingIntent(R.id.offbar, openPage(c, "offdays")); v.setContentDescription(R.id.offbar, offSay(off)); }
+        int bl = Math.min(bigMax, linesOf(c, big, bigSp, true, in)), sl = Math.min(subMax, linesOf(c, sub, subSp, false, in)); v.setInt(R.id.wbig, "setMaxLines", bigMax); v.setInt(R.id.wsub, "setMaxLines", subMax);
+        float leadH = bl * lineH(c, bigSp, true) * 1.04f + sl * lineH(c, subSp, false) * 1.1f + 9 + (goldBar ? 12 + lineH(c, 14, true) : 0), headH = 7 + 4 + lineH(c, wide ? 24 : 21, true) + 11 + lineH(c, wide ? 14 : 12.5f, true), rowH = (wide ? 34 : 45) * Math.max(1, fs * .92f), foot = 8;
         boolean instead = low && mail != null && mail.open && mail.access && !mail.swipe(), slide = low && mail != null && mail.swipe();   // a short one: the open emails take the answer's place, and a swipe slides it away with the cover
-        if (instead) leadH = 2; v.setViewVisibility(R.id.wlead, instead || slide ? View.GONE : View.VISIBLE);
+        if (instead) { leadH = 2; rowH = 31 * Math.max(1, fs * .92f); } v.setViewVisibility(R.id.wlead, instead || slide ? View.GONE : View.VISIBLE);
         boolean words = wide && !low; float under = words ? 8 + 15 * Math.min(1.3f, fs) : 8, picMin = headH + (words ? (mid ? 50 : 60) : 26);
         boolean pic = h >= headH + leadH + foot + 24; float room = h - (pic ? picMin : headH) - leadH - foot - 4;
-        int fit = Math.max(0, Math.min(full || mid ? 3 : wide ? (h < 460 ? 4 : 5) : h < 330 ? 0 : 4, (int) Math.floor(room / rowH)));
+        int fit = Math.max(0, Math.min(full || mid ? 3 : wide ? (h < 460 ? 4 : 5) : h < 250 ? 0 : 4, (int) Math.floor(room / rowH)));
         boolean swipe = mail != null && mail.swipe() && wide && !full && (slide ? pic : fit >= 2); float swipeH = !swipe ? 0 : slide ? leadH + room : Math.min(rowH * Math.min(3, Math.max(1, fit - 1)), 108 * Math.max(1, fs));
         if (slide && !swipe) v.setViewVisibility(R.id.wlead, View.VISIBLE);
         int take = swipe && slide ? 0 : swipe ? (int) Math.floor((room - swipeH) / rowH) : fit;
@@ -750,9 +759,9 @@ public class EventsWidget extends AppWidgetProvider {
             v.setImageViewBitmap(R.id.wpic, b); v.setViewVisibility(R.id.wpic, View.VISIBLE); v.setViewVisibility(R.id.wline, View.VISIBLE);
             v.setOnClickPendingIntent(R.id.wline, openPage(c, "week")); v.setContentDescription(R.id.wline, "Your day on a line. Opens Our week.");
         } else { v.setViewVisibility(R.id.wpic, View.GONE); v.setViewVisibility(R.id.wline, View.GONE); }
-        boolean chip = off != null; for (Line l : L) if (l.order == 30) chip = false;   // no room for its own row: a few gold words by the date
+        boolean chip = off != null && wide; for (Line l : L) if (l.order == 30) chip = false;   // no room for its own row: a few gold words by the date
         v.setViewVisibility(R.id.offchip, chip ? View.VISIBLE : View.GONE);
-        if (chip) { v.setTextViewText(R.id.offchip, wide ? "Plan " + off.optString("w", "her") + " day off" : "Plan it"); v.setOnClickPendingIntent(R.id.offchip, openPage(c, "offdays")); v.setContentDescription(R.id.offchip, offSay(off)); if (wide) v.setTextViewText(R.id.title, ld.format(TITLE)); }
+        if (chip) { v.setTextViewText(R.id.offchip, "Plan " + off.optString("w", "her") + " day off"); v.setOnClickPendingIntent(R.id.offchip, openPage(c, "offdays")); v.setContentDescription(R.id.offchip, offSay(off)); v.setTextViewText(R.id.title, ld.format(TITLE)); }
 
         // THE ROWS
         int box = full ? R.id.wrowsb : R.id.wrows; v.removeAllViews(R.id.wrows); v.removeAllViews(R.id.wrowsb);

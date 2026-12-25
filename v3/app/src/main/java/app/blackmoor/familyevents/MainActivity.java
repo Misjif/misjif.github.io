@@ -315,7 +315,7 @@ public class MainActivity extends Activity {
      *  paper, so a start never flashes the wrong color before the page paints. */
     private void lookBars(String look) {
         boolean dark = "dark".equals(look);
-        frame.setBackgroundColor(dark ? 0xFF0D122A : "phone".equals(look) ? 0xFFEEF3EC : 0xFFFBF6EE);
+        frame.setBackgroundColor(dark ? 0xFF04111C : 0xFFF2F7FB);   // 3.0: the new pages' own
         WindowInsetsController bars = getWindow().getInsetsController();   // only there once the window has its content
         int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : light, light);
@@ -673,6 +673,11 @@ public class MainActivity extends Activity {
             String v = "light".equals(k) || "phone".equals(k) ? k : "dark";
             prefs.edit().putString("look", v).apply();
             runOnUiThread(() -> lookBars(v));
+        }
+
+        /** 3.0: the clock and the signs at the very top: white over a painting, also in Light; the page says as it opens and scrolls. */
+        @JavascriptInterface public void tone(boolean white) {
+            runOnUiThread(() -> { WindowInsetsController b = getWindow().getInsetsController(); int s = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS; if (b != null) b.setSystemBarsAppearance(white ? 0 : s, s); });
         }
 
         /** Settings' "Lock screen clock": Wallpaper & style, where a Pixel keeps the lock screen's clock; else the date and time settings. */

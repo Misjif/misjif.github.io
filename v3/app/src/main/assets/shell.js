@@ -33,7 +33,13 @@ const paintSheet = (fresh = false) => {
 // open the sheet on what S says, from its top
 const showSheet = () => { if (S.pnl) closePnl(); const was = SHEET.hidden; SHEET.hidden = false; document.documentElement.classList.add('locked'); paintSheet(true); PANEL.scrollTop = 0; SHEET.classList.remove('scrolled'); PANEL.classList.remove('opn'); if (!still()) { void PANEL.offsetWidth; PANEL.classList.add('opn'); } deep(); };
 const openPage = (info, keep = false) => { if (!keep) remember(); S.info = info; S.open = null; S.idea = null; showSheet(); };
-const deep = () => { try { A?.deep(!!(tour || S.pnl || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} tixBright(); };   // 2.12: and the screen's brightness, back once a ticket isn't showing
+// the clock and the signs at the very top of the screen: white over a painting or a shade, dark over a light page
+let toneWas = null; const tone = () => {
+  if (WEB || !A?.tone) return; let w = document.documentElement.dataset.look !== 'light' || !!document.getElementById('tour') || !!document.querySelector('.yr-big');
+  if (!w) { const g = (SHEET.hidden ? VIEW : PANEL).querySelector('.gr'), r = g?.getBoundingClientRect(); w = !!r && r.top < 24 && r.bottom > 70; }
+  if (w !== toneWas) { toneWas = w; try { A.tone(w); } catch {} }
+};
+const deep = () => { tone(); try { A?.deep(!!(tour || S.pnl || H.length || S.open || S.info || S.idea || S.tab !== 'today' || (S.sel != null && S.sel !== today()))); } catch {} tixBright(); };   // 2.12: and the screen's brightness, back once a ticket isn't showing
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
 const H = [];
@@ -57,7 +63,7 @@ const openSheet = id => {
 };
 const openInfo = () => { S.fromIdea = null; S.open = null; S.idea = null; S.info = true; showSheet(); };
 // 2.11: Not going, from anywhere (the bar's menu on its page, Your plan, the Plans tab): off the plans and off his calendar, and it says so
-const dropPlan = id => { const p = S.plans[id]; if (!p) return; const had = !!p.cal, tx = TIXON && tixOf(id).length; fromCal(p); delete S.plans[id]; closePnl(); savePlans(); toast((had ? 'Taken off your plans and your calendar' : 'Taken off your plans') + (tx ? '. Its tickets stay, if you plan it again' : '')); paint(); };   // 2.12: a plan's tickets come back with it
+const dropPlan = id => { const p = S.plans[id]; if (!p) return; const had = !!p.cal, tx = TIXON && tixOf(id).length, was = { ...p }; delete was.cal; fromCal(p); delete S.plans[id]; closePnl(); savePlans(); toast((had ? 'Taken off your plans and your calendar' : 'Taken off your plans') + (tx ? '. Its tickets stay' : ''), 'Undo', () => { S.plans[id] = was; savePlans(); if (had) toCal(was); paint(); }); paint(); };   // 2.12: a plan's tickets come back with it
 const closeSheet = () => {
   const backTo = S.open && S.fromIdea; if (S.pnl) closePnl(); S.open = null; S.info = false; S.idea = null; S.fromIdea = null; tixBright();
   if (backTo) { openIdea(backTo); return; }   // an event opened from a place goes back to the place
@@ -99,7 +105,8 @@ const ACTS = {
   ...SRC_ACTS,   // 2.6: Event sources, and adding his own (sources.js)
   ...DETAIL_ACTS,   // 2.9: Entry (tickets, sign-up), Did you book it?, I booked it (detail.js)
   ...TIX_ACTS,   // 2.12: tickets and bookings, parking, the steps after leaving, your apps, the widget's email (tix.js)
-  tab: b => { const to = b.dataset.tab; if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
+  tab: b => { const to = b.dataset.tab; if (to === 'today' && S.tab === 'today' && S.sel != null && S.sel !== today()) { S.sel = null; S.nextI = 0; H.length = 0; paint(); scrollTo(0, 0); return; }   // 3.0: from another day's page, Now is today again
+    if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
   day: b => ACTS.wday(b),
   open: b => { remember(); openSheet(b.dataset.id); },
@@ -175,7 +182,7 @@ const ACTS = {
   pairs: () => { S.unpair = false; openPage('pairs'); }, pairdone: () => { const n = ($('#pairname')?.value ?? '').trim(); if (n && n !== P.name()) { P.name(n); P.hello(WEB ? 'web' : 'android').catch(() => {}); } back(); },
   unpair: async () => { if (!S.unpair) { S.unpair = true; paintSheet(); setTimeout(() => { if (S.unpair) { S.unpair = false; if (S.info === 'pairs') paintSheet(); } }, 5000); return; } S.unpair = false; await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('The phones forgot each other'); if (S.info) paintSheet(); else paint(); },
   info: () => { remember(); openInfo(); },
-  save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { delete S.saved[r.id]; toast('Removed from Saved'); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
+  save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { const was = S.saved[r.id]; delete S.saved[r.id]; toast('Removed from Saved', 'Undo', () => { S.saved[r.id] = was; store.set('saved', S.saved); paint(); }); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
   fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
   refresh: () => refresh(),
   unit: b => { S.prefs.unit = b.dataset.u || (S.prefs.unit === 'C' ? 'F' : 'C'); store.set('prefs', S.prefs); paint(); },
@@ -184,7 +191,7 @@ const ACTS = {
   // her shifts: which entries they are lives in the phone's settings only
   booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); const pid = planIdOf('ev', r.id, r.day); if (S.plans[pid]) { S.plans[pid].st = { ...S.plans[pid].st, booked: true }; savePlans(); toCal(S.plans[pid]); } else addPlan({ ...planOfEvent(r), st: { booked: true, packed: false, done: false } }); paint(); toast('Marked booked, and planned'); },   // 1.16: booked is a plan, and goes on his calendar
   remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o) return; calAdd({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url }); },
-  bskip: b => { S.book[b.dataset.k] = { s: 'skip', at: now() }; store.set('book', S.book); paint(); toast('Skipped'); },
+  bskip: b => { const k = b.dataset.k, was = S.book[k]; S.book[k] = { s: 'skip', at: now() }; store.set('book', S.book); paint(); toast('Skipped', 'Undo', () => { if (was) S.book[k] = was; else delete S.book[k]; store.set('book', S.book); paint(); }); },
   bunskip: () => { for (const k in S.book) if (S.book[k].s === 'skip') delete S.book[k]; store.set('book', S.book); paint(); },
   bunmark: b => { delete S.book[b.dataset.k]; store.set('book', S.book); paint(); },
   schedok: () => { delete S.prefs.newSched; store.set('prefs', S.prefs); paint(); },
@@ -192,7 +199,6 @@ const ACTS = {
   wnext: b => { const s = wkState(); s.skip[b.dataset.slot].push(b.dataset.key); store.set('wk', s); paint(); },
   wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
   wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
-  mode: b => { S.mode = { d: S.sel ?? today(), m: b.dataset.m }; paint(); },
   adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
   wreset: b => { const d = +b.dataset.d; setWin(d, D.WIN[0], D.WIN[1]); paint(); },
   shiftoff: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast('Work days are no longer marked'); }); },
@@ -234,8 +240,8 @@ if (BG) {
 } else {   // 2.0: an else, not a return: the parts are classic scripts, where a return at the top isn't allowed
 if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top and bottom comes from web.css
 // once the page or an event's panel scrolls, the clock and icons get a backing
-addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
-PANEL.addEventListener('scroll', () => SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200), { passive: true });
+addEventListener('scroll', () => { document.documentElement.classList.toggle('scrolled', scrollY > 4); tone(); }, { passive: true });
+PANEL.addEventListener('scroll', () => { SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200); tone(); }, { passive: true });
 takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); takeLate(); tidyPlans(); tixMigrate(); tixTidy();
 S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan', ...(WEB ? [] : ['plans'])].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
 if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
@@ -248,4 +254,6 @@ if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) re
 S.members = {}; S.asks = {};
 if (P?.ready && P.paired()) { watchMembers(); watchAsks(); watchPlans(); startFeed(); }
 }
+// the paintings, ready before they're needed: they're in the app, so this only keeps them at hand
+if (!BG && !WEB) setTimeout(() => { const L = Object.keys(ART).filter(k => ART[k].length > 2); window.__art = []; const next = () => { const k = L.shift(); if (!k) return; const i = new Image(); i.onload = i.onerror = () => setTimeout(next, 30); i.src = 'art/' + k + '.webp'; window.__art.push(i); }; next(); }, 2500);
 window.FE = { S, H, refresh, readCalendar, paint, openSheet, openIdea, back, crowd, widgetModel, ideas: IDS, ACTS, today, dayOfRun, destOf };   // 2.0: ACTS, today and dayOfRun for the tests

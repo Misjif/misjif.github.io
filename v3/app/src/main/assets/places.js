@@ -9,7 +9,8 @@ const ideaDay = () => { const t = today(); return S.iday != null && S.iday >= t 
 const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wdOf = d => D.partsOf(d).weekday;
 // IS IT OPEN that day: k open | later | shut | unk, the words (t), and the next time it is (nx)
 const statusWords = (p, day) => {
-  const t = today(), st = IDS.statusOf(p, day, day === t ? clock() : null, S.wx), n = ['done', 'shut'].includes(st.k) ? IDS.nextOpen(p, day, S.wx) : null, nx = n ? 'opens ' + (n.d === t + 1 ? 'tomorrow' : n.d < t + 7 ? D.sayDay(n.d, { weekday: 'long' }) : monDay(n.d)) + (n.a != null && n.a > 480 ? ' at ' + hmS(n.a) : '') : '', early = st.early ? ', early that day' : '';
+  const t = today(), st = IDS.statusOf(p, day, day === t ? clock() : null, S.wx), late = day === t && st.k === 'open' && st.b && st.b - clock() - minsToPl(p) < 30, n = late || ['done', 'shut'].includes(st.k) ? IDS.nextOpen(p, day, S.wx) : null, nx = n ? 'opens ' + (n.d === t + 1 ? 'tomorrow' : n.d < t + 7 ? D.sayDay(n.d, { weekday: 'long' }) : monDay(n.d)) + (n.a != null && n.a > 480 ? ' at ' + hmS(n.a) : '') : '', early = st.early ? ', early that day' : '';
+  if (late) return { k: 'shut', st, nx, t: st.dusk ? 'Nearly dark' : 'Closing soon' };   // 3.0: under half an hour left by the time you're there
   if (st.k === 'open') return { k: 'open', st, nx, t: day === t ? (st.dusk ? 'Open until dark' : 'Open until ' + hmS(st.b) + (st.early ? ', early today' : '')) : st.dusk ? 'Open dawn to dusk' : 'Open ' + hmB(st.a) + ' to ' + hmB(st.b) + early };
   if (st.k === 'later') return { k: 'later', st, nx, t: 'Opens at ' + hmS(st.a) };
   if (st.k === 'done') return { k: 'shut', st, nx, t: 'Closed for today' };
@@ -50,7 +51,7 @@ const placeHours = (p, day, wide = false, v0 = null) => {
 // the visit: planned, or the first good stretch around the nap; a long drive is timed so the nap is the drive (S.tripk: on the way home, or there)
 const placeVisit = (p, day, plan) => {
   if (plan) return visitOf({ pl: plan });
-  const t = today(), trip = tripSlots(p, day), o = trip ? trip.find(x => x.k === S.tripk) ?? trip[0] : null, sl = o ? [o.a, o.e] : slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1); if (!sl) return null;
+  const t = today(), trip = tripSlots(p, day), o = trip ? trip.find(x => x.k === S.tripk) ?? trip[0] : null, from = day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1, sl = o ? [o.a, o.e] : slotFor(p, day, from) ?? slotFor(p, day, from, true); if (!sl) return null;
   const v = visitOf({ p, day, start: sl[0], end: sl[1] }); v.trip = trip; v.tk = o?.k; return v;
 };
 // the next day it would work: open, with a stretch around the nap, and nothing on your calendar then
@@ -61,7 +62,7 @@ const ideaSheet = id => {
   const p = ideaById(id); if (!p) return '';
   const t = today(), day = ideaDay(), on = !!S.ideas[p.id], sw = statusWords(p, day), where = IDS.whereOf(p, day), wk0 = p.wiki ? S.places.map?.[p.wiki] ?? null : null, art = artOfP(p), plan = WEB ? null : S.plans[planIdOf('idea', p.id, day)] ?? null, going = !!plan && !plan.maybe;
   const v = sw.k === 'shut' && !plan ? null : placeVisit(p, day, plan), q = v ? answerOf(v) : null, better = !plan && (sw.k === 'shut' || !v || q.k === 'n') ? nextGood(p, day) : null, hard = little() ? p.hard ?? '' : '', kn = kidWord(), inside = p.io === 'in', out = p.io === 'out';
-  const btns = [U.help(), U.rb('share', 'sendopen', { k: 'idea', id: p.id, d: day, m: 'share' }, 'Share it'), WEB ? '' : U.rb('star', 'isave', { id: p.id }, on ? 'Kept. Tap to let it go' : 'Keep it for later', on ? 'on' : '')];
+  const btns = [U.help(), U.rb('share', 'sendopen', { k: 'idea', id: p.id, d: day, m: 'share' }, 'Share it'), WEB ? '' : U.rb('star', 'isave', { id: p.id }, on ? 'Saved. Tap to let it go' : 'Save it for later', on ? 'on' : '')];
   const e = entryOfPlace(p, plan), dr = v?.dr ?? minsToPl(p), dN = day === t ? 'today' : day === t + 1 ? 'tomorrow' : D.sayDay(day, { weekday: 'long', month: 'long', day: 'numeric' });
   // ---------- the top ----------
   const bd = better ? (better.d === t + 1 ? 'Tomorrow' : D.sayDay(better.d, { weekday: 'long' })) : '', bs = better ? statusWords(p, better.d) : null, bw = better ? U.Y(bd + ' works:') + ' it’s ' + esc(bs.t.charAt(0).toLowerCase() + bs.t.slice(1)) + '.' : '';
@@ -118,7 +119,7 @@ const placeBar = (p, day, { plan, v, q, sw, better, hard }) => {
   if (better && (sw.k === 'shut' || !v)) return inv() + U.gold('See ' + (better.d === today() + 1 ? 'tomorrow' : D.sayDay(better.d, { weekday: 'long' })), 'pday', { d: better.d }, { i: 'calendar' });
   if (!v) return inv(true);
   const d = { id, d: day, a: v.s, e: v.e }, more = { k: 'idea', ...d };
-  return (hard || q.k === 'n' ? U.btn(S.ideas[id] ? 'Kept' : 'Keep it', 'isave', { id }, { i: 'star' }) : inv()) + U.split(hard || q.k === 'n' ? 'Plan it anyway' : 'Plan it', v.trip ? 'plantrip' : 'planidea', d, 'planhow', more);
+  return (hard || q.k === 'n' ? U.btn(S.ideas[id] ? 'Saved' : 'Save it', 'isave', { id }, { i: 'star' }) : inv()) + U.split(hard || q.k === 'n' ? 'Plan it anyway' : 'Plan it', v.trip ? 'plantrip' : 'planidea', d, 'planhow', more);
 };
 
 // ---------- IDEAS: the road from home. Best for the day, near, quiet, open late, or by kind ----------
@@ -185,7 +186,7 @@ const PLACE_ACTS = {
   iday: b => { S.iday = +b.dataset.d; closePnl(); paint(); },
   iwhere: () => openPnl('iwhere'), iwhen: () => openPnl('iwhen'), imore: () => { S.imore = true; paint(); }, ihard: () => { S.ihard = !S.ihard; paint(); }, ishut: () => { S.ishut = !S.ishut; paint(); },
   homeset: () => openPnl('homeset'), homepick: b => { if (b.dataset.k) S.prefs.home = b.dataset.k; else delete S.prefs.home; store.set('prefs', S.prefs); icrowds.clear(); closePnl(); toast(b.dataset.k ? 'Minutes are from ' + homeName() + ' now' : 'Minutes are from downtown again'); paint(); },
-  isave: b => { const id = b.dataset.id, was = !!S.ideas[id]; if (was) delete S.ideas[id]; else S.ideas[id] = now(); store.set('ideas', S.ideas); toast(was ? 'Let go' : 'Kept. It’s in Our week, under Kept for later'); paint(); },
+  isave: b => { const id = b.dataset.id, was = S.ideas[id]; if (was) delete S.ideas[id]; else S.ideas[id] = now(); store.set('ideas', S.ideas); if (was) toast('Removed from Saved', 'Undo', () => { S.ideas[id] = was; store.set('ideas', S.ideas); paint(); }); else toast('Saved. It’s in Our week'); paint(); },
   idea: b => { remember(); openIdea(b.dataset.id); }, idir: b => { const p = ideaById(b.dataset.id); if (!p) return; navTo(IDS.whereOf(p, ideaDay()).a); },
   iev: b => { remember(); const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },
 };

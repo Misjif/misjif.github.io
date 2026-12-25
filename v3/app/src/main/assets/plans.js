@@ -22,9 +22,25 @@ const tidyPlans = () => { const t = today(); let n = 0; for (const [id, p] of Ob
 const NAP = () => S.prefs.nap ?? [750, 870];
 const napClash = (a, e) => { const [n0, n1] = NAP(); return a < n1 && e > n0; };
 const SLOTS = () => { const [n0, n1] = NAP(); return [[570, Math.max(630, n0 - 30)], [n1 + 30, n1 + 150]]; };
-// 3.0: when to go to a place that day: the first stretch around the nap when it's open for at least an hour (it could say 9:30 for one that opens at 1)
-const slotFor = (p, day, from = -1) => { for (const [a, e] of SLOTS()) { const s = Math.max(a, from); if (s > e - 45) continue; const st = IDS.statusOf(p, day, s, S.wx); if (st.k === 'open' && st.b - s >= 60) return [s, Math.min(e, st.b)]; if (st.k === 'later' && st.a <= Math.max(e - 45, a) && st.b - st.a >= 60) return [st.a, Math.min(Math.max(e, st.a + 90), st.b)]; if (st.k === 'daily') return [s, e]; if (st.k === 'unknown') { const s2 = Math.max(s, 600); if (s2 <= e - 45) return [s2, e]; continue; }   // hours nobody lists: not before 10
-    if (st.k === 'later' && a >= NAP()[1] && st.a <= 1020) return [st.a, Math.min(st.a + 90, st.b)]; } return null; };
+// 3.0: when to go to a place that day: the first stretch around the nap when it's open for at least an hour (it could say 9:30 for one that
+// opens at 1), clear of what's on the calendar, with half an hour to get away (any: whatever's on the calendar, for its own page to say so)
+const slotOpen = (p, day, a, s, e) => {
+  const st = IDS.statusOf(p, day, s, S.wx);
+  if (st.k === 'open' && st.b - s >= 60) return [s, Math.min(e, st.b)];
+  if (st.k === 'later' && st.a <= Math.max(e - 45, a) && st.b - st.a >= 60) return [st.a, Math.min(Math.max(e, st.a + 90), st.b)];
+  if (st.k === 'daily') return [s, e];
+  if (st.k === 'unknown') { const s2 = Math.max(s, 600); return s2 <= e - 45 ? [s2, e] : null; }   // hours nobody lists: not before 10
+  return st.k === 'later' && a >= NAP()[1] && st.a <= 1020 ? [st.a, Math.min(st.a + 90, st.b)] : null;
+};
+const slotFor = (p, day, from = -1, any = false) => {
+  const busy = any || WEB ? [] : (S.cal?.busy?.[day] ?? []).filter(([, , ti]) => !plansOn(day).some(x => x.title === ti || String(ti).startsWith(x.title.slice(0, 18)))).map(([s, e]) => [s - 30, e + 30]).sort((x, y) => x[0] - y[0]);
+  for (const [a, e] of SLOTS()) {
+    const s = Math.max(a, from); if (s > e - 45) continue; const sl = slotOpen(p, day, a, s, e); if (!sl) continue;
+    let [x, y] = sl; for (const [b0, b1] of busy) { if (b1 <= x || b0 >= y) continue; if (b0 - x >= 75) y = b0; else x = b1; }
+    if (y - x >= Math.min(45, sl[1] - sl[0])) return [x, y];
+  }
+  return null;
+};
 // how much of a hassle: booking, a drive, crowds, the nap, the cost. 1 easy, 2 some hassle, 3 a big outing
 const HWORD = ['', 'Easy', 'Some hassle', 'Big outing'];
 const hassleOf = o => {

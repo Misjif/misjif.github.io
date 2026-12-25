@@ -188,6 +188,20 @@
                     android:textColor="@color/w_soft"
                     android:textSize="15sp" />
             </LinearLayout>
+            <!-- two cells wide with no room for a row: her days off with nothing planned, in gold -->
+            <TextView
+                android:id="@+id/offbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingTop="5dp"
+                android:paddingBottom="7dp"
+                android:textColor="@color/w_gold"
+                android:textSize="14sp"
+                android:visibility="gone" />
             <!-- the next things, a row each; they share what height is left -->
             <LinearLayout
                 android:id="@+id/wrows"
