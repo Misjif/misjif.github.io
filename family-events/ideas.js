@@ -241,7 +241,7 @@ const dayWeather = (wx, day, today, clock) => {
   const story = D.dayStory(wx, day, today, clock), hi = x.hi;
   return { x, story, wet: !!story?.wet, cold: hi <= 4, hot: hi >= 31, nice: hi >= 13 && hi <= 28 && !story?.wet && x.p < 40 };
 };
-const scoreOf = (p, day, min, wx, w, win, any = false, little = false) => {   // any: a day trip suits any day (him and their son), not just days off
+const scoreOf = (p, day, min, wx, w, win, any = false, little = false) => {   // any: a day trip suits any day (him and the little one), not just days off
   if (little && p.hard) return null;   // a little one in the family: no hikes, skating or trampolines
   const st = statusOf(p, day, min, wx);
   if (['shut', 'season', 'done'].includes(st.k)) return null;

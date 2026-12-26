@@ -6,7 +6,7 @@
 let askedWrite = false;
 const calWrite = () => !WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'granted';
 const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.calWrite?.() === 'blocked') return; askedWrite = true; A.askCalWrite(); };
-// 2.12 (Brian, 23 Dec 08:52: adding and taking off "should be immediate"): the app always wrote to the phone's calendar the moment he
+// 2.12 (23 Dec 08:52: adding and taking off "should be immediate"): the app always wrote to the phone's calendar the moment he
 // tapped; what lagged was the phone sending it on to Google (and so to Google Calendar and Nori). Every change now asks the phone to
 // send it at once (CalWrite.sendSoon), removals too; a moved plan changes its own entry instead of a removal and a new one; and Your
 // plan says where the entry is: in Google, or on the phone on its way

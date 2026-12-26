@@ -2,7 +2,7 @@
 // Lexington Family Events 2.0: the painted sky at the top of Now.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 
-// THE PAINTED SKY (2.0, batch 2). The farm from Brian's Gemini picture, painted for each time of day and weather (sky/*.webp, made by
+// THE PAINTED SKY (2.0, batch 2). The farm from the owner's Gemini picture, painted for each time of day and weather (sky/*.webp, made by
 // tools/paint/appsky.py), with what moves drawn on top: clouds drifting, rain, snow, twinkling stars, and the moon crossing the night.
 // When the phone asks for less motion, nothing moves (app.css). The painting keeps its element across repaints (keepSky), so nothing jumps;
 // a new painting fades in over the one before it
@@ -15,7 +15,7 @@ const skyFile = (phase, kind) => {
 };
 // which words read on it: dark ones on a bright midday sky, light ones on every other
 const skyTone = f => (/^day-/.test(f) ? 'light' : 'dark');   // 2.13.2: a snowy day takes light ones too: dark ones faded into its gray clouds
-// THE SUN AND THE MOON (2.8, Brian, 22 Dec 20:49: "moving sun and moon (but very slowly to mimic real solar and lunar movement across
+// THE SUN AND THE MOON (2.8, 22 Dec 20:49: "moving sun and moon (but very slowly to mimic real solar and lunar movement across
 // the sky)"). Where they really are over Lexington, from the usual low-precision formulas (as in SunCalc): the sun to a fraction of a
 // degree, the moon to about a degree, with its phase and the tilt of its lit side. The view faces south (east on the left); the
 // horizon is the far ridge in the painting, and both set behind it. Every 15 seconds they move on with a 15-second glide, as slowly as

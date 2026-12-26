@@ -106,7 +106,7 @@ const drawTip = (t, e) => {
     // 2.7.2: the "?" stays lit above the shade while its tips play (at the top, if its bar has scrolled away): a second tap stops them
     (qr && qr.width ? '<button class="qbtn on tq" data-act="tipq" aria-label="Stop the tips" style="left:' + Math.round(qr.left) + 'px;top:' + Math.round(Math.max(t0, qr.top)) + 'px">?</button>' : '');
 };
-// 2.7.2: the "?" at the top of each screen that has tips, tips on or off (Brian, 22 Dec 19:54: "at the top of each screen, as a static
+// 2.7.2: the "?" at the top of each screen that has tips, tips on or off (22 Dec 19:54: "at the top of each screen, as a static
 // tutorial/tips enabler"). It plays that screen's tips; a second tap, or Skip these, stops them. Small and quiet: a gold mark on glass.
 // Where it sits: with Now's round buttons, at the end of the title on Find, Our week and Ideas, in the bar over an event or a place,
 // and at the end of every other page's top bar (it was a round button floating over the cards, bottom left)

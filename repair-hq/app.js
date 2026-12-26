@@ -541,7 +541,7 @@ function viewUpkeep() {
 function viewRepairs() {
   const done = ITEMS.filter(i => state.done[i.id]), pct = Math.round(done.length / ITEMS.length * 100);
   const fromChats = ITEMS.filter(i => i.src).length;
-  let h = mast(`<div class="eyebrow">Repairs · Whalen report 7/13/26${fromChats ? " + " + fromChats + " from your chats" : ""}</div>
+  let h = mast(`<div class="eyebrow">Repairs · From the inspection report${fromChats ? " + " + fromChats + " from your chats" : ""}</div>
     <div class="mast-row">${ring(pct, pct + "%", "done")}<div class="side"><h1 style="margin-top:0" class="num">${done.length} of ${ITEMS.length} banked</h1><p class="lede">${D.heroNote.replace(/ Tap any bubble[\s\S]*$/, "")}</p></div></div>
     <div class="tiles" role="group" aria-label="Category">${CATS.map(c => { const t = ITEMS.filter(i => i.cat === c.id), d = t.filter(i => state.done[i.id]).length;
       return `<button class="tile" style="${kv3(FAM[c.id])}" data-cat="${c.id}" aria-pressed="${view.repCat === c.id}"><span class="e">${c.icon}</span><b class="num">${d}/${t.length}</b><small>${esc(c.name.split(/[,&]/)[0].trim())}</small><div class="bar"><i style="width:${Math.round(d / t.length * 100)}%"></i></div></button>`; }).join("")}</div>`);

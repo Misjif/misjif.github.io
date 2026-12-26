@@ -25,7 +25,7 @@ const wtapsView = () => {
   let h = '<div class="info-top"><button class="round" data-act="close" aria-label="Back">' + ic('left') + '</button><h1>The widget</h1></div><div class="info-body set">';
   h += '<p class="snote">Put it on your Home screen: touch and hold an empty spot, Widgets, then Family Events. Each spot does something:</p>' + widgetDiagram();
   h += slabel('What the spots open') + '<div class="sgroup">' + WIDGET_SPOTS.map(([k, title, icon], i) => srow('wtapfor', icon, (i + 1) + '. ' + title, 'Tap to change what it opens', wtapWord(t, k), ' data-k="' + k + '"')).join('') + '</div>';
-  // 2.12.1 (Brian, 23 Dec: he looked for the widget's email here): its switch, and the rest of it, on the widget's own page too
+  // 2.12.1 (23 Dec: he looked for the widget's email here): its switch, and the rest of it, on the widget's own page too
   const m = mailNow();
   h += slabel('Your emails on it') + '<div class="sgroup">' + swrow('mailon', 'Newest emails on the widget', m.on ? 'On: beside the second and third picks, under a cover that you open.' : 'Off. On, your newest 1 to 3 emails show beside the picks, under a cover.', !!m.on, 'wmailbox') +
     (m.on ? srow('mailset', 'mail', 'Which emails, and the cover', m.access ? 'How many, which account, how it opens' : 'One more step: Android’s OK', m.access ? '' : 'Needed') : '') + '</div>';
