@@ -33,7 +33,7 @@ final class Hill {
 
     private Hill() { }
 
-    private static int colorOf(String k) {
+    static int colorOf(String k) {
         switch (k) { case "nap": return NAP; case "work": return WORK; case "need": return 0xFFFF7E57; case "yes": return YES; case "gh": return 0x85FFFFFF; case "dn": return 0x6BFFFFFF; default: return INK; }
     }
     private static int wordColor(String k) { switch (k) { case "z": return NAP; case "w": return WORK; case "n": return NEED; case "y": return YES; default: return 0xFFC9CEDF; } }
@@ -57,7 +57,7 @@ final class Hill {
         Path ground = new Path(); ground.moveTo(0, 0); ground.lineTo(w, 0); ground.lineTo(w, y1); ground.quadTo(w / 2, yc, 0, y1); ground.close();
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
         cv.save(); cv.clipPath(ground);
-        Bitmap art = sky == null ? null : art(c, sky, W);
+        Bitmap art = sky == null ? null : painting(c, "sky/" + sky, W);
         if (art != null) {   // the farm's ridge sits on the hill's line, whatever the height (sky.js, skyGeo)
             float h = Math.max(w / 1.12f, Math.max((gh - 23) / .7f, gh)), aw = h * 1.12f, y = gh - 23 - .7f * h; if (y > 0) y = 0;
             cv.drawBitmap(art, null, new RectF(-(aw - w) / 2, y, -(aw - w) / 2 + aw, y + h), p);
@@ -121,9 +121,30 @@ final class Hill {
         p.setColor(col); p.setStrokeWidth(wide); cv.drawPath(q, p);
     }
 
-    /** A painting from the app, only as large as it's shown. */
-    private static Bitmap art(Context c, String name, int need) {
+    /** A painting from the app ("sky/dusk-clear", "art/train"), only as large as it's shown. */
+    static Bitmap painting(Context c, String name, int need) {
         BitmapFactory.Options o = new BitmapFactory.Options(); o.inSampleSize = need <= 520 ? 2 : 1;   // the paintings are 1344 wide
-        try (InputStream in = c.getAssets().open("sky/" + name + ".webp")) { return BitmapFactory.decodeStream(in, null, o); } catch (IOException | RuntimeException | OutOfMemoryError e) { return null; }
+        try (InputStream in = c.getAssets().open(name + ".webp")) { return BitmapFactory.decodeStream(in, null, o); } catch (IOException | RuntimeException | OutOfMemoryError e) { return null; }
+    }
+
+    // 3.2: THE LINE'S PICTURE: the plan's own painting (or the sky) behind the top of the widget, darker where the words are and gone into the
+    // widget's own color before the stops begin. One is kept
+    private static final Map<String, Bitmap> TOPS = new LinkedHashMap<String, Bitmap>(4, .75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> e) { return size() > 2; } };
+    /** @param art the painting, "art/train" or "sky/day-clear" · @param fx where its best part is, across · @param fy and down (ui.js, ART), in hundredths · @param solid where it has
+     *  become the widget's own color, from its top · @param see where its best part should be, from the top · @param night tomorrow's plan, seen at night: darker */
+    static synchronized Bitmap head(Context c, String art, int fx, int fy, float wDp, float solid, float see, boolean night) {
+        float d = c.getResources().getDisplayMetrics().density, k = Math.min(1f, 1200f / Math.max(1f, wDp * d)), s = d * k; int W = Math.max(8, Math.round(wDp * s)), H = Math.max(8, Math.round(solid * s)); String key = art + "|" + W + "x" + H + "|" + Math.round(see) + "|" + night;
+        Bitmap had = TOPS.get(key); if (had != null && !had.isRecycled()) return had;
+        Bitmap pic = painting(c, art, W); if (pic == null) return null;
+        Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); out.setDensity(Math.round(c.getResources().getDisplayMetrics().densityDpi * k));
+        Canvas cv = new Canvas(out); cv.scale(s, s); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG); float w = wDp, h = solid;
+        float aw = w * 1.14f, ah = aw * pic.getHeight() / pic.getWidth(); if (ah < h) { aw *= h / ah; ah = h; }
+        float x = Math.max(w - aw, Math.min(0, w * .56f - aw * fx / 100f)), y = Math.max(h - ah, Math.min(0, see - ah * fy / 100f)); cv.drawBitmap(pic, null, new RectF(x, y, x + aw, y + ah), p); pic.recycle();
+        if (night) { p.setColor(0x7A060A20); cv.drawRect(0, 0, w, h, p); }
+        int PANEL = 0x000A1C29;   // colors.xml, w_panel
+        p.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x8C080C2C, 0x33080C2C, 0x5C080C2C, PANEL | 0xD6000000, PANEL | 0xFF000000}, new float[]{0, .33f, .56f, .8f, 1}, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, h + 1, p);
+        shade(cv, p, w * .2f, 30, Math.min(w * .62f, 230), 44, w, h); shade(cv, p, w * .9f, 34, Math.min(w * .42f, 160), 48, w, h); p.setShader(null);
+        TOPS.put(key, out);
+        return out;
     }
 }

@@ -17,6 +17,13 @@ final class Nav {
 
     private Nav() { }
 
+    /** 3.2: home, for the widget's "Head back": Waze goes to its own saved Home (developers.google.com/waze/deeplinks). The app doesn't know
+     *  where that is, and no other maps app is asked for it, so with those there's no button. */
+    static Intent home(Context c) {
+        if (!WAZE.equals(Taps.get(c, "gps")) || c.getPackageManager().getLaunchIntentForPackage(WAZE) == null) return null;
+        return new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?favorite=home&navigate=yes")).setPackage(WAZE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
     /** To a point (lat, lon) when there is one, else to an address or a place's name (q). */
     static Intent intent(Context c, String q, double lat, double lon, boolean point, String label) {
         String pick = Taps.get(c, "gps");

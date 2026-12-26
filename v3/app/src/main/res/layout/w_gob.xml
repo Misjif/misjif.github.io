@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.2: directions, as a round button -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/gob"
+    android:layout_width="50dp"
+    android:layout_height="50dp"
+    android:background="@drawable/w_round"
+    android:contentDescription="@string/w_go"
+    android:padding="13dp"
+    android:src="@drawable/wi_go" />
