@@ -4,7 +4,7 @@ Every plan, picture and mockup for Lexington Family Events since 3.0 was first t
 
 Brian asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
 
-<img src="pictures/screens/settings-front.jpg" width="190" alt="The options menu"> <img src="pictures/screens/widget-dial.jpg" width="190" alt="The dial widget"> <img src="pictures/screens/lock-screen-morning.jpg" width="190" alt="The lock screen"> <img src="pictures/screens/icon-held.jpg" width="190" alt="Holding the icon">
+<img src="pictures/screens/settings-front.jpg" width="175" alt="The options menu"> <img src="pictures/screens/widget-dial.jpg" width="175" alt="The dial widget"> <img src="pictures/screens/lock-screen-morning.jpg" width="175" alt="The lock screen"> <img src="pictures/screens/icon-held.jpg" width="175" alt="Holding the icon">
 
 **Contents:** [The parts](#the-parts) · [The order](#the-order) · [What waits on Brian](#what-waits-on-brian) · [What he asked for](#what-he-asked-for) · [How to build a part](#how-to-build-a-part) · [The rules](#the-rules) · [What's in this folder](#whats-in-this-folder)
 
@@ -28,18 +28,79 @@ All 178 pictures, with what each shows: [**pictures**](pictures/README.md).
 
 Five releases, each with 5 to 10 changes and one phone test, as Brian's rule says. After each one he lives with it for a few days before the next starts.
 
-| | What he'll notice | Why then | Codes |
-|---|---|---|---|
-| **3.1** | 1. The one-screen front · 2. A page for each of you · 3. What needs you, on top · 4. Each notification with its own switch, a pause, quiet hours · 5. Ages, how active, naps in the car · 6. Not for us, and how far · 7. Plans in the calendar or not, the sky still or moving · 8. Find a setting · 9. Hold something to change it, and one day's nap · 10. The eight small fixes already on the branch | Every later part adds options, and needs somewhere to put them | 62, back 63 |
-| **3.2** | 1. Three designs, one per widget · 2. The shutter · 3. The next alarm · 4. The line · 5. The dial, with five buttons · 6. Five small sizes · 7. Its page: tap a part to change it · 8. Just who, for the emails | It's what he sees most. Its page lives in the new menu | 64, back 65 |
-| **3.3** | 1. The icon, themed too · 2. The opening · 3. Holding the icon · 4. The day on the fence · 5. Its switch | They're one picture, seen in four places | 66, back 67 |
-| **3.4** | 1. Two columns on its side · 2. The tabs down the edge · 3. Panels from the side · 4. The screen saver on the counter · 5. Its night clock | It touches every page's layout, so it goes in when the pages have stopped moving | 68, back 69 |
-| **3.5** | 1. What's new · 2. Learn the app as a line · 3. Ask it · 4. The missing tips · 5. Empty pages · 6. Pictures on invitations · 7. Links open the app · 8. Better words in the calendar · 9. A reminder to leave · 10. Open it from the calendar | Tips and answers point at real buttons, so they come after the buttons | 70, back 71 |
-| **Then** | Her iPhone app on 3.x · The two phones, together · Paintings · Any town | Each waits on something from Brian | |
+### 3.1: the options menu
+
+It goes first because every later part adds options, and they need somewhere to go. [How](1-options.md)
+
+- [ ] The front on one screen
+- [ ] A page for each of you
+- [ ] What needs you, on top, with its fix
+- [ ] Each notification with its own switch, a pause, quiet hours
+- [ ] Ages that suit him, how active, naps in the car
+- [ ] "Not for us", and how far you'd drive
+- [ ] Plans in the calendar or not; the sky still or moving
+- [ ] Find a setting
+- [ ] Hold something to change it, and one day's nap
+- [ ] The eight small fixes already on the branch
+
+### 3.2: the widget
+
+It's what he sees most, and its page lives in the new menu. [How](2-widget.md)
+
+- [ ] Three designs, a choice for each widget
+- [ ] The shutter, with light when there's new mail
+- [ ] The next alarm, beside the time
+- [ ] The line
+- [ ] The dial, with its five buttons
+- [ ] Five small sizes
+- [ ] Its page: tap a part to change it
+- [ ] Just who, for the emails
+
+### 3.3: the icon, the opening, the lock screen
+
+They're one picture, seen in different places. [How](3-icon-and-opening.md), and [the lock screen](4-lock-screen.md)
+
+- [ ] The icon, in your wallpaper's colors too
+- [ ] The opening that becomes your day
+- [ ] Holding the icon: when to leave
+- [ ] The day on the farm's fence
+- [ ] Its switch
+
+### 3.4: on its side, on the counter
+
+It touches every page's layout, so it goes in once the pages have stopped moving. [How](5-on-its-side.md)
+
+- [ ] Two columns
+- [ ] The tabs down the edge
+- [ ] Panels from the side
+- [ ] The clock with your day, while it charges
+- [ ] The same at night, dim
+
+### 3.5: learning the app, and what other people see
+
+Tips and answers point at real buttons, so they come after the buttons. [How](6-learning.md), and [what others see](7-what-others-see.md)
+
+- [ ] What's new, once
+- [ ] Learn the app as a line
+- [ ] "How do I…"
+- [ ] The missing tips
+- [ ] Every empty page says what goes there
+- [ ] Pictures on invitations
+- [ ] Shared links open in the app
+- [ ] Better words in the calendar
+- [ ] A reminder when it's time to leave
+- [ ] A plan opens from the calendar
+
+### Then
+
+Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits on something from Brian. [What, and how](8-everything-else.md)
+
+### Rules for the order
 
 - **A part can move up** if he'd rather have it first. The one real tie: the widget's page (W9) needs the option list (S1), and holding the nap (S12) is best with the new Settings.
 - **If a release grows past 10 changes, or drags, split it.** Good places: 3.1 without finding and holding (S10, S12), which then come as 3.1.1; 3.2 with only the hill, the shutter and the alarm (W1 to W4), the line and the dial as 3.2.1.
 - **A bug on his phone goes first,** as its own small release, whatever is under way.
+- **Version codes:** each release takes two, its own and one higher for the way back. 3.0 was 60 and 61, so 3.1 is 62 and 63, 3.2 is 64 and 65, and so on. A small release in between takes the next two.
 
 ## What waits on Brian
 
@@ -87,7 +148,7 @@ What that comes down to: **nothing gets lost, the artwork stays, it's easy to ta
 
 **Words in a commit message:**
 
-| | |
+| Word | What happens |
 |---|---|
 | `[skip ci]` | No build. For notes and this folder |
 | `[build only]` | Builds and checks the code. About 4 minutes |
@@ -117,7 +178,7 @@ From Brian and from what we learned. They hold for every part.
 
 ## What's in this folder
 
-| | |
+| Where | What |
 |---|---|
 | `1-options.md` to `9-how-we-got-here.md` | The parts |
 | [`pictures/`](pictures/README.md) | All 178 pictures, with an index |

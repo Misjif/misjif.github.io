@@ -2,7 +2,7 @@
 
 Release **3.5**, with [what other people see](7-what-others-see.md) (see [the order](README.md#the-order)). Two small parts of it come earlier: the page What's new is opened from Settings' links, so 3.1 brings a first version of it, and each release adds its own tips.
 
-<img src="pictures/screens/whats-new.jpg" width="240" alt="What's new in 3.0"> <img src="pictures/screens/learn-the-app.jpg" width="240" alt="Learn the app, as a line with where you stopped"> <img src="pictures/screens/learn-ask.jpg" width="240" alt="Asking how to do something">
+<img src="pictures/screens/whats-new.jpg" width="32%" alt="What's new in 3.0"> <img src="pictures/screens/learn-the-app.jpg" width="32%" alt="Learn the app, as a line with where you stopped"> <img src="pictures/screens/learn-ask.jpg" width="32%" alt="Asking how to do something">
 
 **Contents:** [What you get](#what-you-get) · [The drawings](#the-drawings) · [Today](#today) · [Steps](#steps) · [Tests](#tests) · [Done when](#done-when)
 

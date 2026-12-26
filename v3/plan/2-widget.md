@@ -2,7 +2,7 @@
 
 Release **3.2** (see [the order](README.md#the-order)). Brian, 25 Dec 20:48: "For the widget, don't omit functionality, keep the email integration and privacy shutter, also keep the other shortcuts like calendar, alarm, weather, etc. it's ok to revamp the look and what you did looks great, but do a couple more mockups for it."
 
-<img src="pictures/screens/widget-hill.jpg" width="240" alt="The hill widget"> <img src="pictures/screens/widget-line.jpg" width="240" alt="The line widget"> <img src="pictures/screens/widget-dial.jpg" width="240" alt="The dial widget">
+<img src="pictures/screens/widget-hill.jpg" width="32%" alt="The hill widget"> <img src="pictures/screens/widget-line.jpg" width="32%" alt="The line widget"> <img src="pictures/screens/widget-dial.jpg" width="32%" alt="The dial widget">
 
 **Contents:** [What you get](#what-you-get) · [The drawings](#the-drawings) · [Nothing gets lost](#nothing-gets-lost) · [What each part opens](#what-each-part-opens) · [The shutter](#the-shutter) · [Sizes and colors](#sizes-and-colors) · [Steps](#steps) · [What Android won't do](#what-android-wont-do) · [Tests](#tests) · [Done when](#done-when)
 

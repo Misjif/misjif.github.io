@@ -2,7 +2,7 @@
 
 Release **3.3**, with [the icon and the opening](3-icon-and-opening.md) (see [the order](README.md#the-order)).
 
-<img src="pictures/screens/lock-screen-morning.jpg" width="200" alt="Lock screen in the morning"> <img src="pictures/screens/lock-screen-nap.jpg" width="200" alt="Lock screen during the nap, in the snow"> <img src="pictures/screens/lock-screen-evening.jpg" width="200" alt="Lock screen in the evening"> <img src="pictures/screens/lock-screen-night.jpg" width="200" alt="Lock screen at night">
+<img src="pictures/screens/lock-screen-morning.jpg" width="175" alt="Lock screen in the morning"> <img src="pictures/screens/lock-screen-nap.jpg" width="175" alt="Lock screen during the nap, in the snow"> <img src="pictures/screens/lock-screen-evening.jpg" width="175" alt="Lock screen in the evening"> <img src="pictures/screens/lock-screen-night.jpg" width="175" alt="Lock screen at night">
 
 **Contents:** [What you get](#what-you-get) · [How it reads](#how-it-reads) · [Where the fence is](#where-the-fence-is) · [Steps](#steps) · [Where it will differ from the drawing](#where-it-will-differ-from-the-drawing) · [Tests](#tests) · [Done when](#done-when)
 

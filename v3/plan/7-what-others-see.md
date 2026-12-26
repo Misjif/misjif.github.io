@@ -2,7 +2,7 @@
 
 Release **3.5**, with [learning the app](6-learning.md) (see [the order](README.md#the-order)).
 
-<img src="pictures/screens/invitation-in-a-text.jpg" width="240" alt="An invitation in a text message"> <img src="pictures/screens/plan-in-a-calendar.jpg" width="240" alt="A plan in a calendar app"> <img src="pictures/screens/settings-on-her-iphone.jpg" width="240" alt="Settings in her iPhone app">
+<img src="pictures/screens/invitation-in-a-text.jpg" width="32%" alt="An invitation in a text message"> <img src="pictures/screens/plan-in-a-calendar.jpg" width="32%" alt="A plan in a calendar app"> <img src="pictures/screens/settings-on-her-iphone.jpg" width="32%" alt="Settings in her iPhone app">
 
 **Contents:** [What you get](#what-you-get) · [An invitation in a text](#an-invitation-in-a-text) · [A plan in the calendar](#a-plan-in-the-calendar) · [Steps](#steps) · [Tests](#tests) · [Done when](#done-when)
 

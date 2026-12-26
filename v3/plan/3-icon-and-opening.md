@@ -2,7 +2,7 @@
 
 Release **3.3**, with [the lock screen](4-lock-screen.md) (see [the order](README.md#the-order)).
 
-<img src="pictures/screens/opening-1.jpg" width="200" alt="The opening: a white line that is also a house, with a light in it"> <img src="pictures/screens/opening-2.jpg" width="200" alt="The line stretching into the day's hill"> <img src="pictures/screens/icon-held.jpg" width="200" alt="What comes up when you hold the icon">
+<img src="pictures/screens/opening-1.jpg" width="32%" alt="The opening: a white line that is also a house, with a light in it"> <img src="pictures/screens/opening-2.jpg" width="32%" alt="The line stretching into the day's hill"> <img src="pictures/screens/icon-held.jpg" width="32%" alt="What comes up when you hold the icon">
 
 **Contents:** [What you get](#what-you-get) · [The icon](#the-icon) · [The opening](#the-opening) · [Holding the icon](#holding-the-icon) · [Steps](#steps) · [Tests](#tests) · [Done when](#done-when)
 

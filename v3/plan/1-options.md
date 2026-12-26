@@ -2,7 +2,7 @@
 
 Release **3.1** (see [the order](README.md#the-order)). Brian, 25 Dec 20:48: "what about the options menu? It needs an overhaul as well, it's gotten a bit populated with options and may end up having even more options, it needs to be less confusing."
 
-<img src="pictures/screens/settings-front.jpg" width="240" alt="The new Settings page: the family on the hill, five rows, a search field"> <img src="pictures/screens/settings-needs-you.jpg" width="240" alt="The same page when something needs him"> <img src="pictures/screens/settings-a-year-later.jpg" width="240" alt="The same page with twice as many options">
+<img src="pictures/screens/settings-front.jpg" width="32%" alt="The new Settings page: the family on the hill, five rows, a search field"> <img src="pictures/screens/settings-needs-you.jpg" width="32%" alt="The same page when something needs him"> <img src="pictures/screens/settings-a-year-later.jpg" width="32%" alt="The same page with twice as many options">
 
 **Contents:** [What you get](#what-you-get) · [The drawings](#the-drawings) · [Why this one](#why-this-one) · [The rules](#the-rules) · [Where every option goes](#where-every-option-goes) · [The pages](#the-pages) · [Steps](#steps) · [Where the app will differ from the drawings](#where-the-app-will-differ-from-the-drawings) · [Tests](#tests) · [Done when](#done-when)
 
