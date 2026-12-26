@@ -24,6 +24,7 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.format.DateFormat;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.TypefaceSpan;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.SizeF;
@@ -142,13 +143,14 @@ public class EventsWidget extends AppWidgetProvider {
         long now = System.currentTimeMillis(), at = 0;
         if (out != null && now < out.optLong("end")) {
             long leave = out.optLong("leave"), start = out.optLong("start");
-            if (leave > now) { long left = leave - now, k = (left + MIN - 1) / MIN, step = left > HOUR ? 5 : 1; at = leave - Math.max(0, k - step) * MIN; }
-            else if (start > now) at = start;
-            else at = out.optLong("end");
+            at = leave > now ? step(leave, now) : start > now ? start : step(out.optLong("end"), now);   // 3.2: out, the minutes to heading back
         }
         if (at > now) am.set(AlarmManager.RTC, at, pi); else am.cancel(pi);
     }
 
+
+    /** The next time its minutes change: every 5 until an hour before, then each one. */
+    private static long step(long to, long now) { long left = to - now, k = (left + MIN - 1) / MIN, by = left > HOUR ? 5 : 1; return to - Math.max(0, k - by) * MIN; }
 
     /** 1.16: the date opens Nori (his family calendar app); without it, the Google Calendar app; without that, this app. */
     static PendingIntent nori(Context c) {
@@ -190,19 +192,19 @@ public class EventsWidget extends AppWidgetProvider {
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }
     @Override public void onEnabled(Context c) { RefreshJob.keep(c); GmailSync.keep(c); }
     @Override public void onDisabled(Context c) { RefreshJob.stop(c); }
-    @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = prefs(c).edit(); for (int id : ids) e.remove("sel." + id); e.apply(); }
+    @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = prefs(c).edit(); for (int id : ids) e.remove("sel." + id).remove("filt." + id).remove("pick." + id).remove("design:" + id); e.apply(); }
 
     @Override
     public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
         String a = i.getAction();
-        if (TICK.equals(a)) { updateAll(c); return; }
+        if (TICK.equals(a) || AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED.equals(a)) { updateAll(c); return; }   // 3.2: the next alarm, beside the time
         int id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (DAY.equals(a) && id != AppWidgetManager.INVALID_APPWIDGET_ID) { prefs(c).edit().putLong("sel." + id, i.getLongExtra("d", 0)).putString("filt." + id, "all").putBoolean("pick." + id, false).apply(); update(c, AppWidgetManager.getInstance(c), id); }   // a day: its full list
         else if (MAIL.equals(a)) {   // 2.12: the emails' cover: opened (a tap on it, or the corner button) or closed again (the corner)
             if (!i.hasExtra("open")) return;   // a tap on the cover that only keeps it closed (the corner opens it)
             boolean open = i.getBooleanExtra("open", false);
-            MailListener.prefs(c).edit().putLong("openAt", open ? System.currentTimeMillis() : 0).apply();
+            MailListener.prefs(c).edit().putLong("openAt", open ? System.currentTimeMillis() : 0).putLong("seenAt", System.currentTimeMillis()).apply();   // 3.2: seen, so the light behind the shutter goes out
             if (open) coverLater(c);
             updateAll(c);
         }
@@ -253,20 +255,54 @@ public class EventsWidget extends AppWidgetProvider {
         try { return new JSONObject(s); } catch (JSONException e) { return null; }
     }
 
+    /** 3.2: the widget's design, his pick for each (Designs.java). One that has none yet (placed before 3.2, or just now) gets his last pick, or the hill. */
+    static String design(Context c, int id) {
+        SharedPreferences p = prefs(c); String d = p.getString("design:" + id, null);
+        if (d == null) { d = p.getString("design", Designs.HILL); if (id != AppWidgetManager.INVALID_APPWIDGET_ID) p.edit().putString("design:" + id, d).apply(); }
+        return d;
+    }
+    /** His pick: for one widget, or (id 0) for them all; either way the next one placed starts with it. False for a design there isn't. */
+    static boolean setDesign(Context c, int id, String d) {
+        if (!Designs.HILL.equals(d) && !Designs.LINE.equals(d) && !Designs.DIAL.equals(d)) return false;
+        SharedPreferences.Editor e = prefs(c).edit().putString("design", d); if (id > 0) e.putString("design:" + id, d); else for (int k : placed(c)) e.putString("design:" + k, d);
+        e.apply(); updateAll(c); return true;
+    }
+    /** The ones on his Home screen, for Settings: [{id, d: its design, w, h: its size in points, upright}]. */
+    static String list(Context c) {
+        JSONArray a = new JSONArray(); AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : placed(c)) { Bundle o = m.getAppWidgetOptions(id); try { a.put(new JSONObject().put("id", id).put("d", design(c, id)).put("w", o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)).put("h", o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0))); } catch (JSONException ignored) { } }
+        return a.toString();
+    }
+    /** The widget as it would look now in a design, drawn by the app off screen (the main thread): {pic: a picture, at: {part: [x, y, w, h] in points}}. */
+    static String picture(Context c, String look, int w, int h) throws JSONException {
+        JSONObject m = model(c); if (m == null) return "{}"; float d = c.getResources().getDisplayMetrics().density; int W = Math.round(w * d), H = Math.round(h * d);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(c); View v = Designs.still(c, m, look, LocalDate.now(ZONE).toEpochDay(), w, h).apply(c, box); box.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        box.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY)); box.layout(0, 0, W, H);
+        float k = Math.min(1, 1080f / W); Bitmap b = Bitmap.createBitmap(Math.round(W * k), Math.round(H * k), Bitmap.Config.ARGB_8888); android.graphics.Canvas cv = new android.graphics.Canvas(b); cv.scale(k, k);
+        android.graphics.Path edge = new android.graphics.Path(); edge.addRoundRect(new android.graphics.RectF(0, 0, W, H), 28 * d, 28 * d, android.graphics.Path.Direction.CW); cv.clipPath(edge); box.draw(cv);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, out); b.recycle();
+        JSONObject at = new JSONObject(); Object[][] P = {{"clock", R.id.wclk}, {"date", R.id.title}, {"wx", R.id.wx}, {"mail", R.id.shut}, {"mail", R.id.fm}, {"mail", R.id.rnd}};
+        for (Object[] p : P) { View x = box.findViewById((Integer) p[1]); if (x == null || !x.isShown() && !shown(x, box) || x.getWidth() < 4 || at.has((String) p[0])) continue; android.graphics.Rect r = new android.graphics.Rect(0, 0, x.getWidth(), x.getHeight()); box.offsetDescendantRectToMyCoords(x, r); at.put((String) p[0], new JSONArray().put(Math.round(r.left / d)).put(Math.round(r.top / d)).put(Math.round(r.width() / d)).put(Math.round(r.height() / d))); }
+        return new JSONObject().put("pic", "data:image/webp;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)).put("at", at).put("w", w).put("h", h).toString();
+    }
+    private static boolean shown(View x, View box) { for (View q = x; q != null && q != box; q = q.getParent() instanceof View ? (View) q.getParent() : null) if (q.getVisibility() != View.VISIBLE) return false; return true; }
+
+    static int[] placed(Context c) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, EventsWidget.class)); }
+
     static void update(Context c, AppWidgetManager m, int id) {
         try {
-            JSONObject model = model(c);
+            JSONObject model = model(c); String look = design(c, id);
             long today = LocalDate.now(ZONE).toEpochDay();
             if (model == null) { m.updateAppWidget(id, first(c)); return; }
             Bundle o = m.getAppWidgetOptions(id);
             if (Build.VERSION.SDK_INT >= 31) {   // 3.0: drawn for the exact sizes the Home screen shows it at (upright, and on its side), so the hill fits it and no row is cut
                 Map<SizeF, RemoteViews> map = new ArrayMap<>();
                 @SuppressWarnings("deprecation") ArrayList<SizeF> L = o == null ? null : o.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
-                if (L != null) for (SizeF z : L) if (map.size() < 4 && z.getWidth() > 40 && z.getHeight() > 30) map.put(new SizeF(z.getWidth(), z.getHeight()), draw(c, model, id, today, z.getWidth(), z.getHeight()));
+                if (L != null) for (SizeF z : L) if (map.size() < 4 && z.getWidth() > 40 && z.getHeight() > 30) map.put(new SizeF(z.getWidth(), z.getHeight()), Designs.draw(c, model, look, id, today, z.getWidth(), z.getHeight()));
                 if (!map.isEmpty()) { m.updateAppWidget(id, new RemoteViews(map)); return; }
             }
             int w = o == null ? 374 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 374), h = o == null ? 300 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 300);
-            m.updateAppWidget(id, draw(c, model, id, today, w <= 0 ? 374 : w, h <= 0 ? 300 : h));
+            m.updateAppWidget(id, Designs.draw(c, model, look, id, today, w <= 0 ? 374 : w, h <= 0 ? 300 : h));
         } catch (Exception e) {
             Log.w(TAG, "drawing: " + e);
         }
@@ -294,7 +330,7 @@ public class EventsWidget extends AppWidgetProvider {
         boolean night = "night".equals(phase), wet = "rain".equals(g) || "drizzle".equals(g) || "storm".equals(g);
         return "snow".equals(g) ? (night ? "snow-night" : "snow-day") : wet || "cloud".equals(g) || "fog".equals(g) ? (night ? "rain-night" : "rain-day") : phase + ("clear".equals(g) ? "-clear" : "-cloudy");
     }
-    private static String deg(double t, boolean f) { return Math.round(f ? t * 1.8 + 32 : t) + "°"; }
+    static String deg(double t, boolean f) { return Math.round(f ? t * 1.8 + 32 : t) + "°"; }
 
     /** 3.0.1: the app's Time setting, for what's drawn outside the page (the countdown, the small widgets): 24-hour, or like the phone */
     static boolean h24(Context c) { JSONObject m = model(c); String clk = m == null ? "auto" : m.optString("clk", "auto"); return "24".equals(clk) || !"12".equals(clk) && DateFormat.is24HourFormat(c); }
@@ -305,7 +341,7 @@ public class EventsWidget extends AppWidgetProvider {
         return (n / 60 % 12 == 0 ? 12 : n / 60 % 12) + (n % 60 == 0 ? "" : String.format(Locale.US, ":%02d", n % 60)) + (n < 720 ? " AM" : " PM");
     }
 
-    private static int sky(String g, boolean night) {
+    static int sky(String g, boolean night) {
         switch (g) {
             case "clear": return night ? R.drawable.ws_clear_n : R.drawable.ws_clear;
             case "partly": return night ? R.drawable.ws_partly_n : R.drawable.ws_partly;
@@ -319,7 +355,7 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
 
-    private static JSONObject dayAt(JSONArray days, long d) {
+    static JSONObject dayAt(JSONArray days, long d) {
         for (int k = 0; days != null && k < days.length(); k++) { JSONObject o = days.optJSONObject(k); if (o != null && o.optLong("d") == d) return o; }
         return null;
     }
@@ -371,20 +407,20 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** 2.12: open (or close) the emails' cover; with neither, a tap that only keeps it closed */
-    private static PendingIntent mailCover(Context c, Boolean open) {
+    static PendingIntent mailCover(Context c, Boolean open) {
         Intent i = new Intent(c, EventsWidget.class).setAction(MAIL).setData(Uri.parse("fe-widget://mail/" + (open == null ? "stay" : open ? "open" : "close")));
         if (open != null) i.putExtra("open", (boolean) open);
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** 2.12: one email on the widget: opens that email (MailOpen) */
-    private static PendingIntent mailOpen(Context c, String key, int k) {
+    static PendingIntent mailOpen(Context c, String key, int k) {
         Intent i = new Intent(c, MailOpen.class).setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(key))).putExtra("k", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** 2.12.2: the email app itself (MailOpen with no email to open), from "No new email yet" */
-    private static PendingIntent mailApp(Context c) {
+    static PendingIntent mailApp(Context c) {
         Intent i = new Intent(c, MailOpen.class).setData(Uri.parse("fe-mail://app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
@@ -407,7 +443,7 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** The app, at one of his plans: its outing, or an invitation (day, for when the plan is gone). */
-    private static PendingIntent openPlan(Context c, String plan, long day, long today) {
+    static PendingIntent openPlan(Context c, String plan, long day, long today) {
         if (plan == null || plan.isEmpty()) return openApp(c, "day/" + day, null, day, null);
         Intent i = new Intent(c, MainActivity.class).setAction(OPEN).setData(Uri.parse("fe-open://plan/" + Uri.encode(plan))).putExtra("plan", plan).putExtra("day", Math.max(day, today)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -421,7 +457,7 @@ public class EventsWidget extends AppWidgetProvider {
 
     /** The phone's own alarms (its Clock app), from a tap on the time. */
     /** The phone's own forecast: Pixel Weather where it's there, else a search for the weather (the Google app shows the forecast), else the app. */
-    private static PendingIntent weather(Context c) {
+    static PendingIntent weather(Context c) {
         PendingIntent mine = Taps.picked(c, "wx", 7); if (mine != null) return mine;   // 2.4: his pick in Settings
         if ("app".equals(Taps.get(c, "wx"))) return openApp(c, "wx", null, LocalDate.now(ZONE).toEpochDay(), null);
         PackageManager pm = c.getPackageManager();
@@ -432,7 +468,7 @@ public class EventsWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 7, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    private static PendingIntent alarms(Context c) {
+    static PendingIntent alarms(Context c) {
         PendingIntent mine = Taps.picked(c, "clock", 2); if (mine != null) return mine;   // 2.4: his pick in Settings
         if ("app".equals(Taps.get(c, "clock"))) return openApp(c, "clock", null, -1, null);
         return PendingIntent.getActivity(c, 2, new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -481,9 +517,9 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** The height a line of words takes, in dp, at a size; and how many lines some words need across a width. */
-    private static float wideOf(Context c, String t, float sp, boolean medium) { return paint(c, sp, medium).measureText(t) / c.getResources().getDisplayMetrics().density; }   // how wide words are, in dp
-    private static float lineH(Context c, float sp, boolean medium) { TextPaint p = paint(c, sp, medium); Paint.FontMetrics f = p.getFontMetrics(); return (f.descent - f.ascent) / c.getResources().getDisplayMetrics().density; }
-    private static int linesOf(Context c, String t, float sp, boolean medium, float dp) {
+    static float wideOf(Context c, String t, float sp, boolean medium) { return paint(c, sp, medium).measureText(t) / c.getResources().getDisplayMetrics().density; }   // how wide words are, in dp
+    static float lineH(Context c, float sp, boolean medium) { TextPaint p = paint(c, sp, medium); Paint.FontMetrics f = p.getFontMetrics(); return (f.descent - f.ascent) / c.getResources().getDisplayMetrics().density; }
+    static int linesOf(Context c, String t, float sp, boolean medium, float dp) {
         TextPaint p = paint(c, sp, medium); int px = Math.max(40, Math.round(dp * c.getResources().getDisplayMetrics().density));
         return StaticLayout.Builder.obtain(t, 0, t.length(), p, px).setIncludePad(false).build().getLineCount();
     }
@@ -495,13 +531,13 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** Minutes in words, as the app says them (ui.js, durSay): "20 minutes", "an hour and a half". */
-    private static String mins(long m) {
+    static String mins(long m) {
         if (m < 2) return "a minute";
         if (m < 20) return m + " minutes";
         long r = Math.round(m / 5.0) * 5;
         return r < 55 ? r + " minutes" : r <= 70 ? "an hour" : "an hour and a half";
     }
-    private static String dayWord(long d, long today) { return d == today ? "Today" : d == today + 1 ? "Tomorrow" : LocalDate.ofEpochDay(d).format(WEEKDAY); }
+    static String dayWord(long d, long today) { return d == today ? "Today" : d == today + 1 ? "Tomorrow" : LocalDate.ofEpochDay(d).format(WEEKDAY); }
     private static String dayShort(long d, long today) { return d == today ? "Today" : LocalDate.ofEpochDay(d).format(d < today + 7 ? WD : MONDAY); }
 
     /** What comes first: the first of the app's answers that's still good (widgetmodel.js, widgetLeads). */
@@ -523,10 +559,10 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     /** A sentence too long for one line: its first part ("Until 10 PM."), or without its time ("Lexington Children’s Museum"). */
-    private static String brief1(String t) { int k = t.indexOf(". "); return k > 5 ? t.substring(0, k + 1) : t.replaceAll(",? at \\d[\\d:]*(.[AP]M)?$", ""); }
+    static String brief1(String t) { int k = t.indexOf(". "); return k > 5 ? t.substring(0, k + 1) : t.replaceAll(",? at \\d[\\d:]*(.[AP]M)?$", ""); }
 
     /** One row: when (or its icon), what, a word at the right; what a tap does, and two quick taps at the right. */
-    private static final class Line {
+    static final class Line {
         String a = "", r = "", say = "", rsay = "", slot = "", key = ""; CharSequence t = ""; int icon = 0, end = 0, rank = 99, order = 99, rtint = SOFT, atint = INK; boolean again = false; PendingIntent tap, rtap;
     }
     /** A name in its short form, when the app gave one (widgetmodel.js, nameShort). */
@@ -534,7 +570,7 @@ public class EventsWidget extends AppWidgetProvider {
     private static Line line(int rank, int order) { Line x = new Line(); x.rank = rank; x.order = order; return x; }
 
     /** The next things, the most useful first (rank), each with its place in the list (order). */
-    private static List<Line> linesFor(Context c, JSONObject m, int id, JSONObject lead, long now, long today) {
+    static List<Line> linesFor(Context c, JSONObject m, int id, JSONObject lead, long now, long today) {
         List<Line> L = new ArrayList<>(); SharedPreferences p = prefs(c); Set<String> had = new HashSet<>();
         String leadId = lead == null ? "" : lead.optString("pg") + "|" + lead.optString("o") + "|" + lead.optString("i");
         if (lead != null) had.add(lead.optString("t", lead.optString("h")));
@@ -583,7 +619,7 @@ public class EventsWidget extends AppWidgetProvider {
         }
         return L;
     }
-    private static String offSay(JSONObject off) { int n = off.optInt("n", 1); String w = off.optString("w", "her"); return "Nothing planned on " + (n == 1 ? w + " day off" : n + " of " + w + " days off") + " in the next 10 days. Opens them, to plan one or keep time free."; }
+    static String offSay(JSONObject off) { int n = off.optInt("n", 1); String w = off.optString("w", "her"); return "Nothing planned on " + (n == 1 ? w + " day off" : n + " of " + w + " days off") + " in the next 10 days. Opens them, to plan one or keep time free."; }
     private static String cap(String s) { return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.US) + s.substring(1); }
     private static void swap(Context c, Line x, int id, String slot, String key, String label) {
         SharedPreferences p = prefs(c); x.slot = slot; x.key = key;
@@ -591,7 +627,7 @@ public class EventsWidget extends AppWidgetProvider {
         x.rtap = swapTap(c, id, slot, key); x.rsay = (x.again ? "Tap again for another idea: " : "Another idea, with two quick taps: ") + label;
     }
 
-    private static RemoteViews lineView(Context c, Line x, float minH, boolean wide) {
+    static RemoteViews lineView(Context c, Line x, float minH, boolean wide) {
         RemoteViews r = new RemoteViews(c.getPackageName(), wide ? R.layout.w_line : R.layout.w_line2);
         if (!wide) {   // two cells wide: when it is over what it is, each with the whole width
             String over = x.icon == 0 ? x.a + (x.r.isEmpty() ? "" : ", " + x.r.substring(0, 1).toLowerCase(Locale.US) + x.r.substring(1)) : x.r;
@@ -601,6 +637,7 @@ public class EventsWidget extends AppWidgetProvider {
             return r;
         }
         r.setViewVisibility(R.id.la, x.icon == 0 ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.li, x.icon == 0 ? View.GONE : View.VISIBLE);
+        float fs = c.getResources().getConfiguration().fontScale; if (fs > 1.3f) r.setTextViewTextSize(R.id.la, TypedValue.COMPLEX_UNIT_SP, 14.5f * 1.3f / fs);   // its column keeps its width
         if (x.icon == 0) { r.setTextViewText(R.id.la, x.a); r.setTextColor(R.id.la, x.atint); } else { r.setImageViewResource(R.id.li, x.icon); r.setInt(R.id.li, "setColorFilter", x.rtint == GOLD ? GOLD : INK); }
         r.setTextViewText(R.id.lt, x.t);
         String end = x.again ? "Again" : x.r;
@@ -617,11 +654,11 @@ public class EventsWidget extends AppWidgetProvider {
     // ---------- THE EMAILS: the newest one to three (his pick), under a cover that opens his way (a tap, the corner button, or a swipe up in a
     // list) and comes back by itself. The cover is there whether or not any email has come (23 Dec: "its function needs to be solely
     // tied to itself, not to any emails") ----------
-    private static final class Mail {
-        String how = "tap"; int n = 3, auto = 1, count = 0; boolean access, gneed, open; JSONArray items;
+    static final class Mail {
+        String how = "tap"; int n = 3, auto = 1, count = 0, fresh = 0; boolean access, gneed, open, who; JSONArray items;   // fresh: come since he last looked; who: just who they're from, not what about
         boolean swipe() { return "swipe".equals(how) && access && Build.VERSION.SDK_INT >= 31; }
     }
-    private static Mail mailOf(Context c) {
+    static Mail mailOf(Context c) {
         if (!MailListener.on(c)) return null;
         SharedPreferences mp = MailListener.prefs(c); Mail x = new Mail();
         x.how = mp.getString("how", "tap"); x.n = Math.max(1, Math.min(3, mp.getInt("n", 3))); x.auto = mp.getInt("auto", 1);
@@ -630,163 +667,53 @@ public class EventsWidget extends AppWidgetProvider {
         // in again shows as that, in place of the emails (they'd be getting old)
         x.gneed = GmailSync.needsSignIn(c); x.access = !x.gneed && (GmailSync.signedIn(c) || MailListener.allowed(c)); x.open = at > 0 && (x.auto <= 0 || now - at < x.auto * 60_000L);
         x.items = x.access ? MailListener.state(c).optJSONArray("items") : null; x.count = x.items == null ? 0 : Math.min(x.n, x.items.length());
+        // 3.2: which are new: they came after he last opened the shutter (or an email, or the app), and he hasn't read them in Gmail since
+        long seen = mp.getLong("seenAt", 0); x.who = mp.getBoolean("who", false);
+        for (int k = 0; k < x.count; k++) { JSONObject o = x.items.optJSONObject(k); if (o != null && o.optLong("at") > seen && !(o.optBoolean("g") && !o.optBoolean("u", true))) x.fresh++; }
         return x;
     }
     /** An email in a row: who in ink, about what in a softer one. */
-    private static CharSequence mailWords(String from, String subj) {
-        SpannableStringBuilder b = new SpannableStringBuilder(from);
+    static CharSequence mailWords(String from, String subj) {
+        SpannableStringBuilder b = new SpannableStringBuilder(from); b.setSpan(new TypefaceSpan("sans-serif-medium"), 0, from.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (!subj.isEmpty()) { b.append("  ").append(subj); b.setSpan(new ForegroundColorSpan(SOFT), from.length(), b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); }
         return b;
     }
-    private static String when(Context c, JSONObject m, long at, long today) {
+    static String when(Context c, JSONObject m, long at, long today) {
         if (at <= 0) return "";
         java.time.ZonedDateTime z = java.time.Instant.ofEpochMilli(at).atZone(ZONE); long d = z.toLocalDate().toEpochDay();
         return d == today ? hm(m, c, z.getHour() * 60 + z.getMinute()).replaceAll(" [AP]M$", "") : d > today - 7 ? z.toLocalDate().format(WD) : z.toLocalDate().format(MONDAY);
     }
-    /** The rows the emails take: one while they're covered; while they're open, one each (as many as there's room for). */
-    private static List<Line> mailLines(Context c, JSONObject m, Mail x, int room, long today) {
-        List<Line> L = new ArrayList<>(); boolean corner = "corner".equals(x.how);
-        if (!x.access) {
-            Line r = line(1, 40); r.icon = R.drawable.wi_mail; r.t = x.gneed ? "Sign in to Gmail again" : "Email is off"; r.r = x.gneed ? "Sign in" : "Turn it on"; r.rtint = GOLD; r.tap = openPage(c, "mail");
-            r.say = x.gneed ? "Google asks you to sign in to Gmail again. Opens the app's email settings." : "Email is off. Opens the app to turn it on."; L.add(r); return L;
-        }
-        if (!x.open) {
-            Line r = line(1, 40); r.icon = R.drawable.wi_mail; r.t = x.count == 0 ? "Emails" : x.count + (x.count == 1 ? " email" : " emails");
-            if (corner) { r.end = R.drawable.wi_eye; r.rtap = mailCover(c, true); r.rsay = "Show the emails"; r.tap = mailCover(c, null); r.say = "Emails, covered. The corner button shows them."; }
-            else { r.r = "Tap to uncover"; r.tap = mailCover(c, true); r.say = "Emails, covered. Tap to show them."; }
-            L.add(r); return L;
-        }
-        for (int k = 0; k < Math.max(1, Math.min(room, x.count)); k++) {
-            JSONObject o = x.items == null ? null : x.items.optJSONObject(k); Line r = line(-3 + k, 40 + k);
-            if (o == null || x.count == 0) { r.icon = R.drawable.wi_mail; r.t = "No new email yet"; r.tap = mailApp(c); r.say = "No new email yet. Opens your email app."; }
-            else { String f = o.optString("f"), s = o.optString("s"); r.a = when(c, m, o.optLong("at"), today); if (r.a.isEmpty()) r.icon = R.drawable.wi_mail; r.t = mailWords(f, s); r.tap = mailOpen(c, o.optString("k"), k); r.say = "Email from " + f + ": " + s + ". Opens it."; }
-            if (k == 0) { r.end = R.drawable.wi_eyeoff; r.rtap = mailCover(c, false); r.rsay = "Cover the emails"; }   // there to cover them again early
-            L.add(r);
-        }
-        return L;
+    /** Where what comes first goes: the plan's page, the event's, the place's, or the day. */
+    static PendingIntent openLead(Context c, JSONObject lead, long today) {
+        return lead == null || "rest".equals(lead.optString("k")) ? openApp(c, "head/" + today, null, today, null) : lead.has("pg") ? openPlan(c, lead.optString("pg"), lead.optLong("d", today), today) : lead.has("o") ? openApp(c, "lead/" + lead.optString("o"), lead.optString("o"), lead.optLong("d", today), null) : openPlace(c, "lead/" + lead.optString("i"), lead.optString("i"), lead.optLong("d", today));
     }
-    /** The swipe (Android 12 on): a list of two pages, the cover first; each is exactly as tall as the list. */
-    @android.annotation.TargetApi(31)
-    private static void mailSwipe(Context c, RemoteViews v, JSONObject m, Mail x, float hp, long today, String[] over, Intent go) {
-        v.setViewVisibility(R.id.mlist, View.VISIBLE); v.setViewLayoutHeight(R.id.mlist, hp, TypedValue.COMPLEX_UNIT_DIP);
-        String pkg = c.getPackageName(); RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
-        RemoteViews cov = new RemoteViews(pkg, R.layout.w_mailcov); cov.setViewLayoutHeight(R.id.mcrow, hp, TypedValue.COMPLEX_UNIT_DIP);
-        cov.setViewVisibility(R.id.mclead, over == null ? View.GONE : View.VISIBLE);   // on a short widget what comes first is on the cover, and slides away with it
-        if (over != null) { cov.setTextViewText(R.id.mcbig, over[0]); cov.setTextViewText(R.id.mcsub, over[1]); cov.setContentDescription(R.id.mclead, over[2]); cov.setOnClickFillInIntent(R.id.mclead, go); }
-        cov.setTextViewText(R.id.mcrown, x.count == 0 ? "Emails" : x.count + (x.count == 1 ? " email" : " emails")); cov.setTextViewText(R.id.mcrowt, "Swipe up to show"); cov.setContentDescription(R.id.mcrow, "Emails, covered. Swipe up to show them."); b.addItem(1L, cov);
-        RemoteViews card = new RemoteViews(pkg, R.layout.w_mailcard); card.setViewLayoutHeight(R.id.mcard, hp, TypedValue.COMPLEX_UNIT_DIP);
-        int fit = Math.max(1, (int) Math.floor(hp / 27)), show = Math.min(x.count, fit);   // as many as there's room for
-        for (int k = 0; k < 3; k++) {
-            JSONObject o = k < show && x.items != null ? x.items.optJSONObject(k) : null; card.setViewVisibility(MCROW[k], o == null && k > 0 ? View.GONE : View.VISIBLE);   // the host can reuse a page's views: set every time
-            if (o == null) { if (k == 0) { card.setTextViewText(MCAT[0], ""); card.setTextViewText(MCFROM[0], "No new email yet"); card.setOnClickFillInIntent(MCROW[0], new Intent().setData(Uri.parse("fe-mail://app"))); card.setContentDescription(MCROW[0], "No new email yet. Opens your email app."); } continue; }
-            String f = o.optString("f"), s = o.optString("s"); card.setTextViewText(MCAT[k], when(c, m, o.optLong("at"), today)); card.setTextViewText(MCFROM[k], mailWords(f, s));
-            card.setOnClickFillInIntent(MCROW[k], new Intent().setData(Uri.parse("fe-mail://" + k + "/" + Uri.encode(o.optString("k")))).putExtra("k", o.optString("k"))); card.setContentDescription(MCROW[k], "Email from " + f + ": " + s + ". Opens it.");
-        }
-        b.addItem(2L, card); v.setRemoteAdapter(R.id.mlist, b.build());
-        v.setPendingIntentTemplate(R.id.mlist, PendingIntent.getActivity(c, 3, new Intent(c, MailOpen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        // the widget can't tell when he swiped, so with "covers again" set it slides back to the cover at every redraw, and redraws after his
-        // minutes while the phone is in use (an alarm that never wakes it)
-        if (x.auto > 0) { v.setScrollPosition(R.id.mlist, 0); recoverLater(c, x.auto); }
-    }
-    private static final int[] MCROW = {R.id.mc1, R.id.mc2, R.id.mc3}, MCFROM = {R.id.mcf1, R.id.mcf2, R.id.mcf3}, MCAT = {R.id.mca1, R.id.mca2, R.id.mca3};
-
-    private static RemoteViews draw(Context c, JSONObject model, int id, long today, float w, float h) {
-        String pkg = c.getPackageName(); long now = System.currentTimeMillis(); float fs = c.getResources().getConfiguration().fontScale;
-        boolean wide = w >= 230, bar = wide && h < 108, full = wide && h >= 540, tiny = !wide && h < 108;
-        RemoteViews v = new RemoteViews(pkg, bar ? R.layout.w_bar : R.layout.w_main);
-        JSONObject day = dayAt(model.optJSONArray("days"), today), x = day == null ? null : day.optJSONObject("x"), nw = model.optJSONObject("now"), lead = leadOf(model, now), off = model.optJSONObject("off");
-        boolean f = !"C".equals(model.optString("unit", "F")); int clock = LocalTime.now(ZONE).toSecondOfDay() / 60; long age = now - model.optLong("data", 0);
-
-        // THE TIME, THE DATE AND THE WEATHER, each its own tap: his clock, his calendar (Nori, or his pick) and his weather app
-        String clk = model.optString("clk", "auto"), to = Taps.label(c, "date"), hol = day == null ? "" : day.optString("hol"), school = day == null ? "" : day.optString("school");
-        v.setCharSequence(R.id.clock, "setFormat12Hour", "24".equals(clk) ? "HH:mm" : "h:mm"); v.setCharSequence(R.id.clock, "setFormat24Hour", "12".equals(clk) ? "h:mm" : "24".equals(clk) ? "HH:mm" : "H:mm");
-        v.setOnClickPendingIntent(R.id.clock, alarms(c));
-        LocalDate ld = LocalDate.ofEpochDay(today); String date = ld.format(bar || !wide || fs > 1.15f ? TITLE : LONG), more = age > 24 * HOUR ? ", events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday") : "";
-        if (wide && !bar && more.isEmpty() && !(hol + school).isEmpty()) { date = ld.format(TITLE); more = ", " + (hol.isEmpty() ? school.substring(0, 1).toLowerCase(Locale.US) + school.substring(1) : hol); }
-        v.setOnClickPendingIntent(R.id.title, nori(c)); v.setContentDescription(R.id.title, ld.format(LONG) + more + ". Opens " + (to != null ? to : "your family calendar") + ".");
-        String temp = "–", said = "No forecast yet. ", cond = wide ? "No forecast yet" : "";
-        if (x != null) {
-            boolean hasNow = nw != null && nw.has("t") && now - nw.optLong("at", 0) < 3 * HOUR;   // an old reading isn't "now"
-            v.setImageViewResource(R.id.sky, hasNow ? sky(nw.optString("g", x.optString("g", "cloud")), !nw.optBoolean("light", true)) : sky(x.optString("g", "cloud"), false)); v.setViewVisibility(R.id.sky, View.VISIBLE);
-            temp = deg(hasNow ? nw.optDouble("t") : x.optDouble("hi"), f);
-            cond = (wide ? "High " + deg(x.optDouble("hi"), f) + ", low " : deg(x.optDouble("hi"), f) + " / ") + deg(x.optDouble("lo"), f);
-            said = (hasNow ? "Now " : "High ") + temp + ", " + x.optString("long") + ", high " + deg(x.optDouble("hi"), f) + ", low " + deg(x.optDouble("lo"), f) + ". ";
-        } else v.setViewVisibility(R.id.sky, View.GONE);
-        v.setTextViewText(R.id.cond, cond);
-        // the holiday beside the date only when both fit whole (big text)
-        if (wide && !bar && !more.isEmpty() && age <= 24 * HOUR && wideOf(c, date + more, 14, true) > w - 22 - 14 - 16 - wideOf(c, cond, 13, false)) more = "";
-        v.setTextViewText(R.id.title, date + (bar ? "" : more));
-        float hs = !wide && fs > 1.1f ? 1.1f / fs : 1;   // two cells wide, the time and the weather share a line: very big text gives a little there, so neither is cut
-        if (!wide) { v.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, 21 * hs); v.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, 19 * hs); v.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, 12.5f * hs); v.setTextViewTextSize(R.id.cond, TypedValue.COMPLEX_UNIT_SP, 12 * hs); }
-        v.setTextViewText(R.id.temp, temp); v.setOnClickPendingIntent(R.id.wx, weather(c)); v.setContentDescription(R.id.wx, said + c.getString(R.string.widget_weather));
-        v.setOnClickPendingIntent(R.id.whead, openApp(c, "head/" + today, null, today, null));
-
-        // WHAT COMES FIRST
-        String[] s = before3(model) ? new String[]{"Filling this in", "Opening the app is quicker.", "Filling this in"} : says(lead, now, today); String opens = lead == null ? "Opens the app." : "plan".equals(lead.optString("k")) ? "Opens the outing." : "Opens it.";
-        PendingIntent go = lead == null || "rest".equals(lead.optString("k")) ? openApp(c, "head/" + today, null, today, null) : lead.has("pg") ? openPlan(c, lead.optString("pg"), lead.optLong("d", today), today) : lead.has("o") ? openApp(c, "lead/" + lead.optString("o"), lead.optString("o"), lead.optLong("d", today), null) : openPlace(c, "lead/" + lead.optString("i"), lead.optString("i"), lead.optLong("d", today));
+    /** …the same from inside the swipe's list, whose taps all go through MailOpen. */
+    static Intent goes(JSONObject lead, long today) {
         Intent goes = new Intent().setData(Uri.parse("fe-mail://lead")).putExtra("go", true);
         if (lead != null && !"rest".equals(lead.optString("k"))) { goes.putExtra("day", lead.optLong("d", today)); if (lead.has("pg")) goes.putExtra("plan", lead.optString("pg")); else if (lead.has("o")) goes.putExtra("open", lead.optString("o")); else goes.putExtra("idea", lead.optString("i")); }
-        v.setTextViewText(R.id.wbig, s[0]); v.setTextViewText(R.id.wsub, s[1]); v.setOnClickPendingIntent(R.id.wlead, go); v.setContentDescription(R.id.wlead, s[0] + ". " + s[1] + " " + opens);
-        Mail mail = mailOf(c); List<Line> rest = linesFor(c, model, id, lead, now, today);
-        if (bar || tiny) {   // one row high: what comes first, or two cells wide just the time and the weather; her empty days off as a few gold words
-            boolean chip = off != null && bar && w >= 300; v.setViewVisibility(R.id.offchip, chip ? View.VISIBLE : View.GONE);
-            float in1 = w - 172 - (chip ? 40 : 0);
-            if (bar && linesOf(c, s[0], 17, true, in1) > 1) v.setTextViewText(R.id.wbig, s[2]);
-            if (bar && linesOf(c, s[1], 13.5f, false, in1) > 1) v.setTextViewText(R.id.wsub, brief1(s[1]));
-            if (chip) { v.setOnClickPendingIntent(R.id.offchip, openPage(c, "offdays")); v.setContentDescription(R.id.offchip, offSay(off)); }
-            if (tiny) v.setViewVisibility(R.id.wbody, View.GONE);
-            return v;
-        }
-
-        // HOW IT'S SHARED OUT: the words first, as many rows as fit, and the picture takes what's left
-        boolean mid = wide && h < 330, low = wide && h < 236; float subSp = wide ? 15 : 14, in = w - 34, bigSp = !wide ? 20 : mid ? 18 : 24; int bigMax = low ? 1 : wide ? 2 : 3, subMax = mid ? 1 : 2; String big = s[0];
-        if (mid) {   // a short one says it in one line, as large as fits; a name too long for that, in its short form
-            boolean ok = false; for (float t : new float[]{24, 22, 20, 18}) { bigSp = t; if (linesOf(c, big, t, true, in) == 1) { ok = true; break; } }
-            if (!ok && !s[2].equals(big)) { big = s[2]; for (float t : new float[]{24, 22, 20, 18}) { bigSp = t; if (linesOf(c, big, t, true, in) == 1) break; } }
-        } else if (linesOf(c, big, bigSp, true, in) > 2) big = s[2];
-        v.setTextViewText(R.id.wbig, big);
-        v.setTextViewTextSize(R.id.wbig, TypedValue.COMPLEX_UNIT_SP, bigSp); v.setTextViewTextSize(R.id.wsub, TypedValue.COMPLEX_UNIT_SP, subSp);
-        boolean goldBar = !wide && h < 250 && off != null; String sub = s[1];   // two by two: her empty days off get a line of their own, and the sentence keeps to one
-        if (goldBar) { subMax = 1; if (linesOf(c, sub, subSp, false, in) > 1) { sub = brief1(sub); v.setTextViewText(R.id.wsub, sub); } }
-        v.setViewVisibility(R.id.offbar, goldBar ? View.VISIBLE : View.GONE);
-        if (goldBar) { v.setTextViewText(R.id.offbar, off.optString("t", "Plan " + off.optString("w", "her") + " day off")); v.setOnClickPendingIntent(R.id.offbar, openPage(c, "offdays")); v.setContentDescription(R.id.offbar, offSay(off)); }
-        int bl = Math.min(bigMax, linesOf(c, big, bigSp, true, in)), sl = Math.min(subMax, linesOf(c, sub, subSp, false, in)); v.setInt(R.id.wbig, "setMaxLines", bigMax); v.setInt(R.id.wsub, "setMaxLines", subMax);
-        float leadH = bl * lineH(c, bigSp, true) * 1.04f + sl * lineH(c, subSp, false) * 1.1f + 9 + (goldBar ? 12 + lineH(c, 14, true) : 0), headH = 7 + 4 + lineH(c, wide ? 24 : 21 * hs, true) + 11 + lineH(c, wide ? 14 : 12.5f * hs, true), rowH = (wide ? 34 : 45) * Math.max(1, fs * .92f), foot = 8;
-        boolean instead = low && mail != null && mail.open && mail.access && !mail.swipe(), slide = low && mail != null && mail.swipe();   // a short one: the open emails take the answer's place, and a swipe slides it away with the cover
-        if (instead) { leadH = 2; rowH = 31 * Math.max(1, fs * .92f); } v.setViewVisibility(R.id.wlead, instead || slide ? View.GONE : View.VISIBLE);
-        boolean words = wide && !low; float under = words ? 8 + 15 * Math.min(1.3f, fs) : 8, picMin = headH + (words ? (mid ? 50 : 60) : 26);
-        boolean pic = h >= headH + leadH + foot + 24; float room = h - (pic ? picMin : headH) - leadH - foot - 4;
-        int fit = Math.max(0, Math.min(full || mid ? 3 : wide ? (h < 460 ? 4 : 5) : h < 250 ? 0 : 4, (int) Math.floor(room / rowH)));
-        boolean swipe = mail != null && mail.swipe() && wide && !full && (slide ? pic : fit >= 2); float swipeH = !swipe ? 0 : slide ? leadH + room : Math.min(rowH * Math.min(3, Math.max(1, fit - 1)), 108 * Math.max(1, fs));
-        if (slide && !swipe) v.setViewVisibility(R.id.wlead, View.VISIBLE);
-        int take = swipe && slide ? 0 : swipe ? (int) Math.floor((room - swipeH) / rowH) : fit;
-        List<Line> L = new ArrayList<>(rest); if (mail != null && !swipe && wide && take > 0) { List<Line> M = mailLines(c, model, mail, take, today); if (take == 1) for (Line r : M) r.rank -= 9; L.addAll(M); }   // with one row, it's theirs
-        L.sort((a, b) -> a.rank - b.rank); if (L.size() > take) L = new ArrayList<>(L.subList(0, Math.max(0, take))); L.sort((a, b) -> a.order - b.order);
-        float used = L.size() * rowH, spare = slide && swipe ? 0 : Math.max(0, room - used - swipeH);
-
-        // THE PICTURE: the farm sky, and the day on the hill
-        if (pic) {
-            float ph = picMin + Math.min(spare, Math.max(0, Math.min(w * (wide ? .56f : .8f), picMin + spare) - picMin)); if (full) ph = picMin + (h >= 580 ? 26 : 10);
-            Bitmap b = Hill.draw(c, model.optBoolean("sky", true) ? skyFile(model) : null, lead == null ? null : lead.optJSONObject("l"), w, ph, wide ? (ph > 150 ? 20 : 15) : 10, words, lead != null && lead.optLong("d", today) != today ? -1 : clock);
-            v.setImageViewBitmap(R.id.wpic, b); v.setViewVisibility(R.id.wpic, View.VISIBLE); v.setViewVisibility(R.id.wline, View.VISIBLE);
-            v.setOnClickPendingIntent(R.id.wline, openPage(c, "week")); v.setContentDescription(R.id.wline, "Your day on a line. Opens Our week.");
-        } else { v.setViewVisibility(R.id.wpic, View.GONE); v.setViewVisibility(R.id.wline, View.GONE); }
-        boolean chip = off != null && wide; for (Line l : L) if (l.order == 30) chip = false;   // no room for its own row: a few gold words by the date
-        v.setViewVisibility(R.id.offchip, chip ? View.VISIBLE : View.GONE);
-        if (chip) { v.setTextViewText(R.id.offchip, "Plan " + off.optString("w", "her") + " day off"); v.setOnClickPendingIntent(R.id.offchip, openPage(c, "offdays")); v.setContentDescription(R.id.offchip, offSay(off)); v.setTextViewText(R.id.title, ld.format(TITLE)); }
-
-        // THE ROWS
-        int box = full ? R.id.wrowsb : R.id.wrows; v.removeAllViews(R.id.wrows); v.removeAllViews(R.id.wrowsb);
-        for (Line l : L) v.addView(box, lineView(c, l, rowH, wide));
-        v.setViewVisibility(R.id.wrows, !full ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.wrowsb, full && !L.isEmpty() ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.mlist, View.GONE); if (swipe) mailSwipe(c, v, model, mail, (float) Math.floor(swipeH), today, slide ? new String[]{big, s[1], s[0] + ". " + s[1] + " " + opens} : null, goes);
-        v.setViewVisibility(R.id.lhead, full ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.lbox, full ? View.VISIBLE : View.GONE);
-        if (full) list(c, v, model, day, id, today, clock);
-        return v;
+        return goes;
     }
 
+    // ---------- 3.2: DIRECTIONS, a button on the line and the dial: to the next plan's place, in his directions app (Nav.java) ----------
+    private static JSONObject dirOf(JSONObject m, String plan, long now) {
+        JSONArray L = m == null ? null : m.optJSONArray("dirs");
+        for (int i = 0; L != null && i < L.length(); i++) { JSONObject o = L.optJSONObject(i); if (o != null && o.optLong("u") > now && (plan.isEmpty() || plan.equals(o.optString("g")))) return o; }
+        return null;
+    }
+    static String driveTo(JSONObject m, long now) { JSONObject o = dirOf(m, "", now); return o == null ? "" : o.optString("w"); }
+    /** To a plan's place (or, with none named, the next one's); null when there's nowhere to drive to. */
+    static PendingIntent drive(Context c, JSONObject m, String plan, long now) {
+        JSONObject o = dirOf(m, plan, now); if (o == null) return null;
+        JSONArray ll = o.optJSONArray("ll"); String q = o.optString("q"); boolean pt = ll != null && ll.length() == 2; double lat = pt ? ll.optDouble(0) : 0, lon = pt ? ll.optDouble(1) : 0;
+        Intent i = Nav.intent(c, q, lat, lon, pt, o.optString("w"));
+        if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + (pt ? lat + "," + lon : Uri.encode(q)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);   // no pick: Google Maps, as in the app
+        return PendingIntent.getActivity(c, 12, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+    /** Home again: only Waze knows where that is (its own Home; this app never does). null with any other. */
+    static PendingIntent driveHome(Context c) { Intent i = Nav.home(c); return i == null ? null : PendingIntent.getActivity(c, 13, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); }
+
     /** THE TALL WIDGET'S LIST: the day's events, with their filter (a chip opens all twelve) and stars. */
-    private static void list(Context c, RemoteViews v, JSONObject model, JSONObject day, int id, long sel, int clock) {
+    static void list(Context c, RemoteViews v, JSONObject model, JSONObject day, int id, long sel, int clock) {
         boolean isToday = true;
         filt = prefs(c).getString("filt." + id, "all");
         boolean picking = prefs(c).getBoolean("pick." + id, false);

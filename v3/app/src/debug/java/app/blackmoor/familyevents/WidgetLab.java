@@ -80,6 +80,7 @@ public class WidgetLab extends Activity {
                 Log.w(TAG, "NOT ALLOWED TO BIND");
                 break;
             }
+            if (kind.matches("hill|line|dial")) EventsWidget.prefs(this).edit().putString("design:" + id, kind).apply();   // 3.2: "dial:374x419", the big one in that design
             ids.add(id); byKind.computeIfAbsent(k, x -> new ArrayList<>()).add(id);
             AppWidgetProviderInfo info = m.getAppWidgetInfo(id);
             AppWidgetHostView hv = host.createView(this, id, info);

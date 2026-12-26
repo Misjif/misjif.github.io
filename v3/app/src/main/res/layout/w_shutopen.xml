@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.2: the shutter, open: its slats folded at the top, the newest one to three emails, and when it covers them again (the eye does it now) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mopen"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/w_open"
+    android:clipToOutline="true"
+    android:orientation="vertical">
+    <ImageView
+        android:id="@+id/mfold"
+        android:layout_width="match_parent"
+        android:layout_height="13dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+    <LinearLayout
+        android:id="@+id/mrows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="14dp" />
+    <LinearLayout
+        android:id="@+id/mfoot"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="13dp">
+        <TextView
+            android:id="@+id/mfoott"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/w_soft"
+            android:textSize="13sp" />
+        <ImageView
+            android:id="@+id/mfooti"
+            android:layout_width="21dp"
+            android:layout_height="21dp"
+            android:layout_marginStart="12dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/wi_eyeoff" />
+    </LinearLayout>
+</LinearLayout>

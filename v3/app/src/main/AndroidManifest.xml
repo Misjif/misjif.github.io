@@ -136,6 +136,19 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- 3.2: the widget's settings, from a press and hold on it (WidgetPick.java) -->
+        <activity
+            android:name=".WidgetPick"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- the widget's list: a star is saved without opening the app; everything else opens it (TapActivity.java) -->
         <activity
             android:name=".TapActivity"
@@ -183,6 +196,7 @@
             android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />   <!-- 3.2: the next alarm, beside the time -->
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

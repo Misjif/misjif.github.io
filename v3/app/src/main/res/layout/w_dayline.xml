@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.2: THE LINE, the widget's second design: the clock is the dot that says now, and the day hangs under it: leaving, the event, home,
+     the nap (w_stop.xml, one each). The plan's own painting is behind the top of it, or the sky when nothing's planned -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_bg"
+    android:clipToOutline="true">
+    <ImageView
+        android:id="@+id/wpic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:adjustViewBounds="true"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+    <LinearLayout
+        android:id="@+id/wbody"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
+        <LinearLayout
+            android:id="@+id/whead"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="2"
+                    android:paddingTop="19dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="10dp"
+                    android:shadowColor="#8C081428"
+                    android:shadowDy="1"
+                    android:shadowRadius="6"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <!-- her days off with nothing planned, when its row doesn't fit -->
+                <TextView
+                    android:id="@+id/offchip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="8dp"
+                    android:shadowColor="#8C081428"
+                    android:shadowDy="1"
+                    android:shadowRadius="5"
+                    android:textColor="@color/w_gold"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/wx"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:orientation="vertical"
+                android:paddingStart="10dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="8dp">
+                <LinearLayout
+                    android:id="@+id/wxr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingBottom="4dp">
+                    <ImageView
+                        android:id="@+id/sky"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:importantForAccessibility="no" />
+                    <TextView
+                        android:id="@+id/temp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:shadowColor="#73081428"
+                        android:shadowDy="1"
+                        android:shadowRadius="6"
+                        android:textColor="#FFFFFF"
+                        android:textSize="28sp" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/cond"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:shadowColor="#8C081428"
+                    android:shadowDy="1"
+                    android:shadowRadius="5"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <!-- now: the dot on the line, the time, and the next alarm beside it -->
+        <LinearLayout
+            android:id="@+id/wnow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="26dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="50dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+                <ImageView
+                    android:id="@+id/wdot"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginTop="17dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/w_dot" />
+                <ImageView
+                    android:id="@+id/wdotl"
+                    android:layout_width="2dp"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginBottom="1dp"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/w_ln" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/wclk"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:gravity="bottom"
+                android:orientation="horizontal"
+                android:paddingEnd="8dp">
+                <TextClock
+                    android:id="@+id/clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="H:mm"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.02"
+                    android:maxLines="1"
+                    android:shadowColor="#8C081428"
+                    android:shadowDy="1"
+                    android:shadowRadius="7"
+                    android:textColor="#FFFFFF"
+                    android:textSize="50sp" />                <LinearLayout
+                    android:id="@+id/wal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="11dp"
+                    android:paddingBottom="14dp"
+                    android:visibility="gone">
+                    <ImageView
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/wi_alarm" />
+                    <TextView
+                        android:id="@+id/walt"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:shadowColor="#8C081428"
+                        android:shadowDy="1"
+                        android:shadowRadius="5"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+        <!-- the stops -->
+        <LinearLayout
+            android:id="@+id/wstops"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <!-- the next things, when there's room for them too -->
+        <LinearLayout
+            android:id="@+id/wrows"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical" />
+        <LinearLayout
+            android:id="@+id/wrowsb"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+        <!-- the emails: the shutter (or, open, the emails); when a swipe opens it, a list of two pages, the shutter first -->
+        <FrameLayout
+            android:id="@+id/mslot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+        <ListView
+            android:id="@+id/mlist"
+            android:layout_width="match_parent"
+            android:layout_height="80dp"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:scrollbars="none"
+            android:visibility="gone" />
+        <include layout="@layout/w_tall" />
+    </LinearLayout>
+</FrameLayout>
