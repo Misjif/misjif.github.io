@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
     private void begin(String now) {
         boolean other = !now.equals(room);
         room = now;
-        if (!loaded) { loaded = true; web.loadUrl(PAGE + "#" + (tab.matches("today|explore|saved") ? tab : "today")); }
+        if (!loaded) { loaded = true; web.loadUrl(PAGE + "#" + (tab.matches("today|explore|plan|plans|ideas|saved") ? tab : "today")); }
         else if (other) js("window.FEnative&&FEnative.room('" + now + "')");
     }
 
@@ -348,7 +348,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean vaultSet(String json) { return Vault.write(getApplicationContext(), json); }
         @JavascriptInterface public void vaultForget() { Vault.forget(getApplicationContext()); }
         // 2.4: Settings, What the app knows, Clear everything: the sealed details and their key, then all the app's data (it closes, like Android's Clear storage)
-        @JavascriptInterface public void forgetAll() { Vault.forget(getApplicationContext()); Sealed.forget(getApplicationContext()); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).clearApplicationUserData(); }
+        @JavascriptInterface public void forgetAll() {
+            Runnable wipe = () -> { Vault.forget(getApplicationContext()); Sealed.forget(getApplicationContext()); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).clearApplicationUserData(); };
+            if (!GmailSync.giveBack(getApplicationContext(), wipe)) wipe.run();   // 3.0.1: signed in to Gmail, that access is taken back at Google first
+        }
         // 2.4: what each spot on the widget opens (Taps.java): the apps to pick from, the picks, and a new pick
         @JavascriptInterface public String apps(String spot) { return Taps.apps(getApplicationContext(), spot); }
         @JavascriptInterface public String widgetTaps() { return Taps.all(getApplicationContext()); }

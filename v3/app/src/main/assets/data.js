@@ -322,7 +322,7 @@ const weatherAt = (ev, wx) => { const h = ev.start < 0 ? 12 : Math.min(23, Math.
 const FCPS = { first: dayAt(2026, 8, 12), last: dayAt(2027, 5, 26), out: [
   [dayAt(2026, 9, 7), dayAt(2026, 9, 7), 'Labor Day'], [dayAt(2026, 9, 28), dayAt(2026, 10, 2), 'Fall break'], [dayAt(2026, 10, 5), dayAt(2026, 10, 5), 'No school'], [dayAt(2026, 11, 3), dayAt(2026, 11, 3), 'No school'],
   [dayAt(2026, 11, 25), dayAt(2026, 11, 27), 'Thanksgiving break'], [dayAt(2026, 12, 21), dayAt(2027, 1, 1), 'Winter break'], [dayAt(2027, 1, 4), dayAt(2027, 1, 4), 'No school'], [dayAt(2027, 1, 18), dayAt(2027, 1, 18), 'No school'],
-  [dayAt(2027, 2, 15), dayAt(2027, 2, 15), 'No school'], [dayAt(2027, 4, 5), dayAt(2027, 4, 9), 'Spring break'], [dayAt(2027, 4, 12), dayAt(2027, 4, 12), 'No school'], [dayAt(2027, 5, 18), dayAt(2027, 5, 18), 'No school']], summerEnd: dayAt(2027, 8, 10) };
+  [dayAt(2027, 2, 15), dayAt(2027, 2, 15), 'No school'], [dayAt(2027, 3, 19), dayAt(2027, 3, 19), 'Maybe no school'] /* 3.0.1: off, unless it makes up a snow day */, [dayAt(2027, 4, 5), dayAt(2027, 4, 9), 'Spring break'], [dayAt(2027, 4, 12), dayAt(2027, 4, 12), 'No school'], [dayAt(2027, 5, 18), dayAt(2027, 5, 18), 'No school']], summerEnd: dayAt(2027, 8, 10) };
 const schoolOn = day => {
   const wd = partsOf(day).weekday;
   if (day < FCPS.first) return { out: true, name: 'Summer break', known: day >= dayAt(2026, 5, 28) };

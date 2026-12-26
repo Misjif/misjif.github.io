@@ -296,6 +296,9 @@ public class EventsWidget extends AppWidgetProvider {
     }
     private static String deg(double t, boolean f) { return Math.round(f ? t * 1.8 + 32 : t) + "°"; }
 
+    /** 3.0.1: the app's Time setting, for what's drawn outside the page (the countdown, the small widgets): 24-hour, or like the phone */
+    static boolean h24(Context c) { JSONObject m = model(c); String clk = m == null ? "auto" : m.optString("clk", "auto"); return "24".equals(clk) || !"12".equals(clk) && DateFormat.is24HourFormat(c); }
+
     private static String hm(JSONObject m, Context c, int n) {   // as the app's Time setting says: like the phone, or always 12-hour or 24-hour
         n = ((n % 1440) + 1440) % 1440; String clk = m == null ? "auto" : m.optString("clk", "auto");
         if ("24".equals(clk) || !"12".equals(clk) && DateFormat.is24HourFormat(c)) return String.format(Locale.US, "%02d:%02d", n / 60, n % 60);

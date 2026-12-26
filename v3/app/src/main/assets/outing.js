@@ -213,7 +213,7 @@ const meOwn = () => ({ id: P?.ready && P.paired() ? P.me().id : 'me', name: P?.r
 const mine = pl => !!pl.own && (pl.own.id === (WEB ? '' : 'me') || (!!P?.ready && P.paired() && pl.own.id === P.me().id));
 const ownWord = pl => !pl.own ? '' : mine(pl) ? 'You’ve got this' : (pl.own.name || askName() || (WEB ? 'He' : 'She')) + ' has this';
 const needsBook = pl => { const o = srcOf(pl); return !!(o.r && D.bookOf(o.r, aboutOf(o.r), o.r.src === 'L' ? S.reg[o.r.lid] : null, today(), now())); };
-const bookedOf = pl => { const o = srcOf(pl); return !!(pl.st?.booked || (o.r && S.book[o.r.id]?.s === 'booked')); };
+const bookedOf = pl => { const o = srcOf(pl); return !!(pl.st?.booked || (o.r && bookedOfEv(o.r))); };   // 3.0.1: kept by series (S.book), as the event's page and Book ahead mark it
 const progOf = pl => { const L = [['Planned', true]]; if (pl.need ?? needsBook(pl)) L.push(['Booked', bookedOf(pl)]); L.push(['Packed', !!pl.st?.packed], ['Done', !!pl.st?.done]); return L; };
 const progLine = pl => '<span class="prog" aria-label="' + esc(progOf(pl).map(([w, on]) => w + (on ? ' yes' : ' not yet')).join(', ')) + '">' + progOf(pl).map(([w, on]) => '<em' + (on ? ' class="on"' : '') + '>' + (on ? ic('check') : '') + w + '</em>').join('') + '</span>';
 // small wins: outings this month (done, or their day has passed)

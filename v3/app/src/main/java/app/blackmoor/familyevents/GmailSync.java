@@ -331,6 +331,19 @@ public class GmailSync extends JobService {
         }, "gmail-out").start();
     }
 
+    /** 3.0.1: CLEAR EVERYTHING, signed in: the access taken back at Google (8 seconds at most, so a phone with no connection still clears), then the rest. False when not signed in. */
+    static boolean giveBack(Context c, Runnable then) {
+        Context app = c.getApplicationContext();
+        String email = prefs(app).getString("email", "");
+        if (email.isEmpty()) return false;
+        new Thread(() -> {
+            try { Tasks.await(Identity.getAuthorizationClient(app).revokeAccess(RevokeAccessRequest.builder().setAccount(new Account(email, "com.google")).setScopes(Collections.singletonList(new Scope(SCOPE))).build()), 8, TimeUnit.SECONDS); }
+            catch (Exception e) { Log.w(TAG, "not revoked at Google: " + e); }
+            then.run();
+        }, "gmail-back").start();
+        return true;
+    }
+
     /** Primary only, or everything in the inbox: kept, then checked again (what was already read isn't asked for again) */
     static void which(Context c, String w) { prefs(c).edit().putString("which", "inbox".equals(w) ? "inbox" : "primary").apply(); soon(c); }
 

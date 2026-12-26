@@ -11,6 +11,9 @@ const RULEWORDS = /\b(until|till|once|unless|before|when)\b[^,;:]{0,24}$/i;   //
 const badNews = text => { for (const s of String(text ?? '').split(/\n+|(?<=[.!?])\s+/)) { const m = DAYOF_BAD.exec(s); if (m && !IFWORDS.test(s) && !RULEWORDS.test(s.slice(0, m.index))) return m[0].toLowerCase(); } return ''; };
 S.dayof = store.get('dayof', {});
 const dayOfOf = r => { const k = r && S.dayof[r.id]; return k && k.day === today() ? k : null; };
+// 3.0.1: whose own page the check reads. For the library and his own sources it only sees that the event is still on their list; for his links and the light shows, nothing
+const dayOfReads = r => r.src === 'K' && !r.deal;
+const dayOfGood = (r, dc) => (!dc?.ok ? '' : dayOfReads(r) ? 'page' : 'UG'.includes(r.src) || r.deal ? '' : 'list');
 let dayOfBusy = false;
 const dayOfRun = async () => {
   if (WEB || BG || dayOfBusy || clock() < 360) return;
@@ -24,7 +27,7 @@ const dayOfRun = async () => {
     for (const r of L) {
       const notes = []; let ok = true;
       if (r.gone || !S.events.some(e => e.id === r.id)) { notes.push('It isn’t listed for today any more. Check its page before you go.'); ok = false; }
-      else if (r.src === 'K' && !r.deal) {
+      else if (dayOfReads(r)) {
         try {
           const [ics, page] = await Promise.allSettled([get(D.PAGE + r.slug + '/ical/'), get(D.PAGE + r.slug + '/')]);
           const file = ics.status === 'fulfilled' ? ics.value : '', html = page.status === 'fulfilled' ? page.value : '';

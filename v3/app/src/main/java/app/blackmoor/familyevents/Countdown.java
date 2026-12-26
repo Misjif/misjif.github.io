@@ -95,7 +95,7 @@ public class Countdown extends BroadcastReceiver {
         schedule(c, o);
     }
 
-    private static String hm(Context c, long ms) { return DateTimeFormatter.ofPattern(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm a", Locale.US).format(Instant.ofEpochMilli(ms).atZone(LEX)); }
+    private static String hm(Context c, long ms) { return DateTimeFormatter.ofPattern(EventsWidget.h24(c) ? "H:mm" : "h:mm a", Locale.US).format(Instant.ofEpochMilli(ms).atZone(LEX)); }
 
     private static void post(Context c, JSONObject o) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);

@@ -66,7 +66,11 @@ const knowsView = () => {
     WEB ? '' : R('Your calendar', S.cal ? 'Read to see what fits. Only “fits” or “doesn’t fit” is kept.' : 'Not connected.'),
     WEB ? '' : R('Our year’s photos', ph ? cap(plur(ph, 'photo')) + ', in a folder Android never backs up.' : 'None yet.'),
     WEB ? '' : R('Tickets', (n => n ? cap(plur(n, 'ticket')) + ', sealed on this phone. Never backed up or sent.' : 'None saved.')(tixSaved())),
-    WEB ? '' : R('The map', cap(plur(gp, 'place')) + '. Your location isn’t used.'),
+    WEB ? '' : (m => R('The widget’s emails', !m.on ? 'Off, so nothing is read.' : (m.n === 1 ? 'Who the newest one is from, and its subject' : 'Who the newest ' + nw(m.n ?? 3) + ' are from, and their subjects') + ', sealed on this phone. Never what they say, and never sent anywhere.' + (m.gmail?.in ? ' Gmail lets the app see that much, not the emails themselves.' : '')))(mailNow()),   // 3.0.1
+    Object.keys(S.mine).length + Object.keys(S.someday).length ? R('What you added from links', cap(plur(Object.keys(S.mine).length + Object.keys(S.someday).length, 'thing')) + ', kept on this phone.') : '',
+    WEB || locState() === 'none' ? '' : R('Where you are', locState() === 'granted' ? 'Looked at only during a planned outing, to ask how it went once you’ve left. It never leaves this phone.' : 'It doesn’t know. Location is off for this app.'),
+    S.prefs.home ? R('Where home is', 'The part of town you picked, ' + esc(homeName()) + '. Never an address.') : '',
+    WEB ? '' : R('The map', cap(plur(gp, 'place')) + ' looked up, so the pins come up fast.'),
     R(esc(cap(them)), paired ? 'Linked. The events, your plans and what fits go between your two phones, through a place only they can open.' : 'Not linked. Nothing is shared until you link them.')].filter(Boolean).join('') + '</div></div>' +
     (WEB ? '' : U.sec('Clear', U.rows([kid ? U.row('Forget ' + esc(kn || 'your little one') + '’s details', 'Name, birth month and daycare', { act: 'forgetkid' }) : '', gp ? U.row('Forget the map’s places', 'They’re looked up again', { act: 'forgetmap' }) : '', U.row(U.N('Clear everything'), 'Asks you first', { act: 'forgetask' })]))), { say: U.B('It all stays on this phone,') + ' unless a line below says otherwise. There’s no account.' });
 };

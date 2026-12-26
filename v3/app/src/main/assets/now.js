@@ -21,8 +21,8 @@ const dayModel = day => {
 };
 const tidbits = (day, m) => {
   const t = today(), out = [], sch = D.schoolOn(day), x = D.wxDay(S.wx, day);
-  if (sch.known && sch.out && !sch.weekend) { const back = D.backToSchool(day), brk = /break/i.test(sch.name); out.push({ icon: 'school', text: brk && back ? sch.name + ': no school until ' + shortDay(back) : brk ? sch.name : 'No Fayette County school ' + (day === t ? 'today' : 'that day') }); }
-  else for (let d = day + 1; d <= day + 4; d++) { const s = D.schoolOn(d); if (s.known && s.out && !s.weekend && s.name !== 'Summer break') { out.push({ icon: 'school', text: (/break/i.test(s.name) ? s.name + ' starts ' : 'No school ') + nextWord(d, day) }); break; } }
+  if (sch.known && sch.out && !sch.weekend) { const back = D.backToSchool(day), brk = /break/i.test(sch.name); out.push({ icon: 'school', text: brk && back ? sch.name + ': no school until ' + shortDay(back) : brk ? sch.name : (/^maybe/i.test(sch.name) ? 'Maybe no' : 'No') + ' Fayette County school ' + (day === t ? 'today' : 'that day') }); }
+  else for (let d = day + 1; d <= day + 4; d++) { const s = D.schoolOn(d); if (s.known && s.out && !s.weekend && s.name !== 'Summer break') { out.push({ icon: 'school', text: (/break/i.test(s.name) ? s.name + ' starts ' : /^maybe/i.test(s.name) ? 'Maybe no school ' : 'No school ') + nextWord(d, day) }); break; } }
   for (let d = day + 1; d <= day + 6; d++) { const h = D.holidayOn(d); if (h) { out.push({ icon: 'sparkle', text: h + ' is ' + nextWord(d, day) }); break; } }
   const lights = [...m.open, ...m.iffy, ...m.risky].map(o => o.r).find(r => /\blights?\b|luminar|glow/i.test(r.title));
   if (x?.set > 0 && lights) out.push({ icon: 'sunset', text: 'Sunset ' + D.hm(x.set) + ': ' + lights.title.replace(/ at the .*$/i, '') + ' looks best after ' + D.hm(x.set + 30) });

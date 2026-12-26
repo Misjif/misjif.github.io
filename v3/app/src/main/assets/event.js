@@ -64,7 +64,7 @@ const datesOf = (r, others, plan, kn, out) => {
 // where it's listed: its source, the others that list it too, and whether it's still on this morning
 const srcLine = (r, dc) => {
   const nm = srcName(r).replace(/^the /, ''), also = (r.also ?? []).map(x => (x.u ? U.a(esc(x.n), 'url', { url: x.u }) : esc(x.n)));
-  const tail = dc?.ok ? 'It’s still on: checked their page at ' + hmS(D.clockOf(dc.at)) + '.' : dc && dc.ok === null ? 'Their page didn’t answer this morning.' : r.src === 'U' ? 'Read from the link you added.' : r.src === 'G' ? 'The season’s dates are from their guide.' : 'Times can change, so check their page before you go.';
+  const good = dayOfGood(r, dc), tail = good === 'page' ? 'It’s still on: checked their page at ' + hmS(D.clockOf(dc.at)) + '.' : good ? 'It was still on their list at ' + hmS(D.clockOf(dc.at)) + '.' : dc && dc.ok === null ? 'Their page didn’t answer this morning.' : r.src === 'U' ? 'Read from the link you added.' : r.src === 'G' ? 'The season’s dates are from their guide.' : 'Times can change, so check their page before you go.';
   return '<p class="in src">From ' + (r.url ? U.a(esc(nm), 'url', { url: r.url }) : esc(nm)) + (also.length ? ', and also on ' + also.join(' and ') : '') + '. ' + esc(tail) + '</p>';
 };
 // A TOUR (a Google Maps route he added): each stop on the line, a tap from directions to it. With the points known, the minutes between are too

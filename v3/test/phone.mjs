@@ -923,6 +923,26 @@ await step('the phone turned on its side', async () => {
   sh('settings put system user_rotation 0'); await wait(3500); await clean(); await tab('today', 900); is('…and upright again', await look(), [false, true, true]);
 });
 
+// 3.0.1: the small ones left over from 2.13.1's list, each proving itself
+await step('the small leftovers', async () => {
+  await clean();
+  const bk = await js(`(() => { const r = FE.S.events.find(x => /^Santa Breakfast/.test(x.title)), k = D.seriesOf(r), was = FE.S.book[k], p = planOfEvent(r); delete FE.S.plans[p.id]; FE.ACTS.booked({ dataset: { id: r.id } }); delete FE.S.plans[p.id]; addPlan(p); const pl = FE.S.plans[p.id], out = [!!pl.st.booked, bookedOf(pl)]; delete FE.S.plans[p.id]; savePlans(); if (was) FE.S.book[k] = was; else delete FE.S.book[k]; store.set('book', FE.S.book); return out; })()`);
+  is('booked, taken off the plans and planned again: the plan still knows it’s booked', bk, [false, true]);
+  const w = await js(`(() => { const dc = { day: FE.today(), at: Date.now(), ok: true, notes: [] }, say = r => srcLine(r, dc).replace(/<[^>]+>/g, ''); return [say(FE.S.events.find(x => x.src === 'L')), say(FE.S.events.find(x => x.src === 'K' && !x.deal))]; })()`);
+  yes('the morning’s check says it read a page only where it did: ' + w.join(' | '), /still on their list/.test(w[0]) && !/checked their page/i.test(w[0]) && /checked their page/.test(w[1]));
+  is('Shaker Village, a Tuesday and a Wednesday in January', await js(`(() => { const p = IDEAS.LIST.find(x => x.id === 'shaker'), k = d => IDEAS.statusOf(p, Date.UTC(2027, 0, d) / 864e5, null, null).k; return [k(12), k(13) === 'shut']; })()`), ['shut', false]);
+  is('March 19, 2027: off, unless it makes up a snow day', await js('[D.schoolOn(Date.UTC(2027, 2, 19) / 864e5).name, D.schoolOn(Date.UTC(2027, 2, 18) / 864e5).name]'), ['Maybe no school', 'School day']);
+  await js('openPage("knows")'); await wait(900); const kn = await body(); yes('What the app knows: the widget’s emails too, and nothing it says isn’t so', /The widget’s emails/.test(kn) && !/Your location isn’t used/.test(kn)); await shot('40-knows'); await back();
+  if (FAKE) return;
+  // the app's own Time setting on the countdown, whatever the phone's is
+  await js('FE.ACTS.clock({ dataset: { k: "24" } })'); await js('share?.()'); await wait(1500);
+  const at = await js(`(() => { const ms = Date.now() + 40 * 60000; FamilyAndroid.countdown(JSON.stringify({ id: 'test-24', title: 'Twenty-four hours', leave: ms, start: ms + 40 * 60000, moves: false, where: '100 Example Way, Lexington, KY 40507', steps: [] })); return D.hm(D.clockOf(ms)); })()`); await wait(2500);
+  const cd = (sh('dumpsys notification --noredact | grep -E "android.title=" || true').match(/Leave at [^)]*/g) ?? []); yes('24-hour times on the countdown: ' + cd.join(', ') + ' (' + at + ')', cd.some(x => x.trim() === 'Leave at ' + at)); await js('FamilyAndroid.countdown("")'); await js('FE.ACTS.clock({ dataset: { k: "auto" } })');
+  // Android closes the app in the background: it comes back on the page he was on
+  await tab('ideas', 900); await key('HOME', 2500); const pid = sh('pidof ' + PKG + ' || true').split(' ')[0]; if (pid) sh(`run-as ${PKG} kill -9 ${pid} || true`); await wait(2000); await start(); await attach(); await loaded();
+  is('closed by Android in the background, it comes back on Ideas', await js('FE.S.tab'), 'ideas'); await tab('today', 600);
+});
+
 // The countdown's Directions always opened Google Maps on the web. The test phone has no Waze, so a stand-in is installed for this step: an
 // app with no code of its own, under Waze's name for Android, that takes Waze's addresses (standin.sh)
 await step('the countdown’s Directions, in his directions app', async () => {

@@ -63,7 +63,7 @@ const planLead = pl => {
   return lead({ k: 'Next, ' + esc(nameShort(pl.title)), deck: solo(art, '', act, pl.title + ', opens its page'), h, live, say, s: planNews(pl), btns: (goesTo(pl) ? U.btn('Directions', 'nxdir', { p: pl.id }, { i: 'go', em: minsShort(driveOf(pl)) }) : '') + U.gold(pl.gone ? 'The outing' : 'Get ready', 'outing', { p: pl.id }, { i: 'bag' }) });
 };
 // what changed this morning, and Plan B: one line, with a link to what to do about it
-const planNews = pl => { const r = srcOf(pl).r, dc = r && dayOfOf(r), b = planB(pl), L = []; if (dc?.ok === false) L.push(U.N('Their page changed.') + ' ' + U.a('See what it says', 'open', { id: r.id })); else if (dc?.ok) L.push('Checked their page this morning: still on.'); if (b?.swaps?.length) L.push(U.N(b.why + '.') + ' ' + U.a('There’s a plan B', 'outing', { p: pl.id })); if (pl.late) L.push('Moved ' + pl.late + ' minutes.'); return L.join(' '); };
+const planNews = pl => { const r = srcOf(pl).r, dc = r && dayOfOf(r), b = planB(pl), L = []; if (dc?.ok === false) L.push(U.N('Their page changed.') + ' ' + U.a('See what it says', 'open', { id: r.id })); else if (r && dayOfGood(r, dc)) L.push(dayOfGood(r, dc) === 'page' ? 'Checked their page this morning: still on.' : 'Still on their list this morning.'); if (b?.swaps?.length) L.push(U.N(b.why + '.') + ' ' + U.a('There’s a plan B', 'outing', { p: pl.id })); if (pl.late) L.push('Moved ' + pl.late + ' minutes.'); return L.join(' '); };
 // a question from the other phone comes before any pick of the app's own
 const askLead = a => {
   const r = find(a.ev.id) ?? a.ev, v = visitOf({ r }), q = answerOf(v), name = a.name || askName() || 'They';

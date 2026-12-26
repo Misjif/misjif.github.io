@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.SystemClock;
-import android.text.format.DateFormat;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -113,7 +112,7 @@ final class SmallWidgets {
     private static String time(Context c, long ms) {
         ZonedDateTime z = Instant.ofEpochMilli(ms).atZone(ZONE);
         int h = z.getHour(), mi = z.getMinute();
-        if (DateFormat.is24HourFormat(c)) return String.format(Locale.US, "%02d:%02d", h, mi);
+        if (EventsWidget.h24(c)) return String.format(Locale.US, "%02d:%02d", h, mi);
         return (h % 12 == 0 ? 12 : h % 12) + (mi == 0 ? "" : String.format(Locale.US, ":%02d", mi)) + (h < 12 ? " AM" : " PM");
     }
 }
