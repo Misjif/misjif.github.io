@@ -1,0 +1,220 @@
+ok   asks for internet and the camera, nothing else
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+TotalTime: 5031
+ok   Today greets: Good afternoon. 14 jobs for December.
+room 24.0,24.0,0 | screen 448 x 998 x 3 | Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+ok   knows the bar at the top
+ok   the page moved below the status bar
+ok   no service worker inside the app
+ok   fonts are in
+ok   version
+Failed to write while dumping service activity: Broken pipe
+ok   tab repairs
+ok   repairs count: 17 of 51 banked
+ok   sheet opens
+ok   Back closes the sheet
+ok   Back goes to Today
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   Back on Today leaves the app: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+ok   back where it was
+Failed to write while dumping service activity: Broken pipe
+ok   checked: um4
+ok   Undo shows
+ok   Undo puts it back
+Failed to write while dumping service activity: Broken pipe
+ok   tab house
+Failed to write while dumping service activity: Broken pipe
+after the call button: com.google.android.dialer/com.android.dialer.main.impl.MainActivity
+ok   the dialer opens: com.google.android.dialer/com.android.dialer.main.impl.MainActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   tab upkeep
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   browser: com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity
+ok   the sheet is still open in the app
+Failed to write while dumping service activity: Broken pipe
+ok   pulled the other phone's repair
+ok   and its note
+ok   chip says live: Live
+ok   tab repairs
+ok   this phone's check-off reached the database
+ok   live stream is open
+ok   a change on the other phone arrives live
+Failed to write while dumping service activity: Broken pipe
+ok   tab house
+ok   House > Boxes
+Android asks: While using the app
+ok   the camera is open
+camera picture 480x640
+ok   a box was added
+ok   its photo is saved
+Failed to write while dumping service activity: Broken pipe
+test/box.jpg: 1 file pushed, 0 skipped. 154.0 MB/s (23189 bytes in 0.000s)
+Choose photo at {"x":229,"y":-36.921875,"width":203,"height":46,"top":-36.921875,"right":432,"bottom":9.078125,"left":229}
+picker: com.google.android.photopicker/com.android.photopicker.PhotopickerGetContentActivity
+ok   a picker opens: com.google.android.photopicker/com.android.photopicker.PhotopickerGetContentActivity
+Failed to write while dumping service activity: Broken pipe
+picked Photo taken on Dec 26, 2026 4:02 PM
+ok   back in the app
+Failed to write while dumping service activity: Broken pipe
+ok   the photo became a box
+Failed to write while dumping service activity: Broken pipe
+ok   tab house
+tapped { t: 'SAVE', x: 1170, y: 2848 }
+ok   back in the app
+ok   says saved: 💾 Backup saved — 2 photos inside
+ok   file in Downloads: repair-hq-backup-2026-12-26.json
+Failed to write while dumping service activity: Broken pipe
+opened repair-hq-backup-2026-12-26.json
+Failed to write while dumping service activity: Broken pipe
+ok   back in the app
+Failed to write while dumping service activity: Broken pipe
+ok   restore merged: ✓ Backup merged in
+Failed to write while dumping service activity: Broken pipe
+ok   tab house
+ok   told the page
+ok   the tab bar steps aside
+ok   typed
+ok   Back closes the keyboard first
+ok   the note is saved
+Failed to write while dumping service activity: Broken pipe
+ok   everything is back
+ok   tab today
+Failed to write while dumping service activity: Broken pipe
+ok   tab insights
+ok   all 7 charts drawn
+ok   its own letters are in
+ok   a tap on a chart shows its numbers: August High 86°F Low 65°F
+ok   a risk opens its routine
+ok   Back closes it, stays on Insights
+Failed to write while dumping service activity: Broken pipe
+ok   a link opens that repair while the app runs
+ok   a second link switches to that routine
+ok   Back closes it, stays on Upkeep
+ok   a link starts the app on that repair
+ok   a strange link just opens the app
+app.blackmoor.repairhq:
+    ID: b9546a70-eef8-4d7d-974b-d3d5670be6f0
+    Signatures: [B9:84:0F:AB:00:34:60:ED:B2:52:19:C1:8C:7E:D2:36:C8:0D:2F:22:44:CC:39:B3:2B:83:3B:5F:69:E6:6E:AE]
+    Domain verification state:
+      misjif.github.io: legacy_failure
+Failed to write while dumping service activity: Broken pipe
+grantbind: done
+
+ok   before the app has run, the widget asks for one start
+ok   the app told the widget what is done: 19
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+cat: files/widget-check-normal.txt: No such file or directory
+checked 3650 drawings at 25 sizes, text size 1.00; 0 problems
+ok   every job at every size fits
+ok   the weather has its refresh
+ok   refresh brings the weather: Show in Celsius. Today 51°F / 33°F. Fine for outdoor fixes
+ok   the fix shows with Mark done
+ok   a tap ticks it: Done today
+ok   the tick waits for the app: c1
+ok   the app took the widget's tick in: c1
+ok   the widget has nothing left to tell the app
+ok   undone in the app: open on the widget again
+ok   the fix shows by name: Check, then paint over, the stains
+Failed to write while dumping service activity: Broken pipe
+ok   a tap on the fix opens the app itself
+ok   at that repair
+ok   another one: x1
+ok   the upkeep job has its tick
+ok   upkeep job: um3
+ok   upkeep ticked on the widget
+ok   the app took the upkeep tick in
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+cat: files/widget-check-large-letters.txt: No such file or directory
+checked 3650 drawings at 25 sizes, text size 1.30; 0 problems
+ok   larger letters: every job at every size fits
+(the widget logged no warnings)
+Failed to write while dumping service activity: Broken pipe
+ok   dark colors
+ok   tab house
+ok   House > Boxes
+ok   tab insights
+ok   tab repairs
+Failed to write while dumping service activity: Broken pipe
+ok   tab today
+ok   today: nothing sticks out
+ok   tab upkeep
+ok   upkeep: nothing sticks out
+ok   tab repairs
+ok   repairs: nothing sticks out
+ok   tab insights
+ok   insights: nothing sticks out
+ok   tab house
+ok   house: nothing sticks out
+ok   tab house
+ok   House > Boxes
+ok   boxes: nothing sticks out
+ok   tab today
+room 24.0,48.0,0
+ok   knows the bar at the foot
+Failed to write while dumping service activity: Broken pipe
+LOG
+12-26 16:10:46.461  7433  7433 I AndroidRuntime: Using default boot image
+12-26 16:10:46.462  7433  7433 I AndroidRuntime: Leaving lock profiling enabled
+12-26 16:10:46.613  7433  7433 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 16:10:47.775  7433  7433 D AndroidRuntime: Shutting down VM
+12-26 16:10:58.726  6713  6742 E chromium: [ERROR:tile_manager.cc(937)] WARNING: tile memory limits exceeded, some content may not draw
+12-26 16:10:58.726  6713  6742 E chromium: [ERROR:tile_manager.cc(937)] WARNING: tile memory limits exceeded, some content may not draw
+12-26 16:10:59.583  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint (unset) for first_image_paint 0.269 s
+12-26 16:10:59.600  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:00.513  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:00.751  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:02.872  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:03.946  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:04.054  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:05.095  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:07.166  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:09.535  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:10.224  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:10.981  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:11.515  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+12-26 16:11:13.353  6610  6610 E chromium: [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 0.93 s for first_image_paint 0.269 s
+ok   no crash
+
+103 passed, 0 failed
