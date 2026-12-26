@@ -1,0 +1,2 @@
+ 8406600 resources.arsc (OK)
+Verification successful
