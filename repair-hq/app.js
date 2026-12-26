@@ -47,6 +47,26 @@ const kv = {
 function fixState() {
   state.done = state.done || {}; state.up = state.up || {}; state.bn = state.bn ?? ""; state.seen = state.seen || {}; state.pk = state.pk || {};
   state.boxes = state.boxes || {}; state.tomb = state.tomb || {}; state.bnMod = state.bnMod || ""; if (!state.install) state.install = new Date().toISOString();
+  learnRooms();
+}
+/* Two rooms used to be saved under another label. This page doesn't hold that label: it reads it off what is
+   already saved (this phone, the other phone, a backup) and keeps using it, so old ticks and boxes stay put. */
+const LIL = ["little", "littlestor"], LILR = LIL.map(id => roomById(id));
+function learnRooms() {
+  const known = new Set(LIL.concat(PACK.flatMap(z => z.rooms.map(r => r.id)))), n = {};
+  const look = id => { if (!id || known.has(id)) return; const b = id.replace(/stor$/, ""); n[b] = (n[b] || 0) + 1; };
+  Object.keys(state.pk).forEach(k => look(k.split(":")[0]));
+  Object.keys(state.tomb).forEach(k => { if (k.startsWith("pk:")) look(k.split(":")[1]); });
+  Object.values(state.boxes).forEach(b => look(b && b.r));
+  const base = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
+  if (base) { LILR[0].id = base; LILR[1].id = base + "stor"; }
+  if (LILR[0].id === LIL[0]) return false;
+  let moved = false; const now = new Date().toISOString();   /* ticked here before the older label turned up: move it over */
+  LIL.forEach((from, i) => { const to = LILR[i].id;
+    Object.keys(state.pk).forEach(k => { if (!k.startsWith(from + ":")) return; const t = to + k.slice(from.length);
+      state.pk[t] = tmax(state.pk[t], state.pk[k]); delete state.pk[k]; state.tomb["pk:" + k] = now; moved = true; });
+    Object.values(state.boxes).forEach(b => { if (b && b.r === from) { b.r = to; b.mod = now; moved = true; } }); });
+  return moved;
 }
 async function save() { await kv.set(KEY, JSON.stringify(state)); schedulePush(); }
 function saveUi() { try { localStorage.setItem(UIKEY, JSON.stringify(ui)); } catch (e) { } }
@@ -325,8 +345,9 @@ async function syncNow() {
     }
     if (localStr !== mergedStr) {
       Object.assign(state, { done: merged.done, up: merged.up, pk: merged.pk, boxes: merged.boxes, bn: merged.bn, bnMod: merged.bnMod, tomb: merged.tomb });
+      const moved = learnRooms();
       applyingRemote = true; await kv.set(KEY, JSON.stringify(state)); applyingRemote = false;
-      render({ keepScroll: true, fromSync: true });
+      render({ keepScroll: true, fromSync: true }); if (moved) schedulePush();
     }
     sync.err = ""; sync.last = Date.now();
   } catch (e) {
@@ -1096,7 +1117,7 @@ async function importBackup(file) {
   let data; try { data = JSON.parse(await file.text()); } catch (e) { toast("That file isn't a backup from this app"); return; }
   const inc = data && data.state; if (!inc || typeof inc !== "object") { toast("That file isn't a backup from this app"); return; }
   const merged = mergeState(localShare(), inc);
-  Object.assign(state, { done: merged.done, up: merged.up, pk: merged.pk, boxes: merged.boxes, bn: merged.bn, bnMod: merged.bnMod, tomb: merged.tomb });
+  Object.assign(state, { done: merged.done, up: merged.up, pk: merged.pk, boxes: merged.boxes, bn: merged.bn, bnMod: merged.bnMod, tomb: merged.tomb }); learnRooms();
   if (inc.install && (!state.install || inc.install < state.install)) state.install = inc.install;
   let n = 0; for (const [id, v] of Object.entries(data.photos || {})) { if (typeof v === "string" && v.startsWith("data:image/") && state.boxes[id] && !(await photoGet(id))) { if (await photoPut(id, v)) { photoCache[id] = v; n++; if (sync.on) pushPhoto(id, v); } } }
   await save(); render(); toast("✓ Backup merged in" + (n ? " · " + plural(n, "photo") + " added" : ""));
