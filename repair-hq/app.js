@@ -1103,7 +1103,7 @@ async function exportBackup() {
   toast("Preparing backup…");
   const photos = {}; for (const id of Object.keys(state.boxes)) { const v = photoCache[id] || await photoGet(id); if (v) photos[id] = v; }
   const data = { app: "blackmoor-repair-hq", v: 3, exported: new Date().toISOString(), state: { ...localShare(), seen: state.seen, install: state.install }, photos };
-  const name = "blackmoor-backup-" + new Date().toISOString().slice(0, 10) + ".json", text = JSON.stringify(data);
+  const name = "repair-hq-backup-" + new Date().toISOString().slice(0, 10) + ".json", text = JSON.stringify(data);
   backupPhotos = Object.keys(photos).length;
   if (APP) { APP.saveFile(name, text); return; }   /* Android asks where to keep it, then calls rhqSaved */
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
