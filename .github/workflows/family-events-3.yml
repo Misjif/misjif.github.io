@@ -138,7 +138,7 @@ jobs:
           else gh release create "family-events-v$N" dist/family-events.apk dist/back-to-2.13.2.apk --target "$GITHUB_SHA" --title "Lexington Family Events $N" --latest=false --notes-file test/notes.md; fi
           echo "posted v$N" | tee out/phone/posted.txt
 
-      - name: Her iPhone app (a Home Screen web app) to GitHub Pages, at family-events/ on main. Only on a commit that says [her phone] - until then hers stays as it is
+      - name: The iPhone app (a Home Screen web app) to GitHub Pages, at family-events/ on main. Only on a commit that says [her phone] - until then it stays as it is
         if: ${{ hashFiles('v3/dist/family-events.apk') != '' && contains(github.event.head_commit.message, '[her phone]') && !contains(github.event.head_commit.message, '[build only]') }}
         env:
           FE_FIREBASE: ${{ secrets.FE_FIREBASE }}
