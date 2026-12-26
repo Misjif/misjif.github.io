@@ -1,0 +1,223 @@
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/java/app/blackmoor/repairhq/FixWidget.java:217: Warning: Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background [ApplySharedPref]
+            @Override public void flush() { e.commit(); }
+                                              ~~~~~~~~
+
+   Explanation for issues of type "ApplySharedPref":
+   Consider using apply() instead of commit on shared preferences. Whereas
+   commit blocks and writes its data to persistent storage immediately, apply
+   will handle it in the background.
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/AndroidManifest.xml:14: Warning: Attribute enableOnBackInvokedCallback is only used in API level 33 and higher (current min is 30) [UnusedAttribute]
+        android:enableOnBackInvokedCallback="true"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/xml/fix_widget.xml:10: Warning: Attribute previewLayout is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:previewLayout="@layout/w_preview"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/xml/fix_widget.xml:12: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/xml/fix_widget.xml:13: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellHeight="3"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_fresh.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_loading.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_preview.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_root.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_root_row.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_small.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedAttribute":
+   This check finds attributes set in XML files that were introduced in a
+   version newer than the oldest version targeted by your application (with
+   the minSdkVersion attribute).
+
+   This is not an error; the application will simply ignore the attribute.
+   However, if the attribute is important to the appearance or functionality
+   of your application, you should consider finding an alternative way to
+   achieve the same result with only available attributes, and then you can
+   optionally create a copy of the layout in a layout-vNN folder which will be
+   used on API NN or higher where you can take advantage of the newer
+   attribute.
+
+   Note: This check does not only apply to attributes. For example, some tags
+   can be unused too, such as the new <tag> element in layouts introduced in
+   API 21.
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/java/app/blackmoor/repairhq/MainActivity.java:195: Warning: Use @RequiresApi(33) instead of @TargetApi` to propagate the requirement to users of Back [UseRequiresApi]
+    @TargetApi(33)
+    ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseRequiresApi":
+   The @TargetApi annotation only suppresses API warnings locally.
+   @RequiresApi on the other hand will propagate the requirement out to any
+   callers of this API, making sure that they either perform API level checks
+   (using for example SDK_INT), or defining @RequiresApi annotations
+   themselves.
+
+   (The @TargetApi annotation predates @RequiresApi, and was introduced as an
+   early way to suppress lint API warnings for a particular API level.
+   Accidentally using @TargetApi can lead to crashes since there is no check
+   that other calls to this method actually check that the call is safe.)
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/java/app/blackmoor/repairhq/MainActivity.java:91: Warning: Using setJavaScriptEnabled can introduce XSS vulnerabilities into your application, review carefully [SetJavaScriptEnabled]
+        s.setJavaScriptEnabled(true);
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetJavaScriptEnabled":
+   Your code should not invoke setJavaScriptEnabled if you are not sure that
+   your app really requires JavaScript support.
+
+   https://goo.gle/SetJavaScriptEnabled
+   https://developer.android.com/training/articles/security-tips
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 30. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+
+   Explanation for issues of type "ObsoleteSdkInt":
+   This check flags version checks that are not necessary, because the
+   minSdkVersion (or surrounding known API level) is already at least as high
+   as the version checked for.
+
+   Similarly, it also looks for resources in -vNN folders, such as values-v14
+   where the version qualifier is less than or equal to the minSdkVersion,
+   where the contents should be merged into the best folder.
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_box_in.xml:79: Warning: This tag and its children can be replaced by one <TextView/> and a compound drawable [UseCompoundDrawables]
+                <LinearLayout
+                 ~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_preview.xml:97: Warning: This tag and its children can be replaced by one <TextView/> and a compound drawable [UseCompoundDrawables]
+                <LinearLayout
+                 ~~~~~~~~~~~~
+
+   Explanation for issues of type "UseCompoundDrawables":
+   A LinearLayout which contains an ImageView and a TextView can be more
+   efficiently handled as a compound drawable (a single TextView, using the
+   drawableTop, drawableLeft, drawableRight and/or drawableBottom attributes
+   to draw one or more images adjacent to the text).
+
+   If the two widgets are offset from each other with margins, this can be
+   replaced with a drawablePadding attribute.
+
+   There's a lint quickfix to perform this conversion in the Eclipse plugin.
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_ring.xml:3: Warning: This <FrameLayout> can be replaced with a <merge> tag [MergeRootFrame]
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+^
+
+   Explanation for issues of type "MergeRootFrame":
+   If a <FrameLayout> is the root of a layout and does not provide background
+   or padding etc, it can often be replaced with a <merge> tag which is
+   slightly more efficient. Note that this depends on context, so make sure
+   you understand how the <merge> tag works before proceeding.
+
+   https://android-developers.googleblog.com/2009/03/android-layout-tricks-3-optimize-by.html
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_box_in.xml:110: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+            <LinearLayout
+             ~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_line_in.xml:15: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+    <LinearLayout
+     ~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_pair.xml:3: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ ~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_small.xml:105: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+        <LinearLayout
+         ~~~~~~~~~~~~
+
+   Explanation for issues of type "DisableBaselineAlignment":
+   When a LinearLayout is used to distribute the space proportionally between
+   nested layouts, the baseline alignment property should be turned off to
+   make the layout computation faster.
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_box_in.xml:107: Warning: Nested weights are bad for performance [NestedWeights]
+                android:layout_weight="1"
+                ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "NestedWeights":
+   Layout weights require a widget to be measured twice. When a LinearLayout
+   with non-zero weights is nested inside another LinearLayout with non-zero
+   weights, then the number of measurements increase exponentially.
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/values/colors.xml:9: Warning: The resource R.color.w_line appears to be unused [UnusedResources]
+    <color name="w_line">#7FAAA2</color>
+           ~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/values/colors.xml:11: Warning: The resource R.color.w_on_accent appears to be unused [UnusedResources]
+    <color name="w_on_accent">#2A1C04</color>
+           ~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/drawable/w_btn_fill.xml:2: Warning: The resource R.drawable.w_btn_fill appears to be unused [UnusedResources]
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/w_ripple">
+^
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_gap6.xml:2: Warning: The resource R.layout.w_gap6 appears to be unused [UnusedResources]
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+^
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/drawable/wi_check.xml:3: Warning: The resource R.drawable.wi_check appears to be unused [UnusedResources]
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+^
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests =true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests =true.
+   ,
+
+   Available options:
+
+   **skip-libraries** (default is true):
+   Whether the unused resource check should skip reporting unused resources in libraries.
+
+   Many libraries will declare resources that are part of the library surface; other modules depending on the library will also reference the resources. To avoid reporting all these resources as unused (in the context of a library), the unused resource check normally skips reporting unused resources in libraries. Instead, run the unused resource check on the consuming app module (along with `checkDependencies=true`).
+
+   However, there are cases where you want to check that all the resources declared in a library are used; in that case, you can disable the skip option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UnusedResources">
+           <option name="skip-libraries" value="true" />
+       </issue>
+   </lint>
+   ```
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_box_in.xml:104: Warning: This FrameLayout view is unnecessary (no children, no background, no id, no style) [UselessLeaf]
+            <FrameLayout
+             ~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_preview.xml:92: Warning: This FrameLayout view is unnecessary (no children, no background, no id, no style) [UselessLeaf]
+                <FrameLayout
+                 ~~~~~~~~~~~
+
+   Explanation for issues of type "UselessLeaf":
+   A layout that has no children or no background can often be removed (since
+   it is invisible) for a flatter and more efficient layout hierarchy.
+
+/home/runner/work/misjif.github.io/misjif.github.io/app/src/main/res/layout/w_preview.xml:57: Warning: This LinearLayout layout or its FrameLayout parent is unnecessary; transfer the background attribute to the other view [UselessParent]
+            <LinearLayout
+             ~~~~~~~~~~~~
+
+   Explanation for issues of type "UselessParent":
+   A layout with children that has no siblings, is not a scrollview or a root
+   layout, and does not have a background, can be removed and have its
+   children moved directly into the parent for a flatter and more efficient
+   layout hierarchy.
+
+0 errors, 30 warnings
