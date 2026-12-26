@@ -1,0 +1,77 @@
+ok   Android accepts its signature and installs it
+ok   version
+ok   asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else
+ok   not a test build
+ok   Android lists its Home screen widget
+args: [-p, app.blackmoor.familyevents, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "app.blackmoor.familyevents"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="app.blackmoor.familyevents"
+data="android.intent.category.LAUNCHER"
+Failed to write while dumping service activity: Broken pipe
+ok   starts from its icon
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   Back on Now leaves it (the first Back closes the tour’s tip, if one is up)
+ok   no crash
+12-26 19:25:08.326  4356  4356 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 19:25:08.328  4356  4356 I AndroidRuntime: Using default boot image
+12-26 19:25:08.328  4356  4356 I AndroidRuntime: Leaving lock profiling enabled
+12-26 19:25:08.397  4356  4356 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-26 19:25:08.469  4356  4356 I AndroidRuntime: VM exiting with result code 0.
+12-26 19:25:13.750  4484  4484 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 19:25:13.754  4484  4484 I AndroidRuntime: Using default boot image
+12-26 19:25:13.754  4484  4484 I AndroidRuntime: Leaving lock profiling enabled
+12-26 19:25:13.841  4484  4484 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 19:25:14.867  4484  4484 D AndroidRuntime: Shutting down VM
+12-26 19:25:18.338  4503  4503 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 19:25:18.340  4503  4503 I AndroidRuntime: Using default boot image
+12-26 19:25:18.340  4503  4503 I AndroidRuntime: Leaving lock profiling enabled
+12-26 19:25:18.404  4503  4503 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 19:25:19.426  4503  4503 D AndroidRuntime: Shutting down VM
+12-26 19:25:22.797  4519  4519 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 19:25:22.799  4519  4519 I AndroidRuntime: Using default boot image
+12-26 19:25:22.799  4519  4519 I AndroidRuntime: Leaving lock profiling enabled
+12-26 19:25:22.859  4519  4519 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 19:25:23.896  4519  4519 D AndroidRuntime: Shutting down VM
+ok   2.13.2 as posted, and its way back, are here
+ok   2.13.2, as it was posted, installs
+ok   …it is 2.13.2, code 52
+args: [-p, app.blackmoor.familyevents, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "app.blackmoor.familyevents"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="app.blackmoor.familyevents"
+data="android.intent.category.LAUNCHER"
+ok   2.13.2 opens, with no crash
+ok   3.1 goes over it
+ok   …it is 3.1, code 62, with nothing cleared
+args: [-p, app.blackmoor.familyevents, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "app.blackmoor.familyevents"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="app.blackmoor.familyevents"
+data="android.intent.category.LAUNCHER"
+ok   3.1 over it opens, with no crash
+ok   the way back goes over 3.1
+ok   …it is 2.13.2 again, code 63, with nothing cleared
+args: [-p, app.blackmoor.familyevents, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "app.blackmoor.familyevents"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="app.blackmoor.familyevents"
+data="android.intent.category.LAUNCHER"
+ok   2.13.2 again opens, with no crash
+
+18 passed, 0 failed
+RELEASE OK
