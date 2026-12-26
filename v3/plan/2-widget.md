@@ -65,7 +65,7 @@ What it is: slats over the emails, drawn, not a gray box. It says how many, neve
 |---|---|---|
 | Nothing new | Dark slats. "No new email" | Every email came before he last opened it |
 | New mail | Warm light between the slats. "3 new" and "Open" | An email's `at` is later than `seenAt` |
-| Open | The slats folded at the top, up to three emails, a bar that says how long is left, and the eye that shuts it now | Until his minutes are up |
+| Open | The slats folded at the top, up to three emails, how long until it shuts, and the eye that shuts it now | Until his minutes are up |
 | Gmail wants him | "Sign in to Gmail again" in place of the count | `GmailSync.needsSignIn` |
 | No access | "Email is off. Turn it on" | `MailListener.allowed` false and not signed in |
 
