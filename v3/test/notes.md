@@ -1,22 +1,19 @@
-**Lexington Family Events 3.1: Settings, sorted out.**
+**Lexington Family Events 3.2: the widget, three ways.**
 
-It goes over 3.0, or straight over 2.13.2. Nothing on your phone is cleared, and nothing that was in Settings is gone.
+It goes over 3.1, or straight over 2.13.2. Nothing on your phone is cleared. The widget on your Home screen stays where it is, and becomes the hill.
 
-**To go back**, open `back-to-2.13.2.apk` below. It goes over 3.1 the same way and keeps everything, too. (To come forward again after that, you'd need the next 3.x: ask for it.)
+**To go back**, open `back-to-2.13.2.apk` below. It goes over 3.2 the same way and keeps everything, too. (To come forward again after that, you'd need the next 3.x: ask for it.)
 
-- **One screen.** The three of you stand on the hill, and each of you has a page. Under you, five rows for the app itself. Each says how it's set, so most days you won't have to open it.
-- **A page for each of you.** The nap, bedtime and daycare on one: drag the nap right on the hill. Her shifts, and when you're all free, on another. Your calendar, where drives start and what things open in on yours.
-- **What needs you comes first.** Gmail signed you out, the library stopped answering, a plan didn't reach your calendar: it's at the top, with the button that fixes it. A coral dot on the round Settings button says so on Now.
-- **Find a setting.** Two letters are enough. Or say what's bugging you, like "too many alerts", and it answers.
-- **Every notification has its own switch,** on a line that shows when each one comes. Leave 10, 15 or 30 minutes before, set the quiet hours, or pause them all for today, this week, or until you say.
-- **Press and hold** the nap, the weather, an event or a place to change it right there. The nap can move for just one day.
-- **Fewer things that aren't for you.** The arrow by Plan it has "Not for us", for good. Say how far you'd drive, which ages suit, and how active is too active.
-- **Look:** pick from three real pictures of Now, and the sky can hold still.
+- **Pick how it looks.** Settings, The widget: the hill, the line or the dial, shown with your own day in it. Or press and hold the widget on your Home screen and tap its settings button. More than one widget can each look different.
+- **The hill** is the one you had, finished: a bigger clock, and the day under the farm's sky.
+- **The line** hangs your day from the clock: when to leave, what's on, home again, the nap. The plan's own painting is behind it, and at night it shows tomorrow.
+- **The dial** puts the clock inside your day, with five buttons that say what they open: calendar, alarms, weather, email, directions.
+- **Your emails are behind a real shutter.** Light shows between its slats when something new has come, and it says how many, never who. It opens your way, shuts by itself, and can show just who they're from.
+- **Your next alarm** is beside the time.
+- **Directions** in one tap, to the next thing you've planned. On the way back, with Waze, home.
+- **Settings shows the real widget.** Tap a part of it to change that part. You can also turn off the alarm, what's open now, or the days off.
 
 **Fixed**
 
-- A note you were typing, or something you were dragging, could be lost when the events refreshed.
-- Ages were wrong when a listing named more than one group: "preschool and children" read as 3 to 5, not 3 to 11.
-- With the phone on its side, lists line up with their headings.
-- After Android closes the app in the background, it opens on the tab you left, not always on Now.
-- A plan you took off and put back still knows it's booked.
+- "Storytime at Joseph-Beth at Joseph-Beth Booksellers": a place its name already says isn't said twice.
+- In the evening the widget's high and low are tomorrow's, not a day that's over.

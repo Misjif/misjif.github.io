@@ -107,7 +107,8 @@ const OPT = new Map(OPTS.map(o => [o.id, o])), wordsIn = x => (typeof x === 'fun
 const optThere = o => o.w !== (WEB ? 'his' : 'web') && (!o.on || !!o.on()), optsOf = pg => OPTS.filter(o => (!pg || (o.pg === pg && !o.find)) && optThere(o)), optVal = id => { const o = OPT.get(id); return o.t === 'sw' ? (o.get() ? 'On' : 'Off') : String(wordsIn(o.v)); };
 S.verAt = store.get('verAt', {});   // when this phone first had each version, for the New tag. A phone that starts with one has nothing new on it: 1, long ago
 if (!BG) { const v = String(A?.version?.() ?? '').split('.').slice(0, 2).join('.'); if (v && !S.verAt[v]) { S.verAt[v] = S.at || S.prefs.setup ? now() : 1; store.set('verAt', S.verAt); } }
-const optNew = o => !!o.n && S.verAt[o.n] > 0 && now() - S.verAt[o.n] < 14 * DAYMS;
+const verN = v => { const [a, b] = String(v).split('.'); return a * 1000 + (+b || 0); };
+const optNew = o => { if (!o.n) return false; const at = Object.entries(S.verAt).filter(([v]) => verN(v) >= verN(o.n)).map(([, t]) => t).sort((a, b) => a - b)[0]; return at > 0 && now() - at < 14 * DAYMS; };   // 3.2: skipped a version? what was new in that one is new to you, too
 // a row, with its own control: a switch, or what it's set to and the way to it
 const optRow = (id, { h = '', p = null, v = null, x = '' } = {}) => {
   const o = OPT.get(id); if (!o || !optThere(o)) return ''; const nm = wordsIn(o.h), hd = (h || esc(nm)) + (optNew(o) ? ' <span class="nwt">New</span>' : ''), sub = p ?? esc(wordsIn(o.p));

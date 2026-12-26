@@ -51,7 +51,8 @@ const homeWords = (d, hm) => {
   return hm <= n0 ? (gap >= 50 && gap <= 70 ? 'An hour before the nap.' : gap >= 20 ? cap(durSay(gap)) + ' before the nap.' : 'Just in time for the nap.') : hm < n1 ? 'A little into the nap.' : late < 0 ? 'A little past bedtime.' : late < 20 ? 'Right at bedtime.' : late <= 75 ? 'With time for a bath.' : hm >= 960 && hm <= 1080 ? 'In time for dinner.' : hm <= sunSet(d) ? 'Before dark.' : '';
 };
 const planWords = pl => {
-  const o = srcOf(pl), r = o.r ?? null, pr = r ? priceOf(r) : o.p ? priceOfP(o.p) : ''; if (TIXON && tixOf(pl.id).length) return 'Your tickets are in the app.';
+  const o = srcOf(pl), r = o.r ?? null, pr = r ? priceOf(r) : ''; if (TIXON && tixOf(pl.id).length) return 'Your tickets are in the app.';
+  if (o.p) { const c = priceOfP(o.p), st = statusWords(o.p, pl.day); return (c === 'Free' || /\d/.test(c) ? c + '. ' : '') + st.t + '.'; }
   if (r && (r.drive || D.driveThru(r))) return (pr ? cap(pr) + '. ' : '') + 'You stay in the car.';
   const cr = r ? CROWDSAY[crowd(r).level] : ''; return pr || cr ? cap([pr === 'Free' ? 'free' : pr, cr].filter(Boolean).join(', and ')) + '.' : planWhere(pl) ? planWhere(pl) + '.' : '';
 };
@@ -62,7 +63,7 @@ const widgetStops = d => {
     const o = srcOf(pl), nm = nameShort(pl.title), ic1 = o.r ? icOf(o.r) : o.p ? o.p.cat?.icon ?? 'pin' : pl.src === 'invite' ? 'balloon' : 'calendar', g = { g: pl.id }, left = packLeft(pl);
     if (pl.start < 0) { put(1, 1200, ic1, nm, 'Any time.', { any: 1, k: 'ink', ...g }); return; }
     const lv = leaveAt(pl), by = thereBy(pl), end = endOf(pl), hm = Math.ceil((end + driveOf(pl)) / 5) * 5, nx = pls.slice(i + 1).map(leaveAt).find(x => x != null);
-    if (!pl.gone) put(lv, Math.max(by, lv + 5), 'car', 'Leave home', [coldFor(pl) ? 'Take coats.' : '', left ? cap(plur(left, 'thing')) + ' to pack.' : ''].find(Boolean) ?? '', { c: 1, ...g });
+    if (!pl.gone) put(lv, Math.max(by, lv + 5), 'car', 'Leave home', [coldFor(pl) ? 'Take coats.' : '', left ? cap(nw(left)) + ' to pack.' : ''].find(Boolean) ?? '', { c: 1, ...g });
     put(by, by + Math.min(20, Math.max(5, (end - by) / 2)), ic1, nm, planWords(pl), { k: 'ink', ...g });
     put(end, end + 10, 'car', 'Head back', '', { c: 1, a: T(by + 5), ...g });
     if (nx == null || nx > hm + 20) put(hm, hm + 10, 'home', 'Home', homeWords(d, hm), g);

@@ -44,7 +44,7 @@ final class Designs {
 
     private final Context c; private final String pkg; private final JSONObject m, day, lead, off; private final int id, clock; private final long today, now; private final float w, h, fs, den; private final boolean wide;
     private final EventsWidget.Mail mail; private final List<EventsWidget.Line> rest; private final String[] s; private final String opens, alarm; private final PendingIntent go;
-    private boolean small = false;   // the dial, two cells wide
+    private boolean small = false, chipOn = false;   // the dial, two cells wide; her empty days off, as a few gold words
     private RemoteViews v;      // the one being put together
     private String cond = "";   // the high and the low, as said on this size
 
@@ -131,7 +131,7 @@ final class Designs {
         String big = s[0], sub = s[1]; float sp = -1; int bl = 1; least = Math.min(least, top); if (fs > 1.4f && wide) { max = 1; subMax = 1; least = top * .75f; } subSp = hi(subSp, 1.5f);   // very large text: one line each
         for (String t : new String[]{s[0], s[2]}) { for (float z = top; z >= least; z -= 1.5f) if (EventsWidget.linesOf(c, t, z, true, in) == 1) { sp = z; big = t; break; } if (sp > 0) break; }
         if (sp < 0) {
-            sp = max > 1 ? Math.max(least, top - 3) : least; big = EventsWidget.linesOf(c, s[0], sp, true, in) <= max ? s[0] : s[2]; bl = Math.min(max, EventsWidget.linesOf(c, big, sp, true, in));
+            sp = max > 1 ? Math.max(least, top - 3) : least; big = EventsWidget.linesOf(c, s[0], sp, true, in) <= max ? s[0] : s[2]; while (sp > 14 && EventsWidget.linesOf(c, big, sp, true, in) > max) sp -= 1; bl = Math.min(max, EventsWidget.linesOf(c, big, sp, true, in));
         }
         if (subMax == 1 && EventsWidget.linesOf(c, sub, subSp, false, in) > 1) sub = EventsWidget.brief1(sub);
         int sl = Math.min(subMax, EventsWidget.linesOf(c, sub, subSp, false, in));
@@ -144,7 +144,7 @@ final class Designs {
     private int rows(int box, int n, float rowH) {
         List<EventsWidget.Line> L = new ArrayList<>(rest); L.sort((a, b) -> a.rank - b.rank); if (L.size() > n) L = new ArrayList<>(L.subList(0, Math.max(0, n))); L.sort((a, b) -> a.order - b.order);
         v.removeAllViews(box); for (EventsWidget.Line l : L) v.addView(box, EventsWidget.lineView(c, l, rowH, wide)); show(box, !L.isEmpty() || box == R.id.wrows);
-        boolean chip = off != null && !has(L, 30) && (wide || h >= w + 90 && box == R.id.wrows && small); show(R.id.offchip, chip);   // her days off with nothing planned, and no room for their row: a few gold words
+        boolean chip = off != null && !has(L, 30) && (wide || h >= w + 90 && box == R.id.wrows && small); chipOn = chip; show(R.id.offchip, chip);   // her days off with nothing planned, and no room for their row: a few gold words
         if (chip) { v.setTextViewText(R.id.offchip, "Plan " + off.optString("w", "her") + " day off"); v.setOnClickPendingIntent(R.id.offchip, EventsWidget.openPage(c, "offdays")); v.setContentDescription(R.id.offchip, EventsWidget.offSay(off)); }
         return L.size();
     }
@@ -185,6 +185,8 @@ final class Designs {
 
     private float mailRow() { return Math.max(30, lh(15, false) + 11); }
     private float openH(int n, boolean foot) { return 13 + 4 + Math.max(1, n) * mailRow() + (foot ? 38 : 8); }
+    /** Whether there's room under them for when they shut: only once all of his emails fit (without it, the eye is by the first one). */
+    private boolean footIn(float room) { return openH(mail.count, true) <= room || openH(fitOf(room, false), true) <= room && fitOf(room, false) >= mail.count; }
     /** As many of the emails as `room` holds (at least one), up to his pick. */
     private int fitOf(float room, boolean foot) { int n = Math.max(1, mail.count); while (n > 1 && openH(n, foot) > room) n--; return n; }
 
@@ -227,7 +229,7 @@ final class Designs {
         v = new RemoteViews(pkg, R.layout.w_main); boolean full = wide && h >= 540, low = wide && h < 236, mid = wide && !low && h < 330, big = wide && !low && !mid, bar1 = !wide && h < 108;
         // THE TOP: how large the time is goes by how tall the widget is
         float cl = hi(big ? 40 : mid ? 34 : low ? 29 : 22, big ? 1.15f : 1.2f), te = hi(big ? 28 : mid ? 25 : low ? 23 : 19, big ? 1.15f : 1.2f), da = hi(low ? 14 : wide ? 15 : 12.5f, wide ? 1.5f : 1.1f), co = hi(low ? 13 : wide ? 14 : 12, wide ? 1.5f : 1.1f), padT = low ? 8 : wide ? 12 : 9;
-        v.setViewPadding(R.id.wclk, px(6), px(padT), px(10), 0); v.setViewPadding(R.id.wal, px(low ? 8 : 10), 0, 0, px(big ? 12 : mid ? 10 : 8)); float wxw = wxWide(te, co), left = w - 28 - 16 - wxw;
+        if (!wide && Build.VERSION.SDK_INT >= 31) { tall(v, R.id.sky, 22); v.setViewLayoutWidth(R.id.sky, 22, TypedValue.COMPLEX_UNIT_DIP); } v.setViewPadding(R.id.wclk, px(6), px(padT), px(wide ? 10 : 0), 0); v.setViewPadding(R.id.wal, px(low ? 8 : 10), 0, 0, px(big ? 12 : mid ? 10 : 8)); float wxw = wxWide(te, co) - (wide ? 0 : 8), left = w - 28 - 16 - wxw; if (!wide) while (cl > 14 && 6 + wd("00:00", cl, true) > left) cl -= 1;
         head(cl, te, da, co, left - 14, wide && 6 + wd("00:00", cl, true) + alarmWide(14) + 10 <= left, true);
         float headH = padT + lh(cl, true) + lh(da, true) + 4;
         if (bar1) { show(R.id.wbody, false); return v; }
@@ -244,11 +246,15 @@ final class Designs {
         if (mail != null && !low && (wide || h >= 330)) {
             float shut = (big ? 60 : h >= 285 ? 52 : 44) * (fs > 1.3f ? 1.1f : 1);
             if (mail.swipe()) { n = fitOf(Math.max(shut, room - gap - rowH), false); mailH = gap + Math.max(shut, Math.min(room - gap, openH(n, false))); }
-            else if (op) { if (openH(1, true) + gap > room) { aside = true; room += leadH - 2; } foot = openH(Math.min(2, Math.max(1, mail.count)), true) + gap <= room; n = fitOf(room - gap, foot); mailH = gap + openH(n, foot); }
+            else if (op) { if (openH(Math.min(2, mail.count), false) + gap > room) { aside = true; room += leadH - 2; } foot = footIn(room - gap); n = fitOf(room - gap, foot); mailH = gap + openH(n, foot); }
             else mailH = gap + shut;
         } else if (rnd && op) { aside = true; room += leadH - 2; n = fitOf(room - 2, false); mailH = Math.min(room, 2 + openH(n, false)); }
         int most = full ? (h >= 680 ? 3 : 2) : big ? 3 : mid ? 2 : low ? 0 : h < 250 ? 0 : 3; if (mail == null && wide && !low) most++;
         float list = full ? 44 + 3 * 56 : 0; int fit = Math.max(0, Math.min(most, (int) Math.floor((room - mailH - list + 2) / rowH))), got = full ? rows(R.id.wrowsb, fit, rowH) : rows(R.id.wrows, fit, rowH); if (gold) show(R.id.offchip, false);
+        if (off != null && wide && !gold) {   // the gold words beside the date only where both fit whole
+            String gw = "Plan " + off.optString("w", "her") + " day off", dt = null; LocalDate ld = LocalDate.ofEpochDay(today); for (String t : new String[]{ld.format(TITLE), ld.format(SHORT)}) if (wd(t, da, true) + wd(gw, 14, true) + 28 <= left) { dt = t; break; }
+            if (chipOn) { if (dt == null) show(R.id.offchip, false); else v.setTextViewText(R.id.title, dt); }
+        }
         float spare = Math.max(0, room - mailH - list - got * rowH);
         // THE EMAILS
         if (slide) slide(leadH + Math.max(0, room), in); else { show(R.id.wleadrow, !aside); mailAt(mailH, low ? 2 : gap, w - 36, n, foot); }
@@ -280,7 +286,7 @@ final class Designs {
         float headH = small ? 9 + lh(cl, true) + lh(da, true) + 9 : Math.max(13 + Math.max(30, lh(te, true)) + 4 + lh(co, false) + 8, 19 + lh(da, true) + 10), nowH = small ? 0 : lh(cl, true), pad = small ? 10 : 14, stopH = 14 + lh(hi(16, 1.5f), true) + 3 + lh(hi(14, 1.5f), false) + 2, last = 14 + lh(hi(16, 1.5f), true) + 8, gap = 8;
         float room = h - headH - nowH - pad, shut = mail == null || small ? 0 : (h >= 360 ? 58 : 50) + gap, list = full ? 44 + 3 * 56 : 0, rowH = 36 * Math.max(1, fs * .92f), mailH = shut; int n = 0; boolean foot = false;
         List<JSONObject> L = stopsOf(); int keep = 1;
-        if (op) { float r = small ? room : room - (h >= 360 ? stopH : 0); if (small) keep = 0; else if (h < 360) keep = 0; foot = openH(Math.min(2, Math.max(1, mail.count)), true) + gap <= r; n = fitOf(r - gap - (small ? -gap : 0), foot); mailH = (small ? 0 : gap) + openH(n, foot); }
+        if (op) { float r = small ? room : room - (h >= 360 ? stopH : 0); if (small) keep = 0; else if (h < 360) keep = 0; foot = footIn(r - (small ? 0 : gap)); n = fitOf(r - (small ? 0 : gap), foot); mailH = (small ? 0 : gap) + openH(n, foot); }
         else if (mail != null && !small && mail.swipe()) { n = fitOf(Math.max(shut - gap, room - gap - stopH * 2), false); mailH = gap + Math.max(shut - gap, openH(n, false)); }
         // as many stops as there's room for, the ones that matter first; then rows
         float have = room - mailH - list, used = 0; int most = op && keep == 0 ? 0 : Math.min(full ? 4 : 5, L.size()); List<JSONObject> S = new ArrayList<>(); boolean brief = false;
@@ -346,7 +352,7 @@ final class Designs {
     private RemoteViews dial() {
         v = new RemoteViews(pkg, R.layout.w_dial); boolean full = h >= 540, strip = h < 280, op = opened(); float fl = hi(13, 1.1f), fiveH = 50 + 6 + lh(fl, true) + 2, pad = 12, gap = 8;
         // HOW LARGE IT IS: as wide as leaves the words beside it their room, and as tall as leaves the buttons theirs
-        float side = 132 * Math.min(1.3f, Math.max(1, fs)), r = Math.min(98, Math.min((w - 18 - side) / 2 - Dial.AROUND, (strip ? h - 8 : h - 6 - fiveH - pad) / 2 - Dial.AROUND)); r = Math.max(50, r); float box = 2 * (r + Dial.AROUND), rc = w - 18 - box - 2;
+        float side = 132 * Math.min(1.3f, Math.max(1, fs)), r = Math.min(98, Math.min((w - 18 - side) / 2 - Dial.AROUND, (strip ? h - 8 : h - 6 - fiveH - pad) / 2 - Dial.AROUND)); if (op && !strip && !full) r = Math.min(r, Math.max(62, (h - 6 - gap - openH(mail.count, false) - pad) / 2 - Dial.AROUND)); r = Math.max(50, r); float box = 2 * (r + Dial.AROUND), rc = w - 18 - box - 2;
         float k = r / 98, cl = hi(45 * k, 1.1f), te = hi(strip ? 25 : 28, 1.15f), da = hi(Math.max(12.5f, 15 * Math.min(1, k + .08f)), 1.2f), co = hi(14, 1.25f), face = 2 * (r - 11);
         head(cl, te, da, co, face * .78f, r >= 70 && alarmWide(hi(13, 1.2f)) <= face * .72f && fs <= 1.4f, false); size(R.id.walt, hi(13, 1.2f)); v.setImageViewBitmap(R.id.wpic, Dial.draw(c, skyNow(), ground(), r, 11 * Math.max(.8f, k), nowAt())); v.setOnClickPendingIntent(R.id.wpic, EventsWidget.openPage(c, "week")); v.setContentDescription(R.id.wpic, "Your day around the clock. Opens Our week.");
         // BESIDE IT: the weather, and what comes first
@@ -355,16 +361,16 @@ final class Designs {
         show(R.id.wround, strip); if (strip) { v.removeAllViews(R.id.wround); if (mail != null) v.addView(R.id.wround, round(46)); v.addView(R.id.wround, goButton()); }
         // UNDER IT: two rows (or the emails), then the five buttons
         float room = h - box - 6 - pad, rowH = 34 * Math.max(1, fs * .92f), list = full ? 44 + 3 * 56 : 0; boolean five = !strip; int n = 0; boolean foot = false; float mailH = 0;
-        if (op && !strip) { float have = room - fiveH - list; five = have >= gap + openH(Math.max(1, mail.count), true); float r1 = five ? have : room - list; foot = openH(Math.min(2, Math.max(1, mail.count)), true) + gap <= r1; n = fitOf(r1 - gap, foot); mailH = gap + openH(n, foot); }
+        if (op && !strip) { float have = room - fiveH - list; five = have >= gap + openH(Math.max(1, mail.count), true); float r1 = five ? have : room - list; foot = footIn(r1 - gap); n = fitOf(r1 - gap, foot); mailH = gap + openH(n, foot); }
         int fit = strip ? 0 : Math.max(0, Math.min(full ? 2 : 3, (int) Math.floor((room - (five ? fiveH : 0) - mailH - list + 2) / rowH))); rows(full ? R.id.wrowsb : R.id.wrows, fit, rowH); show(R.id.wrows, !full); if (strip) show(R.id.offchip, false);
         if (op && strip) { show(R.id.wbody, false); return dialEmails(box, rc); }
         show(R.id.mlist, false); show(R.id.mslot, false); v.removeAllViews(R.id.mslot); if (op && !strip) { show(R.id.mslot, true); v.setViewPadding(R.id.mslot, 0, px(gap), 0, px(five ? gap : 0)); v.addView(R.id.mslot, emails(w - 36, mailH - gap, n, foot, false)); }
-        show(R.id.fslot, five); v.removeAllViews(R.id.fslot); if (five) v.addView(R.id.fslot, five(fl)); show(R.id.wbody, !strip); tallList(full);
+        show(R.id.fslot, five); v.setViewPadding(R.id.fslot, 0, 0, 0, px(full ? 8 : 0)); v.removeAllViews(R.id.fslot); if (five) v.addView(R.id.fslot, five(fl)); show(R.id.wbody, !strip); tallList(full);
         return v;
     }
     /** A short dial, opened: the emails take the place of the weather and what comes first, beside the clock. */
     private RemoteViews dialEmails(float box, float rc) {
-        show(R.id.wx, false); show(R.id.wlead, false); show(R.id.wround, true); v.removeAllViews(R.id.wround); float hh = Math.min(box - 14, openH(Math.max(1, mail.count), true)); boolean foot = openH(1, true) <= box - 14; v.addView(R.id.wround, emails(rc, hh, fitOf(box - 14, foot), foot, false));
+        show(R.id.wx, false); show(R.id.wlead, false); show(R.id.wround, true); v.removeAllViews(R.id.wround); float hh = Math.min(box - 14, openH(Math.max(1, mail.count), true)); boolean foot = footIn(box - 14); v.addView(R.id.wround, emails(rc, hh, fitOf(box - 14, foot), foot, false));
         return v;
     }
     private RemoteViews goButton() {
