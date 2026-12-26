@@ -81,7 +81,7 @@ const nearMap = () => {
 // THE BIG ONE: the whole screen, a card for the pin you tapped. What's listed is what the sentence says
 const bigMap = () => {
   const Q = readQ(), groups = nearGroups(onceEach(exploreList(Q)), Q), M0 = new Map(groups.filter(g => g.at).map(g => [g.k, g]));
-  const plain = !Q.words.length && !seasonPack(), dots = []; if (plain) for (const p of IDS.LIST) { if (little() && p.hard) continue; const at = geoOf(IDS.whereOf(p, today())?.a || p.addr); if (!at || !near(at)) continue; const k = at[0].toFixed(3) + ',' + at[1].toFixed(3), g = M0.get(k); if (g) { if (!g.pls.includes(p)) g.pls.push(p); } else { const g2 = { k, at, name: p.n, m: minsToPl(p), gs: [], pls: [p] }; M0.set(k, g2); dots.push(g2); } }
+  const plain = !Q.words.length && !seasonPack(), dots = []; if (plain) for (const p of placesOn()) { if (hardP(p) || (p.c !== 'trip' && farP(p))) continue; const at = geoOf(IDS.whereOf(p, today())?.a || p.addr); if (!at || !near(at)) continue; const k = at[0].toFixed(3) + ',' + at[1].toFixed(3), g = M0.get(k); if (g) { if (!g.pls.includes(p)) g.pls.push(p); } else { const g2 = { k, at, name: p.n, m: minsToPl(p), gs: [], pls: [p] }; M0.set(k, g2); dots.push(g2); } }
   if (!$('#fmap')) { VIEW.innerHTML = '<div class="pg bmap" data-h="255" data-c=".045" style="--h:255;--c:.045"><div id="fmap" role="region" aria-label="Map of what’s on"></div>' + U.top([U.rb('adjust', 'fwho', null, 'Who’s going, and what to leave out')], { l: 'x', act: 'fmap', label: 'Back to the list' }) + '<div id="fmsay"></div><div id="fmcard"></div></div>'; document.documentElement.classList.add('mapon'); FM = null; }
   const el = $('#fmap'); $('#fmsay').innerHTML = '<p>' + findSay(Q) + '</p>';
   leaflet().then(LF => {

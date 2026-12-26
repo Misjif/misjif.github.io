@@ -8,8 +8,8 @@ fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive:
 // 2.0: the app is in parts, so the files come from index.html itself (every script and style sheet, and the sky's pictures)
 const page = fs.readFileSync(path.join(A, 'index.html'), 'utf8'), OWN = [...page.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))"/g)].map(m => m[1]).filter(f => f !== 'fe-config.js');
 for (const f of OWN) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.copyFileSync(path.join(A, f), path.join(OUT, f)); }
-// and the folders the style sheet and the sky use: the fonts, the painted sky's pictures, and the paintings
-const SKY = ['fonts', 'sky', 'art'].filter(d => fs.existsSync(path.join(A, d))).flatMap(d => fs.readdirSync(path.join(A, d)).filter(f => !/\.txt$/.test(f)).map(f => d + '/' + f));
+// and the folders the style sheet and the sky use: the fonts, the painted sky's pictures, the paintings, and the three looks (3.1)
+const SKY = ['fonts', 'sky', 'art', 'looks'].filter(d => fs.existsSync(path.join(A, d))).flatMap(d => fs.readdirSync(path.join(A, d)).filter(f => !/\.txt$/.test(f)).map(f => d + '/' + f));
 for (const f of SKY) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.copyFileSync(path.join(A, f), path.join(OUT, f)); }
 // 2.1: the page a shared event opens (e/): its own three files; it uses the display font and the sky's pictures from above
 fs.mkdirSync(path.join(OUT, 'e'), { recursive: true }); for (const f of ['index.html', 'e.js', 'e.css']) fs.copyFileSync(path.join(W, 'e', f), path.join(OUT, 'e', f));

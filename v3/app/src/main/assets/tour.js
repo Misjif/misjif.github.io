@@ -4,7 +4,7 @@
 // Each tip has its own id, so a new feature's tip shows once after an update. To add one: a row here (page, what it points at, title, words)
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 const TIPS = [
-  { id: 'new-3', s: 'today', q: '#pkt, #view .deck + .in, #view .big', w: 'his', up: 1, t: 'This is 3.0', x: 'Everything you had is still here. Each page starts with the answer, and the rest hangs on one line, in the order you need it.' },   // only where 2.x was before
+  { id: 'new-3', s: 'today', q: '#pkt, #view .deck + .in, #view .big', w: 'his', up: 1, t: 'This is ' + (A?.version?.() ?? '3.1'), x: 'Everything you had is still here. Each page starts with the answer, and the rest hangs on one line, in the order you need it.' },   // only where 2.x was before
   { id: 'q-help3', s: 'today', q: '#view .qb', t: 'Tips for any page', x: 'Tap the ? at the top of a page for a short tour of it. Tap it again to stop.' },
   // his phone
   { id: 'n-hill', s: 'today', q: '#view .gr .hit', t: 'Your day, on a hill', x: 'The dot is now. Plans are the bold parts, the nap is violet and her shift is tan. Tap it to see what’s left of the day.' },
@@ -20,7 +20,8 @@ const TIPS = [
   { id: 'n-week', s: 'today', q: '#view [data-act=allweek]', t: 'The best thing each day', x: 'One for each day ahead. This shows everything.' },
   { id: 'n-easy', s: 'today', q: '#wkend .rows', w: 'his', t: 'Make it easy', x: 'One weekend outing, or the whole week in five minutes. Keeping a day empty counts, too.' },
   { id: 'n-tabs', s: 'today', q: '#tabs', t: 'Tabs that never move', x: 'Now, everything there is, your week, your plans, and places to go any day.' },
-  { id: 'n-set', s: 'today', q: '#view [data-act=info]', t: 'Settings', x: 'Your family, your apps and the widget. Learn the app plays any of these again.' },
+  { id: 'n-set', s: 'today', q: '#view [data-act=info]', t: 'Settings', x: 'A page for each of you, and one for each part of the app. A coral dot here means something needs you.' },
+  { id: 'n-hold', s: 'today', q: '#view .st.nap[data-hold], #view .hz[data-hold=nap]', w: 'his', t: 'Hold the nap to move it', x: 'Press and hold it, here or on any page, for just that day or every day. Hold the weather or an event, too.' },
   // Find
   { id: 'e-say', s: 'explore', q: '#q', t: 'Say what you want', x: 'Type it your way: “quiet Saturday morning”, “trains”, “free tonight”. Any order works.' },
   { id: 'e-ask3', s: 'explore', q: '#fsay', t: 'Or change the sentence', x: 'Tap an underlined word to change what, when, or who for.' },
@@ -64,21 +65,31 @@ const TIPS = [
   { id: 'o-late3', s: 'outing', q: '#panel [data-act=olate]', w: 'his', t: 'Running late?', x: 'One tap moves everything 10 minutes.' },
   { id: 'f-days3', s: 'offdays', q: '#panel [data-act=oplan]', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” finds one outing. “Keep it free” says it’s open on purpose, and the reminder goes.' },
   { id: 'r-ten3', s: 'rate', q: '#panel .slide', w: 'his', t: 'One drag, 1 to 10', x: 'Then a few quick taps for next time. What you liked comes up more, and busier or quieter moves the guess.' },
-  { id: 'a-look3', s: 'settings', q: '#looks', t: 'Three looks', x: 'Dark, light, or your wallpaper’s color.' },
-  { id: 'a-srcs3', s: 'settings', q: '#panel [data-act=srcs]', w: 'his', t: 'Event sources', x: 'Where events come from. Add a place’s own calendar here.' },
-  { id: 'a-widget3', s: 'settings', q: '#panel [data-act=wtaps]', w: 'his', t: 'Your widget', x: 'What each part of it opens, and its painted sky.' },
+  { id: 'a-fam', s: 'settings', q: '#panel .fam .fp', t: 'Sorted by who it’s about', x: WEB ? 'Tap one of you. What’s set shows right under the name.' : 'Tap one of you: the nap, her shifts, your calendar. What’s set shows right under the name.' },
+  { id: 'a-rows', s: 'settings', q: '#fives', t: 'And the app itself', x: 'Each row says how it’s set, so most days you won’t have to open it.' },
+  { id: 'a-find', s: 'settings', q: '#panel .fndb', t: 'Find a setting', x: 'Two letters are enough. Or say what’s bugging you, like “too many alerts”.' },
   { id: 'a-learn', s: 'settings', q: '#panel [data-act=learn]', t: 'All the tips, any time', x: 'Learn the app plays them again, a page at a time.' },
-  { id: 's-add3', s: 'srcs', q: '#panel .fld', w: 'his', t: 'Add your own', x: 'Paste a place’s calendar link or events page. It’s read with the rest, and nothing shows twice.' },
+  { id: 'k-nap', s: 'kid', q: '#panel .hdrag', w: 'his', t: 'Drag the nap', x: 'Either end, right on the hill. It’s kept when you let go, and everything else works around it.' },
+  { id: 'k-suit', s: 'kid', q: '#panel [data-opt=ages]', w: 'his', t: 'What suits them', x: 'It goes by the birth month, until you say otherwise.' },
+  { id: 'hr-week', s: 'her', q: '#panel .gr svg', w: 'his', t: 'Her week, on the hill', x: 'Her shifts are the tan parts. Plans for all of you go around them.' },
+  { id: 'u-apps', s: 'you', q: '#panel .apt', w: 'his', t: 'What things open in', x: 'Tap one to pick another app for it, here and on the widget.' },
+  { id: 'u-home', s: 'you', q: '#panel [data-opt=home]', t: 'Where drives start', x: 'Just the part of town. The minutes to everything go from there.' },
+  { id: 'nt-line', s: 'notif', q: '#panel ol.th', w: 'his', t: 'When each one comes', x: 'Each has a switch of its own. Two a day at most, whatever is on.' },
+  { id: 'nt-pause', s: 'notif', q: '#panel [data-opt=pause]', w: 'his', t: 'A break from all of them', x: 'For today, this week, or until you say.' },
+  { id: 'lk-three', s: 'look', q: '#looks', t: 'Three looks', x: 'Dark, light, or your wallpaper’s color. The app changes as you tap.' },
+  { id: 's-line', s: 'srcs', q: '#panel ol.th', w: 'his', t: 'When each one last answered', x: 'Tap one for what’s next from it, or to stop using one of yours.' },
+  { id: 's-add3', s: 'srcs', q: '#panel .bar .go', w: 'his', t: 'Add your own', x: 'Paste a place’s calendar link or events page. It’s read with the rest, and nothing shows twice.' },
+  { id: 'pv-line', s: 'knows', q: '#panel ol.th', t: 'What’s kept, and where', x: 'Each line says where it is, and if it ever leaves this phone. Clearing it is at the bottom.' },
   { id: 'y-year3', s: 'year', q: '#panel ol.th .st', w: 'his', t: 'Your outings, kept', x: 'How each one went, and your note. Photos stay on this phone only.' },
   { id: 'w-pic', s: 'wtaps', q: '#panel .wgp', w: 'his', t: 'Your widget, right now', x: 'It says what Now says. Each part opens something, and you pick the apps.' },
   { id: 'l-parts3', s: 'learn', q: '#parts', t: 'A tour for every part', x: 'Tap one to see its tips again.' },
 ];
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
-// the phone had the app before 3.0: it has seen tips that aren't here any more
-const upgraded = () => Object.keys(S.tips.seen ?? {}).some(k => !TIPS.some(t => t.id === k));
+// the phone had the app before 3.0: it has seen tips that aren't here any more (the three that went with 3.1 don't say that)
+const upgraded = () => Object.keys(S.tips.seen ?? {}).some(k => !TIPS.some(t => t.id === k) && !['a-look3', 'a-srcs3', 'a-widget3'].includes(k));
 const tipOK = t => (!t.w || (t.w === 'web') === WEB) && (!t.up || upgraded());
-const TIPPAGES = ['checkin', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs'];
+const TIPPAGES = ['checkin', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs', 'kid', 'her', 'you', 'notif', 'look', 'knows'];
 const screenNow = () => (S.info === true ? 'settings' : S.info ? (TIPPAGES.includes(S.info) ? S.info : null) : S.idea ? 'idea' : S.open ? 'event' : S.tab);
 const shown = q => { for (const e of document.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) return e; } return null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };

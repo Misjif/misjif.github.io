@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: THE WIDGET's own page (his phone): what it looks like right now, what each part of it opens, and his pick
 // of the apps for the date, the time and the weather. The picks live on the phone (Taps.java); the widget uses them at once.
-// Then what the app knows (and clearing it), and the two-minute setup.
+// Then Privacy (what the app knows, and clearing it), and the two-minute setup.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 const WSPOT = [   // key, what, icon, the usual, the list's heading, the usual in a word, the page's title
   ['date', 'The date', 'calendar', 'Nori, or else Google Calendar', 'Calendars on your phone', 'Your calendar', 'The date opens'],
@@ -28,15 +28,10 @@ const widgetPic = () => {
   return '<div class="wgp" role="img" aria-label="' + esc('The widget now: ' + h + '. ' + p) + '"><div class="wgs" style="width:' + W + 'px;height:' + Math.round((H + 34) * S0) + 'px;transform:scale(' + S0.toFixed(4) + ')">' + ground({ H, sag: 24, inner: S.prefs.wsky === false ? '' : paintedSky({ phase: sky.phase, kind: sky.kind, day: t, H }), veil: 'pt', S: g.S, marks: g.M, at: d === t ? clock() : null, dark: g.dk }) + '</div><div class="wgt"><div><b>' + esc(D.hm(clock()).replace(/ [AP]M$/, '')) + '</b><span>' + esc(D.sayDay(t, { weekday: 'long', month: 'long', day: 'numeric' })) + '</span></div><div>' + (w ? '<b>' + I.sky(D.skyOf(w.code)) + esc(deg(w.t)) + '</b>' : '') + (hl ? '<span>High ' + esc(deg(hl.hi)) + ', low ' + esc(deg(hl.lo)) + '</span>' : '') + '</div></div><div class="wgb"><div class="big">' + esc(h) + '</div><p>' + esc(p) + '</p>' + (rows.length ? '<div class="wgr">' + rows.map(([a, b, c]) => '<b>' + a + '</b><span>' + b + '</span><i>' + c + '</i>').join('') + '</div>' : '') + '</div></div>';
 };
 const plur2 = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-const wtapsView = () => {
-  let m = { lead: [], pls: [], wks: [], opn: [] }; try { m = { lead: widgetLeads(), pls: widgetPlans(), wks: widgetWeek(), opn: widgetOpen() }; } catch { } const { l } = widgetSays(m), ml = mailNow(), op = m.opn.find(x => x.f <= now() && x.u > now()), nx = m.pls.find(x => x.g !== l?.pg);
-  return U.plain('The widget', '<div class="in" style="margin-top:26px">' + widgetPic() + '</div>' +
-    U.sec('What each part opens', U.rows([...['date', 'clock', 'wx'].map(k => { const sp = WSPOT.find(x => x[0] === k); return U.row(sp[1], '', { act: 'wtapfor', d: { k }, v: esc(appNow(k)) }); }),
-      U.row('What’s next', 'Its page, or Get ready on the day', !l || l.k === 'rest' ? {r: ''} : { act: l.pg ? 'outing' : l.o ? 'open' : 'wplace', d: l.pg ? { p: l.pg } : { id: l.o ?? l.i, d: l.d } }), U.row('The line', 'Our week', { act: 'tab', d: { tab: 'plans' } }), U.row('The plan after that', 'With no plans, this week’s picks', { act: nx ? 'outing' : 'tab', d: nx ? { p: nx.g } : { tab: 'today' } }),
-      U.row('Something open now', 'Tap twice for another', op ? { act: 'wplace', d: { id: op.i, d: today() }, v: '' } : { r: '' }), U.row('Your emails', ml.on ? 'Under a cover until you say' : 'Off. On, they show under a cover', { act: 'mailset', v: ml.on ? '' : 'Off' })])) +
-    '<div class="in" style="margin-top:30px">' + U.rows([U.row('The painted sky', 'For the hour and the weather. It holds still', { r: U.sw(S.prefs.wsky !== false, 'wsky', null, 'The painted sky on the widget') }), U.row(esc(cap(hers())) + ' days off', 'While one has nothing planned', { r: U.sw(S.prefs.offNudge !== false, 'offnudge', null, 'Days off with nothing planned') })]) + '</div>' +
-    U.sec('Bigger, or smaller', '<p class="para">Touch and hold it, then drag its edges. Taller, it lists the rest of the day too, with a filter. There’s also a small one for what’s next, one that picks for you, and a search bar.</p>'), { say: 'Touch and hold an empty spot on your Home screen, then Widgets.' });
-};
+const wtapsView = () => { const none = noWidget(), add = U.sec(none ? 'Putting it there' : 'Adding it, or making it bigger', '<p class="para">Touch and hold an empty spot on your Home screen, then Widgets. Once it’s there, touch and hold it and drag its edges: taller, it lists the rest of the day, too.</p><p class="para">There’s also a small one for what’s next, one that picks for you, and a search bar.</p>'); return U.plain('The widget', '<div class="in" style="margin-top:26px">' + widgetPic() + '</div>' + (none ? add : '') +
+  U.sec('What a tap opens', U.rows([optRow('date', { h: 'The date', p: '' }), optRow('clock', { h: 'The time', p: '' }), optRow('wx', { h: 'The weather', p: '' })], 'tight') + '<p class="s" style="margin-top:14px">What’s next opens its own page, and the line opens Our week. Tap something that’s open now twice for another.</p>') +
+  U.sec('On it', U.rows([optRow('mailset'), optRow('wsky'), U.row(esc(cap(hers())) + ' days off', 'While one has nothing planned', { act: 'optgo', d: { id: 'offnudge' }, v: optVal('offnudge') })])) +
+  (none ? '' : add), { say: none ? U.B('It isn’t on your Home screen yet.') + ' This is how it would look.' : 'How it looks right now.' }); };
 const wtapForView = () => {
   const k = S.wspot, sp = WSPOT.find(x => x[0] === k) ?? WSPOT[0], t = wtapsNow(), cur0 = t[k]?.p ?? '', cur = { gps: 'com.google.android.apps.maps', mail: 'com.google.android.gm' }[k] === cur0 ? '' : cur0;
   let list = []; try { list = JSON.parse(A?.apps?.(k) ?? '[]'); } catch { }
@@ -56,23 +51,21 @@ const WTAP_ACTS = {
   },
 };
 
-// WHAT THE APP KNOWS: everything it keeps, where it lives, and how to clear it
+// PRIVACY: everything the app keeps, where each thing is, and how to clear it
 const knowsView = () => {
-  const kid = S.prefs.kid, paired = !!(P?.ready && P.paired()), kn = kidName(), nP = Object.keys(S.plans ?? {}).length, nR = Object.keys(S.history ?? {}).length, ph = Object.values(S.photos ?? {}).flat().length, gp = Object.keys(GEO).filter(k => GEO[k][0]).length, R = (h, p) => U.row(h, p), them = theirPhone();
-  return U.plain('What the app knows', '<div class="in" style="margin-top:30px"><div class="rows" style="gap:22px">' + [
-    R('Events and places', S.events.length + ' events, six weeks ahead, read from the event sites' + (S.srcs.length ? ' and your own ' + (S.srcs.length === 1 ? 'source' : 'sources') : '') + ' every few hours.'),
-    R('Your plans, ratings and notes', cap(plur(nP, 'plan')) + ' and ' + plur(nR, 'rating') + '.' + (WEB ? '' : ' Plans you add to your calendar are in Google Calendar, too.') + (paired ? ' ' + cap(esc(theirName() || 'she')) + ' sees your plans.' : '')),
-    WEB ? '' : R(esc((kn || 'Your little one') + '’s name and birth month'), kid ? 'Locked with this phone’s own key. Never backed up, and never sent, not even to ' + esc(them) + '.' : 'Nothing yet. It would be locked with this phone’s own key, never backed up or sent.'),
-    WEB ? '' : R('Your calendar', S.cal ? 'Read to see what fits. Only “fits” or “doesn’t fit” is kept.' : 'Not connected.'),
-    WEB ? '' : R('Our year’s photos', ph ? cap(plur(ph, 'photo')) + ', in a folder Android never backs up.' : 'None yet.'),
-    WEB ? '' : R('Tickets', (n => n ? cap(plur(n, 'ticket')) + ', sealed on this phone. Never backed up or sent.' : 'None saved.')(tixSaved())),
-    WEB ? '' : (m => R('The widget’s emails', !m.on ? 'Off, so nothing is read.' : (m.n === 1 ? 'Who the newest one is from, and its subject' : 'Who the newest ' + nw(m.n ?? 3) + ' are from, and their subjects') + ', sealed on this phone. Never what they say, and never sent anywhere.' + (m.gmail?.in ? ' Gmail lets the app see that much, not the emails themselves.' : '')))(mailNow()),   // 3.0.1
-    Object.keys(S.mine).length + Object.keys(S.someday).length ? R('What you added from links', cap(plur(Object.keys(S.mine).length + Object.keys(S.someday).length, 'thing')) + (paired ? ', on both phones.' : ', kept on this phone.')) : '',
-    WEB || locState() === 'none' ? '' : R('Where you are', locState() === 'granted' ? 'Looked at only during a planned outing, to ask how it went once you’ve left. It never leaves this phone.' : 'It doesn’t know. Location is off for this app.'),
-    S.prefs.home ? R('Where home is', 'The part of town you picked, ' + esc(homeName()) + '. Never an address.') : '',
-    WEB ? '' : R('The map', cap(plur(gp, 'place')) + ' looked up, so the pins come up fast.'),
-    R(esc(cap(them)), paired ? 'Linked. The events, your plans and what fits go between your two phones, through a place only they can open.' : 'Not linked. Nothing is shared until you link them.')].filter(Boolean).join('') + '</div></div>' +
-    (WEB ? '' : U.sec('Clear', U.rows([kid ? U.row('Forget ' + esc(kn || 'your little one') + '’s details', 'Name, birth month and daycare', { act: 'forgetkid' }) : '', gp ? U.row('Forget the map’s places', 'They’re looked up again', { act: 'forgetmap' }) : '', U.row(U.N('Clear everything'), 'Asks you first', { act: 'forgetask' })]))), { say: U.B('It all stays on this phone,') + ' unless a line below says otherwise. There’s no account.' });
+  const kid = S.prefs.kid, paired = !!(P?.ready && P.paired()), kn = kidName(), nP = Object.keys(S.plans ?? {}).length, nR = Object.keys(S.history ?? {}).length, ph = Object.values(S.photos ?? {}).flat().length, gp = Object.keys(GEO).filter(k => GEO[k][0]).length, them = theirPhone(), tx = tixSaved(), m = WEB ? {} : mailNow(), added = Object.keys(S.mine).length + Object.keys(S.someday).length, K = (i, h, p) => ({ i, h, p });
+  const L = [WEB ? null : K('smile', esc((kn || 'Your little one') + '’s details'), kid ? 'Locked with this phone’s own key. Never backed up or sent, not even to ' + esc(them) + '.' : 'Nothing yet. They’d be locked with this phone’s own key.'),
+    WEB ? null : K('calendar', 'Your calendar', S.cal ? 'Read right here. Only “fits” or “doesn’t fit” is kept.' : 'Not connected.'),
+    K('star', 'Plans, ratings and notes', cap(plur(nP, 'plan')) + ' and ' + plur(nR, 'rating') + '.' + (WEB || S.prefs.calput === false ? '' : ' Plans go in your calendar, too.') + (paired ? ' ' + cap(esc(theirName() || 'she')) + ' sees your plans.' : '')),
+    WEB ? null : K('ticket', 'Tickets and photos', (tx || ph ? cap([tx ? plur(tx, 'ticket') : '', ph ? plur(ph, 'photo') : ''].filter(Boolean).join(' and ')) + ', sealed here' : 'None yet. They’d be sealed here') + ' and never backed up.'),
+    WEB ? null : K('mail', 'Emails on the widget', !m.on ? 'Off, so nothing is read.' : 'Who, what about, and when. Never the email itself, and it’s never sent anywhere.' + (m.gmail?.in ? ' That’s all Gmail lets the app see, too.' : '')),
+    WEB || locState() === 'none' ? null : K('pin', 'Where you are', locState() === 'granted' ? 'Looked at only during a planned outing, to ask how it went once you’ve left. It never leaves this phone.' : 'It doesn’t know. Location is off for this app.'),
+    S.prefs.home ? K('home', 'Where home is', 'The part of town you picked, ' + esc(homeName()) + '. Never an address.') : null,
+    added ? K('web', 'What you added from links', cap(plur(added, 'thing')) + (paired ? ', on both phones.' : ', kept on this phone.')) : null,
+    WEB || !gp ? null : K('map', 'The map', cap(plur(gp, 'place')) + ' looked up, so the pins come up fast.'),
+    K('today', 'Events and places', S.events.length + ' events, six weeks ahead' + (WEB ? '.' : ', read from the event sites every few hours. Nothing about you goes with it.')),
+    K('users', esc(cap(them)), paired ? 'The events, your plans and what fits go to it, through a place only your two phones can open.' : 'Not linked. Nothing is shared until you link it.')].filter(Boolean);
+  return U.plain('Privacy', '<div class="opt" data-opt="knows">' + U.line(endLast(L), 'margin-top:32px').replace('<ol class="th"', '<ol class="th nt"') + '</div>' + (WEB ? '' : U.sec('Clear', U.rows([optRow('forgetkid'), optRow('forgetmap'), optRow('wipe', { h: U.N('Everything') })]))), { say: U.B('It all stays on this phone,') + ' unless a line below says otherwise. There’s no account.' });
 };
 const tixSaved = () => { try { return Object.values(S.tix ?? {}).reduce((n, e) => n + (e.L ?? []).length, 0); } catch { return 0; } };
 PANELS.wipe = () => U.hd('Clear everything?') + '<p class="para" style="margin-top:-6px">Your plans, stars, ratings, notes and settings on this phone. ' + (S.calState === 'granted' ? 'Google Calendar keeps what’s already in it.' : 'The app closes, empty, as if just installed.') + '</p><p class="para" style="margin-top:12px">' + U.B('There’s no way to undo this.') + '</p><div class="foot">' + U.gold('Keep it all', 'pnlx') + U.btn('Clear it', 'forgetall', null, { c: 'n' }) + '</div>';
@@ -120,7 +113,7 @@ const setupView = () => {
     if (!S.cal) return P0('When does ' + esc(herName() || 'she') + ' work?', '<div class="in" style="margin-top:28px">' + U.note('Without your calendar, every day counts as open for all of you.') + '</div>', 'With your calendar, the app finds her shifts in it.', skip + U.gold('Connect it', 'askcal', null, { i: 'calendar' }));
     const pick = S.shpick || !shiftGuessNow(); return P0(shiftTitle(), shiftBody(), shiftSay(), pick ? U.btn(repeats().length ? 'None of these' : 'Next', 'shiftno', null, { c: 'full' }) : U.btn('No', 'shiftno') + U.gold('Yes, those are hers', 'shiftyes', null, { i: 'check' }));
   }
-  if (st === 2) return P0('Who’s the little one?', '<div class="in" style="margin-top:24px">' + kidForm(false) + kidLock() + '</div>', 'So the app knows what fits, and what’s too much.', skip + next);
+  if (st === 2) return P0('Who’s the little one?', '<div class="in" style="margin-top:24px">' + kidForm() + '<div style="margin-top:28px">' + kidLock() + '</div></div>', 'So the app knows what fits, and what’s too much.', skip + next);
   const [a, b] = napNow();
   return P0('When’s the nap?', '<div class="naps" style="position:relative;margin-top:26px">' + napHill() + '</div><div class="in" style="margin-top:14px"><div class="napt"><input id="su-nap0" type="time" step="900" value="' + hhmm(a) + '" aria-label="Nap starts"><span>to</span><input id="su-nap1" type="time" step="900" value="' + hhmm(b) + '" aria-label="Nap ends"></div><p class="s" style="margin-top:4px">Drag either end, or tap a time to type it.</p><div style="margin-top:22px">' + U.inp('Bedtime', '<input id="su-bed" type="time" step="900" value="' + hhmm(BED()) + '">') + '</div></div>', 'Picks, plans and leaving times all work around it.', U.btn('Back', 'suback') + U.gold('All set', 'sudone', null, { i: 'check' }));
 };

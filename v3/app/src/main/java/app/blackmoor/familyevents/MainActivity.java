@@ -511,6 +511,22 @@ public class MainActivity extends Activity {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
             });
         }
+        @JavascriptInterface public int placed() {   // 3.1: how many of its widgets are on the Home screen, of any kind. -1: this phone can't say
+            try { android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(getApplicationContext()); if (m == null) return -1; int n = 0; for (android.appwidget.AppWidgetProviderInfo p : m.getInstalledProvidersForPackage(getPackageName(), null)) n += m.getAppWidgetIds(p.provider).length; return n; } catch (RuntimeException e) { return -1; }
+        }
+        // 3.1: Settings, Notifications: whether one of the app's two channels ("plans", "leave") was turned off in Android, and Android's own page for it;
+        // the quiet hours, for what comes with the app closed (the question after an outing); and the small buzz when a held thing opens
+        @JavascriptInterface public String channel(String id) {
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            android.app.NotificationChannel ch = nm == null || !(Nudge.CHANNEL.equals(id) || Countdown.CHANNEL.equals(id)) ? null : nm.getNotificationChannel(id);
+            return ch != null && ch.getImportance() == android.app.NotificationManager.IMPORTANCE_NONE ? "off" : "on";
+        }
+        @JavascriptInterface public void channelOpen(String id) {
+            if (!(Nudge.CHANNEL.equals(id) || Countdown.CHANNEL.equals(id))) return;
+            runOnUiThread(() -> go(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, id)));
+        }
+        @JavascriptInterface public void quiet(int from, int to) { Nudge.quiet(getApplicationContext(), from, to); }
+        @JavascriptInterface public void buzz() { runOnUiThread(() -> web.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)); }
         @JavascriptInterface public String takeRest() { return Nudge.takeRest(getApplicationContext()); }
         @JavascriptInterface public String takeRates() { return Nudge.takeRates(getApplicationContext()); }
         // 1.16: plans into his own calendar: granted, ask (Android grants it without asking where reading is allowed), or blocked

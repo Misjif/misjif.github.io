@@ -8,8 +8,17 @@ const TABS = [['today', 'Now', 'sunset'], ['explore', 'Find', 'search'], ['plan'
 const tabs = () => { const need = !WEB && bookList().some(o => o.u?.band === 'red' && o.b.state === 'open'); $('#tabs').innerHTML = TABS.filter(([k]) => !(WEB && k === 'plans')).map(([k, l, i]) =>   // 2.11: her app has his plans on Now, and none of its own: no Plans tab
  '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '" aria-label="' + l + (k === 'plan' && need ? ', something to book today' : '') + '">' + ic(i) + '<span class="lbl">' + l + '</span>' + (k === 'plan' && need && S.tab !== k ? '<i class="bdg"></i>' : '') + '</button>').join(''); };
 const VIEWS = { today: () => todayView(), plan: () => ourWeekView(), plans: () => plansPage(), ideas: () => ideasView() };
+// 3.1: WHAT YOU'RE TYPING OR DRAGGING ISN'T LOST WHEN NEWS COMES IN: the page over the tab, and its panel, wait to be drawn again until you're
+// done. A tap or Enter of yours still draws them at once. (A half-typed note went when a refresh finished; so did a slider under a finger)
+let dragged = false, owed = false, tapAt = -1e9;
+const handsOn = () => dragged || (performance.now() - tapAt > 500 && !!document.activeElement?.matches?.('#panel input:not([type=range]), #panel textarea, #panel [contenteditable], #pnl input:not([type=range]), #pnl textarea, #pnl [contenteditable]')), handsOff = () => { if (owed && !handsOn()) { owed = false; paint(); } };
+if (!BG) {
+  for (const k of ['pointerdown', 'touchstart']) addEventListener(k, e => { dragged = e.target?.type === 'range'; }, { passive: true, capture: true });
+  for (const k of ['pointerup', 'touchend', 'touchcancel']) addEventListener(k, () => { if (dragged) { dragged = false; setTimeout(handsOff, 0); } }, { passive: true, capture: true });
+  addEventListener('click', () => { tapAt = performance.now(); }, true); addEventListener('keydown', e => { if (e.key === 'Enter') tapAt = performance.now(); }, true); addEventListener('focusout', () => setTimeout(handsOff, 60));
+}
 const paint = () => {
-  if (BG) return;
+  if (BG) return; if (dragged) { owed = true; return; }
   toWidget(); toNudges(); syncPlans(); calSync(); toLeave(); toCountdown();
   const y = scrollY; document.documentElement.classList.toggle('mapon', S.tab === 'explore' && !!S.fmap && !WEB);   // the big map has the whole screen, whichever way it's opened or closed
   if (S.tab === 'explore') exploreView();
@@ -20,16 +29,17 @@ const paint = () => {
   }
   if (S.tab !== 'explore' || !document.activeElement || document.activeElement.id !== 'q') scrollTo(0, y);
   tint(document.documentElement); tabs();
-  if (S.open || S.info || S.idea) paintSheet();
-  deep(); if (S.pnl) paintPnl();
+  if (handsOn()) owed = true; else if (S.open || S.info || S.idea) paintSheet();
+  deep(); if (S.pnl && !handsOn()) paintPnl();
 };
 // the phone turned on its side, or a folding one opened: every picture and hill is drawn to the screen's width, so they're drawn again. Not while he's typing
 if (!BG) { const wide = () => document.documentElement.clientWidth; let w = wide(), rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (wide() === w || document.activeElement?.matches('input, textarea')) return; w = wide(); VIEW.querySelector('.psky')?.remove(); paint(); }, 90); }); }
 // the pages over a tab, by S.info
-const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), times: () => timesView(), nudges: () => nudgesView(), apps: () => appsView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView() };
+const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), her: () => herView(), you: () => youView(), notif: () => notifView(), look: () => lookView(), hidden: () => hiddenView(), news: () => newsView(), optfind: () => optFindView(), shiftsee: () => shiftSeeView(), srcone: () => srcOneView(), times: () => lookView(), nudges: () => notifView(), apps: () => youView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView() };
 const paintSheet = (fresh = false) => {
-  if (S.info === 'pair') return; const y = PANEL.scrollTop, side = fresh ? [] : [...PANEL.querySelectorAll('.chs.run, .dts')].map(e => e.scrollLeft);
-  PANEL.innerHTML = S.info ? (PAGES[S.info] ?? settingsView)() : S.idea ? ideaSheet(S.idea) : S.open ? sheetView(S.open) : ''; tint(SHEET);
+  if (S.info === 'pair') return; if (S.info === 'optfind' && !fresh && $('#ofres')) { $('#ofres').innerHTML = foundIn(); if (S.pnl) paintPnl(); return; }   // 3.1: what he's typing stays
+  const oldSky = fresh ? null : PANEL.querySelector('.psky:not(.wgp .psky)'), y = PANEL.scrollTop, side = fresh ? [] : [...PANEL.querySelectorAll('.chs.run, .dts')].map(e => e.scrollLeft);
+  PANEL.innerHTML = S.info ? (PAGES[S.info] ?? settingsView)() : S.idea ? ideaSheet(S.idea) : S.open ? sheetView(S.open) : ''; tint(SHEET); keepSky(oldSky, PANEL);
   PANEL.scrollTop = y; [...PANEL.querySelectorAll('.chs.run, .dts')].forEach((e, i) => { if (side[i]) e.scrollLeft = side[i]; }); if (S.pnl) paintPnl(); tixAfter();
 };
 // open the sheet on what S says, from its top
@@ -89,7 +99,8 @@ let tt, toastDo = null; const toast = (msg, label = '', fn = null) => { const el
 // TAPS
 const find = id => S.events.find(x => x.id === id) ?? (S.twinOf[id] ? S.events.find(x => x.id === S.twinOf[id]) : null) ?? S.saved[id] ?? askOf(id)?.ev ?? null;   // 2.6: an event two sources listed is the one that stayed
 const ACTS = {
-  ...SET_ACTS,   // 2.0: Settings and Learn the app (settings.js)
+  ...SET_ACTS,   // 2.0: Learn the app, the look, the time (settings.js)
+  ...OPT_ACTS,   // 3.1: Settings, finding an option, holding something (options.js)
   ...NEXT_ACTS,   // 2.0: the picks and the low-energy day (next.js)
   ...HOME_ACTS,   // 3.0: Home, the dial, one at a time (home.js)
   ...FIND_ACTS,   // 3.0: the sentence, the sorts, the panels (find.js)
@@ -124,7 +135,7 @@ const ACTS = {
   wkunrest: () => { delete S.rest[satOf(today())]; savePlans(); paint(); },
   plan: b => { const r = find(b.dataset.id); if (!r) return; const np = planOfEvent(r); addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); toast('Planned for ' + pickDay(r.day), 'Undo', () => dropPlan(np.id)); paint(); },
   plantrip: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d; if (!p) return; addPlan(planOfPlace(p, d, +b.dataset.a, +b.dataset.e)); toast('Planned for ' + pickDay(d) + ', around the nap'); paint(); },   // 2.3: a nap-smart day trip
-  planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, a0 = +b.dataset.a, slot = a0 > 0 ? [a0, +b.dataset.e || a0 + 90] : SLOTS().find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; const np = planOfPlace(p, d, slot[0], slot[1]); addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); toast('Planned for ' + pickDay(d), 'Undo', () => dropPlan(np.id)); paint(); },
+  planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, a0 = +b.dataset.a, slot = a0 > 0 ? [a0, +b.dataset.e || a0 + 90] : SLOTS(d).find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; const np = planOfPlace(p, d, slot[0], slot[1]); addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); toast('Planned for ' + pickDay(d), 'Undo', () => dropPlan(np.id)); paint(); },
   // 2.8: Your plans: open it, a place's page on its day, Find from the empty list, and a second tap to take one off
   plans: () => { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'plans') remember(); go('plans'); },   // 2.11: its tab
   pidea: b => { S.iday = +b.dataset.d; remember(); openIdea(b.dataset.id); },
@@ -139,7 +150,7 @@ const ACTS = {
   ogo: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.gone = now(); savePlans(); const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; if (pl.lot?.at) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); toast(pl.lot ? 'Off to ' + pl.lot.n : 'Have a good drive'); paint(); },   // 2.12: to the parking he picked, in his maps app
   odir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const where = goesTo(pl); if (pl.lot?.at && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },
   olate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; if (pl.src === 'idea') { pl.start += 10; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + 10; reCal(pl); } else pl.late = (pl.late ?? 0) + 10; savePlans(); toast('Moved 10 min: leave at ' + D.hm(leaveAt(pl))); paint(); },   // 2.12: its calendar entry moves too, in place
-  bswap: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const r = b.dataset.k === 'ev' ? find(b.dataset.id) : null, p = b.dataset.k === 'idea' ? ideaById(b.dataset.id) : null; if (!r && !p) return; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start >= 0 ? pl.start : SLOTS()[0][0], pl.start >= 0 ? endOf(pl) : SLOTS()[0][1]); swapPlan(pl, np, { swapped: pl.title }); toast('Swapped to ' + np.title); paint(); },
+  bswap: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const r = b.dataset.k === 'ev' ? find(b.dataset.id) : null, p = b.dataset.k === 'idea' ? ideaById(b.dataset.id) : null; if (!r && !p) return; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start >= 0 ? pl.start : SLOTS(pl.day)[0][0], pl.start >= 0 ? endOf(pl) : SLOTS(pl.day)[0][1]); swapPlan(pl, np, { swapped: pl.title }); toast('Swapped to ' + np.title); paint(); },
   opack: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k, got = pl.pack ?? []; pl.pack = got.includes(k) ? got.filter(x => x !== k) : [...got, k]; pl.st = { ...pl.st, packed: packOf(pl).every(i => pl.pack.includes(i.k)) }; savePlans(); paintSheet(); },
   onote: () => { const pl = S.plans[S.out?.id], k = pl && rateKey(pl); if (!k) return; const v = ($('#onote')?.value ?? '').trim().slice(0, 500); if (v) S.notes[k] = v; else delete S.notes[k]; store.set('notes', S.notes); closePnl(); paintSheet(); toast('Kept for next time'); },
   orate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; rate(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Glad it was good' : 'Noted'); paint(); },
@@ -152,7 +163,6 @@ const ACTS = {
   tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; saveTips(); endTour(); },
   toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Off. The ? at the top of a page still plays them'); if (!SHEET.hidden) paintSheet(); },
   tipq: () => { if (tour) { endTour(); return; } const L = tipsHere(true).filter(t => t.id !== 'q-help3'); if (L.length) startTour(L); else toast('No tips for this page'); },   // 2.7.2: the "?": a second tap stops them
-  tips: () => { S.tips.on = !S.tips.on; saveTips(); paintSheet(); },
   treplay: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); if (S.tab !== 'today') go('today'); scrollTo(0, 0); maybeTour(); },
   offdays: () => openOffdays(),
   oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; paintSheet(); },
@@ -167,10 +177,10 @@ const ACTS = {
   rsave: () => { rateSave(); toast('Saved. The picks learn from it'); closeSheet(); },
   rateit: b => openRate(b.dataset.p),
   rateno: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; pl.skipRate = true; savePlans(); paint(); },
-  locon: () => A?.askLoc?.(), locno: () => { S.prefs.locNo = true; store.set('prefs', S.prefs); toast('About → Location turns it on later'); paint(); },
+  locon: () => A?.askLoc?.(), locno: () => { S.prefs.locNo = true; store.set('prefs', S.prefs); toast('Settings turns it on later'); paint(); },
   cifav: () => { S.prefs.herfav = ($('#herfav')?.value ?? '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); store.set('prefs', S.prefs); S.ci.favEdit = false; S.ci.herSkip = []; paintSheet(); },
   cifavedit: () => { S.ci.favEdit = true; paintSheet(); },
-  ciherplan: () => { const s = forHer(); if (!s) return; if (s.r) addPlan(planOfEvent(s.r)); else { const slot = SLOTS()[0]; addPlan(planOfPlace(s.p, s.d, slot[0], slot[1])); } toast('Planned'); paint(); },
+  ciherplan: () => { const s = forHer(); if (!s) return; if (s.r) addPlan(planOfEvent(s.r)); else { const slot = SLOTS(s.d)[0]; addPlan(planOfPlace(s.p, s.d, slot[0], slot[1])); } toast('Planned'); paint(); },
   cisend: () => { if (!WEB && P?.ready && P.paired()) { S.week = { at: now(), wk: ciWeek(), text: weekSummary() }; store.set('week', S.week); share(); toast('Sent to ' + hers() + ' app'); paint(); } else shareOut('The week ahead', weekSummary()); },
   cidone: () => finishCheckin(),
   notifyon: () => { A?.askNotify?.(); },
@@ -182,14 +192,14 @@ const ACTS = {
   adrop: async b => { try { await P.drop(b.dataset.id); toast('Taken back'); } catch (e) { toast('Couldn’t take it back (' + e.message + ')'); } },
   pairscan: () => openPair('scan'),
   pairs: () => { S.unpair = false; openPage('pairs'); }, pairdone: () => { const n = ($('#pairname')?.value ?? '').trim(); if (n && n !== P.name()) { P.name(n); P.hello(WEB ? 'web' : 'android').catch(() => {}); } back(); },
-  unpair: async () => { if (!S.unpair) { S.unpair = true; paintSheet(); setTimeout(() => { if (S.unpair) { S.unpair = false; if (S.info === 'pairs') paintSheet(); } }, 5000); return; } S.unpair = false; await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('The phones forgot each other'); if (S.info) paintSheet(); else paint(); },
+  unpair: async () => { if (!S.unpair) { S.unpair = true; paintSheet(); setTimeout(() => { if (S.unpair) { S.unpair = false; if (['pairs', 'her'].includes(S.info)) paintSheet(); } }, 5000); return; } S.unpair = false; await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('The phones forgot each other'); if (S.info) paintSheet(); else paint(); },
   info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { const was = S.saved[r.id]; delete S.saved[r.id]; toast('Removed from Saved', 'Undo', () => { S.saved[r.id] = was; store.set('saved', S.saved); paint(); }); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
   fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
   refresh: () => refresh(),
   unit: b => { S.prefs.unit = b.dataset.u || (S.prefs.unit === 'C' ? 'F' : 'C'); store.set('prefs', S.prefs); paint(); },
   askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
-  nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later under About'); },
+  nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later, in Settings'); },
   // her shifts: which entries they are lives in the phone's settings only
   booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); const pid = planIdOf('ev', r.id, r.day); if (S.plans[pid]) { S.plans[pid].st = { ...S.plans[pid].st, booked: true }; savePlans(); toCal(S.plans[pid]); } else addPlan({ ...planOfEvent(r), st: { booked: true, packed: false, done: false } }); paint(); toast('Marked booked, and planned'); },   // 1.16: booked is a plan, and goes on his calendar
   remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o) return; calAdd({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url }); },
@@ -202,11 +212,11 @@ const ACTS = {
   wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
   wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
   adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
-  wreset: b => { const d = +b.dataset.d; setWin(d, D.WIN[0], D.WIN[1]); paint(); },
+  wreset: b => { const d = +b.dataset.d; const w0 = famWin(); setWin(d, w0[0], w0[1]); paint(); },
   shiftoff: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast('Work days are no longer marked'); }); },
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
-  dir: b => { const r = find(b.dataset.id); if (!r) return; navTo(whereTo(r)); },   // 2.12: in his maps app (Settings, Your apps)
+  dir: b => { const r = find(b.dataset.id); if (!r) return; navTo(whereTo(r)); },   // 2.12: in his maps app (Settings, You)
   // 1.18: "On your calendar" opens its entry (2.10.1: or its day, until the entry has reached Google). One deleted in the calendar
   // app comes back "gone": a tap here means he wants it there, so it goes back in, and opens
   calopen: b => { let how = '';

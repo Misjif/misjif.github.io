@@ -1,4 +1,4 @@
-# How 3.0 looks, and why
+# How 3.x looks, and why
 
 The rules behind every screen of Lexington Family Events 3.0. The code that carries them out is `app/src/main/assets/app.css` (colors,
 type, shapes), `ui.js` (the pieces every page is built from) and `tools/paint/` (the paintings). If a change breaks a rule here, change
@@ -97,3 +97,21 @@ asks for less motion, it all holds still.
 
 ## Words
 Plain and kind. Whole sentences where a sentence helps. No guilt, no streaks, no exclamation marks. "Kept free, on purpose" counts.
+
+## Settings
+Every option is one line in `OPTS` (`options.js`): its name, what it does, its page, how it's read and set, and other words people use for
+it. From that line come its row, its place in Find a setting, and "You changed these last". A new one gets `n`, the version it came in, and
+says New for two weeks on a phone that had the app before. The rules for adding one:
+
+1. **The front never grows.** Up to five people, five rows, three links, one field. Anything new goes inside a page.
+2. **One home for each option.** Finding it, holding something and a link from another page all lead to that one. No second copy.
+3. **A row says what it's set to,** in words: "At 8, and when it's time to leave", never "Notifications: on".
+4. **Words say what happens,** never how it's built.
+5. **Right without touching it.** If most people would change it, the default is wrong.
+6. **Problems come up, options stay down.** What needs you is on the front by itself, with the button that fixes it. None of it is ever a
+   notification.
+7. **Two taps to anything:** front, page, option.
+8. **What's locked on one phone never shows on the other.**
+
+Press and hold the nap, the weather, bedtime, "Leave home" or anything in a list to change it right there. A hold is a shortcut: each thing
+it does has another way that isn't one.

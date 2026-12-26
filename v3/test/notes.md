@@ -1,25 +1,20 @@
-**Lexington Family Events 3.0: the whole app, redone.**
+**Lexington Family Events 3.1: Settings, sorted out.**
 
-It goes over 2.13.2 as usual. Nothing on your phone is cleared: plans, stars, ratings, notes, tickets, sources and settings all come along.
+It goes over 3.0, or straight over 2.13.2. Nothing on your phone is cleared, and nothing that was in Settings is gone.
 
-**To go back**, open `back-to-2.13.2.apk` below. It goes over 3.0 the same way and keeps everything, too. (To come forward again after that, you'd need the next 3.x: ask for it.)
+**To go back**, open `back-to-2.13.2.apk` below. It goes over 3.1 the same way and keeps everything, too. (To come forward again after that, you'd need the next 3.x: ask for it.)
 
-**Everywhere**
+- **One screen.** The three of you stand on the hill, and each of you has a page. Under you, five rows for the app itself. Each says how it's set, so most days you won't have to open it.
+- **A page for each of you.** The nap, bedtime and daycare on one: drag the nap right on the hill. Her shifts, and when you're all free, on another. Your calendar, where drives start and what things open in on yours.
+- **What needs you comes first.** Gmail signed you out, the library stopped answering, a plan didn't reach your calendar: it's at the top, with the button that fixes it. A coral dot on the round Settings button says so on Now.
+- **Find a setting.** Two letters are enough. Or say what's bugging you, like "too many alerts", and it answers.
+- **Every notification has its own switch,** on a line that shows when each one comes. Leave 10, 15 or 30 minutes before, set the quiet hours, or pause them all for today, this week, or until you say.
+- **Press and hold** the nap, the weather, an event or a place to change it right there. The nap can move for just one day.
+- **Fewer things that aren't for you.** The arrow by Plan it has "Not for us", for good. Say how far you'd drive, which ages suit, and how active is too active.
+- **Look:** pick from three real pictures of Now, and the sky can hold still.
 
-- **One line instead of boxes.** What you need to know hangs on one line, in the order you need it: the time on the left, what happens on the right.
-- **The answer comes first,** in a sentence: "Leave in 50 minutes. You're home an hour before the nap."
-- **Color means something.** Green works, coral needs you, violet is sleep, tan is a shift, gold is the one main button. Everything else on a page takes its color from its painting. Seven new paintings, and a cloudy sky.
-- **A shape is something you can press.** An underlined word is, too. Anything else is only words.
+**Fixed**
 
-**Page by page**
-
-- **Now:** your day as a hill. The dot is now, plans are bold, the nap is violet. Tap it to see how much of the day is left. Three good ideas, then the day in order, then the best thing for each day ahead. "Low on energy?" gives you one easy thing, and stops.
-- **An event or a place:** does it fit, when to leave and when you're home; how you get in and how you get there; then how it would go, from leaving home to the nap.
-- **Find:** change a word in the sentence ("Anything this week for all of you"), or type it your way: "free tonight", "quiet Saturday morning". Each thing is listed once, with all its dates.
-- **Our week, Plans and Ideas:** each day lying down, 8 to 8; what's next and what it still needs; places by how far from home.
-- **The outing:** one line from packing to the nap. It moves along as you drive, park, go in and head home.
-- **The widget and the notifications:** the same hill, the same answer, the same words.
-
-**New to set, if you like:** which part of town is home (never an address), for real drive times, and bedtime. Both are in Settings.
-
-**Also:** ideas keep clear of what's on your calendar, you can add your own things to the packing list, and taking something away has an Undo.
+- A note you were typing, or something you were dragging, could be lost when the events refreshed.
+- Ages were wrong when a listing named more than one group: "preschool and children" read as 3 to 5, not 3 to 11.
+- With the phone on its side, lists line up with their headings.

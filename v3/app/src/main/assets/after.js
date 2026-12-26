@@ -12,7 +12,7 @@ const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.
 // plan says where the entry is: in Google, or on the phone on its way
 const calJson = p => { const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || ''); return JSON.stringify({ title: p.title, where, url: o.r?.url || o.p?.url || '', day: p.day, start: p.start >= 0 ? D.msOf(p.day, p.start) : 0, end: p.start >= 0 ? D.msOf(p.day, endOf(p)) : 0, plan: p.id }); };
 const toCal = p => {
-  if (!p || p.cal || p.maybe || WEB || BG || !A?.calAdd || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes
+  if (!p || p.cal || p.maybe || WEB || BG || !A?.calAdd || S.prefs.calput === false || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes
   if (!calWrite()) { askCalWrite(); return; }
   try { const id = A.calAdd(calJson(p)); if (id) { p.cal = id; store.set('plans', S.plans); calWatch(p); } } catch (e) { console.log('cal: ' + e.message); }
 };
@@ -56,7 +56,7 @@ const swapPlan = (pl, np, extra = {}) => {
   return n;
 };
 const calTried = new Set();   // 1.18: a plan the calendar didn't take is tried once a session, and again when writing is allowed; not at every paint
-const calSync = () => { if (WEB || BG || !A?.calAdd || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
+const calSync = () => { if (WEB || BG || !A?.calAdd || S.prefs.calput === false || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
 const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });
 
 // 1.16: HER DAYS OFF, the next 10 days. When none of them has a plan or is kept free on purpose, a nudge (a bar on Today, and beside
@@ -85,8 +85,8 @@ const offView = () => {
 // phone is from each one's start until 3 hours after its end. Seen there after the start, then away: it asks (a notification, and a
 // card on Today). Without location "all the time", nothing is asked. The answers stay on his phone and rank the picks
 const outingsOut = () => {
-  const t = today();
-  return Object.values(S.plans).filter(p => (p.day === t || p.day === t + 1) && p.start >= 0 && p.src !== 'invite' && !p.st?.done && p.score == null && !p.left).map(p => {
+  const t = today(), pz = pauseEnd(); if (!nOn('rate') || pz === Infinity) return [];   // 3.1: How was it? is off, or everything is paused: where the phone is isn't looked at
+  return Object.values(S.plans).filter(p => !(p.start >= 0 && D.msOf(p.day, endOf(p)) < pz) && (p.day === t || p.day === t + 1) && p.start >= 0 && p.src !== 'invite' && !p.st?.done && p.score == null && !p.left).map(p => {
     const o = srcOf(p), a = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : '';
     const wide = (o.p && ['park', 'nature', 'horse', 'trip'].includes(o.p.c)) || (o.r && D.isOutdoor(o.r, aboutOf(o.r)));
     return { id: p.id, t: p.title, a, r: wide ? 400 : 200, s: D.msOf(p.day, p.start), e: D.msOf(p.day, endOf(p)) };

@@ -19,9 +19,9 @@ const planOfPlace = (p, day, start, end) => ({ id: planIdOf('idea', p.id, day), 
 const tidyPlans = () => { const t = today(); let n = 0; for (const [id, p] of Object.entries(S.plans)) if (p.day < t - 60) { delete S.plans[id]; n++; } for (const k of Object.keys(S.rest)) if (+k < t - 1) { delete S.rest[k]; n++; } if (n) { store.set('plans', S.plans); store.set('rest', S.rest); } };
 
 // a little one's nap (12:30 to 2:30 unless set), and the slots around it: the morning, and after the nap
-const NAP = () => S.prefs.nap ?? [750, 870];
-const napClash = (a, e) => { const [n0, n1] = NAP(); return a < n1 && e > n0; };
-const SLOTS = () => { const [n0, n1] = NAP(); return [[570, Math.max(630, n0 - 30)], [n1 + 30, n1 + 150]]; };
+const NAP = d => (d != null && S.napon[d]) || S.prefs.nap || [750, 870];   // 3.1: d, a day: that day's own nap when it has one (napon, options.js); without it, every day's
+const napClash = (a, e, d) => { const [n0, n1] = NAP(d); return a < n1 && e > n0; };
+const SLOTS = d => { const [n0, n1] = NAP(d); return [[570, Math.max(630, n0 - 30)], [n1 + 30, n1 + 150]]; };
 // 3.0: when to go to a place that day: the first stretch around the nap when it's open for at least an hour (it could say 9:30 for one that
 // opens at 1), clear of what's on the calendar, with half an hour to get away (any: whatever's on the calendar, for its own page to say so)
 const slotOpen = (p, day, a, s, e) => {
@@ -30,11 +30,11 @@ const slotOpen = (p, day, a, s, e) => {
   if (st.k === 'later' && st.a <= Math.max(e - 45, a) && st.b - st.a >= 60) return [st.a, Math.min(Math.max(e, st.a + 90), st.b)];
   if (st.k === 'daily') return [s, e];
   if (st.k === 'unknown') { const s2 = Math.max(s, 600); return s2 <= e - 45 ? [s2, e] : null; }   // hours nobody lists: not before 10
-  return st.k === 'later' && a >= NAP()[1] && st.a <= 1020 ? [st.a, Math.min(st.a + 90, st.b)] : null;
+  return st.k === 'later' && a >= NAP(day)[1] && st.a <= 1020 ? [st.a, Math.min(st.a + 90, st.b)] : null;
 };
 const slotFor = (p, day, from = -1, any = false) => {
   const busy = any || WEB ? [] : (S.cal?.busy?.[day] ?? []).filter(([, , ti]) => !plansOn(day).some(x => x.title === ti || String(ti).startsWith(x.title.slice(0, 18)))).map(([s, e]) => [s - 30, e + 30]).sort((x, y) => x[0] - y[0]);
-  for (const [a, e] of SLOTS()) {
+  for (const [a, e] of SLOTS(day)) {
     const s = Math.max(a, from); if (s > e - 45) continue; const sl = slotOpen(p, day, a, s, e); if (!sl) continue;
     let [x, y] = sl; for (const [b0, b1] of busy) { if (b1 <= x || b0 >= y) continue; if (b0 - x >= 75) y = b0; else x = b1; }
     if (y - x >= Math.min(45, sl[1] - sl[0])) return [x, y];
@@ -51,7 +51,7 @@ const hassleOf = o => {
     if (r.town) { h++; why.push('a drive'); }
     if (crowd(r).level >= 2) { h++; why.push('busy'); }
     if (!r.free) { h += .5; why.push('costs'); }
-    if (r.start >= 0 && napClash(r.start, r.end > r.start ? r.end : r.start + 60)) { h++; why.push('nap time'); }
+    if (r.start >= 0 && napClash(r.start, r.end > r.start ? r.end : r.start + 60, r.day)) { h++; why.push('nap time'); }
   } else if (o.p?.c === 'trip') { h += 2; why.push('a long drive'); }
   return { n: h < 1 ? 1 : h < 2 ? 2 : 3, why };
 };
@@ -60,19 +60,19 @@ const hassleOf = o => {
 const planMyDay = (day, energy = 'ok', skip = []) => {
   const two = modeOf(day) === 'kid', limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
   for (const r of S.events) {
-    if (r.day !== day || r.deal || skip.includes(r.id) || hardFor(r)) continue;
+    if (r.day !== day || r.deal || skip.includes(r.id) || hidEv(r) || hardFor(r) || farEv(r)) continue;
     const f = D.fitOf(r, S.cal); if (two ? kidFit(r)?.s !== 'ok' : f.s === 'out' || f.s === 'clash') continue;   // 3.0: on her work day, what's good for the two of you
     if (day === t && r.start >= 0 && r.start < clock() + 60) continue; if (little() && !r.deal && answerOf(visitOf({ r })).k === 'n') continue;   // 3.0: one that cuts into the nap or runs past bedtime isn't a best pick
     if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
-    const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS()[0][0] : r.start, e = r.start < 0 ? SLOTS()[0][1] : r.end > r.start ? r.end : r.start + 60;
+    const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS(day)[0][0] : r.start, e = r.start < 0 ? SLOTS(day)[0][1] : r.end > r.start ? r.end : r.start + 60;
     out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
   }
-  for (const p of IDS.LIST) {
-    if (skip.includes(p.id) || (little() && p.hard) || taste('i|' + p.id) <= -100) continue;
+  for (const p of placesOn()) {
+    if (skip.includes(p.id) || hardP(p) || farP(p) || taste('i|' + p.id) <= -100) continue;
     const hz = hassleOf({ p }); if (hz.n > limit) continue;
     const sl = slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1);
     if (sl) {
-      const [a, e] = sl, sc = IDS.scoreOf(p, day, a, S.wx, w, null, true, little()); if (!sc) continue;
+      const [a, e] = sl, sc = IDS.scoreOf(p, day, a, S.wx, w, null, true); if (!sc) continue;
       const outd = ['park', 'nature', 'horse'].includes(p.c);
       out.push({ key: p.id, p, hz, outd, day, start: a, end: e, s: sc.s - hz.n * 10 - (wet && outd ? 25 : 0) + taste('i|' + p.id) });
     }
@@ -92,8 +92,8 @@ const planWeekend = () => {
 // 2.3: NAP-SMART DAY TRIPS (idea 5). A drive of 40 minutes or more, with a little one: time it so the nap happens in the car. Morning there and
 // the nap on the way home, or the nap on the way there. Each is a choice on the place's page, with when to leave
 const tripSlots = (p, d) => {
-  const dr = minsOf(p.drive) ?? 0; if (!little() || dr < 40) return null;
-  const [n0] = NAP(), t = today(), c = d === t ? clock() : 0, L = [];
+  const dr = minsOf(p.drive) ?? 0; if (!little() || !carNap() || dr < 40) return null;
+  const [n0] = NAP(d), t = today(), c = d === t ? clock() : 0, L = [];
   const homeA = Math.max(540, Math.ceil((c + 30) / 15) * 15) + dr; if (n0 - 10 - homeA >= 75) L.push({ k: 'home', a: homeA, e: n0 - 10, w: 'The nap on the way home', x: 'Leave ' + D.hm(homeA - dr) + ', head home at ' + D.hm(n0 - 10) + ': about ' + dr + ' min asleep in the car' });
   const thereA = n0 + dr; if (thereA > c + 30) L.push({ k: 'there', a: thereA, e: Math.min(thereA + 150, 1110), w: 'The nap on the way there', x: 'Leave at ' + D.hm(n0) + ', there at ' + D.hm(thereA) + ': about ' + dr + ' min asleep in the car' });
   return L.length ? L : null;
@@ -141,9 +141,9 @@ const ciWeekendStep = () => {
 const forHer = (skip = S.ci?.herSkip ?? []) => {
   const fav = (S.prefs.herfav ?? []).map(x => String(x).toLowerCase().trim()).filter(Boolean); if (!fav.length) return null;
   const t = today(), hit = s => fav.some(f => s.toLowerCase().includes(f));
-  const r = S.events.filter(r => r.day >= t && r.day <= t + 14 && !r.deal && !skip.includes(r.id) && !hardFor(r) && !['out', 'clash'].includes(D.fitOf(r, S.cal).s) && hit(r.title + ' ' + (aboutOf(r)?.text ?? ''))).sort(byTime)[0];
+  const r = S.events.filter(r => r.day >= t && r.day <= t + 14 && !r.deal && !skip.includes(r.id) && !hidEv(r) && !hardFor(r) && !['out', 'clash'].includes(D.fitOf(r, S.cal).s) && hit(r.title + ' ' + (aboutOf(r)?.text ?? ''))).sort(byTime)[0];
   if (r) return { r };
-  const p = IDS.LIST.find(p => !skip.includes(p.id) && !(little() && p.hard) && hit(p.n + ' ' + (p.what ?? '')));
+  const p = placesOn().find(p => !skip.includes(p.id) && !hardP(p) && hit(p.n + ' ' + (p.what ?? '')));
   return p ? { p, d: satOf(t) } : null;
 };
 const ciHerStep = () => {
@@ -151,7 +151,7 @@ const ciHerStep = () => {
   if (!fav.length || S.ci?.favEdit) return { h, say: 'A few things she loves, with commas between. The app looks for them each week.', body: form, art: 'dusk' };
   const list = U.sec(herName() ? 'Her list' : 'The list', U.chs(fav.map(x => '<span class="ch">' + esc(cap(x)) + '</span>')), '<button' + U.act('cifavedit') + '>Change it</button>'), s = forHer();
   if (!s) return { h, say: (S.ci?.herSkip?.length ? 'That’s all of it' : 'Nothing on her list') + ' in the next two weeks.', body: list, art: 'dusk' };
-  const o = s.r ? { r: s.r, day: s.r.day, start: s.r.start, end: s.r.end } : { p: s.p, day: s.d, start: SLOTS()[0][0], end: SLOTS()[0][1] }, art = pickArt(o)[0], off = !isWork(o.day), price = s.r ? priceOf(s.r) : s.p.cost === 0 ? 'Free' : '', kid = s.r && s.r.start >= BED() && little() && kidName();
+  const o = s.r ? { r: s.r, day: s.r.day, start: s.r.start, end: s.r.end } : { p: s.p, day: s.d, start: SLOTS(s.d)[0][0], end: SLOTS(s.d)[0][1] }, art = pickArt(o)[0], off = !isWork(o.day), price = s.r ? priceOf(s.r) : s.p.cost === 0 ? 'Free' : '', kid = s.r && s.r.start >= BED() && little() && kidName();
   return { h, say: 'From her own list, so she gets something, too.', art, body: '<div class="in" style="margin-top:28px"><button class="hero" style="height:190px;width:100%;display:block"' + openOfPick(o) + ' aria-label="' + esc(titleOf(o) + ', opens its page') + '">' + U.pic(art) + '</button><div class="k" style="margin-top:20px">' + esc(longDay(o.day) + (s.r && s.r.start >= 0 ? ' at ' + hmS(s.r.start) : '')) + '</div><div class="big" style="margin-top:4px">' + esc(titleOf(o)) + '</div><p class="say" style="margin-top:9px">' + (off ? U.Y('She’s off that day' + (kid ? ',' : '.')) + (kid ? ' and ' + esc(kidName()) + '’s asleep by then.' : '') : U.W('She works that day.')) + (price ? ' ' + esc(price) + '.' : '') + '</p><div class="hrow" style="margin-top:20px">' + U.btn('Another', 'cihernext', null, { i: 'shuffle' }) + U.btn('Plan it', 'ciherplan', null, { i: 'calplus', c: 'w1' }) + '</div><div style="margin-top:24px">' + U.row('Send it to ' + (herName() ? esc(herName()) : 'her') + ' first', 'So she can say what she thinks', { act: s.r ? 'share' : 'ishare', d: { id: s.r ? s.r.id : s.p.id }, r: 'send' }) + '</div></div>' + list };
 };
 const weekLines = () => {
@@ -162,7 +162,7 @@ const weekLines = () => {
   return L.length ? L : ['Nothing planned yet'];
 };
 const weekSummary = () => 'The week ahead\n' + weekLines().join('\n');
-const nudgeRow = () => { if (!A?.notifyState) return ''; const st = A.notifyState(), on = st === 'granted'; return U.row('A nudge to plan the week', 'Sunday evening, and Thursday if the weekend’s still open. Two a day at most', { r: U.sw(on, on ? 'settings' : 'notifyon', null, 'A nudge to plan the week') }); };
+const nudgeRow = () => { if (!A?.notifyState) return ''; return A.notifyState() === 'granted' ? optRow('plan7', { p: 'A nudge on Sunday, if it isn’t planned yet' }) : U.row('A nudge to plan the week', 'Android has notifications off', { act: 'notifyon', v: 'Allow' }); };
 const ciSendStep = () => {
   const paired = !WEB && P?.ready && P.paired(), nm = askName() || herName(), sent = paired && S.week?.wk === ciWeek() && S.week.text === weekSummary();
   return { h: 'Send it to ' + esc(nm || 'her'), say: 'So you both have the same week in mind.', art: 'night', body: '<div class="in" style="margin-top:28px"><div class="bub"><b>Our week</b>\n' + esc(weekLines().join('\n')) + '</div><div style="margin-top:16px">' + (sent ? U.note(U.Y('It’s in ' + esc(hers()) + ' app.'), 'check') : U.note('Only this goes. Nothing from your calendars.', 'lock')) + '</div></div><div class="in" style="margin-top:34px">' + nudgeRow() + '</div>', bar: U.btn('Done', 'cidone') + U.gold(sent ? 'Send it again' : 'Send it', 'cisend', null, { i: 'send' }) };
@@ -186,26 +186,27 @@ PANELS.invited = ({ p } = {}) => {
 const invRead = () => { const v = id => ($('#' + id)?.value ?? '').trim(), day = dayOfInput(v('invd')), s = mins(v('invt')), e = mins(v('invt2')), w = v('invw'); if (!w || day == null) { toast('Add what it is and the day'); return null; } const r = dayOfInput(v('invr')); return { id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), day), src: 'invite', ref: null, day, start: s, end: s < 0 ? -1 : e > s ? e : s + 120, title: w, place: v('invp'), rsvp: r }; };
 const inviteView = () => {
   const p = S.plans[S.inv]; if (!p) return U.plain('An invitation', '', { say: 'It isn’t in your plans any more.' });
-  const t = today(), v = visitOf({ pl: p }), q = answerOf(v), due = p.rsvp != null && p.rsvp >= t, lv = p.start >= 0 ? leaveAt(p) : null, hm = p.start >= 0 ? Math.ceil((endOf(p) + driveOf(p)) / 5) * 5 : null, g = groundOf(p.day), L = [], put = (at, s) => L.push({ at, ...s }), gift = packOf(p).some(i => i.k === 'gift'), got = (p.pack ?? []).includes('gift'), [n0] = NAP();
+  const t = today(), v = visitOf({ pl: p }), q = answerOf(v), due = p.rsvp != null && p.rsvp >= t, lv = p.start >= 0 ? leaveAt(p) : null, hm = p.start >= 0 ? Math.ceil((endOf(p) + driveOf(p)) / 5) * 5 : null, g = groundOf(p.day), L = [], put = (at, s) => L.push({ at, ...s }), gift = packOf(p).some(i => i.k === 'gift'), got = (p.pack ?? []).includes('gift'), [n0] = NAP(p.day);
   if (due) put(-9, U.nowStop('Answer by ' + (p.rsvp === t ? 'tonight' : p.rsvp < t + 7 ? wdLong(p.rsvp) : monDay(p.rsvp)), p.rsvp === t ? '' : 'The morning brief reminds you the day before.', ''));
   if (gift) put(-5, { t: got ? 'Done' : p.day - 1 <= t ? (p.day === t ? 'Today' : 'Today') : esc(wdShort(p.day - 1)), t2: got || p.day - 1 <= t ? '' : esc(monDay(p.day - 1)), i: got ? 'check' : 'gift', h: 'Get a gift', p: got ? 'Got it.' : 'It’s on the packing list.', r: tick(got, 'invgift', { p: p.id }, 'Got the gift'), c: got ? 'past' : '' });
   if (lv != null) put(lv, { t: hm0(lv), t2: p.day === t ? '' : esc(dayTag(p.day)), i: 'car', h: 'Leave home', p: p.place ? esc(cap(driveOf(p) + ' minutes’ drive, about.')) : U.a('Add where it is', 'invedit', { p: p.id }) + ' for directions.' });
   put(p.start < 0 ? 600 : p.start, { t: p.start < 0 ? 'Any' : hm0(p.start), t2: p.start < 0 ? 'time' : 'to ' + hmB(endOf(p)), i: 'smile', big: esc(p.title), p: p.place ? esc(dotted(p.place)) : 'You added this one.', c: 'on' });
   if (hm != null) put(hm, { t: hm0(hm), i: 'home', h: 'Home', p: hm < n0 && little() ? 'Before the nap.' : hm > 960 && hm <= 1080 ? 'In time for dinner.' : '' });
   L.sort((a, b) => a.at - b.at); endLast(L);
-  return U.page(ground({ H: 232, sag: 28, inner: sceneOf('party', 232), S: [...g.S.filter(x => x[2] !== 'ink'), ...(lv != null ? [[lv, hm, due ? 'gh' : 'ink']] : [])], marks: [...(lv != null ? [[(lv + hm) / 2, 'Out ' + hmN(lv) + ' to ' + hmN(hm), 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help()], { l: 'left' }) }) +
+  return U.page(ground({ H: 232, sag: 28, hold: p.day, inner: sceneOf('party', 232), S: [...g.S.filter(x => x[2] !== 'ink'), ...(lv != null ? [[lv, hm, due ? 'gh' : 'ink']] : [])], marks: [...(lv != null ? [[(lv + hm) / 2, 'Out ' + hmN(lv) + ' to ' + hmN(hm), 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help()], { l: 'left' }) }) +
     '<div class="in"><div class="k">' + ic('mail') + '<span>Invitation, ' + esc(D.sayDay(p.day, { month: 'long', day: 'numeric' })) + '</span></div><h1 style="margin-top:5px">' + esc(p.title) + '</h1><p class="say" style="margin-top:11px">' + U.B(esc((p.day - t > 6 ? wdLong(p.day) : dayAtSay(p.day)) + (p.start >= 0 ? ' from ' + hmN(p.start) + ' to ' + hmN(endOf(p)) : ', any time') + '.')) + ' ' + answerHtml(q) + '</p>' + (p.place && lv != null ? '<div class="two" style="margin-top:20px">' + (due ? '<span></span>' : '') + U.btn('Directions', 'odir', { p: p.id }, { i: 'go' }) + '</div>' : '') + '</div>' + U.line(L, 'margin-top:36px') +
     '<div class="in" style="margin-top:36px">' + U.rows([U.row('Change it', 'The day, the time, the place or the name', { act: 'invedit', d: { p: p.id } }), due ? '' : U.row('Take it off', 'Off your plans' + (p.cal ? ', and your calendar' : ''), { act: 'unplan', d: { p: p.id }, r: 'calx' })]) + '</div>' + U.bar(due ? U.btn('Can’t go', 'unplan', { p: p.id }) + U.gold('Say yes', 'invyes', { p: p.id }, { i: 'check' }) : U.gold('Get ready', 'outing', { p: p.id }, { i: 'bag' })), { art: 'party', cls: 'barred' });
 };
 
-// NUDGES (his phone), worked out here and set by Android (Nudge.java). 2.2: rule 5, quiet by default. One morning brief a day at 8 AM
+// NUDGES (his phone), worked out here and set by Android (Nudge.java). 3.1: each kind has a switch (Settings, Notifications), with a pause and
+// quiet hours; whatever is on, it's two a day at most. 2.2: rule 5, quiet by default. One morning brief a day at 8 AM
 // (the day's plan, the weather, and what needs him: Plan the week on Sunday, an open weekend on Thursday, a sign-up that's going fast,
 // an answer that's due, her asks), and only leaving interrupts: "Leave in 15 minutes". The 1.x nudges fold into the brief
 const BRIEF = 480;
 const briefOf = d => {
   const t = today(), wd = D.partsOf(d).weekday, pl = plansOn(d).filter(p => !p.st?.done && !p.maybe), need = [];
-  if (wd === 0 && S.checkin.last !== wkKey(d + 1)) need.push(['Plan the week tonight', 'Five minutes, one step at a time.']);
-  const rest = wd === 4 && weekendOf(d + 2).s === 'open' ? d + 2 : null;
+  if (wd === 0 && nOn('plan7') && S.checkin.last !== wkKey(d + 1)) need.push(['Plan the week tonight', 'Five minutes, one step at a time.']);
+  const rest = wd === 4 && nOn('open6') && weekendOf(d + 2).s === 'open' ? d + 2 : null;
   if (rest) need.push(['This weekend is open', 'Plan something, or keep it empty on purpose.']);
   if (d <= t + 1) { const bk = bookList().find(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.b.risk >= 3 && o.b.by <= d); if (bk) need.push(['Book soon: ' + bk.r.title, bk.b.why + '.']); }
   for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp != null && (p.rsvp === d || p.rsvp - 1 === d)) need.push(['Answer ' + p.title + ' by ' + (p.rsvp === d ? 'tonight' : 'tomorrow'), D.sayDay(p.day, { weekday: 'long' }) + (p.start >= 0 ? ' at ' + hmS(p.start) : '') + '.']);
@@ -217,23 +218,30 @@ const briefOf = d => {
   else { const [h, x2] = need.shift(); title = h; text.push(x2); }
   for (const [h, x2] of need) text.push(h + '. ' + x2);
   if (wxw) text.push(wxw);
-  return { pri: 2, k: 'b' + d, at: D.msOf(d, BRIEF), title, text: text.join(' '), page: pl.length ? 'outing' : rest ? 'weekend' : wd === 0 && S.checkin.last !== wkKey(d + 1) ? 'checkin' : 'today', ...(rest && !pl.length ? { rest } : {}) };
+  return { pri: 2, k: 'b' + d, at: D.msOf(d, briefAt()), title, text: text.join(' '), page: pl.length ? 'outing' : rest ? 'weekend' : wd === 0 && nOn('plan7') && S.checkin.last !== wkKey(d + 1) ? 'checkin' : 'today', ...(rest && !pl.length ? { rest } : {}) };
+};
+// with the brief off, Sunday's and Thursday's come by themselves, late in the afternoon
+const soloOf = d => {
+  const wd = D.partsOf(d).weekday, at = D.msOf(d, isQuiet(1020) ? quietOf()[1] : 1020);
+  if (wd === 0 && nOn('plan7') && S.checkin.last !== wkKey(d + 1)) return { pri: 2, k: 's' + d, at, title: 'Plan the week tonight', text: 'Five minutes, one step at a time.', page: 'checkin' };
+  if (wd === 4 && nOn('open6') && weekendOf(d + 2).s === 'open') return { pri: 2, k: 's' + d, at, title: 'This weekend is open', text: 'Plan something, or keep it empty on purpose.', page: 'weekend', rest: d + 2 };
+  return null;
 };
 const nudgesOf = () => {
-  const t = today(), n = now(), out = [];
+  const t = today(), n = now(), out = [], pz = pauseEnd(), lead = leadMin(); if (pz === Infinity) return [];
   for (let d = t; d < t + 8; d++) {
-    const b = briefOf(d); if (b) out.push(b);
-    for (const p of plansOn(d)) {   // leaving is the one thing that interrupts
+    const b = nOn('brief') ? briefOf(d) : soloOf(d); if (b) out.push(b);
+    if (nOn('leave')) for (const p of plansOn(d)) {   // leaving is the one thing that interrupts
       if (p.st?.done || p.maybe || p.gone) continue;
-      const lv = leaveAt(p); if (lv != null) out.push({ pri: 1, k: 'ol' + p.id + ':' + lv, at: D.msOf(d, lv - 15), title: 'Leave in 15 minutes', text: p.title + (p.start >= 0 ? ', at ' + hmB(p.start) : '') + '. Coats at ' + hmB(lv - 10) + '.', page: 'outing' });
+      const lv = leaveAt(p); if (lv != null) out.push({ pri: 1, k: 'ol' + p.id + ':' + lv, at: D.msOf(d, lv - lead), title: 'Leave in ' + lead + ' minutes', text: p.title + (p.start >= 0 ? ', at ' + hmB(p.start) : '') + (lead > 10 ? '. Coats at ' + hmB(lv - 10) + '.' : '. Coats on.'), page: 'outing' });
     }
   }
   const per = {};
-  return out.filter(x => x.at > n + 60000 && D.clockOf(x.at) >= 480 && D.clockOf(x.at) < 1260).sort((a, b) => a.pri - b.pri || a.at - b.at)
+  return out.filter(x => x.at > Math.max(n + 60000, pz) && !isQuiet(D.clockOf(x.at))).sort((a, b) => a.pri - b.pri || a.at - b.at)
     .filter(x => { const d = D.dayOf(x.at); per[d] = (per[d] ?? 0) + 1; return per[d] <= 2; }).sort((a, b) => a.at - b.at).slice(0, 8).map(({ pri, ...x }) => x);
 };
-let nudged = '';
-const toNudges = () => { if (!A?.nudges) return; try { const j = JSON.stringify(nudgesOf()); if (j !== nudged) { nudged = j; A.nudges(j); } } catch (e) { console.log('nudges: ' + e.message); } };
+let nudged = '', quieted = '';
+const toNudges = () => { if (!A?.nudges) return; const q = quietOf().join(','); if (q !== quieted) { quieted = q; try { A.quiet?.(...quietOf()); } catch { } } try { const j = JSON.stringify(nudgesOf()); if (j !== nudged) { nudged = j; A.nudges(j); } } catch (e) { console.log('nudges: ' + e.message); } };
 // a "Keep it empty" tapped on a notification, with the app closed
 const takeRest = () => { try { const q = JSON.parse(A?.takeRest?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const sat of q) if (Number.isInteger(sat) && !plansOn(sat).length && !plansOn(sat + 1).length) S.rest[sat] = { at: now() }; savePlans(); } catch (e) { console.log('rest: ' + e.message); } };
 

@@ -24,7 +24,7 @@ const awaySay = m => (m >= 55 ? durNum(m) : m + ' minutes') + ' away';
 const LONGDAY = 180;   // longer than this, you come and go: a visit takes about an hour and a half
 const visitOf = (o, who = null) => {
   const pl = o.pl ?? null, src = pl ? srcOf(pl) : o, r = src.r ?? null, p = src.p ?? null, day = pl?.day ?? r?.day ?? o.day, t = today(), c = day === t ? clock() : -1;
-  const kid = little(), [n0, n1] = kid ? NAP() : [0, 0], bed = kid ? BED() : 1290, car = !!(r && (r.drive || D.driveThru(r))), work = isWork(day), win = work ? winOf(day) : null, w = who ?? modeOf(day);
+  const kid = little(), [n0, n1] = kid ? NAP(day) : [0, 0], bed = kid ? BED() : 1290, car = !!(r && (r.drive || D.driveThru(r))), work = isWork(day), win = work ? winOf(day) : null, w = who ?? modeOf(day);
   const v = { day, r, p, pl, car, work, win, n0, n1, bed, who: w, dr: pl ? driveOf(pl) : r ? minsToEv(r) : minsToPl(p) };
   let s0 = pl ? pl.start : r ? r.start : o.start, e0 = pl ? (pl.end > pl.start ? pl.end : -1) : r ? (r.end > r.start ? r.end : -1) : o.end; if (pl && pl.src !== 'idea' && s0 >= 0) s0 += pl.late ?? 0;
   v.allday = s0 == null || s0 < 0; if (v.allday) { s0 = 600; e0 = 1020; }
@@ -40,10 +40,10 @@ const visitOf = (o, who = null) => {
   }
   Object.assign(v, x, { stay });
   v.over = day < t || (c >= 0 && (v.flex ? c > v.open[1] - 20 : c >= (v.end ? v.open[1] : s0 + 60))); v.on = c >= 0 && c >= s0 && !v.over; v.gone = c >= 0 && !v.over && c > v.lv + 5;   // too late to be there for its start
-  v.cut = cuts(x); v.nap = !kid ? '' : v.hm <= n0 ? 'before' : v.lv >= n1 - 5 ? 'after' : v.dr >= 40 && (Math.abs(v.lv - n0) <= 25 || Math.abs(v.e - n0) <= 30) ? 'car' : v.e <= n0 + 10 && v.hm - n0 <= 35 ? 'late' : v.s >= n1 && n1 - v.lv <= 30 ? 'wake' : 'cuts';
+  v.cut = cuts(x); v.nap = !kid ? '' : v.hm <= n0 ? 'before' : v.lv >= n1 - 5 ? 'after' : v.dr >= 40 && carNap() && (Math.abs(v.lv - n0) <= 25 || Math.abs(v.e - n0) <= 30) ? 'car' : v.e <= n0 + 10 && v.hm - n0 <= 35 ? 'late' : v.s >= n1 && n1 - v.lv <= 30 ? 'wake' : 'cuts';
   v.gap = v.nap === 'before' ? n0 - v.hm : v.nap === 'late' ? v.hm - n0 : 0; v.late = v.hm - bed > (car ? 60 : 15) ? v.hm - bed : 0;
   const ev = r ?? { day, start: v.s, end: v.e, title: p?.n ?? pl?.title ?? '', place: p?.area ?? pl?.place ?? '', kind: 5 };
-  v.fit = pl && !pl.maybe ? { s: 'open' } : D.fitOf(ev, S.cal); v.kidfit = r ? kidFit(r) : p?.tots ? { s: 'ok' } : null; v.hard = r ? hardFor(r) : kid && p?.hard ? p.hard : '';
+  v.fit = pl && !pl.maybe ? { s: 'open' } : D.fitOf(ev, S.cal); v.kidfit = r ? kidFit(r) : p?.tots ? { s: 'ok' } : null; v.hard = r ? hardFor(r) : p ? hardP(p) : '';
   v.about = r ? aboutOf(r) : null; v.outd = r ? D.isOutdoor(r, v.about) : p ? p.io === 'out' : false; v.risk = r ? D.riskOf(r, S.wx, v.about) : p && p.io === 'out' ? placeRisk(p, day, v.s, v.e) : null;
   v.wx = D.weatherAt({ day, start: v.s }, S.wx); v.set = sunSet(day);
   v.book = r ? D.bookOf(r, v.about, r.src === 'L' ? S.reg[r.lid] : null, t, now()) : null; v.booked = r ? bookedOfEv(r, S.plans[planIdOf('ev', r.id, r.day)]) : false;
@@ -64,7 +64,7 @@ const answerOf = v => {
   if (v.fit.s === 'clash') { const b = v.fit.by; return A1('n', b?.title && b.title !== 'Busy' ? 'It clashes with ' + b.title + (b.s <= 0 && b.e >= 1440 ? ',' : ',') : 'You’re busy then,', b ? (b.s <= 0 && b.e >= 1440 ? 'which is all day.' : 'from ' + hmS(b.s) + ' to ' + hmS(b.e) + '.') : '', b?.title && b.title !== 'Busy' ? 'Clashes with ' + b.title : 'You’re busy then'); }
   const two = v.who === 'kid';   // just him and the little one: her shift doesn't matter, daycare does
   if (two && v.kidfit?.s === 'care') { const c = S.prefs.kid?.care; return A1('n', cap(kn) + '’s at daycare then,', c?.to ? 'until ' + hmS(c.to) + '.' : 'so it’s one for another day.', 'At daycare then'); }
-  if (v.hard) return /^for /.test(v.hard) ? A1('n', 'Not yet for ' + kn + ':', 'it’s ' + v.hard + '.', 'Not yet for ' + kn) : A1('n', 'It’s too much for ' + kn + ':', (/^(an?|the) /.test(v.hard) ? 'it’s ' : 'there’s ') + v.hard + '.', 'Too much for ' + kn);
+  if (/^for younger/.test(v.hard)) return A1('n', cap(kn) + ' may be past it:', 'it’s ' + v.hard + '.', 'For younger ones'); if (v.hard) return /^for /.test(v.hard) ? A1('n', 'Not yet for ' + kn + ':', 'it’s ' + v.hard + '.', 'Not yet for ' + kn) : A1('n', 'It’s too much for ' + kn + ':', (/^(an?|the) /.test(v.hard) ? 'it’s ' : 'there’s ') + v.hard + '.', 'Too much for ' + kn);
   if (v.fit.s === 'out' && v.fit.why === 'shift' && !two) return v.kidfit?.s === 'ok' ? A1('y', kidName() ? 'Good for you and ' + kidName() + ',' : 'Good for the two of you,', 'while ' + (WEB ? 'you work' : herOr('she') + ' works') + ' until ' + hmS(v.fit.w[0]) + '.', kidName() ? 'You and ' + kidName() : 'The two of you') : A1('w', (WEB ? 'You work' : her + ' works') + ' until ' + hmS(v.fit.w[0]) + ',', 'so it isn’t one for all of you.', WEB ? 'You work' : her + ' works');
   if (v.risk) { const p = v.risk.p; return A1('n', WETSAY[v.risk.k] + ',', p ? p + '% around ' + hmS(v.risk.at) + ', and it’s outdoors.' : 'and it’s outdoors.', WETSAY[v.risk.k]); }
   if (v.nap === 'cuts') return A1('n', 'It cuts into the nap,', 'which is ' + span0(v.n0, v.n1) + '.', 'Cuts into the nap');
@@ -90,7 +90,7 @@ const shortPlace = s => String(s).replace(/^The /, '').replace(/^Lexington (Publ
 
 // THE DAY'S LINE on the ground: the nap, her shift, what's planned (or the pick), from what the day holds
 const groundOf = (day, { pick = null, marks = [], done = false, own = '' } = {}) => {   // own: the plan the page is about; its words come first
-  const kid = little(), [n0, n1] = NAP(), S0 = [], M0 = [], set = sunSet(day), w = isWork(day) ? winOf(day) : null, t = today(), c = day === t ? clock() : null, sh = S.cal?.work?.[day];
+  const kid = little(), [n0, n1] = NAP(day), S0 = [], M0 = [], set = sunSet(day), w = isWork(day) ? winOf(day) : null, t = today(), c = day === t ? clock() : null, sh = S.cal?.work?.[day];
   if (w && !WEB) { const a = sh?.s ?? 420; S0.push([a, w[0], 'work']); M0.push([(Math.max(420, a) + Math.min(n0, w[0])) / 2, (herName() || 'She') + ' works', 'c', 'w', 3], [w[0], 'Home at ' + hmB(w[0]), 'c', 'w', 2]); }
   for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), back = Math.ceil(((WEB ? p.end : endOf(p)) + (WEB ? 20 : driveOf(p))) / 5) * 5, v = Math.min(G19, back), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(back) : 'Out until ' + hmB(back)), 'c', '', p.id === own ? 7 : 4]); }
   if (pick && !S0.some(([a, b, k]) => (k === 'ink' || k === 'gh') && a < pick[1] && b > pick[0])) S0.push([pick[0], pick[1], pick[2] ?? 'gh']);

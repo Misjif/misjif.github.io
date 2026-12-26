@@ -12,7 +12,7 @@ const nextList = () => {
   return out;
 };
 // what everything worked out depends on: when it changes, the sums are done again
-const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.cal?.at ?? 0, Object.keys(S.plans).length, S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length].join('|');
+const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.cal?.at ?? 0, Object.keys(S.plans).length, S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length, optKey()].join('|');
 let pfMemo = { k: '', v: new Map() };   // worked out once per change: every place and event against the day is a lot of sums
 const picksFor = (day, n = 3, skip = []) => {
   const k = worldKey();

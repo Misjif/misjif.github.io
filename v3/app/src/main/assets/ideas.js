@@ -248,8 +248,8 @@ const dayWeather = (wx, day, today, clock) => {
   const story = D.dayStory(wx, day, today, clock), hi = x.hi;
   return { x, story, wet: !!story?.wet, cold: hi <= 4, hot: hi >= 31, nice: hi >= 13 && hi <= 28 && !story?.wet && x.p < 40 };
 };
-const scoreOf = (p, day, min, wx, w, win, any = false, little = false) => {   // any: a day trip suits any day (him and the little one), not just days off
-  if (little && p.hard) return null;   // a little one in the family: no hikes, skating or trampolines
+const scoreOf = (p, day, min, wx, w, win, any = false, no = false) => {   // any: a day trip suits any day (him and the little one), not just days off
+  if (no) return null;   // too much for the little one, or left out in Settings (hardP, options.js)
   const st = statusOf(p, day, min, wx);
   if (['shut', 'season', 'done'].includes(st.k) || st.hol) return null;
   // her work day: only a place open for an hour of the family window (from 3:00 to 5:30 PM, or as he moved it), and no day trips
@@ -272,7 +272,7 @@ const scoreOf = (p, day, min, wx, w, win, any = false, little = false) => {   //
   return { p, s, st, c, why };
 };
 const picks = (day, min, wx, today, clock, n = 3, win = null, little = false) => {
-  const w = dayWeather(wx, day, today, clock), all = LIST.map(p => scoreOf(p, day, min, wx, w, win, false, little)).filter(Boolean).sort((a, b) => b.s - a.s), out = [], seen = new Set();
+  const w = dayWeather(wx, day, today, clock), all = LIST.map(p => scoreOf(p, day, min, wx, w, win, false, little && !!p.hard)).filter(Boolean).sort((a, b) => b.s - a.s), out = [], seen = new Set();
   for (const o of all) { if (seen.has(o.p.c)) continue; seen.add(o.p.c); out.push(o); if (out.length === n) break; }
   return { list: out, w };
 };

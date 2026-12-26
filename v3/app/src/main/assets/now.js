@@ -3,7 +3,7 @@
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // TODAY
 const dayModel = day => {
-  const all = live(), rows = all.filter(r => r.day === day).sort(byTime);
+  const all = live(), rows = all.filter(r => r.day === day && (r.town || r.deal || !farEv(r))).sort(byTime);
   const deals = rows.filter(r => r.deal && !r.town), evs = rows.filter(r => !r.deal && !r.town), trips = [], open = [], iffy = [], risky = [], clash = [], out = [], big = [];
   // on her work day: iffy inside the window, out before it (her shift) or after it (bedtime); day trips go by the same rule
   for (const r of rows.filter(r => !r.deal)) {
@@ -44,7 +44,7 @@ const weekKey = () => { const t = today(); return t - ((D.partsOf(t).weekday + 6
 const wkState = () => { if (S.wk?.k !== weekKey()) { S.wk = { k: weekKey(), skip: { book: [], kid: [], fam: [] } }; store.set('wk', S.wk); } return S.wk; };
 let wpMemo = null;   // worked out once per change: every place on seven days is a lot of sums
 const weekPicks = () => {
-  const memo = [today(), Math.floor(clock() / 30), JSON.stringify(wkState().skip), S.at, S.wxAt, S.cal?.at ?? 0, JSON.stringify(S.book), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.wins), Object.keys(S.reg).length, Object.keys(S.about).length].join('|');   // an event's details can make it one to book
+  const memo = [today(), Math.floor(clock() / 30), JSON.stringify(wkState().skip), S.at, S.wxAt, S.cal?.at ?? 0, JSON.stringify(S.book), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.wins), Object.keys(S.reg).length, Object.keys(S.about).length, optKey()].join('|');   // an event's details can make it one to book
   if (wpMemo?.k === memo) return wpMemo.v;
   wpMemo = { k: memo, v: pickWeek() }; return wpMemo.v;
 };
@@ -55,8 +55,8 @@ const pickWeek = () => {
   const kid = [], fam = [];
   for (const d of days) {
     const w = IDS.dayWeather(S.wx, d, t, clock()), min = d === t ? Math.max(clock(), 540) : 600;
-    if (!care(d)) for (const p of IDS.LIST.filter(p => p.tots && !p.hard)) { const sc = IDS.scoreOf(p, d, min, S.wx, w, null, true); if (sc && !skip.kid.includes(p.id)) kid.push({ key: p.id, p, d, s: sc.s + (p.c === 'trip' ? 15 : 0) + (isWork(d) ? 4 : 0) }); }   // a trip first; her work days suit him best
-    if (!isWork(d)) for (const p of IDS.LIST.filter(p => !(little() && p.hard))) { const sc = IDS.scoreOf(p, d, min, S.wx, w); if (sc && !skip.fam.includes(p.id)) fam.push({ key: p.id, p, d, s: sc.s + (D.partsOf(d).weekday % 6 === 0 ? 6 : 0) }); }
+    if (!care(d)) for (const p of placesOn().filter(p => p.tots && !(actSet() ? hardP(p) : p.hard) && !farP(p))) { const sc = IDS.scoreOf(p, d, min, S.wx, w, null, true); if (sc && !skip.kid.includes(p.id)) kid.push({ key: p.id, p, d, s: sc.s + (p.c === 'trip' ? 15 : 0) + (isWork(d) ? 4 : 0) }); }   // a trip first; her work days suit him best
+    if (!isWork(d)) for (const p of placesOn().filter(p => !hardP(p) && !farP(p))) { const sc = IDS.scoreOf(p, d, min, S.wx, w); if (sc && !skip.fam.includes(p.id)) fam.push({ key: p.id, p, d, s: sc.s + (D.partsOf(d).weekday % 6 === 0 ? 6 : 0) }); }
   }
   return { book: top(book), kid: top(kid), fam: top(fam) };
 };
@@ -73,7 +73,6 @@ const kidLabel = () => (kidName() ? kidName() + ' & me' : 'You & your little one
 const monthsOld = d => { const b = S.prefs.kid?.born; if (!/^\d{4}-\d{2}$/.test(b ?? '')) return null; const P = D.partsOf(d); return (P.year - +b.slice(0, 4)) * 12 + P.month - +b.slice(5, 7); };
 // A LITTLE ONE IN THE FAMILY (unless the birth month on the phone says 4 or older): hikes, sports and older kids' programs aren't suggested
 const little = () => { const m = monthsOld(today()); return m == null || m < 48; };
-const hardFor = r => little() ? D.babyHard(r, aboutOf(r)) : '';
 const bigTitle = () => kidName() ? 'Better when ' + kidName() + '’s older' : 'Better for older kids';
 const ACTWORD = ['', 'Low activity', 'Medium activity', 'High activity'];
 const BANDS = [['baby', /\bbab(y|ies)\b|infant|lapsit|\b0 ?(-|to|–) ?18 ?m/i], ['toddler', /toddler|\b18 ?(-|to|–) ?36/i], ['older', /preschool|pre-?k\b|\b3 ?(-|to|–) ?5 ?y|elementary|school.?age|\b6 ?(-|to|–) ?11/i]];
@@ -89,6 +88,6 @@ const kidFit = r => {
   return f.s === 'clash' ? { s: 'clash', by: f.by, near } : { s: 'ok', near, car: !!r.drive && a >= 1050 };
 };
 // on her work day, before the family window, Today opens on his and the little one's side; a tap switches
-const modeOf = sel => (WEB ? 'family' : (S.mode?.d === sel ? S.mode.m : null) ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family'));
+const modeOf = sel => (WEB ? 'family' : (S.mode?.d === sel ? S.mode.m : null) ?? (S.prefs.duo !== false && isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family'));
 // the events for the two of you that day: ones made for little ones, that miss daycare, bedtime and your own plans
 const kidDay = day => { const out = { ok: [], care: [], bed: [], clash: [] }; for (const r of live().filter(r => r.day === day && !r.deal).sort(byTime)) { const k = kidFit(r); if (k) out[k.s === 'ok' ? 'ok' : k.s === 'care' ? 'care' : k.s === 'bed' ? 'bed' : 'clash'].push({ r, k }); } return out; };

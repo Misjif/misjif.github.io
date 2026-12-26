@@ -22,7 +22,8 @@ import org.json.JSONObject;
 /**
  * The app's nudges (1.12): the next week's, worked out by the app (quiet hours and two a day at most are its rules), set here with
  * AlarmManager (inexact, so no exact-alarm permission) and posted on the "Plans" channel. "Keep it empty" on an open-weekend nudge
- * marks a rest weekend without opening the app; the app takes it the next time it opens.
+ * marks a rest weekend without opening the app; the app takes it the next time it opens. 3.1: each kind has a switch in Settings, and what's
+ * off, paused or in the quiet hours is never handed over.
  */
 public class Nudge extends BroadcastReceiver {
     static final String FIRE = "app.blackmoor.familyevents.NUDGE", REST = "app.blackmoor.familyevents.REST", RATE = "app.blackmoor.familyevents.RATE", CHANNEL = "plans";
@@ -119,10 +120,22 @@ public class Nudge extends BroadcastReceiver {
         post(c, nm, n);
     }
 
-    /** 1.17: one notification now (he has left an outing: how was it?), on the same channel and terms. */
+    /** 1.17: one notification now (he has left an outing: how was it?), on the same channel and terms. 3.1: not in the quiet hours: the app
+     *  asks on its own page the next time it's opened. */
     static void show(Context c, JSONObject n) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm != null && allowed(c)) post(c, nm, n);
+        if (nm != null && allowed(c) && !quietNow(c)) post(c, nm, n);
+    }
+
+    /** 3.1: the quiet hours, from Settings: minutes of the day in Lexington, 9 PM to 8 AM until he moves them. The app keeps to them for
+     *  everything it plans; this is for what comes by itself. */
+    static void quiet(Context c, int from, int to) { prefs(c).edit().putInt("quietFrom", from).putInt("quietTo", to).apply(); }
+
+    static boolean quietNow(Context c) {
+        int a = prefs(c).getInt("quietFrom", 1260), b = prefs(c).getInt("quietTo", 480);
+        java.time.LocalTime t = java.time.LocalTime.now(java.time.ZoneId.of("America/New_York"));
+        int m = t.getHour() * 60 + t.getMinute();
+        return a > b ? m >= a || m < b : m >= a && m < b;
     }
 
     private static void post(Context c, NotificationManager nm, JSONObject n) {

@@ -73,11 +73,11 @@ const outSteps = pl => {
       L.push({ k: 'walk', at: lv + driveOf(pl) + 5, w: 'walk in' + (tx.length ? ': your ' + (tx.length > 1 ? 'tickets come' : 'ticket comes') + ' up' : ''), done: !!pl.inside });
     }
   }
-  const dr = driveOf(pl), [n0] = NAP();
-  if (little() && dr >= 40 && pl.start >= 0 && Math.abs(leaveAt(pl) - n0) <= 20) L.push({ k: 'if-trip', w: 'The nap is the drive: ' + (S.prefs.kid?.name || 'the little one') + ' sleeps on the way there. Keep the car quiet, and the snacks for after.' });
-  else if (little() && dr >= 40 && pl.start >= 0 && Math.abs(endOf(pl) + 10 - n0) <= 30) L.push({ k: 'if-trip', w: 'Head home at ' + D.hm(endOf(pl)) + ': the nap is the drive home.' });
+  const dr = driveOf(pl), [n0] = NAP(pl.day);
+  if (little() && carNap() && dr >= 40 && pl.start >= 0 && Math.abs(leaveAt(pl) - n0) <= 20) L.push({ k: 'if-trip', w: 'The nap is the drive: ' + (S.prefs.kid?.name || 'the little one') + ' sleeps on the way there. Keep the car quiet, and the snacks for after.' });
+  else if (little() && carNap() && dr >= 40 && pl.start >= 0 && Math.abs(endOf(pl) + 10 - n0) <= 30) L.push({ k: 'if-trip', w: 'Head home at ' + D.hm(endOf(pl)) + ': the nap is the drive home.' });
   if (little() && drive) L.push({ k: 'if-sleep', w: 'If ' + kid + ' falls asleep: keep driving the loop. Seeing it once is enough.' });
-  else if (little() && pl.start >= 0 && napClash(pl.start, endOf(pl))) L.push({ k: 'if-nap', w: 'If the nap runs late: leave anyway, ' + kid + ' can finish it in the car.' });
+  else if (little() && pl.start >= 0 && napClash(pl.start, endOf(pl), pl.day)) L.push({ k: 'if-nap', w: 'If the nap runs late: leave anyway, ' + kid + ' can finish it in the car.' });
   if (pl.rain && outdoorPlan(pl)) L.push({ k: 'if-rain', w: 'If it rains: switch to ' + pl.rain.title + '.' });
   else if (outdoorPlan(pl) && coldFor(pl)) L.push({ k: 'if-cold', w: 'If it’s too cold: keep it short. The car is the warm-up spot.' });
   L.push({ k: 'if-much', w: 'If it’s too much: leave early. A short trip still counts.' });
@@ -129,7 +129,7 @@ const outingView = () => {
     if (lv != null) {
       if (ap) put(lv - 15, { t: hm0(lv - 15), i: 'phone', h: 'Open your tickets', p: 'In ' + esc(ap.n || 'their app') + ', once, so they load while you have signal.', r: tick(pl.steps?.tixapp, 'ostep', { k: 'tixapp' }, 'Opened your tickets'), c: pl.steps?.tixapp ? 'past' : '' });
       put(dressAt, { t: hm0(dressAt), i: 'smile', h: dress, p: car && kid ? 'Pajamas are fine.' : isT && dressAt > c ? esc(inMin(dressAt - c)) : '', r: tick(pl.steps?.dress, 'ostep', { k: 'dress' }, dress), c: pl.steps?.dress ? 'past' : '' });
-      put(lv, { t: hm0(lv), i: 'car', h: 'Leave home', p: !to ? 'That allows ' + dr + ' minutes. ' + (pl.src === 'invite' ? U.a('Add where it is', 'invedit', { p: pid }) : '') : esc(cap((dr >= 55 ? durNum(dr) : dr + ' minutes') + '’ drive.').replace(/min’ drive/, 'min drive').replace(/h’ drive/, 'h drive')) + (kid && dr >= 40 && Math.abs(lv - n0) <= 20 ? ' ' + U.Z('The nap is the drive.') + ' Keep the car quiet.' : kid && pl.start >= 0 && !car && napClash(pl.start, end) ? ' If the nap runs late, leave anyway. ' + esc(cap(nm)) + ' can finish it in the car.' : '') });
+      put(lv, { t: hm0(lv), i: 'car', h: 'Leave home', hold: ['home'], p: !to ? 'That allows ' + dr + ' minutes. ' + (pl.src === 'invite' ? U.a('Add where it is', 'invedit', { p: pid }) : '') : esc(cap((dr >= 55 ? durNum(dr) : dr + ' minutes') + '’ drive.').replace(/min’ drive/, 'min drive').replace(/h’ drive/, 'h drive')) + (kid && dr >= 40 && Math.abs(lv - n0) <= 20 ? ' ' + U.Z('The nap is the drive.') + ' Keep the car quiet.' : kid && pl.start >= 0 && !car && napClash(pl.start, end) ? ' If the nap runs late, leave anyway. ' + esc(cap(nm)) + ' can finish it in the car.' : '') });
       if (!car && !WEB && to) put(lv + dr, { t: hm0(lv + dr), i: 'parking', h: pl.lot ? 'Park at ' + esc(pl.lot.n) : 'Park', p: lot.x ? esc(lotSay(lot.x)) + '. ' + (lot.L.length > 1 ? U.a(cap(plur(lot.L.length - 1, 'other')) + ' close by', 'lots', { p: pid }) : '') : lot.first ? 'Closest: ' + esc(lotSay(lot.first).toLowerCase()) + '. ' + U.a('Pick where', 'lots', { p: pid }) : lot.L ? 'No public lots close by. ' + U.a('More on parking', 'lots', { p: pid }) : lot.st === 'busy' || !lot.st ? 'Finding parking near it…' : U.a('More on parking', 'lots', { p: pid }) });
     }
   } else {
@@ -140,7 +140,7 @@ const outingView = () => {
     if (phase === 'in') { const at = pl.inside ? D.clockOf(pl.inside) : by ?? c, e = by - at; if (pl.inside) put(at, { t: hm0(at), i: 'check', h: 'Walked in', p: e >= 3 ? esc(cap(plur(e, 'minute')) + ' early.') : '', c: 'past' }); put(Math.max(c, at) + .1, { t: 'Now', i: 'here', big: esc(pl.title), p: esc(end > c ? 'Another ' + (end - c < 60 ? plur(end - c, 'minute') : durSay(end - c).replace(/^an? /, '')) + '.' : ''), c: 'on' }); if (!car) put(end, { t: hm0(end), i: 'parking', h: 'Back to the car', p: spotSay(pl) || (pl.lot ? esc(pl.lot.n) + '.' : '') }); }
   }
   if (phase === 'before' || phase === 'drive' || phase === 'parked') put(pl.start < 0 ? 900 : Math.max(by, phase === 'before' ? 0 : c + 2), { t: pl.start < 0 ? 'Any' : hm0(by), t2: pl.start < 0 ? 'time' : 'to ' + hmB(end), i: o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'gift', big: esc(pl.title), p: [tixP, facts ? esc(cap(facts) + '.') : ''].filter(Boolean).join(' '), p2: car && kid ? 'If ' + esc(nm) + ' falls asleep, keep driving. Seeing it once is enough.' : pl.rain && outdoorPlan(pl) && !wet ? 'If it rains, ' + U.a('switch to ' + esc(pl.rain.title), 'oswitch', { p: pid }) + '.' : outdoorPlan(pl) && cold ? 'If it’s too cold, keep it short. The car is the warm-up spot.' : '', c: 'on', open: o.r ? ['open', { id: o.r.id }] : o.p ? ['wplace', { id: o.p.id, d: pl.day }] : null, label: pl.title + ', opens its page' });
-  if (hm != null && phase !== 'done') { const gap = n0 - hm; put(Math.max(hm, isT ? c + 3 : 0), { t: hm0(hm), i: 'home', h: 'Home', p: phase === 'before' ? (kid && dr >= 40 && Math.abs(end + 10 - n0) <= 30 ? U.Z('The nap is the drive home.') : 'If it’s too much, leave early. A short trip still counts.') : kid && gap >= 15 && gap < 240 ? esc(cap(durSay(gap)) + ' to eat before the nap.') : '' }); if (kid && hm < n0 && n0 - hm <= 180) put(n0, U.nap(n0, null)); }
+  if (hm != null && phase !== 'done') { const gap = n0 - hm; put(Math.max(hm, isT ? c + 3 : 0), { t: hm0(hm), i: 'home', h: 'Home', p: phase === 'before' ? (kid && dr >= 40 && Math.abs(end + 10 - n0) <= 30 ? U.Z('The nap is the drive home.') : 'If it’s too much, leave early. A short trip still counts.') : kid && gap >= 15 && gap < 240 ? esc(cap(durSay(gap)) + ' to eat before the nap.') : '' }); if (kid && hm < n0 && n0 - hm <= 180) put(n0, U.nap(n0, null, false, pl.day)); }
   if (phase === 'done') { if (pl.gone) put(1, { t: hm0(D.clockOf(pl.gone)), i: 'check', h: 'Left home', c: 'past' }); if (pl.inside) put(2, { t: hm0(D.clockOf(pl.inside)), i: 'check', h: 'Walked in', c: 'past' }); put(3, { t: pl.start < 0 && !pl.left ? 'Any' : hm0(pl.left ? D.clockOf(pl.left) : end), t2: pl.start < 0 && !pl.left ? 'time' : '', i: 'check', h: esc(pl.title), p: pl.left ? 'You headed home.' : 'It’s over.', c: 'past' }); }
   L.sort((a, b) => a.at - b.at); if (L.length && !/nap/.test(L.at(-1).c ?? '')) L[L.length - 1].c = ((L.at(-1).c ?? '') + ' end').trim(); else if (L.length) L[L.length - 1].c = 'nap end';
   // under it: whose it is, notes, its page
@@ -153,7 +153,7 @@ const outingView = () => {
   const late = U.btn('10 min late', 'olate', { p: pid }, { i: 'clock' }), go1 = (w, a, i) => U.gold(w, a, { p: pid }, { i }), dir = to || pl.lot?.at ? U.btn('Directions', 'odir', { p: pid }, { i: 'go' }) : '';
   const bar = phase === 'done' ? (pl.src === 'invite' ? go1('Done', 'odone', 'check') : pl.score != null ? U.btn('Our year', 'year', null, { i: 'star', c: 'w1' }) : U.btn('Not now', 'ratex', { p: pid }) + go1('How was it?', 'rateit', 'star')) : phase === 'before' ? (isT && lv != null ? late + go1('We’re leaving', 'ogo', 'car') : to ? U.btn('Directions', 'odir', { p: pid }, { i: 'go', em: minsShort(dr), c: 'w1' }) : '') : phase === 'drive' ? dir + go1('We’ve parked', 'opark', 'parking') : phase === 'parked' ? (tx.length ? U.btn(tx.length > 1 ? 'Tickets' : 'Ticket', 'tixin', { p: pid }, { i: 'ticket' }) : dir) + go1('We’re in', 'oin', 'check') : (tx.length ? U.btn(tx.length > 1 ? 'Tickets' : 'Ticket', 'tixin', { p: pid }, { i: 'ticket' }) : '') + go1('Heading home', 'ohome', 'home');
   const g = groundOf(pl.day), outS = lv == null ? [] : [[phase === 'before' ? lv : Math.min(lv, D.clockOf(pl.gone ?? D.msOf(pl.day, lv))), hm, phase === 'done' ? 'dn' : 'ink']], outW = lv == null ? '' : phase === 'before' ? (isT ? 'Out until ' + hmN(hm) : 'Out ' + hmN(lv) + ' to ' + hmN(hm)) : phase === 'drive' ? 'There by ' + hmN(Math.max(c + 1, D.clockOf(pl.gone) + dr)) : phase === 'done' ? 'Out for ' + durSay(hm - lv) : 'Home by ' + hmN(hm);
-  return U.page(ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: [...g.S.filter(x => x[2] !== 'ink'), ...outS], marks: [...(outW ? [[(lv + hm) / 2, outW, 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help(), o.r ? U.rb('share', 'share', { id: o.r.id }, 'Share it') : ''], { l: 'x' }) }) +
+  return U.page(ground({ H: 232, sag: 28, hold: pl.day, inner: sceneOf(art, 232), S: [...g.S.filter(x => x[2] !== 'ink'), ...outS], marks: [...(outW ? [[(lv + hm) / 2, outW, 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help(), o.r ? U.rb('share', 'share', { id: o.r.id }, 'Share it') : ''], { l: 'x' }) }) +
     '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'gift') + '<span>' + esc(pl.title + (where ? ' at ' + where : '')) + '</span></div><h1 style="margin-top:5px"' + (live ? ' data-leave="' + D.msOf(t, lv) + '"' : '') + '>' + esc(h) + '</h1><p class="say" style="margin-top:9px">' + say + '</p></div>' + U.line(L, 'margin-top:32px') +
     (tips && phase !== 'done' ? '<div class="in" style="margin-top:28px"><p class="para">' + tips + '</p></div>' : '') + '<div class="in" style="margin-top:36px">' + U.rows(rows) + '</div>' + U.bar(bar), { art, cls: 'barred' });
 };
@@ -181,15 +181,15 @@ const threatOf = pl => {
 };
 const planB = pl => {
   const th = threatOf(pl); if (!th) return null;
-  const a = pl.start >= 0 ? pl.start : SLOTS()[0][0], e = pl.start >= 0 ? endOf(pl) : SLOTS()[0][1], L = [], wd = IDS.dayWeather(S.wx, pl.day, today(), clock());
+  const a = pl.start >= 0 ? pl.start : SLOTS(pl.day)[0][0], e = pl.start >= 0 ? endOf(pl) : SLOTS(pl.day)[0][1], L = [], wd = IDS.dayWeather(S.wx, pl.day, today(), clock());
   for (const r of S.events) {
-    if (r.day !== pl.day || r.deal || r.id === pl.ref || hardFor(r) || D.isOutdoor(r, aboutOf(r)) || r.start < 0 || Math.abs(r.start - a) > 90) continue;
+    if (r.day !== pl.day || r.deal || r.id === pl.ref || hidEv(r) || hardFor(r) || farEv(r) || D.isOutdoor(r, aboutOf(r)) || r.start < 0 || Math.abs(r.start - a) > 90) continue;
     const f = D.fitOf(r, S.cal); if (f.s === 'out' || f.s === 'clash') continue;
     L.push({ k: 'ev', id: r.id, title: r.title, at: r.start, s: 40 - Math.abs(r.start - a) / 6 + taste(D.seriesOf(r)) - crowd(r).level * 3 });
   }
-  for (const p of IDS.LIST) {
-    if (p.io !== 'in' || p.id === pl.ref || (little() && p.hard)) continue;
-    const sc = IDS.scoreOf(p, pl.day, a, S.wx, wd, null, true, little()); if (!sc) continue;
+  for (const p of placesOn()) {
+    if (p.io !== 'in' || p.id === pl.ref || hardP(p) || farP(p)) continue;
+    const sc = IDS.scoreOf(p, pl.day, a, S.wx, wd, null, true); if (!sc) continue;
     L.push({ k: 'idea', id: p.id, title: p.n, at: a, s: sc.s / 2 + taste('i|' + p.id) });
   }
   L.sort((x, y) => y.s - x.s);
@@ -197,7 +197,7 @@ const planB = pl => {
 };
 // 2.2: the countdown to leaving on the lock screen (Countdown.java): today's outing, or nothing once he's left
 const countdownOf = () => {
-  const pl = outingNow(); if (!pl || pl.gone) return null;
+  const pl = outingNow(); if (!pl || pl.gone || !nOn('leave') || now() < pauseEnd()) return null;   // 3.1: Time to leave is off, or paused
   const t = today(), lv = leaveAt(pl); if (lv == null) return null;
   const o = srcOf(pl), where = o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || '';
   return { id: pl.id, title: pl.title, leave: D.msOf(t, lv), start: D.msOf(t, thereBy(pl)), moves: pl.src === 'idea', where, steps: outSteps(pl).filter(x => x.at != null && !['door', 'park', 'walk'].includes(x.k)).map(x => ({ at: D.msOf(t, x.at), w: x.w })) };

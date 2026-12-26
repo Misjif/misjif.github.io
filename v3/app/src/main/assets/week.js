@@ -9,12 +9,12 @@ const theirNm = () => (WEB ? 'You' : herName() || 'She'), dayEvents = d => S.eve
 
 // ---------- HER WORK DAYS: when all of you could go out on one, set with two handles. Stored on the phone, by day ----------
 const LO = 600, HI = 1200, at01 = m => (Math.min(HI, Math.max(LO, m)) - LO) / (HI - LO);   // the slider: 10 AM to 8 PM
-const setWin = (d, a, b) => { if (a === D.WIN[0] && b === D.WIN[1]) delete S.wins[d]; else S.wins[d] = [a, b]; for (const k in S.wins) if (+k < today()) delete S.wins[k]; store.set('wins', S.wins); if (S.cal) S.cal.win = S.wins; fresh(); };
+const setWin = (d, a, b) => { const w0 = famWin(); if (a === w0[0] && b === w0[1]) delete S.wins[d]; else S.wins[d] = [a, b]; for (const k in S.wins) if (+k < today()) delete S.wins[k]; store.set('wins', S.wins); if (S.cal) S.cal.win = S.wins; fresh(); };
 const winSay = d => {
   const w = winOf(d), had = new Set(), L = dayEvents(d).filter(r => D.fitOf(r, S.cal).s === 'iffy' && !hardFor(r)).filter(r => { const k = D.seriesOf(r); return !had.has(k) && had.add(k); }), one = L.find(r => r.start >= w[0]) ?? L[0];
   return U.B(cap(span0(w[0], w[1])) + '.') + ' ' + (L.length ? U.Y(cap(plur(L.length, 'thing')) + (L.length === 1 ? ' fits' : ' fit') + ' then') + (one ? esc(', like ' + one.title + (one.start >= 0 ? ' at ' + hmB(one.start) : '') + '.') : '.') : 'Nothing listed fits then.');
 };
-const winBar = d => { const w = winOf(d), pc = m => (at01(m) * 100).toFixed(2) + '%', [n0, n1] = NAP(), seg = (a, b, k) => at01(b) > at01(a) ? '<i class="sg-' + k + '" style="left:' + pc(a) + ';width:calc(' + pc(b) + ' - ' + pc(a) + ')"></i>' : ''; return seg(LO, w[0], 'work') + (little() && n0 < w[0] ? seg(n0, Math.min(n1, w[0]), 'nap') : '') + seg(w[0], w[1], 'yes'); };
+const winBar = d => { const w = winOf(d), pc = m => (at01(m) * 100).toFixed(2) + '%', [n0, n1] = NAP(d), seg = (a, b, k) => at01(b) > at01(a) ? '<i class="sg-' + k + '" style="left:' + pc(a) + ';width:calc(' + pc(b) + ' - ' + pc(a) + ')"></i>' : ''; return seg(LO, w[0], 'work') + (little() && n0 < w[0] ? seg(n0, Math.min(n1, w[0]), 'nap') : '') + seg(w[0], w[1], 'yes'); };
 const winSlide = d => { const w = winOf(d), x = m => 'calc(7px + (100% - 14px) * ' + at01(m).toFixed(4) + ')', inp = (c, m, l) => '<input type="range" class="' + c + '" min="' + LO + '" max="' + HI + '" step="15" value="' + m + '" aria-label="' + esc(l + ', ' + shortDay(d)) + '" aria-valuetext="' + D.hm(m) + '"' + (c === 'ra' && m > (LO + HI) / 2 ? ' style="z-index:3"' : '') + '><em class="' + (c === 'ra' ? 'ea' : 'eb') + '" style="left:' + x(m) + '"></em>';
   return '<div class="win" data-d="' + d + '"><div class="slide"><div class="hl">' + winBar(d) + '</div>' + inp('ra', w[0], 'Family time starts') + inp('rb', w[1], 'Family time ends') + '</div><div class="winh" aria-hidden="true"><span>' + D.hm(LO).replace(':00', '') + '</span><span>' + D.hm(900).replace(':00', '') + '</span><span>' + D.hm(HI).replace(':00', '') + '</span></div><p class="s winsay" aria-live="polite">' + winSay(d) + '</p></div>'; };
 if (!BG) {
@@ -104,7 +104,7 @@ const bookAllView = () => {
 const busyOf = d => (WEB ? [] : S.cal?.busy?.[d] ?? []).filter(([, e, ti]) => !(d === today() && e <= clock()) && !plansOn(d).some(p => p.title === ti || String(ti).startsWith(p.title.slice(0, 18))));
 // what's open that day, in a few words
 const openSay = d => {
-  const L = openOf(d), t = today(), [n0, n1] = NAP(), kid = little(); if (!L.length) return '';
+  const L = openOf(d), t = today(), [n0, n1] = NAP(d), kid = little(); if (!L.length) return '';
   const am = L.filter(([, b]) => b <= n0 + 1), pm = L.filter(([a]) => a >= n1 - 1), amAll = am.length === 1 && (d === t || am[0][0] <= 570) && am[0][1] >= n0 - 30, pmAll = pm.length === 1 && pm[0][0] <= n1 + 45 && pm[0][1] >= 1050, part = ([a, b]) => (b >= 1050 ? (a >= 990 ? 'Open in the evening' : 'Open from ' + hmN(a)) : 'Open ' + hmN(a) + ' to ' + hmN(b));
   const cutIn = busyOf(d).some(([s, e]) => s > 480 && e < 1140); if (amAll && pmAll && !cutIn) return d === t ? 'Open the rest of today' : 'Open all day'; if (am.length && pm.length) return amAll && pmAll ? 'Mostly open' : amAll ? 'Open all morning' : pmAll ? 'Mostly open' : 'Partly open';
   if (am.length) return amAll ? (d === t ? 'Open this morning' : 'Open all morning') : part(am[0]); if (pm.length) return pmAll ? (kid ? 'Open after the nap' : 'Open all afternoon') : part(pm[0]);
@@ -112,7 +112,7 @@ const openSay = d => {
 };
 const plansOf7 = d => (WEB ? (S.rplans ?? []).filter(p => p.day === d).sort((a, b) => a.start - b.start) : plansOn(d));
 const dayInfo = (d, { ideas = true } = {}) => {
-  const t = today(), PL = plansOf7(d), work = isWork(d), w = winOf(d), from = S.cal?.work?.[d]?.s ?? 420, nm = theirNm(), [n0, n1] = NAP(), hol = D.holidayOn(d), busy = busyOf(d), care = WEB ? null : S.prefs.kid?.care, cd = !!care?.days?.includes(D.partsOf(d).weekday) && care.from != null, op = WEB ? [] : openOf(d), S0 = [];
+  const t = today(), PL = plansOf7(d), work = isWork(d), w = winOf(d), from = S.cal?.work?.[d]?.s ?? 420, nm = theirNm(), [n0, n1] = NAP(d), hol = D.holidayOn(d), busy = busyOf(d), care = WEB ? null : S.prefs.kid?.care, cd = !!care?.days?.includes(D.partsOf(d).weekday) && care.from != null, op = WEB ? [] : openOf(d), S0 = [];
   if (work) S0.push([from, w[0], 'work']); if (cd) S0.push([care.from, care.to, 'soft']); for (const [a, b] of busy) if (a > 0 || b < 1440) S0.push([a, b, 'soft']);
   if (little() && !(cd && care.from <= n0 && care.to >= n1)) S0.push([n0, n1, 'nap']);
   for (const q of PL) if (q.start >= 0) S0.push([WEB ? q.start : leaveAt(q) ?? q.start, WEB ? endOf(q) : Math.ceil((endOf(q) + driveOf(q)) / 5) * 5, q.maybe ? 'maybe' : 'ink']);

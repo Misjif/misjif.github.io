@@ -8,7 +8,7 @@ const shot = async (name, ms = 1500) => { await wait(ms); fs.writeFileSync(`${OU
 try { adb('uninstall', PKG); } catch {}
 sh('logcat -c');
 const inst = adb('install', 'dist/family-events.apk'); is('Android accepts its signature and installs it', inst.split('\n').pop(), 'Success');
-const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '3.0');
+const pkg = sh(`dumpsys package ${PKG}`); is('version', (pkg.match(/versionName=(\S+)/) ?? [])[1], '3.1');
 is('asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else', [...new Set((pkg.match(/requested permissions:[\s\S]*?(?=\n\s*\w+ permissions:|\n\s*User 0)/) ?? [''])[0].match(/[\w.]*permission\.[A-Z_]+/g) ?? [])].sort(), ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.POST_PROMOTED_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.READ_SYNC_SETTINGS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WRITE_CALENDAR', 'com.android.alarm.permission.SET_ALARM']);
 yes('not a test build', !/DEBUGGABLE/.test((pkg.match(/flags=\[[^\]]*\]/) ?? [''])[0]));
 yes('Android lists its Home screen widget', /app\.blackmoor\.familyevents\/(app\.blackmoor\.familyevents)?\.EventsWidget/.test(sh('dumpsys appwidget') + sh(`cmd package query-receivers --brief -a android.appwidget.action.APPWIDGET_UPDATE -p ${PKG} 2>&1 || true`)));
@@ -26,7 +26,7 @@ const opens = async what => { sh('logcat -c'); sh(`monkey -p ${PKG} -c android.i
 yes('2.13.2 as posted, and its way back, are here', fs.existsSync(WAS) && fs.existsSync(WAY));
 if (fs.existsSync(WAS) && fs.existsSync(WAY)) {
   adb('uninstall', PKG); is('2.13.2, as it was posted, installs', over(WAS), 'Success'); const a = ver(); is('…it is 2.13.2, code 52', a.slice(0, 2), ['2.13.2', 52]); await opens('2.13.2');
-  is('3.0 goes over it', over('dist/family-events.apk'), 'Success'); const b = ver(); is('…it is 3.0, code 60, with nothing cleared', b, ['3.0', 60, a[2]]); await opens('3.0 over it');
-  is('the way back goes over 3.0', over(WAY), 'Success'); const c = ver(); is('…it is 2.13.2 again, code 61, with nothing cleared', c, ['2.13.2', 61, a[2]]); await opens('2.13.2 again');
+  is('3.1 goes over it', over('dist/family-events.apk'), 'Success'); const b = ver(); is('…it is 3.1, code 62, with nothing cleared', b, ['3.1', 62, a[2]]); await opens('3.1 over it');
+  is('the way back goes over 3.1', over(WAY), 'Success'); const c = ver(); is('…it is 2.13.2 again, code 63, with nothing cleared', c, ['2.13.2', 63, a[2]]); await opens('2.13.2 again');
 }
 console.log(`\n${ok} passed, ${bad} failed`); if (bad === 0) console.log('RELEASE OK');

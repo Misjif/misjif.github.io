@@ -52,7 +52,7 @@ const sceneSky = (H, ridge = .62, phase = 'dusk', kind = 'partly') => { const W 
 let skyT = 0;
 const skyTick = (snap = false) => {
   clearTimeout(skyT);
-  const p = BG ? null : VIEW.querySelector('.psky'); if (!p) return;
+  const p = BG ? null : (SHEET.hidden ? VIEW : PANEL).querySelector('.psky:not(.wgp .psky, .naps .psky)'); if (!p) return;   // 3.1: Settings has a sky, too
   const day = +p.dataset.day, isNow = day === today(), o = skyAt(isNow ? now() : D.msOf(day, 780)), b = skyBox(p), cel = p.querySelector('.celest');
   if (cel) cel.style.height = Math.max(0, b.hy).toFixed(1) + 'px';
   const top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0) + 22;
@@ -79,8 +79,8 @@ const paintedSky = ({ phase, kind, day = today(), H = 284 }) => {
   return '<div class="psky" aria-hidden="true" data-key="' + f + '|' + kind + '|' + W + 'x' + H + '" data-day="' + day + '" data-ph="' + phase + '"><img class="sky-img" src="sky/' + f + '.webp" alt="" style="left:' + f1(g.x) + 'px;top:' + f1(g.y) + 'px;width:' + f1(g.w) + 'px;height:' + f1(g.h) + 'px">' + fx + '</div>';
 };
 // after a repaint: the same sky keeps its element, so the clouds don't jump (the sun and moon move on); a new one fades in over the old picture
-const keepSky = old => {
-  const ph = VIEW.querySelector('.psky');
+const keepSky = (old, root = VIEW) => {
+  const ph = root.querySelector('.psky:not(.wgp .psky, .naps .psky)');
   if (!old || !ph || old === ph) { skyTick(true); return; }
   if (old.dataset.key === ph.dataset.key) {
     const moved = old.dataset.day !== ph.dataset.day; old.dataset.day = ph.dataset.day; old.dataset.ph = ph.dataset.ph;

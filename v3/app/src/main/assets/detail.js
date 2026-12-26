@@ -53,27 +53,30 @@ const mostlySaid = (line, shown) => { const w = wordsOf(line), have = new Set(wo
 const dotted = s => { const t = String(s ?? '').trim(); return !t || /[.!?…]$/.test(t) ? t : t + '.'; };
 
 // WHO IT'S FOR: the ages it lists against the little one's own (kept on the phone), and how active it is
-const AGEMAP = [[/bab|infant/i, 0, 1], [/toddler/i, 1, 3], [/preschool/i, 3, 5], [/elementary|school[- ]age/i, 5, 11], [/tween|middle school/i, 10, 13], [/teen/i, 13, 18]];
-const ageShort = t => { const s = String(t ?? '').trim(); if (!s) return ''; if (/all ages|babies to teens|everyone|any age/i.test(s)) return 'All ages'; const m = AGEMAP.filter(([re]) => re.test(s)); if (!m.length) return s.length <= 12 ? s : s.split(/[,;(]/)[0].trim().slice(0, 12); const lo = Math.min(...m.map(x => x[1])), hi = Math.max(...m.map(x => x[2])); return lo === 0 && hi >= 18 ? 'All ages' : lo + '–' + hi + (hi >= 18 ? '+' : ''); };
-const agesOf = t => {
-  const s = String(t ?? '').trim(); if (!s) return null; if (/all ages|babies to teens|everyone|any age/i.test(s)) return [0, 99];
-  const L = AGEMAP.filter(([re]) => re.test(s)); if (L.length) { const hi = Math.max(...L.map(x => x[2])); return [Math.min(...L.map(x => x[1])), hi >= 18 ? 99 : hi]; }
-  let m = /up to (\d+)/i.exec(s) ?? /(\d+)\s*and under/i.exec(s) ?? /under (\d+)/i.exec(s); if (m) return [0, +m[1]];
-  m = /(\d+)\s*(mo\w*|yr?s?|years?)?\s*(?:[-–]|to)\s*(\d+)/i.exec(s); if (m) return [/^mo/i.test(m[2] ?? '') ? 0 : +m[1], +m[3]];
+const AGEMAP = [[/bab|infant/i, 0, 1], [/toddler/i, 1, 3], [/preschool/i, 3, 5], [/elementary|school[- ]age|\bchildren\b/i, 5, 11], [/tween|middle school/i, 10, 13], [/teen/i, 13, 99]];
+// 3.1: each group it lists, by the years it spells out, else by its name: "Preschool (3-5 years), Children (6-11 years)" is 3 to 11. (It read as 3 to 5)
+const agesIn = s => {
+  let m = /(\d+)\s*(?:[-–]|to)\s*(\d+)\s*(mo|y)/i.exec(s); if (m) return /^mo/i.test(m[3]) ? [Math.floor(m[1] / 12), Math.floor(m[2] / 12)] : [+m[1], +m[2]];
+  m = /\bgrades?\s*(k|\d+)\s*(?:[-–]|to)\s*(\d+)/i.exec(s); if (m) return [/k/i.test(m[1]) ? 5 : +m[1] + 5, +m[2] + 6];
+  const L = AGEMAP.filter(([re]) => re.test(s)); if (L.length) return [Math.min(...L.map(x => x[1])), Math.max(...L.map(x => x[2]))];
+  m = /(?:up to|birth to|birth [-–]) ?(\d+)/i.exec(s) ?? /(\d+)\s*and under/i.exec(s) ?? /under (\d+)/i.exec(s); if (m) return [0, +m[1]];
+  m = /(\d+)\s*(mo\w*|yr?s?|years?)?\s*(?:[-–]|to)\s*(\d+)/i.exec(s); if (m) return [/^mo/i.test(m[2] ?? '') ? Math.floor(m[1] / 12) : +m[1], +m[3]];
   m = /(\d+)\s*(?:\+|and (?:up|older|over))/i.exec(s); return m ? [+m[1], 99] : null;
 };
+const agesOf = t => { const s = String(t ?? '').trim(); if (!s) return null; if (/all ages|babies to teens|everyone|any age/i.test(s)) return [0, 99]; const L = s.split(/[,;]\s*/).map(agesIn).filter(Boolean); return L.length ? [Math.min(...L.map(x => x[0])), Math.max(...L.map(x => x[1]))] : null; };
 const agesSay = a => (!a ? '' : a[0] <= 0 && a[1] >= 18 ? 'all ages' : a[1] >= 18 ? 'ages ' + a[0] + ' and up' : a[0] <= 0 ? 'ages up to ' + a[1] : a[0] === a[1] ? 'age ' + a[0] : 'ages ' + a[0] + ' to ' + a[1]);
 const kidYears = () => { const m = monthsOld(today()); return m == null ? null : m / 12; };
 const forWho = ({ ages = '', tots = false, hard = '', act: [n, why] = [0, ''], made = false }) => {
   const kn = kidName(), kid = little(), y = kidYears(), sp = agesOf(ages), who = kn || 'little ones', aw = ACTSAY[n] + (why ? ', ' + why.charAt(0).toLowerCase() + why.slice(1) : ''), act = aw.replace('you stay in your car', 'in the car').replace(', a ', ': a ');
   let lead = '';
-  if (kid && hard) lead = /^for (ages|older)/.test(hard) ? U.N('Not yet for ' + (kn || 'your little one') + '.') : U.N('Too much for ' + (kn || 'your little one') + '.');
+  if (/^for younger/.test(hard)) lead = U.N((kn || 'Your little one') + ' may be past it.');
+  else if (hard) lead = /^for (ages|older)/.test(hard) ? U.N('Not yet for ' + (kn || 'your little one') + '.') : U.N('Too much for ' + (kn || 'your little one') + '.');
   else if (kid && (tots || made || (sp && sp[1] <= 4))) lead = U.B((sp ? sp[1] <= 5 : made) ? 'Made for ' + who + '.' : 'Good for ' + who + '.');
   else if (kid && sp && y != null && y < sp[0] - 2.8) lead = U.N('Not yet for ' + (kn || 'your little one') + '.');
   else if (kid && sp && y != null && y < sp[0] - .3) lead = U.B((kn || 'Your little one') + (kn ? '’s a little young.' : ' is a little young.'));
   else if (kid && sp && (y != null ? y <= sp[1] + 1 : sp[0] <= 2)) lead = U.B('Good for ' + who + '.');
-  const hw = kid && hard ? (/^for (ages|older)/.test(hard) ? '' : 'It’s ' + (/^an? /.test(hard) ? '' : '') + hard) : '', ag = /^for ages/.test(hard) ? hard.replace(/^for /, '') : agesSay(sp);
-  return [lead, hw ? esc(dotted(hw)) : '', esc(dotted(cap([ag || (kid && hard ? '' : 'no ages listed'), act].filter(Boolean).join(', '))))].filter(Boolean).join(' ');
+  const hw = hard ? (/^for (ages|older|younger)/.test(hard) ? '' : 'It’s ' + (/^an? /.test(hard) ? '' : '') + hard) : '', ag = /^for ages/.test(hard) ? hard.replace(/^for /, '') : agesSay(sp);
+  return [lead, hw ? esc(dotted(hw)) : '', esc(dotted(cap([ag || (hard ? '' : 'no ages listed'), act].filter(Boolean).join(', '))))].filter(Boolean).join(' ');
 };
 
 // THE WEATHER, where it matters: "42° and partly sunny", a tap from the hours around it
@@ -92,7 +95,7 @@ const leaveStopOf = (v, { out, car, note = '', planned = false } = {}) => {
   const isT = v.day === today(), c = clock(), m = v.lv - c, wake = v.nap === 'cuts' && v.lv > v.n0 && v.lv < v.n1, base = { at: v.lv, t: hm0(v.lv), t2: isT ? '' : esc(dayTag(v.day)), i: 'car' };
   if (isT && v.on) return null;
   if (isT && m < 2 && !v.flex) { const there = Math.ceil((c + v.dr + 5) / 5) * 5, late = there - v.s; return { ...base, at: c - .5, t: U.N('Now'), i: 'dot', c: 'far', h: U.N('Leave now'), p: esc('You’d be there at ' + hmB(there) + (late > 4 ? ', ' + durSay(late) + ' in.' : '.')) }; }
-  return { ...base, h: wake ? U.N('Wake ' + kidWord() + ' and leave') : 'Leave home', p: (isT && m > 1 && m <= 100 && !planned ? 'In ' + durSay(m) + '. ' : '') + wxLine(v, v.lv, { out, car }) + (note ? ' ' + note : '') };
+  return { ...base, hold: WEB ? null : ['home'], h: wake ? U.N('Wake ' + kidWord() + ' and leave') : 'Leave home', p: (isT && m > 1 && m <= 100 && !planned ? 'In ' + durSay(m) + '. ' : '') + wxLine(v, v.lv, { out, car }) + (note ? ' ' + note : '') };
 };
 const homeStopOf = v => {
   const kid = little(), t = hm0(v.hm), base = { at: v.hm, t }, left = v.bed - v.hm;
@@ -103,7 +106,7 @@ const homeStopOf = v => {
   return { ...base, i: 'home', h: 'Home', p: esc(p), c: kid && v.nap === 'before' && v.n0 - v.hm <= 200 ? '' : 'end' };
 };
 const napStopsOf = v => {
-  if (!little() || v.allday) return []; const { n0, n1, nap } = v, one = (at, o) => [{ at, t: hm0(at), i: 'moon', h: 'Nap', c: 'nap', ...o }];
+  if (!little() || v.allday) return []; const { n0, n1, nap } = v, one = (at, o) => [{ at, t: hm0(at), i: 'moon', h: 'Nap', c: 'nap', hold: WEB ? null : ['nap', { d: v.day }], ...o }];
   if (nap === 'before') return n0 - v.hm <= 200 ? one(n0, { c: 'nap end' }) : [];
   if (nap === 'cuts') return v.lv > n0 && v.lv < n1 ? one(n0, { p: esc('Only ' + durSay(v.lv - n0) + ' of it.') }) : one(n0, { at: n0 + .2, p: v.dr >= 25 ? 'In the car, if it works out.' : 'It would have to wait.' });
   if (nap === 'car') return Math.abs(v.e - n0) <= 30 ? one(v.e, { at: v.e + .1, h: 'Nap in the car', p: 'All ' + v.dr + ' minutes of the drive home.' }) : one(v.lv, { at: v.lv + .1, h: 'Nap in the car', p: 'All ' + v.dr + ' minutes of the drive there.' });
@@ -137,7 +140,7 @@ const PTIP = [
 const placeKnow = p => (p.tips ?? []).map(s => { const m = PTIP.find(([, re]) => re.test(s)); return m ? { g: m[0], i: m[2], s } : { g: 'more', i: 'sparkle', s }; });
 
 // THE GROUND ON TOP: the painting, standing on that day's line
-const pageGround = (day, art, btns, { pick = null, marks = [], done = false, own = '' } = {}) => { const g = groundOf(day, { pick, marks, done, own }); return ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: g.S, marks: g.marks, at: g.at, dark: g.dark, veil: 'ev', head: U.top(btns, { l: 'left' }) }); };
+const pageGround = (day, art, btns, { pick = null, marks = [], done = false, own = '' } = {}) => { const g = groundOf(day, { pick, marks, done, own }); return ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: g.S, marks: g.marks, at: g.at, dark: g.dark, hold: WEB ? null : day, veil: 'ev', head: U.top(btns, { l: 'left' }) }); };
 const pickSpan = (v, k = 'ink') => (v.allday || v.over ? {} : { pick: [v.lv, v.hm, k], marks: [[(v.lv + v.hm) / 2, v.day === today() && clock() >= v.lv - 25 && clock() < v.hm ? 'Out until ' + hmB(v.hm) : 'Out ' + hmB(v.lv) + ' to ' + (v.hm === 720 ? 'noon' : hmB(v.hm)), 'c', k === 'need' ? 'n' : '', 4]] });
 
 // one "now" at a time: whatever else needs doing comes after it, and says so quietly
@@ -190,7 +193,7 @@ const bookStopOf = (k, id, e, plan) => {
 const markBooked = (k, id) => {
   if (k === 'ev') { const r = find(id); if (!r) return null; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); let pl = S.plans[planIdOf('ev', r.id, r.day)]; if (!pl) { addPlan(planOfEvent(r)); pl = S.plans[planIdOf('ev', r.id, r.day)]; } pl.st = { ...pl.st, booked: true }; if (pl.maybe) delete pl.maybe; savePlans(); return pl; }
   const p = ideaById(id), d = ideaDay(); if (!p) return null; let pl = S.plans[planIdOf('idea', p.id, d)];
-  if (!pl) { const slot = slotFor(p, d, d === today() ? clock() + 30 : -1) ?? SLOTS().find(([a]) => d > today() || a > clock() + 30); if (!slot) return null; addPlan(planOfPlace(p, d, slot[0], slot[1])); pl = S.plans[planIdOf('idea', p.id, d)]; }
+  if (!pl) { const slot = slotFor(p, d, d === today() ? clock() + 30 : -1) ?? SLOTS(d).find(([a]) => d > today() || a > clock() + 30); if (!slot) return null; addPlan(planOfPlace(p, d, slot[0], slot[1])); pl = S.plans[planIdOf('idea', p.id, d)]; }
   pl.st = { ...pl.st, booked: true }; if (pl.maybe) delete pl.maybe; savePlans(); return pl;
 };
 
@@ -200,6 +203,7 @@ const calSay = p => {
   if (p.cal && st === 'gone') return U.N('It was taken out of your calendar.') + ' ' + U.a('Put it back', 'calback', { p: p.id });
   if (p.cal && st === 'waiting') { let off = false; try { off = A?.calSyncOff?.() === true; } catch { } return 'It’s on ' + open('your calendar') + (off ? '. Auto-sync is off, so Google gets it once that’s on.' : ', and on its way to Google.'); }
   if (p.cal) return 'It’s on ' + open('your calendar') + ', too.';
+  if (!WEB && S.prefs.calput === false) return 'It isn’t on your calendar. ' + U.a('Plans don’t go in it', 'optgo', { id: 'calput' }) + ' right now.';   // 3.1
   if (!WEB && A?.calAdd && p.day >= today()) return A.calWrite?.() !== 'granted' ? 'It isn’t on your calendar: the app needs your OK. ' + U.a('Allow it', 'calask') : 'It isn’t on your calendar yet. ' + U.a('Add it now', 'calback', { p: p.id });
   return 'It’s on Now, and in Our week.';
 };

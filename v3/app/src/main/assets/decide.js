@@ -9,7 +9,7 @@ const SLOTWORD = (a, e) => a < 720 ? 'morning' : a < 1020 ? 'afternoon' : 'eveni
 const optionsFor = (day, a, e, skip = []) => {
   const t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), energy = lowOn() && day === t ? 'low' : S.ci?.energy ?? 'ok', limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, out = [];
   for (const r of S.events) {
-    if (r.day !== day || r.deal || r.start < 0 || skip.includes(r.id) || hardFor(r)) continue;
+    if (r.day !== day || r.deal || r.start < 0 || skip.includes(r.id) || hidEv(r) || hardFor(r) || farEv(r)) continue;
     if (r.start < a - 15 || r.start > e - 30 || (day === t && r.start < clock() + 45)) continue;
     const f = D.fitOf(r, S.cal); if (f.s === 'out' || f.s === 'clash') continue;
     if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
@@ -18,10 +18,10 @@ const optionsFor = (day, a, e, skip = []) => {
     if (taste(D.seriesOf(r)) > 5) why.push('you liked it before'); if (r.tots) why.push('made for little ones'); if (r.drive || D.driveThru(r)) why.push('from the car, in pajamas');
     out.push({ key: r.id, r, hz, outd, day, start: r.start, end: r.end > r.start ? r.end : r.start + 60, why, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 6 : 0) - c.level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
   }
-  for (const p of IDS.LIST) {
-    if (skip.includes(p.id) || (little() && p.hard) || taste('i|' + p.id) <= -100) continue;
+  for (const p of placesOn()) {
+    if (skip.includes(p.id) || hardP(p) || farP(p) || taste('i|' + p.id) <= -100) continue;
     const st = Math.max(a, day === t ? Math.ceil((clock() + 30) / 15) * 15 : a); if (st > e - 45) continue;
-    const sc = IDS.scoreOf(p, day, st, S.wx, w, isWork(day) ? winOf(day) : null, true, little()); if (!sc) continue;
+    const sc = IDS.scoreOf(p, day, st, S.wx, w, isWork(day) ? winOf(day) : null, true); if (!sc) continue;
     const hz = hassleOf({ p }); if (hz.n > limit) continue;
     const why = sc.why.map(x => ({ wet: 'indoors, with rain about', cold: 'warm inside', nice: 'a nice day to be out', hot: 'out of the heat', quiet: 'quiet then', free: 'it costs nothing' }[x])).filter(Boolean);
     if (taste('i|' + p.id) > 5) why.push('you liked it before');
@@ -42,7 +42,7 @@ const decRows = o => {
 const decSame = { When: w => w.toLowerCase(), Price: w => (w === 'Free' ? 'free' : w === 'Not listed' ? '' : w), 'How busy': w => w.toLowerCase(), 'Good to know': () => '', 'To get in': w => (w === 'Just show up' ? '' : 'by ' + w.toLowerCase()), Drive: w => w + ' away', Weather: w => (w === 'Indoors' ? 'indoors' : w === 'See its page' ? '' : 'outside') };
 const crowdLevelOf = o => (o.r ? crowd(o.r).level : o.p ? IDS.crowdOf(o.p, o.day, o.start, S.wx).level : 1);
 const decideView = () => {
-  const d = S.dec; if (!d) return U.plain('Pick one', '', {}); const L = decTwo(), t = today(), dw = d.day === t ? 'today' : d.day === t + 1 ? 'tomorrow' : 'on ' + wdLong(d.day), part = SLOTWORD(d.a, d.e), [n0, n1] = NAP(), kid = little();
+  const d = S.dec; if (!d) return U.plain('Pick one', '', {}); const L = decTwo(), t = today(), dw = d.day === t ? 'today' : d.day === t + 1 ? 'tomorrow' : 'on ' + wdLong(d.day), part = SLOTWORD(d.a, d.e), [n0, n1] = NAP(d.day), kid = little();
   const rest = U.row('Keep it free, on purpose', 'Rest counts as a plan, too', { act: 'decrest', r: 'moon' });
   if (!L.length) return U.plain('Nothing else fits', '<div class="in" style="margin-top:32px">' + U.rows([rest, d.skip.length ? U.row('Start over', 'See the first two again', { act: 'decback', r: 'refresh' }) : '', U.row('Look in Find', 'Everything that’s on ' + (d.day === t ? 'today' : 'that day'), { act: 'allday', d: { d: d.day }, r: 'search' })]) + '</div>', { say: esc('Between ' + hmN(d.a) + ' and ' + hmN(d.e) + ' ' + dw + '.') });
   const before = L.every(o => o.end <= n0 + 15), after = L.every(o => o.start >= n1 - 15), work = isWork(d.day), say = (L.length > 1 ? 'Both are ' : 'It’s ') + dw + ', and ' + (L.length > 1 ? 'both fit ' : 'it fits ') + (work ? 'once ' + (herName() || 'she') + '’s home.' : kid && before ? 'before the nap.' : kid && after ? 'after the nap.' : 'your ' + part + '.');
@@ -85,7 +85,7 @@ const tradNow = () => {
 // the open stretches of a day: the family window on her work days; otherwise the morning before the nap and the afternoon after it,
 // less what's planned, daycare and what's past
 const openOf = d => {
-  const t = today(), [n0, n1] = NAP(), care = S.prefs.kid?.care, cd = care?.days?.includes(D.partsOf(d).weekday), pl = plansOn(d), c = d === t ? clock() : 0;
+  const t = today(), [n0, n1] = NAP(d), care = S.prefs.kid?.care, cd = care?.days?.includes(D.partsOf(d).weekday), pl = plansOn(d), c = d === t ? clock() : 0;
   let L = isWork(d) ? [[...winOf(d)]] : [[540, Math.max(600, n0 - 15)], [n1 + 15, 1110]];
   const cut = (x, y) => { L = L.flatMap(([a, b]) => y <= a || x >= b ? [[a, b]] : [[a, x], [y, b]]).filter(([a, b]) => b - a >= 60); };
   if (cd && care.from != null) cut(care.from, care.to);

@@ -193,7 +193,7 @@ const fitOf = (ev, cal) => {
   if (!cal || ev.day < cal.from || ev.day > cal.to) return { s: '?' };
   if (ev.deal) return { s: 'open' };
   let a = ev.start < 0 ? 540 : ev.start, e = ev.start < 0 ? 1200 : ev.end > ev.start ? ev.end : ev.start + 60;
-  const work = cal.work?.[ev.day] ?? null, w = work ? cal.win?.[ev.day] ?? WIN : null, car = ev.drive === true || driveThru(ev);
+  const work = cal.work?.[ev.day] ?? null, w = work ? cal.win?.[ev.day] ?? cal.w0 ?? WIN : null, car = ev.drive === true || driveThru(ev);
   let late = false;   // a drive-through that fits only because it may run past the window
   if (w) {   // an hour of it (all of it, if shorter) has to fall inside the window; his own plans are then checked there
     const end = car ? w[1] + 90 : w[1];   // 1.19: a drive-through (lights from the car) is short and fine in pajamas: up to 90 minutes past it, before bed, and half an hour is enough

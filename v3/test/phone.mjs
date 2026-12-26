@@ -29,7 +29,7 @@ await step('first start', async () => {
   await shot('01-home', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '3.0');
+  is('version', await js('FamilyAndroid.version()'), '3.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hh .wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16') && /\d°/.test(await text('.hh .wx') ?? ''));
@@ -323,10 +323,10 @@ await step('a little one, and how active', async () => {
 // 3.0: the little one's own page (Settings, and Who's going?): name, birth month, nap, bedtime, daycare
 await step('you and the little one', async () => {
   const d4 = await js('D.dayOf(Date.now()) + 4'); await tab('today', 500); await wday(d4, 1000); if (!/You two/.test(await text('#view [data-act=who]') ?? '')) await js(`FE.ACTS.mode({ dataset: { m: 'kid', d: '${d4}' } })`);
-  await tap('#view [data-act=who]', .5, .5, 900); await tap('#pnl [data-act=kidopen]', .5, .5, 1200); yes('his details have a page', await js('FE.S.info === "kid" && !!document.getElementById("kname")')); await shot('12e0-his-details');
+  await tap('#view [data-act=who]', .5, .5, 900); await tap('#pnl [data-act=kidset]', .5, .5, 1200); yes('his details have a page', await js('FE.S.info === "kid" && !!document.querySelector("#panel .gr svg")')); await shot('12e0-his-details'); await tap('#panel [data-act=kidname]', .5, .5, 1000); yes('…with his name and birth month in a panel', await has('#pnl #kname'));
   const born = await js('(() => { const P = D.partsOf(D.dayOf(Date.now()) - 365); return [String(P.month).padStart(2, "0"), String(P.year)]; })()');
   await js(`(() => { document.getElementById('kname').value = 'Test'; document.getElementById('kmon').value = '${born[0]}'; document.getElementById('kyear').value = '${born[1]}'; })()`);
-  await tap('#panel [data-act=kidsave]', .5, .5, 1200); is('kept on the phone', await js('FE.S.prefs.kid && [FE.S.prefs.kid.name, FE.S.prefs.kid.born]'), ['Test', born[1] + '-' + born[0]]);
+  await tap('#pnl [data-act=kidkeep]', .5, .5, 1200); is('kept on the phone', await js('FE.S.prefs.kid && [FE.S.prefs.kid.name, FE.S.prefs.kid.born]'), ['Test', born[1] + '-' + born[0]]);
   await tab('today', 400); await wday(d4, 1000); const w = await body();
   yes('baby and toddler things that day', /Library Baby Time/.test(w) && /Test Storytime/.test(w) && !/LEGO Build Club/.test(w.split('All ')[0]));
   yes('the evening lights wait under Too close to bedtime: ' + await text('#view [data-act=hlist][data-k=bed]'), await has('#view [data-act=hlist][data-k=bed]'));
@@ -355,11 +355,11 @@ await step('the widget page, shortcuts, what the app knows', async () => {
     yes('…a made-up app is turned down', await js('FamilyAndroid.widgetTap("clock", "no.such.app") === false'));
     is('…and The usual puts it back', await js('FamilyAndroid.widgetTap("clock", "") && JSON.parse(FamilyAndroid.widgetTaps()).clock.p'), '');
   }
-  await openSettings(); await tap('#panel [data-act=wtaps]', .5, .5, 1200);
+  await openSettings(); await tap('#fives [data-k=wtaps]', .5, .5, 1200);
   yes('2.4: the widget page: how it looks now, and what each spot opens: ' + await text('.wgp .wgb'), await has('.wgp .wgb .big') && await count('#panel [data-act=wtapfor]') === 3); await shot('26a-widget-page');
   await tap('#panel [data-act=wtapfor][data-k=wx]', .5, .5, 1200); if (await has('#panel [data-act=wtapall]')) await tap('#panel [data-act=wtapall]', .5, .5, 1200);
   if (!FAKE) yes('…the weather’s picker shows the phone’s apps, with their icons', await until('[...document.querySelectorAll("#panel img.appi")].some(i => i.complete && i.naturalWidth > 0)', 10000)); await shot('26b-widget-picker'); await back(); await back();
-  await tap('#panel [data-act=knows]', .5, .5, 1000); const k = await body(); yes('2.4: What the app knows lists what it keeps, and how to clear it', ['Events and places', 'Your plans, ratings and notes', 'Your calendar', 'Tickets', 'The map'].every(x => k.includes(x)) && await has('#panel [data-act=forgetask]')); await shot('26c-knows');
+  await tap('#fives [data-k=knows]', .5, .5, 1000); const k = await body(); yes('2.4: Privacy lists what it keeps, and how to clear it', ['Events and places', 'Plans, ratings and notes', 'Your calendar', 'Tickets and photos', 'The map'].every(x => k.includes(x)) && await has('#panel [data-act=forgetask]')); await shot('26c-knows');
   await tap('#panel [data-act=forgetask]', .5, .5, 900); yes('…clearing everything asks first: ' + await text('#pnl h2'), /Clear everything\?/.test(await text('#pnl') ?? '') && await has('#pnl [data-act=forgetall]')); await back(); await back(); await back();
   if (FAKE) return;
   sh(`am start -n ${MAIN} -a app.blackmoor.familyevents.SHORTCUT --es page checkin`); await wait(1500); is('2.4: the Plan the week shortcut opens it', await js('FE.S.info'), 'checkin'); await back();
@@ -436,16 +436,17 @@ await step('refresh and the info page', async () => {
   yes('the refresh button gets the forecast and reads the calendar again', await until(`FE.S.wxAt > ${before[1]} && !!FE.S.cal && FE.S.cal.at > ${before[2]}`, 10000));
   await openSettings(); await shot('13-settings'); is('Settings', await text('#panel h1'), 'Settings');
   // 2.0: the three looks and the Time setting
+  await tap('#fives [data-k=look]', .5, .5, 1000); yes('3.1: three pictures of Home to pick from', await until('[...document.querySelectorAll("#looks img")].filter(i => i.complete && i.naturalWidth > 100).length === 3', 5000));
   await tap('#panel [data-act=look][data-k=light]', .5, .5, 900); is('the Light look', await js('document.documentElement.dataset.look'), 'light'); await shot('13c-light');
   await tap('#panel [data-act=look][data-k=phone]', .5, .5, 900); is('Phone colors', await js('document.documentElement.dataset.look'), 'phone');
   if (!FAKE) yes('…from the wallpaper (Android 12 and later): ' + await js('getComputedStyle(document.documentElement).getPropertyValue("--go2")'), await js('!!JSON.parse(FamilyAndroid.palette() || "null")?.a1?.["600"]') && await js('getComputedStyle(document.documentElement).getPropertyValue("--go2").trim() !== "#FFC34D"'));
   await shot('13d-phone-colors'); await tap('#panel [data-act=look][data-k=dark]', .5, .5, 900); is('back to Dark', await js('document.documentElement.dataset.look'), 'dark');
-  await tap('#panel [data-act=times]', .5, .5, 900); await shot('13e-times');
   await tap('#panel [data-act=clock][data-k="24"]', .5, .5, 700); is('24-hour times', await js('D.hm(1050)'), '17:30');
   await tap('#panel [data-act=clock][data-k="12"]', .5, .5, 700); is('12-hour times', await js('D.hm(1050)'), '5:30 PM');
   await tap('#panel [data-act=clock][data-k=auto]', .5, .5, 700); is('like the phone', await js('D.hm(1050)'), await js('FamilyAndroid.is24() ? "17:30" : "5:30 PM"')); await back();
   // 1.8: linking with her phone. This phone has no internet, so the shared place can't answer here (the build checks it: build/pairing.txt)
-  yes('Settings has her phone: ' + await text('#panel [data-act=pairs]'), /phone/i.test(await text('#panel [data-act=pairs]') ?? '')); await tap('#panel [data-act=pairs]', .5, .5, 1000); await shot('13b0-pairs');
+  await tap('#panel .fp.work', .5, .3, 1000); yes('3.1: her page: ' + await text('#panel .hh'), await js('FE.S.info === "her"')); await shot('13e-her-page');
+  yes('Settings has her phone: ' + await text('#panel [data-act=pairs]'), /link/i.test(await text('#panel [data-act=pairs]') ?? '')); await tap('#panel [data-act=pairs]', .5, .5, 1000); await shot('13b0-pairs');
   if (await js('!!(window.Pair && Pair.ready)')) {
     await js('document.getElementById("pairname") && (document.getElementById("pairname").value = "Test")'); await tap('#panel [data-act=pairshow]', .5, .5, 1500);
     yes('the pairing code shows', await until('!!document.querySelector("#panel .qrbox svg, #panel svg.qr, #panel .qr svg, #panel svg")', 5000)); await shot('13b-pair');
@@ -458,21 +459,24 @@ await step('refresh and the info page', async () => {
 // 2.6: his own event sources: Settings → Event sources, the page's address typed in; its Subscribe link is its calendar; one of its
 // events is Lex Fun 4 Kids' too, so it shows once, with "Also on"
 await step('his own event sources', async () => {
-  await openSettings(); await tap('#panel [data-act=srcs]', .5, .5, 1000); const w0 = await body();
-  yes('2.6: Settings → Event sources: the two built in, with what each has', /Lex Fun 4 Kids.*\d+/.test(w0) && /library.*\d+/i.test(w0)); await shot('28a-sources');
-  await tap('#sa-url', .5, .5, 900); sh("input text 'https://bluegrass-studio.test/events/'"); await wait(900); is('the address, typed', await js('document.querySelector("#sa-url").value'), 'https://bluegrass-studio.test/events/');
+  await openSettings(); await tap('#fives [data-k=srcs]', .5, .5, 1000); const w0 = await body();
+  yes('2.6: Settings, Where events come from: the two built in, with what each has', /Lex Fun 4 Kids.*\d+/.test(w0) && /library.*\d+/i.test(w0)); await shot('28a-sources');
+  await tap('#panel [data-act=srcadd]', .5, .5, 1200); await tap('#sa-url', .5, .5, 900); sh("input text 'https://bluegrass-studio.test/events/'"); await wait(900); is('the address, typed', await js('document.querySelector("#sa-url").value'), 'https://bluegrass-studio.test/events/');
   await js('document.activeElement?.blur()'); await wait(700); await tap('#panel [data-act=saread]', .5, .5, 1000);
   yes('…the page is read, and its Subscribe link is its calendar', await until('FE.S.sa?.state === "found"', 30000) && await js('FE.S.sa.found.kind === "ics" && FE.S.sa.found.feed === "https://bluegrass-studio.test/calendar.ics" && document.querySelector("#sa-name").value === "Bluegrass Dance Studio"'));
   yes('…mostly for little ones, but not all: “only kids and family events” starts on', await js('FE.S.sa.kids === true') && !/Trivia/.test(await body())); await shot('28b-source-found');
   await tap('#panel [data-act=sakids]', .5, .5, 800); const w1 = await body(); yes('turned off: the Science Saturdays too, both already in the app: ' + (w1.match(/[^.]*already in the app[^.]*/i) ?? ['-'])[0], await js('FE.S.sa.kids === false') && /already in the app/i.test(w1) && /Science Saturday/.test(w1)); await shot('28c-source-all');
-  await tap('#panel [data-act=sasave]', .5, .5, 1500); yes('Add: back on Event sources, with it', await until('FE.S.srcs.length === 1 && FE.S.info === "srcs"', 8000) && /Bluegrass Dance Studio/.test(await body())); await shot('28d-source-added');
+  await tap('#panel [data-act=sasave]', .5, .5, 1500); yes('Add: back on Where events come from, with it', await until('FE.S.srcs.length === 1 && FE.S.info === "srcs"', 8000) && /Bluegrass Dance Studio/.test(await body())); await shot('28d-source-added');
   const sci = await js('JSON.stringify(FE.S.events.filter(r => /Science Saturday/.test(r.title)).map(r => [r.src, r.id, (r.also ?? []).map(x => x.n).join()]))');
   yes('one event from two sources: each Science Saturday once, Lex Fun 4 Kids’, also on the studio’s: ' + sci, await js('(() => { const L = FE.S.events.filter(r => /Science Saturday/.test(r.title)); return L.length === 2 && L.every(r => r.src === "K" && r.also?.some(x => x.n === "Bluegrass Dance Studio")); })()'));
   yes('its dance party, five Saturdays, never the trivia night', await js('FE.S.events.filter(r => r.src === "H" && r.title === "Toddler Dance Party").length === 5 && !FE.S.events.some(r => /Trivia/.test(r.title))'));
   yes('the phone asked the studio’s site for the page and its calendar, and nothing else there', (await seen()).filter(x => x.startsWith('bluegrass-studio.test')).every(x => /^bluegrass-studio\.test\/(events\/|calendar\.ics)$/.test(x)) && (await seenSrc()) >= 1);
   await js('FE.ACTS.open({ dataset: { id: FE.S.events.find(r => /Science Saturday/.test(r.title)).id } })'); await wait(1200);
   yes('its page says where it’s from: ' + await text('#panel .src'), /Lex Fun 4 Kids/.test(await text('#panel .src') ?? '') && /Bluegrass Dance Studio/.test(await text('#panel .src') ?? '')); await js('document.querySelector("#panel .src").scrollIntoView({ block: "center" })'); await shot('28e-also-on');
-  await back(); is('Back: Event sources', await js('FE.S.info'), 'srcs'); await back(); is('Back: Settings', await js('FE.S.info'), true); await back(); yes('Back: closed', await js('document.getElementById("sheet").hidden'));
+  await back(); is('Back: Where events come from', await js('FE.S.info'), 'srcs');
+  // 3.1: each source has a page of its own, with what's next from it, its switch, and the way out
+  const own = await js('"H:" + FE.S.srcs[0].id'); await tap(`#panel [data-act=srcone][data-k="${own}"]`, .5, .5, 1100); const w2 = await body(); yes('3.1: its page: how many, when it last answered, and what’s next: ' + w2.slice(0, 90), /Bluegrass Dance Studio/.test(w2) && /events?, six weeks ahead\. It answered/.test(w2) && /Next from it/.test(w2) && /Toddler Dance Party/.test(w2) && await has('#panel [data-act=srckids]') && await has('#panel [data-act=srcdrop]')); await shot('28f-source-page');
+  await tap('#panel [data-act=srcdrop]', .5, .5, 700); yes('…removing it asks once more', await js('FE.S.srcs.length === 1') && /Tap again/.test(await body())); await back(); is('…and Back leaves it', await js('[FE.S.info, FE.S.srcs.length].join()'), 'srcs,1'); await back(); is('Back: Settings', await js('FE.S.info'), true); await back(); yes('Back: closed', await js('document.getElementById("sheet").hidden'));
 });
 
 // 2.8: the sun and the moon where they really are. The formulas give the solstice's noon sun (28.5 degrees up), sunrise in the
@@ -746,7 +750,7 @@ await step('the widget’s email', async () => {
   for (const [tag, from, subj] of [['fe1', 'Ann Smith', 'Lunch on Friday?'], ['fe2', 'Library', 'Your hold is ready']]) { sh(`cmd notification post -t '${from}' ${tag} '${subj}'`); await wait(900); }
   const st = JSON.parse(await js('FamilyAndroid.mailState()')); yes('Notification access on, and the alerts kept: ' + JSON.stringify({ access: st.access, count: st.count }), st.access === true && st.count >= 2);
   yes('…none of it in the page’s storage', await js('!Object.keys(localStorage).some(k => (localStorage.getItem(k) || "").includes("Lunch on Friday"))'));
-  await openSettings(); await tap('#panel [data-act=mailset]', .5, .5, 1000); yes('Settings, The widget’s email: on, and allowed', await js('document.querySelector("#panel .sw[role=switch]")?.getAttribute("aria-checked") === "true"') && /allowed|working|on\b/i.test(await body())); await shot('32-widget-email-settings');
+  await openSettings(); await tap('#fives [data-k=wtaps]', .5, .5, 1000); await tap('#panel [data-act=mailset]', .5, .5, 1000); yes('Settings, The widget, Emails: on, and allowed', await js('document.querySelector("#panel .sw[role=switch]")?.getAttribute("aria-checked") === "true"') && /allowed|working|on\b/i.test(await body())); await shot('32-widget-email-settings');
   await key('HOME', 800); await lab('374x326', 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail.xml`, xml);
   yes('the widget: the emails with the rest, covered', !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !findAll(xml, /^Email from Ann Smith/)[0] && findAll(xml, /^Book ahead: /).length >= 1); await shot('32b-widget-email-covered');
   await tapOn(/^Emails, covered\. Tap to show them\.$/); yes('…a tap shows them, the newest first', !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Ann Smith: Lunch on Friday\?\. Opens it\.$/)[0] && findAll(xml, /^Email from Library/)[0].y < findAll(xml, /^Email from Ann/)[0].y); await shot('32c-widget-email-shown');
@@ -910,7 +914,7 @@ await step('how it looks, measured', async () => {
   await js('FE.ACTS.setup({ dataset: {} }); S.su = { step: 3 }; paintSheet()'); await wait(900); const nap = JSON.parse(await js('JSON.stringify(["su-nap0", "su-nap1"].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }))')); yes('2.13.2: the setup’s two nap times are easy to hit: ' + JSON.stringify(nap), nap.every(([w, h]) => w >= 72 && h >= 40)); await shot('41d-nap-times'); await clean();
   is('2.13.2: a shared calendar file’s name', JSON.parse(await js('JSON.stringify([icsName({ title: "Noon Year’s Eve Party" }), icsName({ title: "Mr. Fox\'s Arts & Crafts" })])')), ['Noon Year’s Eve Party.ics', 'Mr Fox’s Arts and Crafts.ics']);
   // 3.0: in Light, the phone's clock at the top is white over a painting and dark over a plain page
-  await js('FE.ACTS.look({ dataset: { k: "light" } })'); await tab('today', 900); const t1 = await js('toneWas'); await shot('41g-light-home'); await js('FE.ACTS.info({ dataset: {} })'); await wait(700); const t2 = await js('toneWas'); await shot('41h-light-settings'); await tab('today', 300); await js('FE.ACTS.look({ dataset: { k: "dark" } })'); is('3.0: in Light the phone’s clock is white over the painting, and dark over a plain page', [t1, t2], [true, false]);
+  await js('FE.ACTS.look({ dataset: { k: "light" } })'); await tab('today', 900); const t1 = await js('toneWas'); await shot('41g-light-home'); await js('FE.ACTS.info({ dataset: {} }); FE.ACTS.optpg({ dataset: { k: "notif" } })'); await wait(700); const t2 = await js('toneWas'); await shot('41h-light-settings'); await tab('today', 300); await js('FE.ACTS.look({ dataset: { k: "dark" } })'); is('3.0: in Light the phone’s clock is white over the painting, and dark over a plain page', [t1, t2], [true, false]);
 });
 
 // every painting and hill is drawn to the screen's width: turned, they're drawn again
@@ -932,7 +936,7 @@ await step('the small leftovers', async () => {
   yes('the morning’s check says it read a page only where it did: ' + w.join(' | '), /still on their list/.test(w[0]) && !/checked their page/i.test(w[0]) && /checked their page/.test(w[1]));
   is('Shaker Village, a Tuesday and a Wednesday in January', await js(`(() => { const p = IDEAS.LIST.find(x => x.id === 'shaker'), k = d => IDEAS.statusOf(p, Date.UTC(2027, 0, d) / 864e5, null, null).k; return [k(12), k(13) === 'shut']; })()`), ['shut', false]);
   is('March 19, 2027: off, unless it makes up a snow day', await js('[D.schoolOn(Date.UTC(2027, 2, 19) / 864e5).name, D.schoolOn(Date.UTC(2027, 2, 18) / 864e5).name]'), ['Maybe no school', 'School day']);
-  await js('openPage("knows")'); await wait(900); const kn = await body(); yes('What the app knows: the widget’s emails too, and nothing it says isn’t so', /The widget’s emails/.test(kn) && !/Your location isn’t used/.test(kn)); await shot('40-knows'); await back();
+  await js('openPage("knows")'); await wait(900); const kn = await body(); yes('Privacy: the widget’s emails too, and nothing it says isn’t so', /Emails on the widget/.test(kn) && !/Your location isn’t used/.test(kn)); await shot('40-knows'); await back();
   if (FAKE) return;
   // the app's own Time setting on the countdown, whatever the phone's is
   await js('FE.ACTS.clock({ dataset: { k: "24" } })'); await js('share?.()'); await wait(1500);
@@ -965,8 +969,7 @@ await step('the countdown’s Directions, in his directions app', async () => {
 
 // 1.15: the tips, from Settings (2.0: Learn the app, Start over): play them again, Next, Back one, Android's Back, the round "?", Skip these
 await step('the tips', async () => {
-  await openSettings(); await tap('#panel [data-act=nudges]', .5, .5, 1000); yes('Settings has the tips switch, off now', await js('[...document.querySelectorAll("#panel [role=switch]")].some(e => /tip/i.test(e.getAttribute("aria-label") ?? "") && e.getAttribute("aria-checked") === "false") || FE.S.tips.on === false')); await shot('20a-tips-and-nudges'); await back();
-  await tap('#panel [data-act=learn]', .5, .5, 1200); const w = await body(); yes('Learn the app: ' + w.slice(0, 160), /of \d+/.test(w) && await count('#panel [data-act=lpart], #panel [data-act=lplay], #panel .row') >= 7); await shot('20b-learn');
+  await openSettings(); await tap('#panel [data-act=learn]', .5, .5, 1200); yes('Learn the app has the tips switch, off now', await js('[...document.querySelectorAll("#panel [role=switch]")].some(e => /tip/i.test(e.getAttribute("aria-label") ?? "") && e.getAttribute("aria-checked") === "false")')); await shot('20a-learn-the-switch'); const w = await body(); yes('Learn the app: ' + w.slice(0, 160), /of \d+/.test(w) && await count('#panel [data-act=lpart], #panel [data-act=lplay], #panel .row') >= 7); await shot('20b-learn');
   await tap('#panel [data-act=lstart]', .5, .5, 2500); const head = () => text('#tour .tipw h2'); yes('Start over plays them, all of the page’s: ' + await head(), await until('!!document.querySelector("#tour .tipw")', 6000) && await js('tour.L.length') > 5); await shot('21-tour');
   const first = await head(); await tap('#tour [data-act=tnext]', .5, .5, 900); const second = await head(); yes('Next: ' + second, !!second && second !== first); await shot('21b-tour-next'); await tap('#tour [data-act=tback]', .5, .5, 900); is('Back one', await head(), first);
   await key('BACK', 1200); yes('Android’s Back closes the tip and stays in the app', (FAKE || top() === MAIN) && await js('!document.querySelector("#tour")'));
@@ -990,6 +993,123 @@ await step('big text', async () => {
   { const T = findAll(xml, /^\d{1,2}:\d{2}$/).filter(f => f.b[0] < 300).map(f => [f.t, +((f.b[2] - f.b[0]) / (f.b[3] - f.b[1])).toFixed(2)]); yes('3.0, big text: the time is whole on both, not cut at its end (how wide for its height): ' + JSON.stringify(T), T.length >= 2 && T.every(([t, r]) => r >= (t.length === 5 ? 2.2 : 1.85))); }
   await lab('next:179x204,search:374x70,pick:179x70', 2000); xml = ui(); await shot('29-big-small-widgets'); yes('big text: Next up, the search bar and Pick for me keep their words', findAll(xml, /^Next up/).length >= 1 && findAll(xml, /^Search events$/).length >= 1 && findAll(xml, /^One tap: the app picks/).length >= 1);
   sh('settings put system font_scale 1.0'); await wait(1000); await key('HOME', 600); sh(`am force-stop ${PKG}`);
+});
+// 3.1: SETTINGS. The front page and its words, every option on its page and in Find a setting, what needs you, the nap on the hill, each
+// notification with a switch, Not for us and How far, and holding things. Nothing here is left changed behind it.
+const page = async k => { await openSettings(); await tap(`#panel [data-act=optpg][data-k=${k}]`, .5, .4, 1000); }, sw = async (id, ms = 700) => { await tap(`#panel [data-opt=${id}] .sw, #panel .sw[data-id=${id}]`, .5, .5, ms); };
+const hold = async (q, ms = 800) => { const [x, y] = await at(q, .3, .4); await wait(300); sh(`input swipe ${x} ${y} ${x} ${y} ${ms}`); await wait(ms + 900); };
+const optsWere = async () => js('JSON.stringify(FE.S.prefs)'), optsBack = async j => { await js(`(() => { const was = JSON.parse(${JSON.stringify(j)}); for (const k of Object.keys(FE.S.prefs)) if (!(k in was)) delete FE.S.prefs[k]; Object.assign(FE.S.prefs, was); store.set('prefs', FE.S.prefs); fresh(); FE.paint(); })()`); await wait(400); };
+
+const tipsOff = () => js('FE.S.tips.on ? (FE.ACTS.toff({ dataset: {} }), 1) : 0');   // the step with the tips leaves them on, and one that comes up takes the next tap
+
+await step('settings: the front page', async () => { await tipsOff();
+  // what steps before this one left (a source that didn't answer, location taken away again) isn't what this one is about
+  await clean(); await js(`(() => { FE.S.health = {}; delete FE.S.prefs.hadLoc; delete FE.S.prefs.hadCal; store.set('prefs', FE.S.prefs); FE.paint(); })()`); await openSettings(); console.log('needs him now: ' + (await js('needsOf().map(o => o.k + ": " + o.h).join(" | ")') || 'nothing')); await shot('50-settings');
+  const f = JSON.parse(await js('JSON.stringify({ fit: document.getElementById("panel").scrollHeight - innerHeight, who: [...document.querySelectorAll("#panel .fp")].map(e => e.innerText.replace(/\\s+/g, " ")), rows: [...document.querySelectorAll("#fives .row")].map(e => e.innerText.replace(/\\s+/g, " ")), links: [...document.querySelectorAll("#panel .lnks .a")].map(e => e.innerText) })'));
+  yes('it’s one screen, with nothing to scroll (' + f.fit + ')', f.fit <= 2); yes('you’re all on the hill: ' + f.who.join(' | '), f.who.length >= 3 && f.who.some(x => /^You /.test(x)) && /Nap|Bed/.test(f.who[0]));
+  is('five rows', f.rows.length, 5); yes('the widget’s row says so when none is on the Home screen (' + await js('A.placed?.() ?? 1') + ' there)', /Not on your Home screen yet/.test(f.rows[1]) === (await js('A.placed?.() ?? 1') === 0)); yes('…each says how it’s set, never just “on”: ' + f.rows.join(' | '), /time to leave/.test(f.rows[0]) && /°[FC]/.test(f.rows[2]) && /source/.test(f.rows[3]) && !f.rows.some(x => /\b(On|Off)$/.test(x))); yes('three links: ' + f.links.join(' | '), f.links.length === 3 && /3\.1/.test(f.links[2]));
+  for (const k of ['notif', 'wtaps', 'look', 'srcs', 'knows']) { await tap(`#fives [data-k=${k}]`, .5, .5, 800); const at1 = await js('FE.S.info'); await back(); is('“' + k + '” opens, and Back comes back', [at1, await js('FE.S.info')], [k, true]); }
+  // the words stay true: each thing changed, and what the front says then
+  const was = await optsWere(), say = async (code, i) => { await js(`(() => { ${code} store.set('prefs', FE.S.prefs); FE.paint(); })()`); await wait(250); return js(`document.querySelectorAll('#fives .row')[${i}].innerText.replace(/\\s+/g, ' ')`); };
+  yes('without the brief: only when it’s time to leave', /Only when it’s time to leave/.test(await say('Object.assign(FE.S.prefs, { brief: false, plan7: false, open6: false, rate: false });', 0))); yes('paused: until when', /Paused until/.test(await say('FE.S.prefs.pause = -1;', 0)));
+  yes('24-hour, °C, light', /Light, 24-hour, °C/.test(await say('Object.assign(FE.S.prefs, { look: "light", clock: "24", unit: "C" }); applyLook(); applyClock();', 2))); await shot('50b-settings-light');
+  await optsBack(was); await js('applyLook(); applyClock(); FE.paint()'); await tab('today', 300);
+});
+
+// one list has every option: each is on its page (or only in Find), each switch works and is kept, and Find a setting finds each by its
+// name and by another word people use for it
+await step('settings: every option', async () => { await tipsOff();
+  const was = await optsWere(); await openSettings();
+  const bad = JSON.parse(await js(`JSON.stringify((() => { const L = optsOf(), out = [], ids = OPTS.map(o => o.id); if (new Set(ids).size !== ids.length) out.push('an id twice');
+    for (const o of L) { const nm = String(typeof o.h === 'function' ? o.h() : o.h); if (!nm || !OPTPG[o.pg] || !o.f) { out.push(o.id + ': no name, page or words'); continue; } FE.S.info = o.pg; paintSheet(true); if (!o.find && !document.querySelector('#panel [data-opt="' + o.id + '"], #panel .apt [data-k="' + o.id + '"]')) out.push(o.id + ': not on ' + o.pg); if (!optFind(nm).includes(o.id)) out.push(o.id + ': not found by its name'); if (!o.f.split(' ').some(w => optFind(w).includes(o.id))) out.push(o.id + ': not found by any of its words'); }
+    for (const w of WRONG) for (const x of w.ex) if (wrongFind(x) !== w) out.push('“' + x + '” isn’t understood'); for (const w of WRONG) for (const id of w.show) if (!OPT.has(id)) out.push('no option ' + id); FE.S.info = true; paintSheet(true); return [L.length, out]; })())`));
+  is(bad[0] + ' options, each on its page, each found by its name and by another word', bad[1], []);
+  // every switch, through its own row: flipped, kept in the phone's storage, and flipped back
+  const swL = JSON.parse(await js('JSON.stringify(optsOf().filter(o => o.t === "sw" && !["mailon", "onlyleave"].includes(o.id)).map(o => [o.id, o.pg, o.get()]))')), off = [];
+  for (const [id, pg, on] of swL) { await js(`FE.S.info = '${pg}'; paintSheet(true); FE.ACTS.optsw(document.querySelector('#panel .sw[data-id="${id}"]'))`); const a = await js(`[OPT.get('${id}').get(), document.querySelector('#panel .sw[data-id="${id}"]')?.getAttribute('aria-checked')].join()`); if (a !== [!on, String(!on)].join()) off.push(id + ' ' + a); await js(`FE.ACTS.optsw(document.querySelector('#panel .sw[data-id="${id}"]'))`); if (await js(`OPT.get('${id}').get()`) !== on) off.push(id + ' stayed'); }
+  is(swL.length + ' switches each flip, show it, and flip back: ' + swL.map(x => x[0]).join(' '), off, []);
+  // New: for two weeks after this phone got the version an option came in, and never on a phone that started with it
+  const tags = async at => js(`(() => { const was = FE.S.verAt['3.1']; FE.S.verAt['3.1'] = ${at}; FE.S.info = 'srcs'; paintSheet(true); const n = document.querySelectorAll('#panel .nwt').length; FE.S.verAt['3.1'] = was; return n; })()`); is('New tags: right after an update, two weeks later, and on a phone that started with 3.1', [await tags('Date.now() - 864e5'), await tags('Date.now() - 15 * 864e5'), await tags('1')], [2, 0, 0]);
+  // with real touches: one switch, then the app closed and opened again
+  await page('her'); await sw('duo'); is('a real tap turns “While she works” off', await js('FE.S.prefs.duo'), false); await shot('51-her-page'); if (!FAKE) { sh(`am force-stop ${PKG}`); await start(); await attach(); await until('!!window.FE && !!FE.S && !FE.S.loading', 30000); is('…and it’s still off after the app was closed', await js('FE.S.prefs.duo'), false); }
+  await optsBack(was); is('…and back on', await js('FE.S.prefs.duo ?? true'), true);
+  // two ends to drag: when you're all free on a day she works, and back to how it came
+  await page('her'); await tap('#panel [data-opt=win] .row', .5, .5, 900); const w0 = await js('JSON.stringify(famWin())'), dp = await js('devicePixelRatio'), q = JSON.parse(await js('JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector("#pnl .duo .eb").getBoundingClientRect()))'));
+  sh(`input swipe ${Math.round(q[0] * dp)} ${Math.round(q[1] * dp)} ${Math.round((q[0] + 45) * dp)} ${Math.round(q[1] * dp)} 800`); await wait(1300); const w1 = await js('JSON.stringify([famWin(), document.querySelector("#pnl .duo .big").innerText, winOf(FE.today() + 200)])'); yes('dragged later: ' + w0 + ' → ' + w1, JSON.parse(w1)[0][1] > JSON.parse(w0)[1] && JSON.parse(w1)[0][0] === JSON.parse(w0)[0] && JSON.stringify(JSON.parse(w1)[2]) === JSON.stringify(JSON.parse(w1)[0])); await shot('51a-all-three-of-you', 200);
+  await tap('#pnl [data-act=winauto]', .5, .5, 800); is('…and back to how it came', await js('JSON.stringify([famWin(), FE.S.prefs.win ?? null])'), '[' + w0 + ',null]'); await tap('#pnl .foot .go', .5, .5, 700);
+  // Find a setting: two letters, a switch flipped right there, and what's bugging you
+  await openSettings(); await tap('#panel .fndb', .5, .5, 1200); is('Find a setting opens, ready to type', await js('[FE.S.info, document.activeElement?.id].join()'), 'optfind,ofq'); sh('input text na'); await wait(900); const r1 = await js('document.getElementById("ofres").innerText.replace(/\\s+/g, " ")'); yes('two letters find the nap: ' + r1.slice(0, 90), /^Nap /.test(r1) && /Naps in the car/.test(r1)); await shot('51b-find-two-letters');
+  await js('document.activeElement?.blur()'); await tap('#ofres [data-opt=carnap] .sw', .5, .5, 800); is('a switch works right in the list, and what was typed stays', await js('[FE.S.prefs.carnap, document.getElementById("ofq").value].join()'), 'false,na'); await tap('#ofres [data-opt=carnap] .sw', .5, .5, 700);
+  await tap('#ofx', .5, .5, 700); await tap('#ofres [data-act=ofsay]', .5, .5, 900); const r2 = await js('document.getElementById("ofres").innerText.replace(/\\s+/g, " ")'); yes('“Too many alerts” is answered: ' + r2.slice(0, 80), /two a day at most/i.test(r2) && /Only when it’s time to leave/.test(r2)); await shot('51c-find-too-many');
+  await tap('#ofres [data-opt=onlyleave] .sw', .5, .5, 800); is('…and “Only when it’s time to leave” does just that', JSON.parse(await js('JSON.stringify(["brief", "leave", "rate", "plan7", "open6"].map(k => FE.S.prefs[k] !== false))')), [false, true, false, false, false]); await optsBack(was); await tab('today', 300);
+});
+
+await step('settings: what needs you', async () => { await tipsOff();
+  const was = await js('JSON.stringify(FE.S.health)'); await clean();
+  await js('FE.S.health = {}; FE.paint()'); await openSettings(); const calm = await text('#panel .hh .isay');
+  await js(`FE.S.health = { L: { bad: Date.now() - 3 * 864e5, why: 'net' } }; FE.paint()`); await wait(400); const n = await js('needsOf().map(o => o.k).join()'), w = await text('#needs');
+  yes('a source that hasn’t answered for days comes to the top, with its button: ' + w, /src/.test(n) && /hasn’t answered since/.test(await body())); yes('…and the front says so (it said “' + calm + '”): ' + await text('#panel .hh .isay'), /need/.test(await text('#panel .hh .isay') ?? '')); yes('…and so does its row, in coral', /isn’t answering/.test(await text('#fives [data-k=srcs]') ?? '') && await has('#fives [data-k=srcs] b.n')); await shot('52-needs-you');
+  if (await has('#needs [data-act=needall]')) await tap('#needs [data-act=needall]', .5, .5, 700); await tap('#needs [data-act=srcone]', .5, .5, 1000); yes('its button opens that source, which says since when: ' + await text('#panel .say'), await js('FE.S.info') === 'srcone' && /No answer since/.test(await text('#panel .say') ?? '')); await shot('52b-the-library');
+  await tab('today', 500); yes('the round Settings button has its dot', await has('#view .rb.need')); await js(`FE.S.health = {}; FE.paint()`); await wait(300); yes('…and the dot goes once it answers', await js('needsOf().length > 0 || !document.querySelector("#view .rb.need")'));
+  await js(`FE.S.health = JSON.parse(${JSON.stringify(was)}); FE.paint()`);
+});
+
+await step('settings: the nap on the hill, and one day’s own', async () => { await tipsOff();
+  const was = await optsWere(); await clean(); await page('kid'); const n0 = await js('JSON.stringify(NAP())'), dpr = await js('devicePixelRatio');
+  const h = JSON.parse(await js('JSON.stringify([".ea", ".eb"].map(q => { const r = document.querySelector("#panel .hdrag " + q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))'));
+  sh(`input swipe ${Math.round(h[1][0] * dpr)} ${Math.round(h[1][1] * dpr)} ${Math.round((h[1][0] + 48) * dpr)} ${Math.round(h[1][1] * dpr)} 900`); await wait(1600); const n1 = JSON.parse(await js('JSON.stringify(NAP())')), n00 = JSON.parse(n0); yes('the end of the nap follows the finger, and it’s kept: ' + n0 + ' → ' + JSON.stringify(n1), n1[0] === n00[0] && n1[1] > n00[1] + 20 && n1[1] % 5 === 0); await shot('53-nap-dragged', 200);
+  yes('…with a way back', await has('#toast [data-act=toastdo]')); await tap('#toast [data-act=toastdo]', .5, .5, 800); is('Undo', await js('JSON.stringify(NAP())'), n0);
+  // or by the clock: each time on the page opens the phone's own, and one that can't be is said and not kept
+  const tm = async (k, v) => { await js(`(e => { e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#panel input[data-tm=${k}]'))`); await wait(350); };
+  await tm('nap0', '13:05'); await tm('bed', '19:30'); is('a time set by the clock is kept', await js('JSON.stringify([NAP(), BED(), document.querySelector("#panel .hh .isay").textContent])'), JSON.stringify([[785, JSON.parse(n0)[1]], 1170, await js('kidSay(NAP())')])); await tm('nap1', '13:10'); is('…and a nap that can’t be isn’t', [await js('JSON.stringify(NAP())'), await js('/half an hour/.test(document.getElementById("toast")?.innerText ?? "")')], [JSON.stringify([785, JSON.parse(n0)[1]]), true]);
+  if (!FAKE) { await tap('#panel input[data-tm=nap0]', .5, .5, 1800); const x = ui(); yes('a tap on a time opens the phone’s clock', findAll(x, /^(ok|set|cancel)$/i).length >= 2); await shot('53a-the-phones-clock', 200); await key('BACK', 900); }
+  await js(`document.querySelector('#panel [data-act=careday][data-w="3"]').click()`); await wait(400); await tm('care1', '16:30'); is('daycare: a day and its hours', await js('JSON.stringify([FE.S.prefs.kid.care.days.includes(3), FE.S.prefs.kid.care.to])'), '[true,990]'); await optsBack(was); is('all of it back as it was', await js('JSON.stringify(NAP())'), n0);
+  // held on Home: just that day
+  await tab('today', 600); const d = await js('FE.today() + 1'); await wday(d, 1100); await hold('#view .hz[data-hold=nap], #view .st.nap[data-hold=nap]'); is('held on tomorrow’s page, the nap comes up, for just that day', await js('[FE.S.pnl?.k, FE.S.pnl?.d, FE.S.pnl?.one].join()'), 'napday,' + d + ',true'); await shot('53b-nap-held', 200);
+  const e = JSON.parse(await js('JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector("#pnl .napd .ea").getBoundingClientRect()))')); sh(`input swipe ${Math.round(e[0] * dpr)} ${Math.round(e[1] * dpr)} ${Math.round((e[0] - 40) * dpr)} ${Math.round(e[1] * dpr)} 800`); await wait(1400); yes('…its start moves, and the button says so: ' + await text('#pnl .foot .go'), /Move it/.test(await text('#pnl .foot .go') ?? '')); await tap('#pnl [data-act=napkeep]', .5, .5, 1000);
+  const t = JSON.parse(await js(`JSON.stringify([NAP(${d}), NAP(${d} + 1), NAP()])`)); yes('tomorrow’s nap is its own, the day after’s isn’t: ' + JSON.stringify(t), t[0][0] < t[1][0] && JSON.stringify(t[1]) === n0 && JSON.stringify(t[2]) === n0); yes('…and tomorrow’s line and hill say it', (await body()).includes(await js(`hm0(NAP(${d})[0])`)));
+  await hold('#view .hz[data-hold=nap], #view .st.nap[data-hold=nap]'); await tap('#pnl [data-act=napback]', .5, .5, 900); is('Back to the usual', await js(`JSON.stringify([NAP(${d}), Object.keys(FE.S.napon).length])`), '[' + n0 + ',0]');
+  // the weather, an event, and a place
+  await tab('today', 500); await hold('#view .wx'); is('the weather, held', await js('FE.S.pnl?.k'), 'wxhold'); await back(); await hold('#view .st [data-act=open], #deck [data-act=open]'); is('an event, held: star it, plan it, or not for us', await js('[FE.S.pnl?.k, FE.S.open].join()'), 'evhold,'); await shot('53c-event-held', 200); await back(); yes('a tap on it still opens it', await (async () => { await tap('#view .st [data-act=open], #deck [data-act=open]', .5, .4, 1200); return js('!!FE.S.open'); })()); await optsBack(was); await tab('today', 300);
+});
+
+await step('settings: every notification', async () => { await tipsOff();
+  const was = await optsWere(); await clean(); const d = await js('FE.today() + 1');
+  await js(`(() => { const d = ${d}, r = FE.S.events.find(r => r.day === d && !r.deal && r.start >= 570 && r.start <= 1080 && !r.town); FE.ACTS.plan({ dataset: { id: r.id } }); FE.S.checkin.last = null; Object.assign(FE.S.prefs, { quiet: undefined, pause: undefined }); FE.paint(); })()`); await wait(700);
+  const list = async code => { if (code) await js(`(() => { ${code} store.set('prefs', FE.S.prefs); FE.paint(); })()`); await wait(300); return JSON.parse(await js('JSON.stringify(nudgesOf().map(n => ({ k: n.k, t: n.title, d: D.dayOf(n.at), m: D.clockOf(n.at) })))')); };
+  const all = await list(); const per = {}; for (const n of all) per[n.d] = (per[n.d] ?? 0) + 1; yes('with everything on: ' + all.map(n => n.t + ' (' + Math.floor(n.m / 60) + ':' + String(n.m % 60).padStart(2, '0') + ')').join(', '), all.some(n => /^Leave in 15 minutes/.test(n.t)) && all.some(n => n.k[0] === 'b')); yes('…two a day at most, and none between 9 PM and 8 AM', Object.values(per).every(n => n <= 2) && all.every(n => n.m >= 480 && n.m < 1260));
+  const held = () => (FAKE ? null : (n => +(n ?? 0))((sh(`dumpsys alarm | grep -c "app.blackmoor.familyevents.NUDGE" || true`).match(/\d+/) ?? [])[0])), h0 = held();
+  yes('Time to leave: 30 minutes before', (await list('FE.S.prefs.lead = 30;')).some(n => /^Leave in 30 minutes/.test(n.t))); yes('…off: nothing about leaving', !(await list('FE.S.prefs.leave = false;')).some(n => /^Leave/.test(n.t))); is('…and no countdown on the lock screen', await js('countdownOf()'), null);
+  const nb = await list('Object.assign(FE.S.prefs, { leave: true, brief: false });'); yes('the brief off: no brief, and Sunday’s and Thursday’s come by themselves at 5: ' + nb.map(n => n.t + ' ' + n.m).join(', '), !nb.some(n => n.k[0] === 'b') && nb.filter(n => n.k[0] === 's').every(n => n.m === 1020)); yes('…and those have switches, too', !(await list('Object.assign(FE.S.prefs, { plan7: false, open6: false });')).some(n => n.k[0] === 's'));
+  yes('the brief at another time', (await list('Object.assign(FE.S.prefs, { brief: true, briefAt: 555 });')).filter(n => n.k[0] === 'b').every(n => n.m === 555)); yes('quiet until 10: it comes when the quiet ends', (await list('FE.S.prefs.quiet = [1260, 600];')).filter(n => n.k[0] === 'b').every(n => n.m === 600));
+  is('How was it? off: where the phone is isn’t looked at', await js('(() => { FE.S.prefs.rate = false; const n = outingsOut().length; FE.S.prefs.rate = true; return n; })()'), 0);
+  await optsBack(was); await page('notif'); await shot('54-notifications'); await tap('#panel [data-act=pauseset][data-v="-1"]', .5, .5, 900); is('paused: nothing is set at all', [await js('nudgesOf().length'), await js('countdownOf()'), await js('outingsOut().length')], [0, null, 0]); if (!FAKE) { await wait(1500); const h1 = held(); yes('…and Android holds none of them (' + h0 + ' → ' + h1 + ')', h0 > 0 && h1 < h0); } yes('…the page says so', /Paused until you say/.test(await body())); await shot('54b-paused');
+  await tap('#panel [data-act=pauseset][data-v="0"]', .5, .5, 900); yes('Start again', await js('nudgesOf().length > 0'));
+  // the quiet hours reach Android, for what comes with the app closed
+  if (!FAKE) { await js('FE.S.prefs.quiet = [0, 1439]; FE.paint()'); await wait(700); await js('FamilyAndroid.leaveCheckAt ? 1 : 0'); yes('…and the quiet hours are known to Android', /name="quietFrom" value="0"/.test(sh(`run-as ${PKG} cat shared_prefs/nudges.xml`))); }
+  await optsBack(was); await clean();
+});
+
+await step('settings: not for us, how far, ages and active', async () => { await tipsOff();
+  const was = await optsWere(); await clean(); const id = await js(`FE.S.events.find(r => r.day === FE.today() + 1 && !r.deal && !r.town && r.src === 'K' && r.start >= 0).id`), nm = await js(`FE.S.events.find(r => r.id === ${JSON.stringify(id)}).title`), k = await js(`D.seriesOf(FE.S.events.find(r => r.id === ${JSON.stringify(id)}))`);
+  await js(`FE.ACTS.open({ dataset: { id: ${JSON.stringify(id)} } })`); await wait(1200); await tap('#panel .bar [data-act=planhow]', .5, .5, 900); yes('the arrow by Plan it has Not for us', await has('#pnl [data-act=notforus]')); await shot('55-not-for-us', 200); await tap('#pnl [data-act=notforus]', .5, .5, 1300);
+  is('“' + nm + '” is gone from what’s on, everywhere it’s picked from', await js(`[live().some(r => D.seriesOf(r) === ${JSON.stringify(k)}), JSON.stringify(widgetModel()).includes(${JSON.stringify(nm)}), !!FE.S.open].join()`), 'false,false,false');
+  await tab('explore', 700); await js(`(() => { const q = document.getElementById('q'); q.value = ${JSON.stringify(nm)}; q.dispatchEvent(new Event('input', { bubbles: true })); })()`); await wait(1200); yes('…searching for it by name still finds it, and says why it was gone', /You hid this/.test(await body())); await shot('55b-found-hidden', 200); await js('FE.back()');
+  await page('srcs'); yes('Settings counts it: ' + await text('#panel [data-opt=hidden]'), / 1$/.test(await text('#panel [data-opt=hidden]') ?? '')); await tap('#panel [data-opt=hidden] .row', .5, .5, 1000); await tap('#panel [data-act=unhide]', .5, .5, 900); is('Show it again brings it back', await js(`live().some(r => D.seriesOf(r) === ${JSON.stringify(k)}) && Object.keys(FE.S.hid).length === 0`), true);
+  // how far: farther ones wait until you search; day trips keep their place
+  const far = JSON.parse(await js(`(() => { const t = FE.today(), L = m => { if (m) FE.S.prefs.far = m; else delete FE.S.prefs.far; fresh(); return { ev: live().filter(r => !r.deal && farEv(r)).length, pl: placesOn().filter(p => farP(p)).length, trip: IDS.LIST.filter(p => p.c === 'trip' && farP(p)).length, find: FE.S.events.length }; }; const o = [L(0), L(20), L(10)]; delete FE.S.prefs.far; fresh(); return JSON.stringify(o); })()`)); yes('How far: any, 20 and 10 minutes leave out ' + far.map(x => x.ev + ' events and ' + x.pl + ' places').join('; '), far[0].ev === 0 && far[0].pl === 0 && far[2].pl > far[1].pl && far.every(x => x.trip === 0));
+  // ages and activity: the picks follow what you said, over what the birth month says
+  const age = JSON.parse(await js(`(() => { const L = FE.S.events.filter(r => r.day >= FE.today() && !r.deal), n = () => { fresh(); return L.filter(r => hardFor(r)).length; }, o = {}; o.byAge = n(); FE.S.prefs.active = 3; o.any = n(); FE.S.prefs.active = 1; o.low = n(); delete FE.S.prefs.active; FE.S.prefs.ages = [6, 11]; o.big = n(); o.young = L.filter(r => /^for younger/.test(hardFor(r))).length; delete FE.S.prefs.ages; o.back = n(); return JSON.stringify(o); })()`)); yes('How active and Ages change what’s left out: ' + JSON.stringify(age), age.low > age.any && age.big !== age.byAge && age.back === age.byAge);
+  await optsBack(was); await tab('today', 300);
+});
+
+// two that 3.0 had: a refresh that finished took a half-typed note with it, and ages listed in groups were read by the first group only
+await step('3.1: what you’re typing stays, and ages in groups', async () => { await tipsOff(); await clean();
+  await js(`(() => { const r = FE.S.events.find(x => !x.deal && x.start >= 0 && x.day > FE.today()); FE.ACTS.plan({ dataset: { id: r.id } }); const p = Object.values(FE.S.plans).find(p => p.ref === r.id); FE.ACTS.outing({ dataset: { p: p.id } }); FE.ACTS.outnote({ dataset: { p: p.id } }); })()`); await wait(1000);
+  await tap('#onote', .5, .5, 1000); sh('input text Half'); await wait(1000); await js('FE.paint()'); await wait(400); is('a half-typed note is still there when the events refresh', await js('[document.getElementById("onote")?.value, document.activeElement?.id].join()'), 'Half,onote'); await shot('56-half-typed', 200);
+  await js('document.activeElement?.blur()'); await wait(500); is('…and nothing waits once you’re done', await js('typeof owed === "undefined" ? "3.0" : owed'), false); await clean();
+  is('ages in groups are read as one span', JSON.parse(await js('JSON.stringify(["Preschool (3-5 years), Children (6-11 years)", "Babies (0-18 months), Toddlers (18-36 months)", "Children (6-11 years), Teens (12-17 years)", "Grades K-5", "Toddlers (18-36 months)"].map(agesOf))')), [[3, 11], [0, 3], [6, 17], [5, 11], [1, 3]]);
+  await tab('today', 300);
 });
 
 const log = FAKE ? '' : sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); if (!FAKE) fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
@@ -1017,12 +1137,12 @@ await step('after the phone restarts', async () => {
   await start(); await attach(); yes('…and the app opens as ever', await until('!!window.FE && !FE.S.loading && FE.S.events.length > 10', 45000)); await js('FamilyAndroid.countdown("null"); FamilyAndroid.nudges("[]"); FamilyAndroid.leave("[]")');
 });
 
-// 3.0: FROM 2.13.2 TO 3.0, AND BACK. The workflow builds 2.13.2 again from the repository's root (out/was-debug.apk). It's filled the way a
-// family would have it, 3.0 goes over it and changes a few things, then 2.13.2 goes over that: nothing may be lost either way, and every
-// page has to open. (A test build may be put over a newer one with -d; on the real phone the way back has the higher version code.)
-await step('from 2.13.2 to 3.0, and back', async () => {
+// FROM 2.13.2 TO THIS VERSION, AND BACK. The workflow builds 2.13.2 again from the repository's root (out/was-debug.apk). It's filled the way a
+// family would have it, this one goes over it, changes a few things and sets every option it has, then 2.13.2 goes over that: nothing may be
+// lost either way, and every page has to open. (A test build may be put over a newer one with -d; on the real phone the way back has the higher version code.)
+await step('from 2.13.2 to 3.1, and back', async () => {
   const WAS = 'out/was-debug.apk', NOW = 'app/build/outputs/apk/debug/app-debug.apk';
-  if (!FAKE && !fs.existsSync(WAS)) return skip('from 2.13.2 to 3.0: this run has no 2.13.2 beside it');
+  if (!FAKE && !fs.existsSync(WAS)) return skip('from 2.13.2 to 3.1: this run has no 2.13.2 beside it');
   const put = (what, apk) => { let o = ''; try { o = adb('install', '-r', '-d', apk).split('\n').pop(); } catch (e) { o = String(e.message).slice(0, 300); } is(what, o, 'Success'); };
   const open = async (tips = false) => { await start(); await attach(); const ok1 = await loaded(); await js('window.__errs = []; addEventListener("error", e => __errs.push(e.message)); addEventListener("unhandledrejection", e => __errs.push(String(e.reason?.message ?? e.reason))); ' + (tips ? '' : 'FE.ACTS.toff?.({ dataset: {} })')); await wait(1200); return ok1; };
   // what he keeps, in one piece, with its keys in order
@@ -1049,19 +1169,19 @@ await step('from 2.13.2 to 3.0, and back', async () => {
     Object.assign(S.prefs, { her: 'Test', shift: 'desk', kid: { name: 'Test', born: '2025-05', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); S.tips = { on: true, seen: { 'q-help': 1, 't-strip': 1 } }; store.set('tips', S.tips); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
   })()`); await wait(1500); const A1 = await snap(); yes('it’s set up: ' + Object.entries(A1).map(([k, v]) => k + ' ' + (v && typeof v === 'object' ? Object.keys(v).length : v)).join(', '), Object.keys(A1.plans).length === 3 && A1.prefs.kid?.name === 'Test' && Object.keys(A1.tix ?? {}).length === 1); await shot('45a-in-2.13.2');
 
-  put('3.0 goes over it', NOW);
-  // his Home screen, before he has opened 3.0: the widget has only 2.13.2's news, and says nothing that isn't so
-  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326,374x70,179x204', 2000); const x = ui(); yes('the widget, before 3.0 has been opened: ' + (findAll(x, /^Filling this in/)[0]?.t ?? ''), findAll(x, /^Filling this in$/).length >= 3 && !/Nothing left today/.test(x) && findAll(x, /Open the weather forecast$/).length >= 3); await shot('45a2-widget-before-opening'); }
-  yes('3.0 starts and loads', await open(true)); await until('!!document.querySelector("#tour .tipw")', 9000); is('…says so once, in the first of a few tips', [await text('#tour .tipw h2'), await js('tour?.L.length ?? 0')], ['This is 3.0', 5]); await shot('45-this-is-3.0'); await js('FE.ACTS.toff({ dataset: {} })'); is('…and is 3.0', await js('FamilyAndroid.version()'), '3.0');
-  const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, the little one’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.0'); await tour('3.0, with 2.13.2’s data');
-  // changed in 3.0, with everything it stores that 2.13.2 never had
-  await js(`(() => { const S = FE.S, p = Object.values(S.plans).find(p => p.src === 'ev'), i = Object.values(S.plans).find(p => p.src === 'idea'); p.packX = ['The good stroller']; p.pack = [...(p.pack ?? []), 'packx0']; delete i.maybe; savePlans(); Object.assign(S.prefs, { bed: 1170, home: 'hamburg', look: 'dark' }); store.set('prefs', S.prefs); applyLook(); const r = S.events.find(r => !r.deal && r.day >= FE.today() + 2 && !S.saved[r.id]); FE.ACTS.save({ dataset: { id: r.id } }); FE.paint(); })()`); await wait(1200); const C1 = await snap();
+  put('3.1 goes over it', NOW);
+  // his Home screen, before he has opened 3.1: the widget has only 2.13.2's news, and says nothing that isn't so
+  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326,374x70,179x204', 2000); const x = ui(); yes('the widget, before 3.1 has been opened: ' + (findAll(x, /^Filling this in/)[0]?.t ?? ''), findAll(x, /^Filling this in$/).length >= 3 && !/Nothing left today/.test(x) && findAll(x, /Open the weather forecast$/).length >= 3); await shot('45a2-widget-before-opening'); }
+  yes('3.1 starts and loads', await open(true)); await until('!!document.querySelector("#tour .tipw")', 9000); is('…says so once, in the first of a few tips', [await text('#tour .tipw h2'), await js('tour?.L.length ?? 0')], ['This is 3.1', 5]); await shot('45-this-is-3.1'); await js('FE.ACTS.toff({ dataset: {} })'); is('…and is 3.1', await js('FamilyAndroid.version()'), '3.1'); yes('…and what’s new in it is marked New for him', await js('optNew(OPT.get("ages"))'));
+  const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, the little one’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.1'); await tour('3.1, with 2.13.2’s data');
+  // changed in 3.1, with everything it stores that 2.13.2 never had: every option it has is set to something else, and one day has its own nap
+  await js(`(() => { const S = FE.S, p = Object.values(S.plans).find(p => p.src === 'ev'), i = Object.values(S.plans).find(p => p.src === 'idea'); p.packX = ['The good stroller']; p.pack = [...(p.pack ?? []), 'packx0']; delete i.maybe; savePlans(); Object.assign(S.prefs, { bed: 1170, home: 'hamburg', look: 'dark', ages: [1, 4], active: 2, carnap: false, win: [960, 1140], duo: false, calput: false, pause: Date.now() + 5 * 864e5, brief: false, leave: false, rate: false, plan7: false, open6: false, briefAt: 540, lead: 30, quiet: [1200, 540], still: true, far: 45, herfav: ['gardens'], hadCal: 1, hadLoc: 1 }); store.set('prefs', S.prefs); napJust(FE.today() + 2, [700, 800]); hideIt('i|ravenrun', 'Raven Run', 'Raven Run'); optLog('far'); applyLook(); const r = S.events.find(r => !r.deal && r.day >= FE.today() + 2 && !S.saved[r.id]); FE.ACTS.save({ dataset: { id: r.id } }); FE.paint(); })()`); await wait(1200); const C1 = await snap(), own = () => js(`JSON.stringify(['napon', 'hid', 'optlog', 'verAt'].map(k => store.get(k, null)))`), O1 = await own(); yes('every option it has is set, one day has its own nap, and one place is hidden', Object.keys(C1.prefs).length >= Object.keys(B1.prefs).length + 18 && /ravenrun/.test(O1) && /700/.test(O1));
 
-  put('2.13.2 goes back over 3.0', WAS);
-  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326', 2000); const x = ui(); yes('2.13.2’s widget, on 3.0’s news', findAll(x, /^\d{1,2}:\d{2}$/).length >= 1 && !/stopped|Open the app once/.test(x)); await shot('45b2-widget-after-going-back'); }
+  put('2.13.2 goes back over 3.1', WAS);
+  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326', 2000); const x = ui(); yes('2.13.2’s widget, on 3.1’s news', findAll(x, /^\d{1,2}:\d{2}$/).length >= 1 && !/stopped|Open the app once/.test(x)); await shot('45b2-widget-after-going-back'); }
   yes('2.13.2 starts and loads again', await open()); is('…and is 2.13.2', await js('FamilyAndroid.version()'), '2.13.2');
-  const D1 = await snap(); is('…and nothing is lost on the way back, with what 3.0 changed', lost(C1, D1), []); await shot('45c-back-in-2.13.2'); await tour('2.13.2 again, with 3.0’s data');
-  put('and 3.0 once more', NOW); yes('3.0 starts and loads', await open()); is('…with everything as it was', lost(C1, await snap()), []);
+  const D1 = await snap(); is('…and nothing is lost on the way back, with what 3.1 changed', lost(C1, D1), []); await shot('45c-back-in-2.13.2'); await tour('2.13.2 again, with 3.1’s data');
+  put('and 3.1 once more', NOW); yes('3.1 starts and loads', await open()); is('…with everything as it was, its own options too', [lost(C1, await snap()), await own()], [[], O1]);
 });
 
 console.log(process.env.ONLY ? `\npartial run (${process.env.ONLY}): ${N.ok} ok, ${N.bad} not` : `\n${N.ok} passed, ${N.bad} failed` + (N.skipped ? `, ${N.skipped} skipped` : '')); bye(); process.exit(0);   // the open link to the page would keep the test running

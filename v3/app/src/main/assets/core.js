@@ -47,7 +47,8 @@ const S = {
 const now = () => Date.now(), today = () => D.dayOf(now()), clock = () => D.clockOf(now());
 const deg = c => (c == null ? '–' : Math.round(S.prefs.unit === 'C' ? c : c * 1.8 + 32) + '°');
 const byTime = (a, b) => a.day - b.day || (a.start < 0) - (b.start < 0) || a.start - b.start || a.title.localeCompare(b.title);
-const live = () => { const t = today(), c = clock(); return S.events.filter(r => r.day > t || (r.day === t && (r.start < 0 || (r.end > r.start ? r.end : r.start + 60) > c))); };
+const liveAll = () => { const t = today(), c = clock(); return S.events.filter(r => r.day > t || (r.day === t && (r.start < 0 || (r.end > r.start ? r.end : r.start + 60) > c))); };
+const live = () => (Object.keys(S.hid ?? {}).length ? liveAll().filter(r => !hidEv(r)) : liveAll());   // 3.1: without what isn't for you (options.js)
 const aboutOf = r => S.about[D.seriesOf(r)] ?? null;
 // 2.6: ONE EVENT FROM TWO SOURCES (D.twins, feeds.js). The first source's listing stays: the library, Lex Fun 4 Kids, the lights guide,
 // his links, then his sources in the order he added them. It takes what it lacked from the other (the address, the end time, the
@@ -116,7 +117,7 @@ const readCalendar = async () => {
   const from = today(), to = from + D.AHEAD + 1;
   try {
     const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)), hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
-    S.cal = { from, to, busy: D.busyOf(list.filter(e => !hers(e))), work: S.prefs.shift ? D.shiftDays(list, hers) : {}, win: S.wins, n: list.length, at: now(), guess: S.prefs.shift == null ? D.shiftGuess(list) : null };
+    S.cal = { from, to, busy: D.busyOf(list.filter(e => !hers(e))), work: S.prefs.shift ? D.shiftDays(list, hers) : {}, win: S.wins, w0: famWin(), n: list.length, at: now(), guess: S.prefs.shift == null ? D.shiftGuess(list) : null };
     const wk = Object.keys(S.cal.work).map(Number), last = wk.length ? Math.max(...wk) : null, was = S.prefs.knownTo;   // her schedule, known through
     if (last != null && (was == null || last > was)) { if (was != null && last > was) S.prefs.newSched = { from: Math.max(was + 1, from), to: last }; S.prefs.knownTo = last; store.set('prefs', S.prefs); }
   }
@@ -140,14 +141,15 @@ S.health = store.get('health', {});   // { K | L | H:<his source>: { bad: since 
 S.srcs = WEB ? [] : store.get('srcs', []);   // 2.6: his own event sources (sources.js): { id, name, page, feed, kind, kids, added, at, n }
 const srcLabel = k => SRCNAME[k] ?? (k.startsWith('H:') ? S.srcs.find(s => s.id === k.slice(2))?.name ?? null : null);
 const whyBad = e => /form|JSON|Unexpected|not valid|HTTP 40[4-9]|HTTP 410/i.test(String(e?.message ?? e)) ? 'form' : 'net';
-const noteHealth = (src, res) => { if (res.status === 'fulfilled') { delete S.health[src]; return; } const why = whyBad(res.reason), h = S.health[src]; S.health[src] = { bad: h?.why === why ? h.bad : now(), why }; };
+S.srcAt = store.get('srcAt', {});   // 3.1: when each source last answered
+const noteHealth = (src, res) => { if (res.status === 'fulfilled') { delete S.health[src]; S.srcAt[src] = now(); store.set('srcAt', S.srcAt); return; } const why = whyBad(res.reason), h = S.health[src]; S.health[src] = { bad: h?.why === why ? h.bad : now(), why }; };
 // 2.6: his own sources say so once they've failed for most of a day (a small site can be down for an hour)
 const healthWords = () => {
   const bad = Object.entries(S.health).filter(([k, h]) => srcLabel(k) && (SRCNAME[k] || now() - h.bad > 20 * HOUR)); if (!bad.length) return '';
   const own = bad.filter(([k]) => SRCNAME[k]), both = own.length === 2 && own.every(([, h]) => h.why === 'net'), kept = S.events.some(r => r.src === 'K' || r.src === 'L' || r.src === 'H');   // 2.7: the built-in light shows aren't "events from before"
   if (both && bad.length === 2) return kept ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.';
   return (both ? [kept ? 'Neither event site answered, so these are the events from before.' : 'Neither event site answered. Check the connection and try again.'] : []).concat(bad.filter(([k]) => !both || !SRCNAME[k]).map(([k, h]) => { const old = now() - h.bad, since = old > 36 * HOUR ? ' since ' + D.sayDay(D.dayOf(h.bad), old > 6 * DAYMS ? { month: 'short', day: 'numeric' } : { weekday: 'long' }) : '';
-    return h.why === 'form' ? (SRCNAME[k] ? SRCNAME[k] + ' changed its pages' + since + ', so its new events can’t be read. Its earlier ones still show; reading it again needs an app update.' : srcLabel(k) + ' changed its page' + since + ', so its new events can’t be read. Its earlier ones still show; Event sources, in Settings, has more.')
+    return h.why === 'form' ? (SRCNAME[k] ? SRCNAME[k] + ' changed its pages' + since + ', so its new events can’t be read. Its earlier ones still show; reading it again needs an app update.' : srcLabel(k) + ' changed its page' + since + ', so its new events can’t be read. Its earlier ones still show; Settings, Where events come from, has more.')
       : srcLabel(k) + ' didn’t answer' + since + ', so its events are from before.'; })).join(' ');
 };
 const refresh = async () => {
@@ -252,7 +254,7 @@ const hers = () => (WEB ? 'your' : herName() ? herName() + '’s' : 'her');
 // her app: the other phone's owner, for “his plans” with his name
 const partner = () => S.partner || '';
 const theirs = () => (partner() ? partner() + '’s' : 'his');
-const winOf = d => S.cal?.win?.[d] ?? D.WIN, isWork = d => !!S.cal?.work?.[d];
+const winOf = d => S.cal?.win?.[d] ?? famWin(), isWork = d => !!S.cal?.work?.[d];
 const iffyWords = f => 'Iffy: ' + hers() + ' work day, ' + (f.car ? 'from the car before bed' : D.span(f.w[0], f.w[1]));
 const outWords = f => (f.why === 'shift' ? 'During ' + hers() + ' shift' : 'Too close to bedtime');
 const fitWords = f => (f?.s === 'iffy' ? iffyWords(f) : f?.s === 'out' ? outWords(f) : f?.s === 'clash' ? clashWords(f.by) : '');
