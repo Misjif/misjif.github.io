@@ -132,7 +132,8 @@ const sheetView = id => {
 // no arrow (it needs a second look) it's in the sentence. On hers it's the main button: she has no plans of her own
 const askNm = () => askName() || (WEB ? partner() : herName()) || (WEB ? 'him' : 'her'), canAsk = (r, v, plan) => !!(P?.ready && P.paired() && !plan && !v.over && r.day >= today() && !askOf(r.id));
 const evBar = (r, { plan, mineP, v, q, e, ask, better, hard, ahead }) => {
-  const id = r.id, inv = () => U.btn('Invite', 'sendopen', { k: 'ev', id, m: 'invite' }, { i: 'userplus' }), anyway = () => U.btn('Plan it anyway', 'plan', { id }), more = { k: 'ev', id, d: r.day, a: r.start, e: r.end };
+  const id = r.id, inv = () => U.btn('Invite', 'sendopen', { k: 'ev', id, m: 'invite' }, { i: 'userplus' }), more = { k: 'ev', id, d: r.day, a: r.start, e: r.end },
+    quiet = (words, i) => '<div class="sp quiet" role="group">' + U.btn(words, 'plan', { id }, { i }) + '<button class="btn"' + U.act('planhow', more) + ' aria-label="More ways to plan it">' + ic('down') + '</button></div>', anyway = () => quiet('Plan it anyway');   // 3.1: with its arrow, too: one that doesn't fit is the one that's most likely "Not for us"
   if (ask) return U.btn('No', 'ano', { id }) + U.btn('Write back', 'writeback', { id }, { i: 'chat' }) + U.gold('Yes', 'ayes', { id }, { i: 'check' });
   if (!ahead || v.over) return U.btn('Share', 'sendopen', { k: 'ev', id, m: 'share' }, { i: 'share' }) + (r.url ? U.gold('Their page', 'url', { url: r.url }, { i: 'web' }) : '');
   if (WEB) return canAsk(r, v, plan) ? U.btn('Calendar', 'addcal', { id }, { i: 'calplus' }) + U.gold('Ask ' + esc(askNm()), 'ask', { id }, { i: 'chat' }) : inv() + U.gold('Add to calendar', 'addcal', { id }, { i: 'calplus' });
@@ -141,7 +142,7 @@ const evBar = (r, { plan, mineP, v, q, e, ask, better, hard, ahead }) => {
   if (better) return anyway() + U.gold('See ' + D.sayDay(better[0].day, better[0].day - today() < 7 ? { weekday: 'long' } : { month: 'long', day: 'numeric' }), 'open', { id: better[0].id }, { i: 'calendar' });
   if (hard) return anyway() + (S.saved[id] ? U.gold('Something for ' + (kidName() || 'little ones'), 'findlike', { k: r.kind }, { i: 'search' }) : U.gold('Save it for later', 'save', { id }, { i: 'star' }));
   if (q.k === 'n') return anyway() + U.gold('More like it', 'findlike', { k: r.kind }, { i: 'search' });
-  if (e.st === 'soon') return '<div class="sp quiet" role="group">' + U.btn('Plan it', 'plan', { id }, { i: 'calplus' }) + '<button class="btn"' + U.act('planhow', more) + ' aria-label="More ways to plan it">' + ic('down') + '</button></div>' + U.gold('Remind me', 'remind', { id }, { i: 'bell' });
+  if (e.st === 'soon') return quiet('Plan it', 'calplus') + U.gold('Remind me', 'remind', { id }, { i: 'bell' });
   return inv() + U.split('Plan it', 'plan', { id }, 'planhow', more);
 };
 // MOVE IT, NOT CANCEL (idea 3): the dates under a plan move it (shell.js, move). Its other days, good ones first, for the Plans tab

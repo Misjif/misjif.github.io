@@ -36,7 +36,7 @@ const watchAsks = async () => {
 // LINKING THE PHONES: what it's for, what's shared, and how; and once linked, what goes where and the way out
 const theirName = () => askName() || herName() || '', theirPhone = () => (theirName() ? theirName() + '’s phone' : WEB ? 'his phone' : 'her phone');
 const pairsView = () => {
-  if (!P?.ready) return U.plain('Link the phones', '<div class="in" style="margin-top:24px"><p class="para">It turns on with the next setup step.</p></div>', {});
+  if (!P?.ready) return U.plain('Link the phones', '<div class="in" style="margin-top:24px"><p class="para">Once they’re linked, you can ask each other about an event, see who’s got what, and your plans show up on both.</p><p class="para">It needs a one-time setup outside the app first. Nothing else waits for it.</p></div>', {});
   const them = others(), nm = theirName(), she = WEB ? 'He' : 'She', kid = !WEB && kidName();
   if (P.paired() && them.length) {
     const m = them[0], never = WEB ? 'Nothing from either calendar goes, only whether each event fits.' : U.B('Never ' + (kid ? esc(kid) + '’s' : 'your little one’s') + ' details,') + ' and never what’s on your calendars.', drop = S.unpair;

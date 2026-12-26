@@ -65,7 +65,7 @@ const takeWidgetSkips = () => { try { const w = JSON.parse(A?.weekSkips?.() ?? '
 // stars set on the widget join Saved (the widget shows them at once and keeps them until the app takes them)
 const takeWidgetStars = () => { try { const q = JSON.parse(A?.widgetStars?.() ?? 'null'); if (!q) return; let n = 0; for (const id in q) { const r = S.events.find(x => x.id === id); if (q[id] && r && !S.saved[id]) { S.saved[id] = r; n++; } else if (!q[id] && S.saved[id]) { delete S.saved[id]; n++; } } if (n) { store.set('saved', S.saved); toWidget(); } } catch (e) { console.log('widget stars: ' + e); } };
 const WSLOTS = [['book', 'Book ahead', 'signup'], ['kid', null, 'smile'], ['fam', 'Family day out', 'people']];   // the widget's three
-const pickDay = d => (d === today() ? 'Today' : d === today() + 1 ? 'Tomorrow' : D.sayDay(d, { weekday: 'long' }));
+const pickDay = d => (d === today() ? 'Today' : d === today() + 1 ? 'Tomorrow' : D.sayDay(d, { weekday: 'long' })), inDay = d => pickDay(d).replace(/^T(oday|omorrow)$/, 't$1');   // inDay: in the middle of a sentence
 // HIM AND THE LITTLE ONE: baby and toddler things he can take him to. Her shifts don't matter here; his own plans, the daycare hours
 // on daycare days, and bedtime do. The little one's name, birth month and daycare hours live in the phone's settings only
 const kidName = () => String(S.prefs.kid?.name ?? '').trim().slice(0, 24);

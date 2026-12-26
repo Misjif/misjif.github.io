@@ -18,3 +18,5 @@ It goes over 3.0, or straight over 2.13.2. Nothing on your phone is cleared, and
 - A note you were typing, or something you were dragging, could be lost when the events refreshed.
 - Ages were wrong when a listing named more than one group: "preschool and children" read as 3 to 5, not 3 to 11.
 - With the phone on its side, lists line up with their headings.
+- After Android closes the app in the background, it opens on the tab you left, not always on Now.
+- A plan you took off and put back still knows it's booked.
