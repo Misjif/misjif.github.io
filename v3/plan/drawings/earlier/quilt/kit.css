@@ -1,0 +1,43 @@
+@font-face { font-family: 'Brico'; src: url(fonts/BricolageGrotesque-Bold.ttf); font-weight: 700; }
+@font-face { font-family: 'Brico'; src: url(fonts/BricolageGrotesque-Regular.ttf); font-weight: 400; }
+@font-face { font-family: 'Park'; src: url(fonts/NationalPark-Bold.ttf); font-weight: 700; }
+@font-face { font-family: 'Park'; src: url(fonts/NationalPark-Regular.ttf); font-weight: 400; }
+/* QUILT. Patchwork's pieces, sewn in straight rows.
+   One loud patch a page (the answer, with its clock), two in deeper color (getting in, the place), the rest quiet cloth with one bright drawing each.
+   Every edge lines up, pieces in a row are the same height, nothing is tilted, striped or stuck on. Six sizes of words. */
+.ph { --page: #0F1638; --page2: #0F1638; --cloth: #1B2453; --cloth2: #27316A; --ink: #F7F3EA; --soft: #C6CDEA; --mute: #9BA4CF; --line: rgba(198, 205, 234, .16);
+  --green: #0F6A54; --amber: #80510F; --coral: #96383F; --plum: #6B2B58; --teal: #14566A; --sam: #1D4474; --violet: #3B3482; --ochre: #4B3D26; --copper: #7E5233; --sky: #26498A;
+  --mint: #8FE0BE; --blue: #A9DBF7; --lav: #C6BCFF; --rose: #F6BFD8; --sand: #F6D59B; --peach: #F7B98B; --gold: #FAC552; --goldink: #2A1C00; --D: 'Park';
+  --shift: #62412F; --shift2: #4A3432; --lake: #1E3A5C; --samT: #CFE6F8; --vioT: #DAD5FF; --teaT: #CFE9EC; --pluT: #F6DCE8; --shiT: #F6E2D2; --road: #F7F3EA; --onbg: #F7F3EA; --onfg: #241A3D; --onf: brightness(.82) contrast(1.15);
+  --track: rgba(6, 12, 36, .36); --ppl: #C6BCFF; --bolt: #F7B98B; --off: .26; --warn: #F08A6C; --freeB: rgba(143, 224, 190, .18); --plumB: #6B2B58; --plumF: #FBE3EE; --hill: none; --picf: none; --nav: #0C1230; --tagB: #F7B98B; --plan: #F7F3EA; --sheet: #141C48; --wxf: none; --chip: rgba(20, 10, 30, .36); --year: #1F4A44; --yearT: #CDEBDF; --warnT: #F6A08F; --onmint: #0C3A30; --mapA: #12364C; --mapP: #174E48; --mapW: #1C5670; --mapR: #F7F3EA; --mapO: .1; --mapT: rgba(247, 243, 234, .86);
+  position: relative; width: 448px; min-height: 998px; overflow: hidden; background: var(--page); color: var(--ink); font: 400 15px/21px Roboto, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums; }
+.ph.one { height: 998px; } .ph * { box-sizing: border-box; margin: 0; } .ph b, .ph strong { font-weight: 700; } .ph svg { display: block; }
+.ph svg.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; } .ph svg.ic .f { fill: currentColor; stroke: none; }
+/* six sizes of words: 34, 26, 20, 17, 15, 13 */
+.h1 { font: 700 34px/37px var(--D); letter-spacing: -.02em; text-wrap: balance; } .h2 { font: 700 26px/30px var(--D); letter-spacing: -.016em; } .h3 { font: 700 20px/24px var(--D); letter-spacing: -.01em; } .h4 { font: 700 17px/21px var(--D); letter-spacing: -.004em; }
+.b1 { font: 400 17px/25px Roboto; } .b2 { font: 400 15px/21px Roboto; } .b3 { font: 500 13px/17px Roboto; } .soft { color: var(--soft); } .mute { color: var(--mute); }
+.pad { padding: 0 20px; } .sec { display: flex; align-items: baseline; justify-content: space-between; margin: 32px 0 12px; }
+/* a patch: one corner for all, flat color */
+.p { position: relative; border-radius: 22px; background: var(--cloth); padding: 16px; } .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.rb { width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; background: rgba(12, 17, 48, .6); color: #F7F3EA; flex: none; } .rb.f { background: var(--cloth); color: var(--ink); } .rb.on { color: var(--gold); } .rb.on svg path { fill: currentColor; }
+.btn { height: 54px; border-radius: 27px; padding: 0 22px; display: flex; gap: 10px; align-items: center; justify-content: center; font: 700 17px/22px Roboto; background: var(--cloth2); color: var(--ink); white-space: nowrap; } .btn.go { background: var(--gold); color: var(--goldink); } .btn.sm { height: 48px; padding: 0 18px; font-size: 15px; border-radius: 24px; } .btn.pale { background: #F7F3EA; color: #241A3D; }
+.sb { position: absolute; z-index: 30; top: 0; left: 0; right: 0; height: 46px; padding: 14px 24px 0; display: flex; justify-content: space-between; font: 600 14px/18px Roboto; color: #F7F3EA; } .sb i { display: flex; gap: 6px; align-items: center; height: 18px; } .sb svg { height: 13px; width: auto; fill: currentColor; }
+.home { position: absolute; z-index: 40; left: 50%; bottom: 9px; width: 124px; height: 4px; margin-left: -62px; border-radius: 2px; background: var(--ink); opacity: .7; }
+.leaf { flex: none; border-radius: 14px; overflow: hidden; background: #F7F3EA; color: #241A3D; text-align: center; } .leaf i { display: block; font: 700 13px/21px Roboto; color: #fff; } .leaf b { display: block; font: 700 26px/30px var(--D); letter-spacing: -.03em; } .leaf u { display: block; text-decoration: none; font: 500 13px/15px Roboto; color: #5D5678; } .leaf.off { background: var(--cloth2); color: var(--ink); } .leaf.off u { color: var(--soft); }
+.row { display: flex; gap: 14px; align-items: center; }
+.pill { height: 44px; border-radius: 22px; padding: 0 16px; display: inline-flex; gap: 8px; align-items: center; font: 700 15px/18px Roboto; background: var(--cloth); color: var(--ink); white-space: nowrap; } .pill.on { background: var(--onbg); color: var(--onfg); }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px; font: 700 13px/24px Roboto; }
+.scrim { position: absolute; inset: 0; }
+/* the loud patches carry their own light words in every look */
+.p[style*="--green"], .p[style*="--amber"], .p[style*="--coral"], .p[style*="--sky"], .p[style*="--shift)"], .loud { color: #F7F3EA; --ink: #F7F3EA; --soft: #D5DDF3; --cloth2: rgba(10, 14, 40, .4); --mint: #8FE0BE; --onmint: #0C3A30; --peach: #F7B98B; --blue: #A9DBF7; --lav: #C6BCFF; }
+/* one layout, three volumes: only colors change, nothing moves */
+.ph.quiet { --cloth: #182148; --cloth2: #232D5C; --green: #1D4B4B; --amber: #51463C; --coral: #5E3848; --plum: #392B52; --teal: #1C3C56; --sam: #1E3661; --violet: #2B2D62; --sky: #22396F; --shift: #4B3E46; --shift2: #342F46; --lake: #1D3152; --ochre: #2E3150;
+  --mint: #A9D6C4; --blue: #B4CDE4; --lav: #BDB8E2; --rose: #DDBCCE; --sand: #DCCBAB; --peach: #DDB9A0; --tagB: #DDB9A0; --ppl: #ACA9DA; --bolt: #D9B597; --warn: #CF9688; --gold: #E9C583; --plumB: #392B52; --plumF: #E6CBD9; --picf: saturate(.6) brightness(.88); }
+.ph.vivid { --cloth: #212C70; --cloth2: #303D92; --green: #07705A; --amber: #825008; --coral: #B4383F; --plum: #8E2C70; --teal: #0D6880; --sam: #2159A0; --violet: #4A3DBA; --sky: #2A59C4; --shift: #8A4F26; --shift2: #6B3A3E; --lake: #1F5190; --ochre: #6B4A1C; --plumB: #8E2C70; --picf: saturate(1.12);
+  --mint: #93F0C8; --rose: #FFC4DF; --lav: #D2C9FF; --ppl: #DCD5FF; --bolt: #FFC08C; --peach: #FFC08C; --tagB: #FFB27A; }
+.ph.light { --page: #E9EDF8; --page2: #E9EDF8; --cloth: #FFFFFF; --cloth2: #D8DFF4; --ink: #17204A; --soft: #47517E; --mute: #5A6493; --line: rgba(23, 32, 74, .14); --plum: #F7DDEA; --teal: #CCE7EA; --sam: #D2E4F8; --violet: #DFDAFB; --ochre: #F8E5C0; --lake: #D2E4F8; --shift2: #F5DDCA; --copper: #7E5233;
+  --mint: #0B6E51; --blue: #1D5A8C; --lav: #4F43B2; --rose: #8A2860; --sand: #74500A; --peach: #9C420D; --samT: #27466E; --vioT: #40377F; --teaT: #1A4F5A; --pluT: #6A2850; --shiT: #F6E2D2; --road: #17516A; --onbg: #17204A; --onfg: #FFFFFF; --onf: none; --track: rgba(23, 32, 74, .13); --ppl: #5A4DC2; --off: .22; --bolt: #C6551A; --warn: #D9604C;
+  --freeB: #CDEEDF; --plumB: #F7DDEA; --plumF: #7A2458; --nav: #FFFFFF; --plan: #0F6A54; --sheet: #F3F5FC; --wxf: drop-shadow(0 0 .8px rgba(23, 32, 74, .75)) saturate(1.15); --chip: #FFFFFF; --year: #CDEEDF; --yearT: #1C5443; --warnT: #B03A2B; --onmint: #FFFFFF; --mapA: #DCE5F1; --mapP: #C6E3CE; --mapW: #B4D5EE; --mapR: #FFFFFF; --mapO: .5; --mapT: #3E4A78; --shift: #7A4E30; --green: #0F6A54; }
+.ph.light .leaf { box-shadow: inset 0 0 0 1.500px rgba(23, 32, 74, .16); background: #fff; } .ph.light .leaf.off { background: #fff; color: #17204A; } .ph.light .leaf.off i { background: #55619B !important; } .ph.light .sb { color: var(--sbc, var(--ink)); } .ph.light .p[style*="dashed"] { background: rgba(255, 255, 255, .5) !important; }
+/* light: the button to press first is dark on a pale piece, and stays pale on a loud one */
+.ph.light .btn.pale { background: #17204A; color: #FFFFFF; } .ph.light .loud .btn.pale, .ph.light .p[style*="--green"] .btn.pale, .ph.light .p[style*="--amber"] .btn.pale, .ph.light .p[style*="--coral"] .btn.pale, .ph.light .p[style*="--sky"] .btn.pale, .ph.light .p[style*="--shift)"] .btn.pale { background: #F7F3EA; color: #241A3D; }

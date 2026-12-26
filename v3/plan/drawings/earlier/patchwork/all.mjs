@@ -1,0 +1,4 @@
+// every screen, at the phone's own sharpness (3 dots to a point): node all.mjs [names] [dpr]
+import { E } from './events.mjs'; import { N } from './now.mjs'; import { M as A } from './more.mjs'; import { M as B } from './more2.mjs'; import { M as C } from './more3.mjs'; import { M as D } from './more4.mjs'; import { L, light } from './light.mjs'; import { shoot } from './shot.mjs';
+export const ALL = {}; for (const [p, S] of [['ev-', E], ['now-', N], ['m-', A], ['m-', B], ['m-', C], ['m-', D], ['', L]]) for (const [k, v] of Object.entries(S)) ALL[p + k] = v;
+if (process.argv[1].endsWith('all.mjs')) { const only = process.argv[2]?.split(',').filter(Boolean); await shoot(Object.fromEntries(Object.entries(ALL).filter(([k]) => !only?.length || only.includes(k))), { dpr: +(process.argv[3] ?? 3) }); console.log(Object.keys(ALL).length, 'screens'); }

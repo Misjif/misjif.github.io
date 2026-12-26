@@ -1,0 +1,127 @@
+# The 3.0 plan: what's next, and how to build all of it
+
+Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Nothing here is built yet,** except where it says so. 3.0 itself is out: [family-events-v3.0](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.0).
+
+Brian asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
+
+<img src="pictures/screens/settings-front.jpg" width="190" alt="The options menu"> <img src="pictures/screens/widget-dial.jpg" width="190" alt="The dial widget"> <img src="pictures/screens/lock-screen-morning.jpg" width="190" alt="The lock screen"> <img src="pictures/screens/icon-held.jpg" width="190" alt="Holding the icon">
+
+**Contents:** [The parts](#the-parts) · [The order](#the-order) · [What waits on Brian](#what-waits-on-brian) · [What he asked for](#what-he-asked-for) · [How to build a part](#how-to-build-a-part) · [The rules](#the-rules) · [What's in this folder](#whats-in-this-folder)
+
+## The parts
+
+| | Part | In a sentence | Release |
+|---|---|---|---|
+| 1 | [**The options menu**](1-options.md) | One screen: the three of you, five rows, and a search that understands you | 3.1 |
+| 2 | [**The widget**](2-widget.md) | Three designs to choose from, the emails behind a real shutter, nothing lost | 3.2 |
+| 3 | [**The icon and the opening**](3-icon-and-opening.md) | An icon that is the app, and it opens by becoming your day | 3.3 |
+| 4 | [**The lock screen**](4-lock-screen.md) | The farm's fence is your day, with a lantern for now and no words | 3.3 |
+| 5 | [**On its side, on the counter**](5-on-its-side.md) | Two columns when turned; a clock with your day when it stands and charges | 3.4 |
+| 6 | [**Learning the app**](6-learning.md) | What's new once, tours as a line, and "how do I…" | 3.5 |
+| 7 | [**What other people see**](7-what-others-see.md) | Invitations that look like one, calendar entries that help you leave | 3.5 |
+| 8 | [**Everything else still open**](8-everything-else.md) | Her iPhone app, Gmail's registration, the two phones together, paintings, any town, small things, facts to check | When each is ready |
+| 9 | [**How we got here**](9-how-we-got-here.md) | The four looks before 3.0, why each was drawn, and what 3.0 kept | Done |
+
+All 178 pictures, with what each shows: [**pictures**](pictures/README.md).
+
+## The order
+
+Five releases, each with 5 to 10 changes and one phone test, as Brian's rule says. After each one he lives with it for a few days before the next starts.
+
+| | What he'll notice | Why then | Codes |
+|---|---|---|---|
+| **3.1** | 1. The one-screen front · 2. A page for each of you · 3. What needs you, on top · 4. Each notification with its own switch, a pause, quiet hours · 5. Ages, how active, naps in the car · 6. Not for us, and how far · 7. Plans in the calendar or not, the sky still or moving · 8. Find a setting · 9. Hold something to change it, and one day's nap · 10. The eight small fixes already on the branch | Every later part adds options, and needs somewhere to put them | 62, back 63 |
+| **3.2** | 1. Three designs, one per widget · 2. The shutter · 3. The next alarm · 4. The line · 5. The dial, with five buttons · 6. Five small sizes · 7. Its page: tap a part to change it · 8. Just who, for the emails | It's what he sees most. Its page lives in the new menu | 64, back 65 |
+| **3.3** | 1. The icon, themed too · 2. The opening · 3. Holding the icon · 4. The day on the fence · 5. Its switch | They're one picture, seen in four places | 66, back 67 |
+| **3.4** | 1. Two columns on its side · 2. The tabs down the edge · 3. Panels from the side · 4. The screen saver on the counter · 5. Its night clock | It touches every page's layout, so it goes in when the pages have stopped moving | 68, back 69 |
+| **3.5** | 1. What's new · 2. Learn the app as a line · 3. Ask it · 4. The missing tips · 5. Empty pages · 6. Pictures on invitations · 7. Links open the app · 8. Better words in the calendar · 9. A reminder to leave · 10. Open it from the calendar | Tips and answers point at real buttons, so they come after the buttons | 70, back 71 |
+| **Then** | Her iPhone app on 3.x · The two phones, together · Paintings · Any town | Each waits on something from Brian | |
+
+- **A part can move up** if he'd rather have it first. The one real tie: the widget's page (W9) needs the option list (S1), and holding the nap (S12) is best with the new Settings.
+- **If a release grows past 10 changes, or drags, split it.** Good places: 3.1 without finding and holding (S10, S12), which then come as 3.1.1; 3.2 with only the hill, the shutter and the alarm (W1 to W4), the line and the dial as 3.2.1.
+- **A bug on his phone goes first,** as its own small release, whatever is under way.
+
+## What waits on Brian
+
+**To choose, before anything is built.** The suggestion is what gets built if he says "go with yours".
+
+- [ ] The way into Settings: **by who it's about** (suggested), by the time of day, or in a few sentences. [Board 43](pictures/options/43-options-three-ways-in.jpg)
+- [ ] The widget: **all three, to choose from** (suggested), or only one. [Board 49](pictures/widget/49-three-widgets.jpg)
+- [ ] The icon: **One line** (suggested), the hill, or home again. [Board 53](pictures/rest/53-the-icon-and-the-opening.jpg)
+
+**To do, whenever he likes.** Nothing above waits for these.
+
+- [ ] Install 3.0, and say what's wrong or missing. It comes before all of this.
+- [ ] The one-time Google registration, so Gmail can feed the widget: [five steps](8-everything-else.md#b-gmail-on-the-widget-the-one-time-registration).
+- [ ] Say when her iPhone app may move to 3.x: [how](8-everything-else.md#a-her-iphone-app-on-3x).
+- [ ] The Firebase setup, for the two phones together: [the steps](8-everything-else.md#c-the-two-phones-together).
+
+## What he asked for
+
+In his words, so nobody has to guess later. The whole history before 3.0 is in [`PLAN.md`](../../PLAN.md).
+
+| When | What |
+|---|---|
+| 24 Dec 18:32 | "take a full polishing pass of the app, every single screen … leave no stone unturned" |
+| 24 Dec 19:49 | Some functionality "seemed lost rather than optimized to be presented in a better way", and color was lost. Break it up "in intelligent ways" |
+| 25 Dec 10:45 | Start over from the app as it is: "small changes BIG impact" |
+| 25 Dec 12:59 | "the main thing is the home page", then the events, the search, and the other main areas |
+| 25 Dec 14:41 | "let's do a total app overhaul and call this 3.0 save it into a different folder on GitHub so if I want to go back back I can" |
+| 25 Dec 14:48 | "Don't lose the high quality (ish) artwork", nor the work on color, tone, gradients and shading |
+| 25 Dec 20:48 | The options menu "needs to be less confusing … and accommodate more future options too". The widget: "don't omit functionality, keep the email integration and privacy shutter, also keep the other shortcuts like calendar, alarm, weather, etc." And: "Any other untouched areas?" |
+| 25 Dec 22:19 | Save all of it here, with a detailed plan |
+
+What that comes down to: **nothing gets lost, the artwork stays, it's easy to take in, and he can always go back.**
+
+## How to build a part
+
+1. **Read** the part's page here, [`../DESIGN.md`](../DESIGN.md), and the files it names. Look at its pictures in `pictures/screens/` and at what's there now in `pictures/now/`.
+2. **Check it's still true.** This plan was written against 3.0 on 25 December 2026. Names of functions may have moved.
+3. **Draw what isn't drawn** with [the drawing board](drawings/README.md) and show him, before building anything that looks different from what he saw.
+4. **Build it in steps.** Each step in a part ends with the app working. Commit after each with `[build only]` (about 4 minutes), and try it on the stand-in phone in a browser as you go.
+5. **Write its test with it,** as steps in `test/phone.mjs`. Each new check has to fail on the version before.
+6. **Look at it yourself** in Dark, Light and Phone colors, at 360 and 448 wide, with big text, upright and on its side.
+7. **Try the trip back:** the new version with everything set, 2.13.2 over it, the new one again. New settings only ever get added.
+8. **Release:** `test/notes.md` (short, in his words), the version and code in `app/build.gradle.kts`, a commit with `[sign]`. It builds, signs, runs the phone test and the check of the signed app and the way back, and posts the release only if all of it passes (about 33 minutes).
+9. **Afterwards,** in a push of its own with `[skip ci]`: tick the boxes here, and update the Status table and "Next" in `PLAN.md`.
+
+**Words in a commit message:**
+
+| | |
+|---|---|
+| `[skip ci]` | No build. For notes and this folder |
+| `[build only]` | Builds and checks the code. About 4 minutes |
+| `[look]` | Pictures of the widget, notifications and a few pages from the test phone, no checks |
+| `[only: words\|words]` | Only the phone test's steps whose names match. Never with `[sign]` |
+| `[sign]` | The real thing |
+| `[her phone]` | With `[sign]`: her iPhone app moves to this version too. **Only when he says** |
+
+Never push `PLAN.md`, a README or this folder in the same push as a `[sign]` commit. Builds wait for each other, and only the newest waiting one is kept, so don't push twice while one is waiting.
+
+**Where things are.** The app's pages: `../app/src/main/assets/`. What only the phone can do: `../app/src/main/java/`. The test: `../test/`. Its results land on the branch `family-events-android-3-out`. The map of every file is in [`README.md`](../../README.md) and in `PLAN.md` ("3.0: the whole app, redone").
+
+**One trap to know.** The pages are plain scripts that share one scope. Two files can't use the same name at the top, and none may be called `top`. Check for doubles before every push.
+
+## The rules
+
+From Brian and from what we learned. They hold for every part.
+
+- **This repository is public.** No family member's name, address, birth date or age, nothing else that's private about them, no key, no private link. Drawings and tests use made-up people (Sam, Anna, "Test").
+- **Nothing gets lost.** Before a page is replaced, list what it does. Tick each off on the new one.
+- **The key and the app's id never change** (`app.blackmoor.familyevents`), or the phone won't take the update.
+- **He can always go back.** Every release posts `back-to-2.13.2.apk`.
+- **The calendar's entries never leave the phone.** The little one's details never go to another one, not even hers.
+- **If a start time can't be confirmed, write only what's confirmed.** What's a guess says so.
+- **It never nags.** Two notifications a day at most, never at night, and a problem waits in Settings.
+- **5 to 10 changes a release, one phone test each.**
+
+## What's in this folder
+
+| | |
+|---|---|
+| `1-options.md` to `9-how-we-got-here.md` | The parts |
+| [`pictures/`](pictures/README.md) | All 178 pictures, with an index |
+| [`drawings/`](drawings/README.md) | The code behind the newest mockups. It runs, so new ones can be drawn with the app's own pieces. [Starting code](drawings/start) for the trickiest parts, the icon as SVG and as Android's files, and the earlier looks' code |
+| [`research/`](research) | [What was wrong with 2.13's look](research/audit-of-2.13.md), and what other apps, studies, designers and the platform guides say |
+
+**Left out on purpose,** because anyone can read this: Brian's own photo of his Home screen, the parts of the write-ups that are about him, and links to his private pages. He has those.

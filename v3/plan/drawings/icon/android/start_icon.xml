@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The opening (Android 12 and later): the line, then the light in the house comes on. 700 ms, under the 1,000 Android allows -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.6" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="M25,73Q32,69.5 41,69V56L54,44 67,56V69Q76,69.5 83,73" />
+            <group android:name="light" android:pivotX="54" android:pivotY="62" android:scaleX="0.2" android:scaleY="0.2">
+                <path android:name="glow" android:fillAlpha="0" android:pathData="M32,62a22,22 0 1,0 44,0a22,22 0 1,0 -44,0z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient android:type="radial" android:centerX="54" android:centerY="62" android:gradientRadius="22">
+                            <item android:offset="0" android:color="#CCFFD98A" />
+                            <item android:offset="1" android:color="#00FFC34D" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path android:name="dot" android:fillAlpha="0" android:fillColor="#FFFFC34D" android:pathData="M49,62a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="light">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:duration="500" android:startOffset="200" android:valueFrom="0.2" android:valueTo="1" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="scaleY" android:duration="500" android:startOffset="200" android:valueFrom="0.2" android:valueTo="1" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glow">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillAlpha" android:duration="500" android:startOffset="200" android:valueFrom="0" android:valueTo="1" />
+        </aapt:attr>
+    </target>
+    <target android:name="dot">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillAlpha" android:duration="300" android:startOffset="200" android:valueFrom="0" android:valueTo="1" />
+        </aapt:attr>
+    </target>
+</animated-vector>

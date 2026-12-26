@@ -1,0 +1,1 @@
+import { ALL } from './all.mjs'; const re = new RegExp(process.argv[2]), no = process.argv[3] ? new RegExp(process.argv[3]) : /^$/; console.log(Object.keys(ALL).filter(k => re.test(k) && !no.test(k)).join(','));

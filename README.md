@@ -6,7 +6,9 @@ What there is to do with kids in Lexington, Kentucky, as a real Android app: Lex
 
 **Going back:** each 3.x release also has `back-to-2.13.2.apk`. It goes over 3.x like any update, and nothing on the phone is cleared.
 
-**For whoever continues:** [PLAN.md](PLAN.md) has the plan, its status, and how to build, sign and release. [v3/DESIGN.md](v3/DESIGN.md) has the rules of how 3.0 looks.
+**What's coming:** [v3/plan](v3/plan/README.md) has every part planned step by step, with its pictures: the options menu, the widget, the icon, the lock screen, and the rest.
+
+**For whoever continues:** [PLAN.md](PLAN.md) has the history, the status, and how to build, sign and release. [v3/DESIGN.md](v3/DESIGN.md) has the rules of how 3.0 looks.
 
 ## What is where
 
@@ -21,6 +23,7 @@ What there is to do with kids in Lexington, Kentucky, as a real Android app: Lex
 | `web/` | The iPhone app (the same pages as a Home Screen web app), and the page a shared event opens |
 | `test/` | `phone.mjs` uses the app on an emulated phone, with real touches, against `mock.mjs`, the stand-in sites with made-up events. `release.mjs` checks the signed app and the way back to 2.13.2. `notes.md` is the release's notes |
 | `tools/` | `sign_pem.py` signs an APK, `paint/` makes the paintings |
+| `plan/` | What's next: the steps, every picture and mockup, the drawing board, the research. A change there builds nothing |
 
 `.github/workflows/family-events-3.yml` builds and tests every push that touches `v3/`; its results land on the branch `family-events-android-3-out`. (`family-events.yml` does the same for 2.13.2, on `family-events-android-out`.)
 

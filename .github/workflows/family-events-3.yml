@@ -4,7 +4,7 @@ name: Lexington Family Events 3.0
 on:
   push:
     branches: [family-events-android]
-    paths: ['v3/**', '.github/workflows/family-events-3.yml']
+    paths: ['v3/**', '!v3/plan/**', '.github/workflows/family-events-3.yml']   # the plan and its pictures build nothing
 permissions:
   contents: write
 concurrency:

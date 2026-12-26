@@ -1,0 +1,14 @@
+// what every drawing needs: the status bar, the gesture bar, and a way to put a page or a whole screen up
+window.M5 = {};
+var sbar5 = (t = '9:10') => '<div class="sb5"><span>' + t + '</span><i><svg viewBox="0 0 20 14"><path d="M10 2.4c3 0 5.7 1.2 7.7 3.1l1.1-1.2C16.500 2.100 13.400.700 10 .700S3.500 2.100 1.200 4.300l1.100 1.200C4.300 3.600 7 2.400 10 2.400zm0 4.200c1.800 0 3.400.700 4.700 1.900l1.200-1.200A8.700 8.700 0 0 0 10 5a8.700 8.700 0 0 0-5.900 2.300l1.200 1.200A6.900 6.900 0 0 1 10 6.600zm-2.600 4 2.600 2.700 2.600-2.700a3.800 3.800 0 0 0-5.200 0z"/></svg><svg viewBox="0 0 14 14"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 24 14"><path d="M3 1h15a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3zm19 4h1a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-1z"/></svg></i></div>';
+var withW = (w, fn) => { const de = document.documentElement; Object.defineProperty(de, 'clientWidth', { configurable: true, get: () => w }); try { return fn(); } finally { delete de.clientWidth; } };
+var KEYS5 = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], kb5 = () => '<div class="kb5">' + KEYS5.map((r, i) => '<div>' + (i === 2 ? '<b class="w1">' + ic('up') + '</b>' : '') + [...r].map(k => '<b>' + k + '</b>').join('') + (i === 2 ? '<b class="w1">' + ic('left') + '</b>' : '') + '</div>').join('') + '<div><b class="w2">?123</b><b class="sp"></b><b class="w2 g">' + ic('search') + '</b></div></div>';
+var m5show = n => {
+  document.getElementById('m5')?.remove(); document.getElementById('m5o')?.remove(); if (S.pnl) closePnl(); for (let i = 0; i < 8 && (S.open || S.info || S.idea); i++) FE.back(); document.documentElement.classList.remove('kb5on');
+  const o = M5[n], r = o.f(); const over = document.createElement('div'); over.id = 'm5o'; over.className = o.sbc ?? '';
+  if (o.free) { const e = document.createElement('div'); e.id = 'm5'; e.innerHTML = r; document.body.append(e); }
+  else if (r != null) { PAGES.m5 = () => r; openPage('m5'); }
+  over.innerHTML = (o.sb === 0 ? '' : sbar5(o.t)) + (o.kb ? kb5() : '') + (o.home === 0 ? '' : '<div class="home5"></div>') + (o.over ? o.over() : ''); document.body.append(over); o.after?.();
+};
+var m5tall = () => { const e = document.getElementById('m5'); return e ? 0 : Math.ceil(document.getElementById('panel').scrollHeight); };
+var m5over = () => { const root = document.getElementById('m5') ?? document.getElementById('panel'), W = innerWidth, L = []; for (const e of root.querySelectorAll('*')) { if (e.closest('svg, .grp, .crop5, .ok5, .run, .deck')) continue; const b = e.getBoundingClientRect(); if (!b.width) continue; if (b.right > W + 1 || b.left < -1) L.push('out ' + (e.className || e.tagName) + ' ' + Math.round(b.left) + '..' + Math.round(b.right)); const s = getComputedStyle(e); if ((s.overflowX === 'hidden' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1 && e.innerText?.trim()) L.push('cut ' + e.innerText.slice(0, 40)); } return [...new Set(L)].slice(0, 6); };

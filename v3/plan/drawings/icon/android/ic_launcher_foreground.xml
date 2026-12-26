@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon, in front: the hill, the one line that is also the house, and the light in it. It runs past the edges, so no gap shows when the Home screen tilts it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M24,60a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="60" android:gradientRadius="30">
+                <item android:offset="0" android:color="#AAFFD98A" />
+                <item android:offset="1" android:color="#00FFC34D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FF0A1D2A" android:pathData="M-24 87.9L-4 79Q14 71 33 70H75Q94 71 112 79L132 87.9V140H-24Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="5.6" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="M-24 87.9L-4 79Q14 71 33 70V51.5L54 33.5 75 51.5V70Q94 71 112 79L132 87.9" />
+    <path android:fillColor="#FFFFC34D" android:pathData="M47,60a7,7 0 1,0 14,0a7,7 0 1,0 -14,0z" />
+</vector>

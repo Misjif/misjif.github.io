@@ -1,0 +1,9 @@
+import { E } from './events.mjs'; import { N } from './now.mjs'; import { M as A } from './more.mjs'; import { M as B } from './more2.mjs'; import { shoot } from './shot.mjs';
+export const light = h => h.replace('<div class="ph ', '<div class="ph light ').replace(/(<div class="ph light [^"]*" style=")[^"]*"/, '$1"').replace(/rgba\(150,164,255,/g, 'rgba(92,74,170,').replace(/rgba\(206,214,255,/g, 'rgba(60,40,110,').replace(/rgba\(160,174,255,/g, 'rgba(92,74,170,').replace('linear-gradient(0deg,#0C1132 70%,rgba(12,17,50,.94))', 'linear-gradient(0deg,#FFFAF1 70%,rgba(255,250,241,.94))').replace(/color:#A9B2DE/g, 'color:#5D5678').replace(/font:700 13px\/17px Roboto;color:#FFF8EC/g, 'font:700 13px/17px Roboto;color:#241A3D').replace(/html,body\{margin:0;background:#0B1030\}/, 'html,body{margin:0;background:#FFFAF1}').replace(/color:#8FE0C6/g, 'color:#0F7A5C').replace(/#8FE0C6(?=;|">)/g, '#2FA882').replace(/color:#FFB2A3/g, 'color:#B23A3A').replace(/0 0 0 3px rgba\(255,248,236,\.9\)/g, '0 0 0 3px #fff')
+  .replace(/opacity="\.24"/g, 'opacity=".24"');
+// the chosen filter or day turns dark on paper, as it turns light on night
+export const pickDark = h => h.replace(/background:#FFF8EC;color:#2A1230(?=["'])/g, 'background:#2F2670;color:#FFF8EC');
+/* the small marks on the page itself (not on a picture) need darker ink on paper */
+const dk = h => h.replace('<div class="sb">', '<div class="sb" style="color:#241A3D">');
+export const L = { 'li-now': pickDark(light(N.a)), 'li-day': light(N.b), 'li-party': light(E.party), 'li-find': dk(pickDark(light(A.find))), 'li-week': dk(light(A.week)), 'li-ideas': dk(light(B.ideas)) };
+if (process.argv[1].endsWith('light.mjs')) await shoot(Object.fromEntries(Object.entries(L).filter(([k]) => !process.argv[2] || process.argv[2].split(',').includes(k))), { dpr: +(process.argv[3] ?? 1.5) });

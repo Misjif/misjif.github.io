@@ -1,0 +1,4 @@
+/* the same pages in other colors: a class on the phone, nothing else */
+import { E } from './events.mjs'; import { N } from './now.mjs'; import { M as M1 } from './more.mjs'; import { M as M2 } from './more2.mjs'; import { M as M3 } from './more3.mjs';
+export const as = (h, cls, st = '') => h.replace('<div class="ph ', `<div class="ph ${cls} `).replace(/(<div class="ph [^"]*" style=")/, `$1${st}`).replace('background:#0F1638}', cls === 'light' ? 'background:#E9EDF8}' : 'background:#0F1638}');
+export const L = { 'li-now': as(N.a, 'light', '--sbc:#F7F3EA;'), 'li-party': as(E.party, 'light', '--sbc:#F7F3EA;'), 'li-find': as(M1.find, 'light'), 'li-week': as(M1.week, 'light'), 'li-ideas': as(M2.ideas, 'light'), 'li-day': as(M3.ready, 'light'), 'li-plans': as(M1.plans, 'light'), 'qu-now': as(N.a, 'quiet'), 'qu-party': as(E.party, 'quiet'), 'vi-now': as(N.a, 'vivid'), 'vi-party': as(E.party, 'vivid') };

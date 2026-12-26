@@ -1,0 +1,4 @@
+// the same ruler as on today's app: words, boxes, tap sizes
+import fs from 'node:fs'; import { chromium } from 'playwright'; const src = fs.readFileSync('../cap/lib.mjs', 'utf8'), body = /export const MEASURE = \(\) => \{([\s\S]*?)\n\};/.exec(src)[1].replace(/const root = [^;]+;/, "const root = document.querySelector('.ph');"); const MEASURE = new Function(body);
+const b = await chromium.launch({ args: ['--allow-file-access-from-files'] }), p = await b.newPage({ viewport: { width: 448, height: 998 }, deviceScaleFactor: 1 }), out = [];
+for (const f of fs.readdirSync('html').filter(f => /-full\.html$/.test(f))) { await p.goto('file://./html/' + f); await p.evaluate(() => document.fonts.ready); const r = await p.evaluate(MEASURE); r.h = await p.evaluate(() => Math.round(document.querySelector('.ph').getBoundingClientRect().height)); r.name = f.replace('-full.html', ''); out.push(r); } fs.writeFileSync('measure.json', JSON.stringify(out)); await b.close();

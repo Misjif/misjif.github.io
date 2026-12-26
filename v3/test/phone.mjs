@@ -1046,7 +1046,7 @@ await step('from 2.13.2 to 3.0, and back', async () => {
     S.mine['U:x|1|600'] = { id: 'U:x|1|600', src: 'U', title: 'Backyard movie', day: t + 5, start: 1080, end: 1170, place: '3 Example Way', town: '', url: 'https://lexfun4kids.com/fe-test/x', kind: 5, tags: [], cost: 'Free', free: true }; saveMine();
     S.srcs.push({ id: 'h1', name: 'Test Hall', kind: 'ics', feed: 'https://example.com/feed.ics', page: 'https://example.com/events', at: Date.now() }); saveSrcs();
     S.tix[planIdOf('ev', a.id, a.day)] = { t: a.title, d: a.day, L: [{ id: 't1', k: 'code', w: 'ticket', who: '', c: 'TEST-1', at: Date.now() }] }; tixSave();
-    Object.assign(S.prefs, { her: 'Test', shift: 'rounder', kid: { name: 'Test', born: '2025-08', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); S.tips = { on: true, seen: { 'q-help': 1, 't-strip': 1 } }; store.set('tips', S.tips); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
+    Object.assign(S.prefs, { her: 'Test', shift: 'rounder', kid: { name: 'Test', born: '2025-05', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); S.tips = { on: true, seen: { 'q-help': 1, 't-strip': 1 } }; store.set('tips', S.tips); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
   })()`); await wait(1500); const A1 = await snap(); yes('it’s set up: ' + Object.entries(A1).map(([k, v]) => k + ' ' + (v && typeof v === 'object' ? Object.keys(v).length : v)).join(', '), Object.keys(A1.plans).length === 3 && A1.prefs.kid?.name === 'Test' && Object.keys(A1.tix ?? {}).length === 1); await shot('45a-in-2.13.2');
 
   put('3.0 goes over it', NOW);
