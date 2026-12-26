@@ -125,9 +125,9 @@ await step('backup file', async () => {
   await goTab('house'); await tap('[data-seg=settings]'); await tap('[data-act=export]', .5, .5, 3500); await shot('14b-save-backup');
   const saved = await tapWords(/^SAVE$|^Save$/i, 3000); console.log('tapped', saved); is('back in the app', top(), MAIN); await ensure();
   yes('says saved: ' + await text('#toast'), /Backup saved/.test(await text('#toast') ?? ''));
-  const files = sh('ls /sdcard/Download/ || true'); yes('file in Downloads: ' + files.replace(/\s+/g, ' '), /blackmoor-backup-.*\.json/.test(files));
+  const files = sh('ls /sdcard/Download/ || true'); yes('file in Downloads: ' + files.replace(/\s+/g, ' '), /repair-hq-backup-.*\.json/.test(files));
   await tap('label.setrow', .5, .5, 3500); await shot('15-open-backup');
-  console.log('opened', await pickIn(/^blackmoor-backup-.*\.json$/)); is('back in the app', top(), MAIN); await ensure();
+  console.log('opened', await pickIn(/^repair-hq-backup-.*\.json$/)); is('back in the app', top(), MAIN); await ensure();
   let said = ''; for (let i = 0; i < 20 && !/merged|isn't a backup/.test(said = await text('#toast') ?? ''); i++) await wait(500);   // reading a file with photos takes a moment
   yes('restore merged: ' + said, /merged/.test(said));
 });
