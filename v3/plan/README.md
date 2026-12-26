@@ -1,6 +1,6 @@
 # The 3.0 plan: what's next, and how to build all of it
 
-Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Nothing here is built yet,** except where it says so. 3.0 itself is out: [family-events-v3.0](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.0).
+Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **The first part is built** (the options menu, 3.1); the rest isn't yet. The newest version is [family-events-v3.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.1).
 
 The owner asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
 
@@ -12,7 +12,7 @@ The owner asked for this on 25 December 2026, 22:19: "Save all of this, every ta
 
 | | Part | In a sentence | Release |
 |---|---|---|---|
-| 1 | [**The options menu**](1-options.md) | One screen: the three of you, five rows, and a search that understands you | 3.1 |
+| 1 | [**The options menu**](1-options.md) | One screen: the three of you, five rows, and a search that understands you | 3.1, out |
 | 2 | [**The widget**](2-widget.md) | Three designs to choose from, the emails behind a real shutter, nothing lost | 3.2 |
 | 3 | [**The icon and the opening**](3-icon-and-opening.md) | An icon that is the app, and it opens by becoming your day | 3.3 |
 | 4 | [**The lock screen**](4-lock-screen.md) | The farm's fence is your day, with a lantern for now and no words | 3.3 |
@@ -30,18 +30,18 @@ Five releases, each with 5 to 10 changes and one phone test, as the owner's rule
 
 ### 3.1: the options menu
 
-It goes first because every later part adds options, and they need somewhere to go. [How](1-options.md)
+**Out since 26 December 2026:** [family-events-v3.1](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.1). It went first because every later part adds options, and they need somewhere to go. [How, and what came out differently](1-options.md#as-built)
 
-- [ ] The front on one screen
-- [ ] A page for each of you
-- [ ] What needs you, on top, with its fix
-- [ ] Each notification with its own switch, a pause, quiet hours
-- [ ] Ages that suit him, how active, naps in the car
-- [ ] "Not for us", and how far you'd drive
-- [ ] Plans in the calendar or not; the sky still or moving
-- [ ] Find a setting
-- [ ] Hold something to change it, and one day's nap
-- [ ] The eight small fixes already on the branch
+- [x] The front on one screen
+- [x] A page for each of you
+- [x] What needs you, on top, with its fix
+- [x] Each notification with its own switch, a pause, quiet hours
+- [x] Ages that suit him, how active, naps in the car
+- [x] "Not for us", and how far you'd drive
+- [x] Plans in the calendar or not; the sky still or moving
+- [x] Find a setting
+- [x] Hold something to change it, and one day's nap
+- [x] The eight small fixes already on the branch
 
 ### 3.2: the widget
 
@@ -106,13 +106,13 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 
 **To choose, before anything is built.** The suggestion is what gets built if he says "go with yours".
 
-- [ ] The way into Settings: **by who it's about** (suggested), by the time of day, or in a few sentences. [Board 43](pictures/options/43-options-three-ways-in.jpg)
+- [x] The way into Settings: **by who it's about** (suggested, and built in 3.1), by the time of day, or in a few sentences. He can still have either of the other two: only the front page would change. [Board 43](pictures/options/43-options-three-ways-in.jpg)
 - [ ] The widget: **all three, to choose from** (suggested), or only one. [Board 49](pictures/widget/49-three-widgets.jpg)
 - [ ] The icon: **One line** (suggested), the hill, or home again. [Board 53](pictures/rest/53-the-icon-and-the-opening.jpg)
 
 **To do, whenever he likes.** Nothing above waits for these.
 
-- [ ] Install 3.0, and say what's wrong or missing. It comes before all of this.
+- [ ] Install 3.1, and say what's wrong or missing. It comes before all of this.
 - [ ] The one-time Google registration, so Gmail can feed the widget: [five steps](8-everything-else.md#b-gmail-on-the-widget-the-one-time-registration).
 - [ ] Say when her iPhone app may move to 3.x: [how](8-everything-else.md#a-her-iphone-app-on-3x).
 - [ ] The Firebase setup, for the two phones together: [the steps](8-everything-else.md#c-the-two-phones-together).

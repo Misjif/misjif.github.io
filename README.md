@@ -12,7 +12,7 @@ What there is to do with kids in Lexington, Kentucky, as a real Android app: Lex
 
 ## What is where
 
-3.0, the whole app redone, lives in [`v3/`](v3), and work goes on there. The rest of the branch is 2.13.2, kept as it was.
+3.x, the whole app redone, lives in [`v3/`](v3), and work goes on there. The rest of the branch is 2.13.2, kept as it was.
 
 | In `v3/` | What it is |
 |---|---|
