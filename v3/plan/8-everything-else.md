@@ -4,21 +4,21 @@ Everything we've talked about that isn't built, other than the seven parts drawn
 
 | | What | Waits on |
 |---|---|---|
-| [A](#a-her-iphone-app-on-3x) | Her iPhone app on 3.x | **Brian says when** |
-| [B](#b-gmail-on-the-widget-the-one-time-registration) | Gmail on the widget: the one-time registration | **Brian, five steps** |
-| [C](#c-the-two-phones-together) | The two phones, together | **Brian, a Firebase setup** |
-| [D](#d-paintings) | Paintings | Brian, if he wants to make them |
+| [A](#a-her-iphone-app-on-3x) | Her iPhone app on 3.x | **The owner says when** |
+| [B](#b-gmail-on-the-widget-the-one-time-registration) | Gmail on the widget: the one-time registration | **The owner, five steps** |
+| [C](#c-the-two-phones-together) | The two phones, together | **The owner, a Firebase setup** |
+| [D](#d-paintings) | Paintings | The owner, if he wants to make them |
 | [E](#e-any-town) | Any town | Everything before it |
 | [F](#f-small-things-still-open) | Small things still open | Nothing, or his phone |
 | [G](#g-facts-to-check-by-hand) | Facts to check by hand | The date |
 | [H](#h-more-options-later) | More options, later | [Part 1](1-options.md) |
-| [I](#i-ideas-kept-from-the-earlier-looks) | Ideas kept from the earlier looks | Brian picks |
+| [I](#i-ideas-kept-from-the-earlier-looks) | Ideas kept from the earlier looks | The owner picks |
 
 ## A. Her iPhone app on 3.x
 
-It's made from the same pages as his (`v3/web/build.mjs`) and stays on 2.13.2 until Brian says. **Nothing moves it by itself.**
+It's made from the same pages as his (`v3/web/build.mjs`) and stays on 2.13.2 until the owner says. **Nothing moves it by itself.**
 
-- [ ] Brian says go.
+- [ ] The owner says go.
 - [ ] Before that: build it here (`node v3/web/build.mjs`), open it at an iPhone's sizes (375 × 667, 390 × 844, 430 × 932), in the three looks, paired with a stand-in, and go through every page. What only his phone can do must be hidden, not broken: the widget, notifications, his calendar, tickets, his sources.
 - [ ] A commit with `[sign] [her phone]`. The workflow then writes `family-events/` on `main`, and `e/` with it.
 - [ ] **`main` belongs to other apps, too** (`little-milestones`, `repair-hq`, a shared `.well-known`). Write only inside `family-events/`.
@@ -28,7 +28,7 @@ It's made from the same pages as his (`v3/web/build.mjs`) and stays on 2.13.2 un
 
 ## B. Gmail on the widget: the one-time registration
 
-The app's part is done since 2.13. Google has to know the app before "Sign in with Google" works. Only Brian can do this, once, and nobody else ever has to.
+The app's part is done since 2.13. Google has to know the app before "Sign in with Google" works. Only the owner can do this, once, and nobody else ever has to.
 
 - [ ] console.cloud.google.com: a new project, "Family Events".
 - [ ] APIs & Services, Library: Gmail API, Enable.
@@ -44,7 +44,7 @@ Until then the widget's emails come from the phone's own notifications, as now.
 
 What it adds: she can ask him for something and he can answer in one tap; both see events the other adds; her phone gets notifications; a plan reaches both calendars. The full design is in `PLAN.md`: "Batch 5: together" and "9. Her iPhone and shared picks".
 
-**First, Brian's setup** (about 30 minutes, in the order that makes each step useful by itself):
+**First, the owner's setup** (about 30 minutes, in the order that makes each step useful by itself):
 
 - [ ] The Firebase project "Family Events": Realtime Database (US), Anonymous sign-in, the rules from section 9. Its web config becomes the repository secret `FE_FIREBASE`. **That alone turns on pairing,** asks and shared plans while both apps are open.
 - [ ] Blaze, with a budget alert (two people stay inside what's free).
@@ -63,7 +63,7 @@ What it adds: she can ask him for something and he can answer in one tap; both s
 7. [ ] A copy of ratings, notes, Our year and settings every night, to her phone or a file. **Never** the little one's details, tickets or emails.
 8. [ ] In the new Settings: her page gets "What she can change", Notifications gets "Anna asks, or answers" ([part 1](1-options.md)).
 
-**The rule that doesn't bend: his son's details never cross.** Not in the feed, an ask, a plan, a backup or a picture.
+**The rule that doesn't bend: the little one's details never cross.** Not in the feed, an ask, a plan, a backup or a picture.
 
 ## D. Paintings
 
@@ -88,7 +88,7 @@ So a family anywhere could use it. It comes last: it changes where everything ge
 - [ ] **Tips** for the tickets he saved, where he parked, and the emails' cover: [part 6, N4](6-learning.md#n4-the-tips-that-are-missing).
 - [ ] **The countdown's buttons** can fold away when the app has other notifications up, on a phone without Live Updates. Look on his phone first.
 - [ ] **The tickets step of the phone test** is skipped after 9:30 PM, because it needs an outing later the same day. Give the test phone a fixed clock instead of the real one.
-- [ ] **Sharing a screenshot into the app** (a ticket) can't be tested on the test phone. Brian tries it once: share a picture, pick Family Events.
+- [ ] **Sharing a screenshot into the app** (a ticket) can't be tested on the test phone. The owner tries it once: share a picture, pick Family Events.
 - [ ] **3.0's eight small fixes** are on the branch and ship with 3.1. They're listed in `PLAN.md` under "Since 3.0".
 
 ## G. Facts to check by hand

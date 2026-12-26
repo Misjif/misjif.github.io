@@ -169,10 +169,10 @@ const busyOf = events => {
   return out;
 };
 // HER SHIFTS (also in his calendar): entries whose title starts with the words he confirmed mark her work days. On those days
-// family time is a window, 3:00 to 5:30 PM unless he moves it: before it she may not be home yet, after it comes bedtime
+// family time is a window, 3:00 to 5:30 PM unless he moves it
 const WIN = [900, 1050];
-const SHIFTY = /\b(work|works|shift|shifts|rounder|rounding|on call|clinic|hospital|nights?|admitter|nocturnist)\b/i;
-const shiftKey = title => String(title ?? '').split(/\s+[–—-]\s+|:\s|\s\(/)[0].trim();   // "Name work – Rounder" -> "Name work"
+const SHIFTY = /\b(work|works|shift|shifts|on call|clinic|hospital|nights?)\b/i;
+const shiftKey = title => String(title ?? '').split(/\s+[–—-]\s+|:\s|\s\(/)[0].trim();   // "Name work – Days" -> "Name work"
 const shiftTest = prefix => { const p = keyOf(prefix ?? ''); return e => !!p && (keyOf(e?.title ?? '') + ' ').startsWith(p + ' '); };
 const shiftGuess = events => {   // the shift entries he most likely means: a repeating title with a work word
   const n = new Map();

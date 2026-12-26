@@ -376,7 +376,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .box.askoff { margin: 4px 16px 12px; border-color: rgba(255, 225, 90, .3); }
 .box.askoff ul { margin: 6px 0 10px; padding-left: 18px; } .box.askoff li { margin: 4px 0; font-size: 14px; } .box.askoff b { color: var(--iffy); }
 
-/* HIM AND THEIR SON */
+/* HIM AND THE LITTLE ONE */
 .seg.mode { margin: 14px 16px 0; } .seg.mode button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; }
 .seg.mode .ic { width: 17px; height: 17px; }
 .sec.kid > .ic, .sec.kid h2 { color: var(--sky); } .st.kid { color: var(--sky); }

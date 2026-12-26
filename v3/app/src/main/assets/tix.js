@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: tickets and bookings, parking, the steps after leaving, your apps and the widget's email.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
-// Brian, 23 Dec 08:29: "save/bank/store any purchased tickets, reservations, booking information inside the app itself, tied to the
+// Asked for on 23 Dec 08:29: "save/bank/store any purchased tickets, reservations, booking information inside the app itself, tied to the
 // trip that's planned, and is part of the step by step day of action plan": leaving, driving (with parking: the closest likely open,
 // a pass, change for a meter), parked, then the walk in with every ticket popping up; viewable any time, and a little box on each
 // plan in Plans saying whether they're saved. What the pros say, built in:
@@ -264,7 +264,7 @@ const mailSetView = () => {
   return U.plain('The widget’s email', h + '<div class="in" style="margin-top:34px">' + U.note('Who, what about, and when. Never the email itself, and it’s locked on this phone.', 'lock') + '</div>', { say: on ? '' : 'Off. On, your newest emails show beside the picks, covered until you say.' });
 };
 
-// 2.12.3: THE EMAIL CHECK (Settings, The widget's email, Check it). Brian, 23 Dec 15:44: "the email on the widget STILL does not
+// 2.12.3: THE EMAIL CHECK (Settings, The widget's email, Check it). Asked for on 23 Dec 15:44: "the email on the widget STILL does not
 // work ... I need you to do a real in depth investigation". Every step an email takes to the widget could fail without a word, so this
 // asks the phone, step by step: on, Android's OK, Android running the listener (and since when), alerts from any app since (a count),
 // his email app's alerts showing now and the last ones it saw (their shape and what became of each; never who from or what about),

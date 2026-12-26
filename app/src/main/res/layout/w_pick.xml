@@ -46,7 +46,7 @@
             android:textColor="@color/w_soft2"
             android:textSize="12.5sp" />
     </LinearLayout>
-    <!-- 2.12: no round arrow. Its place at the right is a quiet spot to tap twice within a second for another idea (Brian, 23 Dec:
+    <!-- 2.12: no round arrow. Its place at the right is a quiet spot to tap twice within a second for another idea (23 Dec:
          "two taps within 1 second ... less forgiving time window = intentional"); after the first tap it says "Again". -->
     <FrameLayout
         android:id="@+id/pnext"

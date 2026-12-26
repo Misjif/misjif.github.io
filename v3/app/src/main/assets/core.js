@@ -249,7 +249,7 @@ const clashWords = b => 'Clashes with ' + (b?.title || (WEB ? theirs() + ' plans
 // her work days: her name comes from his own calendar's words (“Name work”), on the phone; without one, “her”
 const herName = () => { const p = String(S.prefs.shift ?? '').trim(), n = p.replace(/\s+(work|works|shifts?)$/i, '').trim(); return n && n !== p && n.length <= 24 ? n : ''; };
 const hers = () => (WEB ? 'your' : herName() ? herName() + '’s' : 'her');
-// her app: the other phone's owner, for “Brian’s plans”
+// her app: the other phone's owner, for “his plans” with his name
 const partner = () => S.partner || '';
 const theirs = () => (partner() ? partner() + '’s' : 'his');
 const winOf = d => S.cal?.win?.[d] ?? D.WIN, isWork = d => !!S.cal?.work?.[d];

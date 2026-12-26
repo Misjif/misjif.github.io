@@ -1,5 +1,5 @@
 'use strict';
-// Lexington Family Events 2.0: Now (1.x Today): the day, This week, him and their son, how active.
+// Lexington Family Events 2.0: Now (1.x Today): the day, This week, him and the little one, how active.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 // TODAY
 const dayModel = day => {
@@ -45,7 +45,7 @@ const hero = day => {
   const top = (isToday || day === t + 1 ? dayWord(day) + ' · ' : '') + D.sayDay(day, { weekday: 'long' }), big = D.sayDay(day, { month: 'long', day: 'numeric' });   // 1.18: the weekday up top, so the date fits on one line
   let wx = '';
   if (x) {
-    // 2.12.2 (Brian, 23 Dec: "what's the point of having a lil house with Christmas lights if data just covers it?"): the weather sits
+    // 2.12.2 (23 Dec: "what's the point of having a lil house with Christmas lights if data just covers it?"): the weather sits
     // right under the date and the painted scene below it is left clear. The four chips along the bottom (feels, high and low, rain,
     // sunset) covered the lit house; now the high and low sit under the temperature, as weather apps do, and the rest is one quiet line
     // under the sky's words: how it feels (when that differs), the chance of rain (when the words don't already say it) and sunset
@@ -70,7 +70,7 @@ const calCard = () => '<div class="callout">' + ic('calendar') + '<div><b>See wh
   (S.calState === 'blocked' ? '<button class="btn gold" data-act="settings">Open app settings</button>' : '<button class="btn gold" data-act="askcal">Allow calendar</button>') + '<button class="btn glass" data-act="nocal">Not now</button></div></div></div>';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 // THIS WEEK: three picks for the next seven days, always first on Today and on the widget. Something for the family to book ahead
-// (her days off first), a day trip for him and their son (not on a daycare day), and a place from Ideas on one of her days off.
+// (her days off first), a day trip for him and the little one (not on a daycare day), and a place from Ideas on one of her days off.
 // Each refreshes on its own; what he turned down is kept until the week changes (weeks start on Monday)
 const weekKey = () => { const t = today(); return t - ((D.partsOf(t).weekday + 6) % 7); };
 const wkState = () => { if (S.wk?.k !== weekKey()) { S.wk = { k: weekKey(), skip: { book: [], kid: [], fam: [] } }; store.set('wk', S.wk); } return S.wk; };
@@ -107,8 +107,8 @@ const weekView = () => {
     return '<div class="wk-row ' + slot + '"><button class="ev-hit" data-act="' + (o.r ? 'open' : 'wplace') + '" data-id="' + esc(o.r ? o.r.id : o.p.id) + '" data-d="' + o.d + '" aria-label="' + esc(l + ': ' + title + ', ' + when) + '"></button><div class="wk-ic">' + ic(icon) + '</div><div class="body"><span class="k">' + esc(l) + '</span><b>' + esc(title) + '</b><span class="m' + (o.u ? ' u" style="--u:' + o.u + ';--ui:' + o.ui : '') + '">' + esc(when) + '</span></div>' +
       '<button class="round sm" data-act="wnext" data-slot="' + slot + '" data-key="' + esc(o.key) + '" aria-label="' + esc('Another idea: ' + l) + '">' + ic('refresh') + '</button></div>'; }).join('') + '</section>';
 };
-// HIM AND THEIR SON: baby and toddler things he can take him to. Her shifts don't matter here; his own plans, the daycare hours
-// on daycare days, and bedtime do. The son's name, birth month and daycare hours live in the phone's settings only
+// HIM AND THE LITTLE ONE: baby and toddler things he can take him to. Her shifts don't matter here; his own plans, the daycare hours
+// on daycare days, and bedtime do. The little one's name, birth month and daycare hours live in the phone's settings only
 const kidName = () => String(S.prefs.kid?.name ?? '').trim().slice(0, 24);
 const kidLabel = () => (kidName() ? kidName() + ' & me' : 'You & your little one');
 const monthsOld = d => { const b = S.prefs.kid?.born; if (!/^\d{4}-\d{2}$/.test(b ?? '')) return null; const P = D.partsOf(d); return (P.year - +b.slice(0, 4)) * 12 + P.month - +b.slice(5, 7); };
@@ -133,7 +133,7 @@ const kidFit = r => {
   return f.s === 'clash' ? { s: 'clash', by: f.by, near } : { s: 'ok', near, car: !!r.drive && a >= 1050 };
 };
 const kidLine = k => (!k ? '' : k.s === 'care' ? '<div class="st">' + ic('clock') + 'At daycare then</div>' : k.s === 'bed' ? '<div class="st out">' + ic('alert') + 'Too close to bedtime</div>' : k.near ? '<div class="st kid">' + ic('smile') + esc(k.near) + '</div>' : k.car ? '<div class="st kid">' + ic('car') + 'From the car: fine before bed, even in pajamas</div>' : '');
-// on her work day, before the family window, Today opens on his and their son's side; a tap switches
+// on her work day, before the family window, Today opens on his and the little one's side; a tap switches
 const modeOf = sel => (WEB ? 'family' : (S.mode?.d === sel ? S.mode.m : null) ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family'));
 const modeSeg = md => '<div class="seg mode" role="tablist" aria-label="Who’s going">' + [['family', 'Family', 'people'], ['kid', kidLabel(), 'smile']].map(([k, l, i]) => '<button data-act="mode" data-m="' + k + '" role="tab" aria-selected="' + (md === k) + '"' + (md === k ? ' class="on"' : '') + '>' + ic(i) + esc(l) + '</button>').join('') + '</div>';
 const kidSetup = () => {

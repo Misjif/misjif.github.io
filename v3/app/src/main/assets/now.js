@@ -38,7 +38,7 @@ const tidbits = (day, m) => {
 };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 // THIS WEEK: three picks for the next seven days, always first on Today and on the widget. Something for the family to book ahead
-// (her days off first), a day trip for him and their son (not on a daycare day), and a place from Ideas on one of her days off.
+// (her days off first), a day trip for him and the little one (not on a daycare day), and a place from Ideas on one of her days off.
 // Each refreshes on its own; what he turned down is kept until the week changes (weeks start on Monday)
 const weekKey = () => { const t = today(); return t - ((D.partsOf(t).weekday + 6) % 7); };
 const wkState = () => { if (S.wk?.k !== weekKey()) { S.wk = { k: weekKey(), skip: { book: [], kid: [], fam: [] } }; store.set('wk', S.wk); } return S.wk; };
@@ -66,8 +66,8 @@ const takeWidgetSkips = () => { try { const w = JSON.parse(A?.weekSkips?.() ?? '
 const takeWidgetStars = () => { try { const q = JSON.parse(A?.widgetStars?.() ?? 'null'); if (!q) return; let n = 0; for (const id in q) { const r = S.events.find(x => x.id === id); if (q[id] && r && !S.saved[id]) { S.saved[id] = r; n++; } else if (!q[id] && S.saved[id]) { delete S.saved[id]; n++; } } if (n) { store.set('saved', S.saved); toWidget(); } } catch (e) { console.log('widget stars: ' + e); } };
 const WSLOTS = [['book', 'Book ahead', 'signup'], ['kid', null, 'smile'], ['fam', 'Family day out', 'people']];   // the widget's three
 const pickDay = d => (d === today() ? 'Today' : d === today() + 1 ? 'Tomorrow' : D.sayDay(d, { weekday: 'long' }));
-// HIM AND THEIR SON: baby and toddler things he can take him to. Her shifts don't matter here; his own plans, the daycare hours
-// on daycare days, and bedtime do. The son's name, birth month and daycare hours live in the phone's settings only
+// HIM AND THE LITTLE ONE: baby and toddler things he can take him to. Her shifts don't matter here; his own plans, the daycare hours
+// on daycare days, and bedtime do. The little one's name, birth month and daycare hours live in the phone's settings only
 const kidName = () => String(S.prefs.kid?.name ?? '').trim().slice(0, 24);
 const kidLabel = () => (kidName() ? kidName() + ' & me' : 'You & your little one');
 const monthsOld = d => { const b = S.prefs.kid?.born; if (!/^\d{4}-\d{2}$/.test(b ?? '')) return null; const P = D.partsOf(d); return (P.year - +b.slice(0, 4)) * 12 + P.month - +b.slice(5, 7); };
@@ -88,7 +88,7 @@ const kidFit = r => {
   const f = S.cal ? D.fitOf(r, { ...S.cal, work: {} }) : { s: '?' };
   return f.s === 'clash' ? { s: 'clash', by: f.by, near } : { s: 'ok', near, car: !!r.drive && a >= 1050 };
 };
-// on her work day, before the family window, Today opens on his and their son's side; a tap switches
+// on her work day, before the family window, Today opens on his and the little one's side; a tap switches
 const modeOf = sel => (WEB ? 'family' : (S.mode?.d === sel ? S.mode.m : null) ?? (isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family'));
 // the events for the two of you that day: ones made for little ones, that miss daycare, bedtime and your own plans
 const kidDay = day => { const out = { ok: [], care: [], bed: [], clash: [] }; for (const r of live().filter(r => r.day === day && !r.deal).sort(byTime)) { const k = kidFit(r); if (k) out[k.s === 'ok' ? 'ok' : k.s === 'care' ? 'care' : k.s === 'bed' ? 'bed' : 'clash'].push({ r, k }); } return out; };

@@ -69,7 +69,7 @@ const outSteps = pl => {
     if (ap) L.push({ k: 'tixapp', at: lv - 15, w: 'open your tickets in ' + (ap.n || 'their app') + ' once, while you have signal, so they load', done: !!pl.steps?.tixapp });   // 2.12: a code that changes every few seconds
     L.push({ k: 'dress', at: lv - 10, w: coldFor(pl) ? 'coats, hats and shoes' : little() ? 'shoes on, a fresh diaper' : 'shoes on', done: !!pl.steps?.dress });
     L.push({ k: 'door', at: lv, w: 'out the door' + (pl.lot ? ' to ' + pl.lot.n : '') + (driveOf(pl) >= 30 ? ', about ' + driveOf(pl) + ' min in the car' : ''), done: !!pl.gone });
-    if (!drive) {   // 2.12 (Brian, 23 Dec): then parked, then the walk in, with the tickets coming up
+    if (!drive) {   // 2.12 (23 Dec): then parked, then the walk in, with the tickets coming up
       L.push({ k: 'park', at: lv + driveOf(pl), w: 'park' + (pl.lot ? ' at ' + pl.lot.n : '') + (pl.spot ? ' (' + pl.spot + ')' : ''), done: !!pl.parked });
       L.push({ k: 'walk', at: lv + driveOf(pl) + 5, w: 'walk in' + (tx.length ? ': your ' + (tx.length > 1 ? 'tickets come' : 'ticket comes') + ' up' : ''), done: !!pl.inside });
     }

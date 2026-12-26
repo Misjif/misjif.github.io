@@ -196,7 +196,7 @@ const toNudges = () => { if (!A?.nudges) return; try { const j = JSON.stringify(
 // a "Keep it empty" tapped on a notification, with the app closed
 const takeRest = () => { try { const q = JSON.parse(A?.takeRest?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const sat of q) if (Number.isInteger(sat) && !plansOn(sat).length && !plansOn(sat + 1).length) S.rest[sat] = { at: now() }; savePlans(); } catch (e) { console.log('rest: ' + e.message); } };
 
-// 2.8: YOUR PLANS (Brian, 22 Dec 20:49: "a screen or section or tab that shows a list of bubbles or boxes, vertically by month of all
+// 2.8: YOUR PLANS (22 Dec 20:49: "a screen or section or tab that shows a list of bubbles or boxes, vertically by month of all
 // planned events, that you can easily click on and plan them, modify them, etc. as needed, and view the actual event page").
 // Every plan from today on, by month. A tap opens its page (the event's or the place's), where it moves, changes hands or comes off;
 // a maybe becomes a yes right here, Get ready is a tap away in its last week, and taking one off asks for a second tap.
@@ -219,7 +219,7 @@ const planTile = p => {
     (WEB ? '' : '<div class="ptile-acts">' + (p.maybe ? '<button class="btn gold sm" data-act="mkyes" data-p="' + esc(p.id) + '">' + ic('check') + 'Make it a yes</button>' : p.day - today() <= 7 && can ? '<button class="btn glass sm" data-act="outing" data-p="' + esc(p.id) + '">' + ic('bag') + 'Get ready</button>' : '') +
       '<button class="linkbtn' + (drop ? ' warn' : '') + '" data-act="pdrop" data-p="' + esc(p.id) + '">' + (drop ? 'Tap again to take it off' : p.maybe ? 'Take it off' : 'Not going') + '</button></div>') + '</div>';
 };
-// 2.11: it's a tab of its own, Plans (Brian, 23 Dec 07:13: "where is the easy access tab where it banks all planned events"); the bar
+// 2.11: it's a tab of its own, Plans (23 Dec 07:13: "where is the easy access tab where it banks all planned events"); the bar
 // on Now still opens it
 const plansPage = () => {
   const L = upPlans(), m = L.filter(p => p.maybe).length;

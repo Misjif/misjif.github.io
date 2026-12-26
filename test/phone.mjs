@@ -108,7 +108,7 @@ await step('her work days', async () => {
   // two made-up shifts, in three and four days, 7 AM to 4 PM, named the way his calendar names hers
   const cal = (sh('content query --uri content://com.android.calendar/calendars --projection _id:account_name').match(/_id=(\d+), account_name=test/) ?? [])[1];
   const t = await js('D.dayOf(Date.now())'), d3 = t + 3, d4 = t + 4;
-  for (const d of [d3, d4]) { const [a, b] = await js(`[D.msOf(${d}, 420), D.msOf(${d}, 960)]`); sh(`content insert --uri content://com.android.calendar/events --bind calendar_id:i:${cal} --bind title:s:Test\\ work\\ -\\ Rounder --bind dtstart:l:${a} --bind dtend:l:${b} --bind eventTimezone:s:America/New_York`); }
+  for (const d of [d3, d4]) { const [a, b] = await js(`[D.msOf(${d}, 420), D.msOf(${d}, 960)]`); sh(`content insert --uri content://com.android.calendar/events --bind calendar_id:i:${cal} --bind title:s:Test\\ work\\ -\\ Days --bind dtstart:l:${a} --bind dtend:l:${b} --bind eventTimezone:s:America/New_York`); }
   await js('FE.readCalendar().then(() => FE.paint())'); await wait(1200); await js('scrollTo(0, 0)');
   is('the app asks whether they are her shifts', await js('FE.S.cal && FE.S.cal.guess && [FE.S.cal.guess.key, FE.S.cal.guess.n]'), ['Test work', 2]);
   await shot('04b-her-shifts-question'); await tap('[data-act=shiftyes]', .5, .5, 1500);
@@ -122,7 +122,7 @@ await step('her work days', async () => {
   yes('the evening lights are out (bedtime)', await js(`FE.S.events.some(r => r.day === ${d4} && /Winter Lights/.test(r.title) && D.fitOf(r, FE.S.cal).why === 'bed')`));
   yes('in three days, nothing is a plain open', (await fits(d3)).every(x => /: (out|iffy|clash)$/.test(x)));
   await tap(`.tile[data-d="${d4}"]`, .5, .5, 1200);
-  await tap('.seg.mode [data-m=family]', .5, .5, 900);   // her work days open on his son's side; the family view is one tap away
+  await tap('.seg.mode [data-m=family]', .5, .5, 900);   // her work days open on the little one's side; the family view is one tap away
   yes('her work day has its yellow line: ' + await text('.workbar'), /work day/.test(await text('.workbar') ?? '') && /3 – 5:30 PM/.test(await text('.workbar') ?? ''));
   yes('the iffy event is in yellow', await js('!!document.querySelector(".ev .st.iffy")')); await shot('04c-her-work-day');
   await tap('.sec.fold.out', .5, .5, 900); yes('the rest is in red, with why', await js('[...document.querySelectorAll(".ev .st.out")].length > 0')); await shot('04d-not-for-the-family');
@@ -202,7 +202,7 @@ await step('find: places, a shared link, the map', async () => {
   await js('document.querySelector("[data-act=lkadd]").scrollIntoView({ block: "center" })'); await wait(400); await tap('[data-act=lkadd]', .5, .5, 1800);
   yes('Add it: the new event’s page: ' + await text('.sheet-body h1'), await js('!!FE.S.open && FE.S.open.startsWith("U:")') && /Nutcracker/.test(await text('.sheet-body h1') ?? ''));
   await back(); yes('…and Back to Find', await js('document.getElementById("sheet").hidden && location.hash === "#explore"'));
-  // 2.13: Add from a link from Find: the box first, nothing read until Read it (Brian, 23 Dec 20:08: "all it did was nothing at all. It
+  // 2.13: Add from a link from Find: the box first, nothing read until Read it (23 Dec 20:08: "all it did was nothing at all. It
   // didn't even let me try and paste the link ... Just seemed to auto fail"); the reasons a page won't open, in words; and a Google Maps
   // route's link becomes a tour (20:12: the Christmas light tour "as an event", "the full gps route"; 20:20: "keep the full route as a
   // one click Google maps link")
@@ -365,10 +365,10 @@ await step('a little one, and how active', async () => {
   await back(); await tap('.sec.fold.big', .5, .5, 600); await back(); is('Back goes to today', await js('FE.S.sel'), null);
 });
 
-await step('you and your son', async () => {
+await step('you and the little one', async () => {
   const d4 = await js('D.dayOf(Date.now()) + 4');
   await js('scrollTo(0, 0)'); await tap(`.tile[data-d="${d4}"]`, .5, .5, 1200);
-  is('her work day opens on his and his son’s side', await js('document.querySelector(".seg.mode .on")?.dataset.m'), 'kid');
+  is('her work day opens on his and the little one’s side', await js('document.querySelector(".seg.mode .on")?.dataset.m'), 'kid');
   yes('the first time, it asks for the name, birthday and daycare', await js('!!document.querySelector(".callout.kidset")'));
   const born = await js('(() => { const P = D.partsOf(D.dayOf(Date.now()) - 365); return [String(P.month).padStart(2, "0"), String(P.year)]; })()');
   await js(`(() => { document.getElementById('kname').value = 'Test'; document.getElementById('kmon').value = '${born[0]}'; document.getElementById('kyear').value = '${born[1]}'; })()`);
@@ -884,7 +884,7 @@ await step('the widget’s email', async () => {
   sh(`cmd notification allow_listener ${PKG}/${PKG}.MailListener`); await wait(1000);
   is('the email app: the shell, standing in for Gmail', await js('FamilyAndroid.widgetTap("mail", "com.android.shell")'), true);
   await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(1000);
-  // 2.12.2: the cover works on its own, with no email yet, every time (Brian found 2.12.1's only over emails: with none, no swipe,
+  // 2.12.2: the cover works on its own, with no email yet, every time (the owner found 2.12.1's only over emails: with none, no swipe,
   // no tap and no eye; "its function needs to be solely tied to itself, not to any emails"): each way, open and closed twice
   let xml;
   const empty = (x) => !!findAll(x, /^No new email yet/)[0], tapOn = async (re) => { const f = findAll(xml, re)[0]; if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(2000); xml = ui(); } return !!f; };
@@ -943,7 +943,7 @@ await step('the widget’s email', async () => {
     if (list2) { const x = (list2[0] + list2[2]) >> 1, h = list2[3] - list2[1]; sh(`input swipe ${x} ${list2[1] + 8} ${x} ${list2[3] + h} 150`); await wait(1800); xml = ui(); }
     yes('…and a swipe down slides the cover back', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]);
   }
-  // 2.12.3: THE CHECK (Brian, 23 Dec 15:44: emails never showed on his phone): what the phone says, step by step; a long-text alert
+  // 2.12.3: THE CHECK (23 Dec 15:44: emails never showed on his phone): what the phone says, step by step; a long-text alert
   // (the shape Gmail's take); the test email end to end; and Android stopping the listener, which the check shows and Restart undoes
   await ensure();
   let chk = JSON.parse(await js('FamilyAndroid.mailCheck()'));
@@ -971,7 +971,7 @@ await step('the widget’s email', async () => {
   await js('for (let i = 0; i < 6 && (FE.S.open || FE.S.info || FE.S.idea); i++) FE.back()'); await wait(500);
 });
 
-// 2.13: THE WIDGET'S EMAIL FROM GMAIL ITSELF (Brian, 23 Dec 20:02: "I just go to settings and sign into my Gmail from there"). Sign in
+// 2.13: THE WIDGET'S EMAIL FROM GMAIL ITSELF (23 Dec 20:02: "I just go to settings and sign into my Gmail from there"). Sign in
 // with Google calls Google's own sheet (this test phone has no Google account and the test build isn't registered with Google, so
 // Google says no, and the page has to say why); Gmail's replies, made up (test builds only), go through the same steps to the widget
 // with Notification access off: the newest three of Primary, headers only, nothing asked for twice; Gmail off in the Google project,

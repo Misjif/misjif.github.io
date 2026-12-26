@@ -23,14 +23,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 2.12: THE WIDGET'S EMAIL (Brian, 23 Dec 08:29: "the most recent 1-3 emails ... on the widget", with a privacy shutter). No sign-in:
+ * 2.12: THE WIDGET'S EMAIL (23 Dec 08:29: "the most recent 1-3 emails ... on the widget", with a privacy shutter). No sign-in:
  * with Notification access turned on for this app, it reads the new-mail alerts of the one email app he picks (Gmail unless he picks
  * another), and of the one account he picks if he has more than one. It keeps only who it's from, the subject and when, for the
  * newest three, sealed on the phone (Sealed, "mail"); never the email's words, never sent anywhere. Every other app's alerts are
  * ignored. A tap on an email on the widget opens that email through the alert's own link while the phone still has it (MailOpen),
  * else the email app. Turning it off in Settings forgets what was kept.
  *
- * 2.12.3 (Brian, 23 Dec 15:44: "the email on the widget STILL does not work, I've gotten multiple emails and they never show"):
+ * 2.12.3 (23 Dec 15:44: "the email on the widget STILL does not work, I've gotten multiple emails and they never show"):
  * every step that could fail did so without a word, so there was no way to tell from his phone which one did. Now:
  * - THE CHECK (Settings, The widget's email, Check it; `check`): whether Android has it listening and since when, how many alerts
  *   from any app it has seen since (a count only), and for each of his email app's alerts its shape and what became of it (kept, or

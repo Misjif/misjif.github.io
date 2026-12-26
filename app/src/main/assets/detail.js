@@ -70,7 +70,7 @@ const DETAIL_ACTS = {
   ibooked: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, booked: true }; if (pl.src === 'ev') { const r = find(pl.ref); if (r) { S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); } } savePlans(); toast('Booked'); paint(); },
 };
 
-// 2.10: THE PAGE IN QUESTIONS (Brian, 22 Dec 22:59). At a glance first: the answers to what's asked first, each a tap from its details. Then
+// 2.10: THE PAGE IN QUESTIONS (22 Dec 22:59). At a glance first: the answers to what's asked first, each a tap from its details. Then
 // one section per question, in the same order on every page: Your plan (once planned), When, Where, What to expect, About. Each section's
 // heading is its answer, under a small word for the question; each kind of information has its own look (tiles, a timeline, rows, meters,
 // text); the why and the background fold away, and stay open or shut as he left them. (NN/g: the inverted pyramid, layer-cake scanning,
@@ -113,7 +113,7 @@ const PTIP = [
 const placeKnow = p => (p.tips ?? []).map(s => { const m = PTIP.find(([, re]) => re.test(s)); return m ? { g: m[0], i: m[2], s } : { g: 'more', i: 'sparkle', s }; });
 
 // 2.11: A PLANNED PAGE'S BAR (an event's or a place's): the calendar (or Planned), its arrow, and Invite. The arrow's menu takes it off
-// (Brian, 23 Dec 07:13: "a somewhat easy way to cancel the event and remove it from my Google calendar"): two taps, as Plan it's other ways
+// (23 Dec 07:13: "a somewhat easy way to cancel the event and remove it from my Google calendar"): two taps, as Plan it's other ways
 const plannedBar = (mid, plan, inv) => {
   const open = S.evMore === mid, pid = esc(plan.id), cal = plan.cal && !plan.maybe;
   const menu = open ? '<div class="evmenu" role="menu"><button role="menuitem" class="no" data-act="unplan" data-p="' + pid + '">' + ic('calx') + '<span><b>' + (plan.maybe ? 'Take it off' : 'Not going') + '</b><i>' + (cal ? 'Off your plans, and off your calendar' : 'Off your plans') + '</i></span></button></div>' : '';

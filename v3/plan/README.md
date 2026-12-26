@@ -2,11 +2,11 @@
 
 Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Nothing here is built yet,** except where it says so. 3.0 itself is out: [family-events-v3.0](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.0).
 
-Brian asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
+The owner asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
 
 <img src="pictures/screens/settings-front.jpg" width="175" alt="The options menu"> <img src="pictures/screens/widget-dial.jpg" width="175" alt="The dial widget"> <img src="pictures/screens/lock-screen-morning.jpg" width="175" alt="The lock screen"> <img src="pictures/screens/icon-held.jpg" width="175" alt="Holding the icon">
 
-**Contents:** [The parts](#the-parts) · [The order](#the-order) · [What waits on Brian](#what-waits-on-brian) · [What he asked for](#what-he-asked-for) · [How to build a part](#how-to-build-a-part) · [The rules](#the-rules) · [What's in this folder](#whats-in-this-folder)
+**Contents:** [The parts](#the-parts) · [The order](#the-order) · [What waits on the owner](#what-waits-on-the-owner) · [What he asked for](#what-he-asked-for) · [How to build a part](#how-to-build-a-part) · [The rules](#the-rules) · [What's in this folder](#whats-in-this-folder)
 
 ## The parts
 
@@ -26,7 +26,7 @@ All 178 pictures, with what each shows: [**pictures**](pictures/README.md).
 
 ## The order
 
-Five releases, each with 5 to 10 changes and one phone test, as Brian's rule says. After each one he lives with it for a few days before the next starts.
+Five releases, each with 5 to 10 changes and one phone test, as the owner's rule says. After each one he lives with it for a few days before the next starts.
 
 ### 3.1: the options menu
 
@@ -93,7 +93,7 @@ Tips and answers point at real buttons, so they come after the buttons. [How](6-
 
 ### Then
 
-Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits on something from Brian. [What, and how](8-everything-else.md)
+Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits on something from the owner. [What, and how](8-everything-else.md)
 
 ### Rules for the order
 
@@ -102,7 +102,7 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 - **A bug on his phone goes first,** as its own small release, whatever is under way.
 - **Version codes:** each release takes two, its own and one higher for the way back. 3.0 was 60 and 61, so 3.1 is 62 and 63, 3.2 is 64 and 65, and so on. A small release in between takes the next two.
 
-## What waits on Brian
+## What waits on the owner
 
 **To choose, before anything is built.** The suggestion is what gets built if he says "go with yours".
 
@@ -165,7 +165,7 @@ Never push `PLAN.md`, a README or this folder in the same push as a `[sign]` com
 
 ## The rules
 
-From Brian and from what we learned. They hold for every part.
+From the owner and from what we learned. They hold for every part.
 
 - **This repository is public.** No family member's name, address, birth date or age, nothing else that's private about them, no key, no private link. Drawings and tests use made-up people (Sam, Anna, "Test").
 - **Nothing gets lost.** Before a page is replaced, list what it does. Tick each off on the new one.
@@ -185,4 +185,4 @@ From Brian and from what we learned. They hold for every part.
 | [`drawings/`](drawings/README.md) | The code behind the newest mockups. It runs, so new ones can be drawn with the app's own pieces. [Starting code](drawings/start) for the trickiest parts, the icon as SVG and as Android's files, and the earlier looks' code |
 | [`research/`](research) | [What was wrong with 2.13's look](research/audit-of-2.13.md), and what other apps, studies, designers and the platform guides say |
 
-**Left out on purpose,** because anyone can read this: Brian's own photo of his Home screen, the parts of the write-ups that are about him, and links to his private pages. He has those.
+**Left out on purpose,** because anyone can read this: a photo of a real Home screen, and links to private pages.

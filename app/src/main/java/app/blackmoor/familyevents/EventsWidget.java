@@ -374,7 +374,7 @@ public class EventsWidget extends AppWidgetProvider {
 
     /** 2.12: THE EMAILS beside the picks: the newest one to three (his pick), under a cover that opens his way (a tap on it, the corner
      *  button, or a swipe up in a list) and comes back by itself. Short widgets give each email one line; taller ones two.
-     *  2.12.2: the cover is there whether or not any email has come (Brian, 23 Dec: "its function needs to be solely tied to itself,
+     *  2.12.2: the cover is there whether or not any email has come (23 Dec: "its function needs to be solely tied to itself,
      *  not to any emails"): 2.12.1 drew it only over emails, so with none the swipe had nothing to slide to, a tap had no cover to open
      *  and the corner had no eye. It's clear now, the widget's own background with the envelope and how it opens on it ("the same as
      *  the background it covers so it blends in"); what's under it, the emails or "No new email yet", sits on the glass box. */
@@ -642,7 +642,7 @@ public class EventsWidget extends AppWidgetProvider {
         if (age > 24 * HOUR) line += " · events from " + (age > 48 * HOUR ? (age / (24 * HOUR)) + " days ago" : "yesterday");
         v.setTextViewText(R.id.title, line);
         // 1.13: an outing today: "Leave in 25 min · Storytime", then "Time to leave", then "On now"; a tap opens it.
-        // 2.11: beside the date, not in its place (Brian, 23 Dec 07:15: "I still want to see date and time and for it to open my preferred
+        // 2.11: beside the date, not in its place (23 Dec 07:15: "I still want to see date and time and for it to open my preferred
         // calendar app"): the date keeps its tap (Nori, or his pick), the outing has its own. Narrow, the short date and just when
         JSONObject trip = isToday ? model.optJSONObject("out") : null;
         long ms = System.currentTimeMillis();
@@ -821,7 +821,7 @@ public class EventsWidget extends AppWidgetProvider {
             } else {
             int out = day == null ? 0 : day.optInt("out");
             if (work) {
-                List<JSONObject> kid = live(day, "kid", isToday, clock);   // his and their son's things that day, first
+                List<JSONObject> kid = live(day, "kid", isToday, clock);   // his and the little one's things that day, first
                 if (!kid.isEmpty()) {
                     rows.add(head(c, day.optString("kl", "You & your little one") + " · " + kid.size(), R.drawable.wi_users, SKY, false)); taps.add(new Tap(null, sel, null)); keys.add(8L);
                     for (JSONObject e : kid) { rows.add(row(c, e, false, 0)); taps.add(new Tap(e.optString("id"), sel, null)); keys.add(((long) e.optString("id").hashCode() << 8) + 4); }

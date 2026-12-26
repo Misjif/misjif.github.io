@@ -88,7 +88,7 @@ await step('the calendar', async () => {
 await step('her work days', async () => {
   // two made-up shifts, in three and four days, 7 AM to 4 PM, named the way his calendar names hers
   const t = await js('D.dayOf(Date.now())'), d3 = t + 3, d4 = t + 4;
-  for (const d of [d3, d4]) { const [a, b] = await js(`[D.msOf(${d}, 420), D.msOf(${d}, 960)]`); await event('Test work - Rounder', a, b); }
+  for (const d of [d3, d4]) { const [a, b] = await js(`[D.msOf(${d}, 420), D.msOf(${d}, 960)]`); await event('Test work - Days', a, b); }
   await tab('today', 500); await js('FE.readCalendar().then(() => FE.paint())'); await wait(1200);
   is('the app finds what may be her shifts', await js('FE.S.cal && FE.S.cal.guess && [FE.S.cal.guess.key, FE.S.cal.guess.n]'), ['Test work', 2]);
   await tap('#view [data-act=setup]', .5, .5, 1000); if (await has('#panel [data-act=askcal]') || !(await has('#panel [data-act=shiftyes]'))) await tap('#panel [data-act=sunext]', .5, .5, 1000);
@@ -321,7 +321,7 @@ await step('a little one, and how active', async () => {
 });
 
 // 3.0: the little one's own page (Settings, and Who's going?): name, birth month, nap, bedtime, daycare
-await step('you and your son', async () => {
+await step('you and the little one', async () => {
   const d4 = await js('D.dayOf(Date.now()) + 4'); await tab('today', 500); await wday(d4, 1000); if (!/You two/.test(await text('#view [data-act=who]') ?? '')) await js(`FE.ACTS.mode({ dataset: { m: 'kid', d: '${d4}' } })`);
   await tap('#view [data-act=who]', .5, .5, 900); await tap('#pnl [data-act=kidopen]', .5, .5, 1200); yes('his details have a page', await js('FE.S.info === "kid" && !!document.getElementById("kname")')); await shot('12e0-his-details');
   const born = await js('(() => { const P = D.partsOf(D.dayOf(Date.now()) - 365); return [String(P.month).padStart(2, "0"), String(P.year)]; })()');
@@ -723,7 +723,7 @@ await step('the widget’s email', async () => {
   if (FAKE) return skip('the widget’s email: only on Android');
   await tab('today', 500); sh(`cmd notification allow_listener ${PKG}/${PKG}.MailListener`); await wait(1000);
   is('the email app: the shell, standing in for Gmail', await js('FamilyAndroid.widgetTap("mail", "com.android.shell")'), true); await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); await wait(1000);
-  // 2.12.2: the cover works on its own, with no email yet, every time (Brian: "its function needs to be solely tied to itself, not to any emails"): each way, open and closed twice
+  // 2.12.2: the cover works on its own, with no email yet, every time (asked for: "its function needs to be solely tied to itself, not to any emails"): each way, open and closed twice
   let xml; const empty = x => !!findAll(x, /^No new email yet/)[0], tapOn = async re => { const f = findAll(xml, re)[0]; if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(2000); xml = ui(); } return !!f; };
   await key('HOME', 800); await lab('374x204', 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail-empty.xml`, xml);
   yes('no email yet: the cover is there anyway, and nothing under it shows', !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !empty(xml)); await shot('32a-widget-email-empty-covered');
@@ -1046,14 +1046,14 @@ await step('from 2.13.2 to 3.0, and back', async () => {
     S.mine['U:x|1|600'] = { id: 'U:x|1|600', src: 'U', title: 'Backyard movie', day: t + 5, start: 1080, end: 1170, place: '3 Example Way', town: '', url: 'https://lexfun4kids.com/fe-test/x', kind: 5, tags: [], cost: 'Free', free: true }; saveMine();
     S.srcs.push({ id: 'h1', name: 'Test Hall', kind: 'ics', feed: 'https://example.com/feed.ics', page: 'https://example.com/events', at: Date.now() }); saveSrcs();
     S.tix[planIdOf('ev', a.id, a.day)] = { t: a.title, d: a.day, L: [{ id: 't1', k: 'code', w: 'ticket', who: '', c: 'TEST-1', at: Date.now() }] }; tixSave();
-    Object.assign(S.prefs, { her: 'Test', shift: 'rounder', kid: { name: 'Test', born: '2025-05', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); S.tips = { on: true, seen: { 'q-help': 1, 't-strip': 1 } }; store.set('tips', S.tips); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
+    Object.assign(S.prefs, { her: 'Test', shift: 'desk', kid: { name: 'Test', born: '2025-05', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); S.tips = { on: true, seen: { 'q-help': 1, 't-strip': 1 } }; store.set('tips', S.tips); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
   })()`); await wait(1500); const A1 = await snap(); yes('it’s set up: ' + Object.entries(A1).map(([k, v]) => k + ' ' + (v && typeof v === 'object' ? Object.keys(v).length : v)).join(', '), Object.keys(A1.plans).length === 3 && A1.prefs.kid?.name === 'Test' && Object.keys(A1.tix ?? {}).length === 1); await shot('45a-in-2.13.2');
 
   put('3.0 goes over it', NOW);
   // his Home screen, before he has opened 3.0: the widget has only 2.13.2's news, and says nothing that isn't so
   if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326,374x70,179x204', 2000); const x = ui(); yes('the widget, before 3.0 has been opened: ' + (findAll(x, /^Filling this in/)[0]?.t ?? ''), findAll(x, /^Filling this in$/).length >= 3 && !/Nothing left today/.test(x) && findAll(x, /Open the weather forecast$/).length >= 3); await shot('45a2-widget-before-opening'); }
   yes('3.0 starts and loads', await open(true)); await until('!!document.querySelector("#tour .tipw")', 9000); is('…says so once, in the first of a few tips', [await text('#tour .tipw h2'), await js('tour?.L.length ?? 0')], ['This is 3.0', 5]); await shot('45-this-is-3.0'); await js('FE.ACTS.toff({ dataset: {} })'); is('…and is 3.0', await js('FamilyAndroid.version()'), '3.0');
-  const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, his son’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.0'); await tour('3.0, with 2.13.2’s data');
+  const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, the little one’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.0'); await tour('3.0, with 2.13.2’s data');
   // changed in 3.0, with everything it stores that 2.13.2 never had
   await js(`(() => { const S = FE.S, p = Object.values(S.plans).find(p => p.src === 'ev'), i = Object.values(S.plans).find(p => p.src === 'idea'); p.packX = ['The good stroller']; p.pack = [...(p.pack ?? []), 'packx0']; delete i.maybe; savePlans(); Object.assign(S.prefs, { bed: 1170, home: 'hamburg', look: 'dark' }); store.set('prefs', S.prefs); applyLook(); const r = S.events.find(r => !r.deal && r.day >= FE.today() + 2 && !S.saved[r.id]); FE.ACTS.save({ dataset: { id: r.id } }); FE.paint(); })()`); await wait(1200); const C1 = await snap();
 

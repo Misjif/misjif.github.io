@@ -39,8 +39,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * 2.13: THE WIDGET'S EMAIL, STRAIGHT FROM GMAIL (Brian, 23 Dec 20:02: "I just go to settings and sign into my Gmail from there, with
- * no other steps? That way my wife and friends can try the app out too"). The alerts (MailListener) depend on Gmail alerting, which it
+ * 2.13: THE WIDGET'S EMAIL, STRAIGHT FROM GMAIL (23 Dec 20:02: "I just go to settings and sign into my Gmail from there, with
+ * no other steps?"). The alerts (MailListener) depend on Gmail alerting, which it
  * often doesn't; this asks Gmail itself, the way email apps do.
  * - SIGN IN: Google's own sheet over the app (the Google account already on the phone, then Allow), for Gmail's narrowest read
  *   access, gmail.metadata: labels and headers, never an email's words. No password ever passes through the app, and nothing in the

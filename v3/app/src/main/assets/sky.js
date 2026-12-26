@@ -2,7 +2,7 @@
 // Lexington Family Events 3.0: the moving sky over the farm, at the top of Home (and Our week and Ideas).
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 
-// THE PAINTED SKY (2.0; painted again, larger and deeper, for 3.0). The farm from Brian's Gemini picture, at each time of day and in each
+// THE PAINTED SKY (2.0; painted again, larger and deeper, for 3.0). The farm from the owner's Gemini picture, at each time of day and in each
 // weather (sky/*.webp, 1344 x 1200, made by tools/paint/art.py), with what moves drawn on top: clouds drifting, rain, snow, twinkling stars, and the moon crossing the night.
 // When the phone asks for less motion, nothing moves (app.css). The painting keeps its element across repaints (keepSky), so nothing jumps;
 // a new painting fades in over the one before it
@@ -18,7 +18,7 @@ const skyFile = (phase, kind) => {
 const skyArt = (phase, kind) => kind === 'snow' ? 'snow' : WET.includes(kind) ? (phase === 'night' ? 'night' : 'rain') : phase !== 'day' ? phase : kind === 'cloud' || kind === 'fog' ? 'cloud' : 'day';
 // where in the day it is: night, dawn, day or dusk (another day shows its daytime)
 const phaseOf = (day, c) => { if (day !== today()) return 'day'; const x = D.wxDay(S.wx, day), rise = x?.rise > 0 ? x.rise : 450, set = sunSet(day); return c < rise - 40 || c > set + 40 ? 'night' : c < rise + 50 ? 'dawn' : c > set - 70 ? 'dusk' : 'day'; };
-// THE SUN AND THE MOON (2.8, Brian, 22 Dec 20:49: "moving sun and moon (but very slowly to mimic real solar and lunar movement across
+// THE SUN AND THE MOON (2.8, 22 Dec 20:49: "moving sun and moon (but very slowly to mimic real solar and lunar movement across
 // the sky)"). Where they really are over Lexington, from the usual low-precision formulas (as in SunCalc): the sun to a fraction of a
 // degree, the moon to about a degree, with its phase and the tilt of its lit side. The view faces south (east on the left); the
 // horizon is the far ridge in the painting, and both set behind it. Every 15 seconds they move on with a 15-second glide, as slowly as

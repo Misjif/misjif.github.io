@@ -1,6 +1,6 @@
 # Every picture
 
-178 pictures: every mockup drawn for 3.0 and since, and 3.0 as it really is. **Every name, plan and email in them is made up,** and one picture was left out of this public folder: Brian's own photo of his Home screen, from 25 December (board 20 shows the test phone's in its place).
+178 pictures: every mockup drawn for 3.0 and since, and 3.0 as it really is. **Every name, plan and email in them is made up,** and one picture was left out of this public folder: a photo of a real Home screen (board 20 shows the test phone's in its place).
 
 [The options menu](#the-options-menu-43-to-48) · [The widget](#the-widget-49-to-52) · [The other untouched areas](#the-other-untouched-areas-53-to-57) · [New screens, one by one](#new-screens-one-by-one) · [3.0 as it is now](#30-as-it-is-now) · [Thread, which became 3.0](#thread-which-became-30-1-to-42) · [The three looks before it](#the-three-looks-before-it)
 

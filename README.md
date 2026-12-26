@@ -66,7 +66,7 @@ Then put each file's first line (what it is, its license) back.
 ## Rules
 
 - Never change the app id `app.blackmoor.familyevents`, and sign every version with the same key. Otherwise Android won't update the installed app. The key was changed once, on purpose, on 24 Dec 2026, for 2.13.1. From now on, never change it again.
-- Never put the signing key into this repository, which is public. It lives only in the repository's secret `FE_SIGNING_KEY` and with Brian.
+- Never put the signing key into this repository, which is public. It lives only in the repository's secret `FE_SIGNING_KEY` and with the owner.
 - Never write a family member's name, an address or a birth date into it either.
 - The calendar's entries never leave the phone. Once linked, only plans, answers, what fits and her work-day dates go to the shared place. The little one's details never do.
 - What the app guesses, it says is a guess.

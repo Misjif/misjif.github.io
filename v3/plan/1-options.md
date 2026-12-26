@@ -1,6 +1,6 @@
 # 1. The options menu
 
-Release **3.1** (see [the order](README.md#the-order)). Brian, 25 Dec 20:48: "what about the options menu? It needs an overhaul as well, it's gotten a bit populated with options and may end up having even more options, it needs to be less confusing."
+Release **3.1** (see [the order](README.md#the-order)). Asked for on 25 Dec 20:48: "what about the options menu? It needs an overhaul as well, it's gotten a bit populated with options and may end up having even more options, it needs to be less confusing."
 
 <img src="pictures/screens/settings-front.jpg" width="32%" alt="The new Settings page: the family on the hill, five rows, a search field"> <img src="pictures/screens/settings-needs-you.jpg" width="32%" alt="The same page when something needs him"> <img src="pictures/screens/settings-a-year-later.jpg" width="32%" alt="The same page with twice as many options">
 
@@ -29,7 +29,7 @@ Release **3.1** (see [the order](README.md#the-order)). Brian, 25 Dec 20:48: "wh
 
 Every screen by itself is in [`pictures/screens/`](pictures/screens) (`settings-*`, `find-*`, `hold-*`). The code that draws them, with 3.0's own pieces, is [`drawings/opts.js`](drawings/opts.js), and its styles are in [`drawings/m5.css`](drawings/m5.css). Most pages can be moved into the app almost as they are.
 
-**If Brian picks another way in:** only the front page changes (S3). The option list, the pages, finding, holding and the tests stay the same. The drawings' `b-front` (by the time of day) is one line of stops; `c-front` (in a few sentences) is six stops of words, each underlined word opening the same panel or page as its row.
+**If the owner picks another way in:** only the front page changes (S3). The option list, the pages, finding, holding and the tests stay the same. The drawings' `b-front` (by the time of day) is one line of stops; `c-front` (in a few sentences) is six stops of words, each underlined word opening the same panel or page as its row.
 
 ## Why this one
 
@@ -297,7 +297,7 @@ const OPTS = [
 
 ### S13. Her iPhone app
 - [ ] The same front page with hers: You, his phone, Add; then Notifications, What you see, Look, On your Home Screen, Privacy (`her-opt` in the drawings, [picture](pictures/screens/settings-on-her-iphone.jpg)). `w: 'his'` options never appear, and nothing of the little one's.
-- [ ] It ships to her only when Brian says her app moves to 3.x ([how](8-everything-else.md#a-her-iphone-app-on-3x)).
+- [ ] It ships to her only when the owner says her app moves to 3.x ([how](8-everything-else.md#a-her-iphone-app-on-3x)).
 
 ### S14. Tips, light, big text, words
 - [ ] Tips: the three for Settings now (`a-look3`, `a-srcs3`, `a-widget3`) become: the family on the hill, Find a setting, hold something to change it.

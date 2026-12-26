@@ -102,7 +102,7 @@ final class Sites {
     }
 
     /** 2.3: a page he shared to the app ("Add from a link"): any https site, as he chose it, read once. Redirects stay on https.
-     *  2.13 (Brian, 23 Dec 20:08: "all it did was nothing at all ... Just seemed to auto fail"): the answer says what happened, so the
+     *  2.13 (23 Dec 20:08: "all it did was nothing at all ... Just seemed to auto fail"): the answer says what happened, so the
      *  page can say it in words: where it ended, after how many redirects, and why it stopped: a sign-in page (Facebook and Instagram
      *  show most posts and events only to people signed in), a Google Maps route (its stops are in its own address, so that page isn't
      *  fetched at all), the site's refusal, too many redirects, too big, or no answer. Test builds send the test's own sites to the

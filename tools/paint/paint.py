@@ -1,4 +1,4 @@
-# The painter for Family Events 2.0's sky (numpy, OpenCV, cairocffi): the farm from Brian's Gemini picture, painted for any time and weather.
+# The painter for Family Events 2.0's sky (numpy, OpenCV, cairocffi): the farm from the owner's Gemini picture, painted for any time and weather.
 # A painter for the 2.0 sky: the same Kentucky farm scene (hills, a cabin with lights, bare trees, a plank fence, a frosty
 # field) under a sky that follows the time of day and the weather. Value-noise clouds lit from the light source, haze
 # for depth, and a glow pass for the lights. Pictures are rendered at 2x for 390-wide mockups.

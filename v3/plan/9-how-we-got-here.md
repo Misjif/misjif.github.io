@@ -12,7 +12,7 @@ Four looks were drawn before 3.0 was built, and each left something in it. Every
 
 ## Where it started
 
-Brian, 24 Dec 18:32: "take a full polishing pass of the app, every single screen of the app should be screenshoted and compared … Look for inconsistencies across the UI design, amateur moves, ways to make the layout and presentation of information better … leave no stone unturned".
+Asked for on 24 Dec 18:32: "take a full polishing pass of the app, every single screen of the app should be screenshoted and compared … Look for inconsistencies across the UI design, amateur moves, ways to make the layout and presentation of information better … leave no stone unturned".
 
 All of 2.13.1's screens were photographed in three looks and measured: 30 text sizes, 9 weights, 24 kinds of corner, 44 text colors, and 33 boxes on one event's page. What was wrong is in [`research/audit-of-2.13.md`](research/audit-of-2.13.md); ten things that were simply broken were fixed in 2.13.2. What designers and studies say is in [`research/`](research): [other apps](research/comparable-apps.md), [the studies](research/evidence.md), [leading designers](research/master-designers.md), [Google's and Apple's guides](research/platform-guides.md).
 
@@ -23,7 +23,7 @@ All of 2.13.1's screens were photographed in three looks and measured: 30 text s
 - **The idea:** calm order. 33 boxes down to 8, six text sizes, three weights, four corners, six text colors. One picture per kind of event, painted in the farm's own style. The same few parts on every page: the answer, a line of the day, two buttons, rows.
 - **Four colors with a job:** Lantern (the next step), Clear (yes), Barn (no, or something's missing), Nap.
 - **Two bolder versions** were drawn beside it: [the poster and the path](pictures/looks/first/13-the-other-option.jpg). The path, a day read top to bottom, is where Thread came from in the end.
-- **What Brian said** (24 Dec 19:49): some functions seemed lost instead of better shown, and some color was lost and made alike. He asked for information "broken up in intelligent ways", with boxes at different sizes "according to the type of information inside the boxes".
+- **What the owner said** (24 Dec 19:49): some functions seemed lost instead of better shown, and some color was lost and made alike. He asked for information "broken up in intelligent ways", with boxes at different sizes "according to the type of information inside the boxes".
 - **What 3.0 kept:** a painting for every kind of event, the numbers above (six sizes), color with a job, the painted sky at every hour.
 
 ## 2. Patchwork
@@ -33,7 +33,7 @@ All of 2.13.1's screens were photographed in three looks and measured: 30 text s
 - **The idea:** find a fact by its shape, before reading. Leaving is a round clock, getting in is a ticket, the place is a map with a pin, the crowd is an arch that fills with people, the little one is a ruler of ages. The answer is a wide patch in green, amber or coral. What matters most that day gets bigger: twenty minutes before leaving, the clock takes over.
 - **Why it could work:** in one test on phones with 96 people, the right item was found in about 14 seconds when each kind had its own color and icon, and 22 with words alone ([Nielsen Norman Group](https://www.nngroup.com/articles/visual-indicators-differentiators/)). Icons in a few different sizes were found again 22 to 32% faster in two small studies ([Aziz and Uddin](https://cs.uwaterloo.ca/~dvogel/gi2026/papers/1079a.pdf)).
 - **What it costs:** more to look at, and each shape drawn three times (his app, her iPhone, the widget). It had a switch, Calm: softer color, nothing tilted.
-- **What Brian said** (24 Dec 22:36): save it "as its own seperate idea", then "take it back a little".
+- **What the owner said** (24 Dec 22:36): save it "as its own seperate idea", then "take it back a little".
 - **What 3.0 kept:** the ticket and the clock as things you know at sight (the tickets page, the dial), size for what matters now, and numbering every fact on the old page to prove none was lost ([event](pictures/looks/patchwork/02-event-page-today-and-new.jpg), [Home](pictures/looks/patchwork/03-home-today-and-new.jpg)).
 
 ## 3. Quilt
@@ -44,7 +44,7 @@ All of 2.13.1's screens were photographed in three looks and measured: 30 text s
 - **Measured,** the same six screens in each: how much of the screen was a color other than navy came to 3% in the first look, 24% in Quilt, 40% in Patchwork. An event's page was 1.3, 1.6 and 1.9 screens long.
 - **Three strengths of color** ([board 9](pictures/looks/quilt/09-one-page-three-strengths.jpg)): quiet, middle, strong. Nothing moves, only the color changes, so it isn't learned again.
 - **Why the middle:** in a test with 165 people, finding something took 4.2 seconds on simple sites and 7.3 on the busiest, even for people who like busy sites ([the study](https://par.nsf.gov/servlets/purl/10329924)).
-- **What Brian said** (25 Dec 10:45): save it as the middle route, then start over from the app as it was: "small changes BIG impact".
+- **What the owner said** (25 Dec 10:45): save it as the middle route, then start over from the app as it was: "small changes BIG impact".
 - **What 3.0 kept:** a fixed order on every page, the week as one 8-to-8 line so naps stack up, the pages it was first to draw (day trips, a closed day, the drive there). The three strengths are still [an idea](8-everything-else.md#i-ideas-kept-from-the-earlier-looks).
 
 ## 4. Thread
@@ -83,7 +83,7 @@ All of 2.13.1's screens were photographed in three looks and measured: 30 text s
 | [Jakob Nielsen](https://www.uxtigers.com/post/card-pattern) | Cards are for browsing, tables for comparing | Pictures only where you browse; "this one or that one" is a table |
 | [Refactoring UI](https://www.refactoringui.com/previews/labels-are-a-last-resort) | A label on every fact makes them all look equally important | "Usually busy, so be a little early", not "Crowd: Busy" |
 
-**The other ways to show it.** Brian asked (25 Dec 12:32) whether boxes and threads are all there is. Six ways lead the field, and 3.0 uses each where it's strongest:
+**The other ways to show it.** The owner asked (25 Dec 12:32) whether boxes and threads are all there is. Six ways lead the field, and 3.0 uses each where it's strongest:
 
 | Way | Good for | In 3.0 |
 |---|---|---|

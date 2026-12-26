@@ -65,7 +65,7 @@ const manyOf = (html, url) => { const t = today(), L = D.ldItems(html, url).filt
 // 2.4: a title from the sharing app, for pages that show no title to a visitor who isn't logged in (Facebook's login page, say)
 const hintOf = s => String(s ?? '').replace(/^(check (this|it) out|look( at this)?|see this|join (me|us)|event)\s*[:!–-]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 140);
 const blandTitle = t => !t || /^(facebook|instagram|log ?in|sign ?up|log in or sign up|log into facebook|eventbrite|page not found|access denied|just a moment)\b/i.test(t.trim());
-// 2.13 (Brian, 23 Dec 20:08: "I clicked it, and all it did was nothing at all. It didn't even let me try and paste the link I had
+// 2.13 (23 Dec 20:08: "I clicked it, and all it did was nothing at all. It didn't even let me try and paste the link I had
 // copied. Just seemed to auto fail"): the link shows in a box he can paste into and change, Read it reads it, and a page that won't
 // open says why in words: Facebook's sign-in page, the site's refusal, no connection. A Google Maps route becomes a tour (below)
 const siteOf = u => { let h = ''; try { h = new URL(u).hostname.replace(/^(www|m|mobile)\./, ''); } catch { } return /(^|\.)facebook\.com$|(^|\.)fb\.(me|com)$/.test(h) ? 'Facebook' : /(^|\.)instagram\.com$/.test(h) ? 'Instagram' : /(^|\.)google\.[a-z.]+$/.test(h) ? 'Google' : h || 'The site'; };
@@ -97,7 +97,7 @@ const lkRead = url => {
     S.lk.got = got; S.lk.many = manyOf(html, url); S.lk.state = 'read'; if (S.info === 'link') paintSheet();
   }).catch(() => lkFail(url, 'net'));
 };
-// 2.13: TOURS (Brian, 23 Dec 20:12: the Christmas light tour "as an event ... Complete with the full gps route that I can open in Waze";
+// 2.13: TOURS (23 Dec 20:12: the Christmas light tour "as an event ... Complete with the full gps route that I can open in Waze";
 // 20:20: Waze takes one stop a link, so "keep the full route as a one click Google maps link"). A Google Maps route (shared, pasted,
 // or its short link read) has its stops in its address, and their spots in its data: they become the event's stops, in order. The
 // event shows the whole route as one tap in Google Maps (the route's own link), and stop by stop in his directions app (Waze)

@@ -615,7 +615,7 @@ public class EventsWidget extends AppWidgetProvider {
     }
 
     // ---------- THE EMAILS: the newest one to three (his pick), under a cover that opens his way (a tap, the corner button, or a swipe up in a
-    // list) and comes back by itself. The cover is there whether or not any email has come (Brian, 23 Dec: "its function needs to be solely
+    // list) and comes back by itself. The cover is there whether or not any email has come (23 Dec: "its function needs to be solely
     // tied to itself, not to any emails") ----------
     private static final class Mail {
         String how = "tap"; int n = 3, auto = 1, count = 0; boolean access, gneed, open; JSONArray items;
