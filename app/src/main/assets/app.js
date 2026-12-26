@@ -1,4 +1,4 @@
-/* Blackmoor Repair HQ — v3. A new face on the same saved data and the same sync format as v21–v23,
+/* Repair HQ — v3. A new face on the same saved data and the same sync format as v21–v23,
    so phones still on the old version keep syncing with this one. */
 "use strict";
 const D = window.RHQ;
@@ -47,6 +47,26 @@ const kv = {
 function fixState() {
   state.done = state.done || {}; state.up = state.up || {}; state.bn = state.bn ?? ""; state.seen = state.seen || {}; state.pk = state.pk || {};
   state.boxes = state.boxes || {}; state.tomb = state.tomb || {}; state.bnMod = state.bnMod || ""; if (!state.install) state.install = new Date().toISOString();
+  learnRooms();
+}
+/* Two rooms used to be saved under another label. This page doesn't hold that label: it reads it off what is
+   already saved (this phone, the other phone, a backup) and keeps using it, so old ticks and boxes stay put. */
+const LIL = ["little", "littlestor"], LILR = LIL.map(id => roomById(id));
+function learnRooms() {
+  const known = new Set(LIL.concat(PACK.flatMap(z => z.rooms.map(r => r.id)))), n = {};
+  const look = id => { if (!id || known.has(id)) return; const b = id.replace(/stor$/, ""); n[b] = (n[b] || 0) + 1; };
+  Object.keys(state.pk).forEach(k => look(k.split(":")[0]));
+  Object.keys(state.tomb).forEach(k => { if (k.startsWith("pk:")) look(k.split(":")[1]); });
+  Object.values(state.boxes).forEach(b => look(b && b.r));
+  const base = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
+  if (base) { LILR[0].id = base; LILR[1].id = base + "stor"; }
+  if (LILR[0].id === LIL[0]) return false;
+  let moved = false; const now = new Date().toISOString();   /* ticked here before the older label turned up: move it over */
+  LIL.forEach((from, i) => { const to = LILR[i].id;
+    Object.keys(state.pk).forEach(k => { if (!k.startsWith(from + ":")) return; const t = to + k.slice(from.length);
+      state.pk[t] = tmax(state.pk[t], state.pk[k]); delete state.pk[k]; state.tomb["pk:" + k] = now; moved = true; });
+    Object.values(state.boxes).forEach(b => { if (b && b.r === from) { b.r = to; b.mod = now; moved = true; } }); });
+  return moved;
 }
 async function save() { await kv.set(KEY, JSON.stringify(state)); schedulePush(); }
 function saveUi() { try { localStorage.setItem(UIKEY, JSON.stringify(ui)); } catch (e) { } }
@@ -325,8 +345,9 @@ async function syncNow() {
     }
     if (localStr !== mergedStr) {
       Object.assign(state, { done: merged.done, up: merged.up, pk: merged.pk, boxes: merged.boxes, bn: merged.bn, bnMod: merged.bnMod, tomb: merged.tomb });
+      const moved = learnRooms();
       applyingRemote = true; await kv.set(KEY, JSON.stringify(state)); applyingRemote = false;
-      render({ keepScroll: true, fromSync: true });
+      render({ keepScroll: true, fromSync: true }); if (moved) schedulePush();
     }
     sync.err = ""; sync.last = Date.now();
   } catch (e) {
@@ -578,7 +599,7 @@ function viewHouse() {
       <button class="setrow" data-act="export"><span class="si">${ic("download")}</span><span class="w"><b>Save a backup file</b><span>Checkmarks, timers, boxes, notes and photos</span></span>${ic("chevron-right", "chev")}</button>
       <label class="setrow" for="importIn" style="cursor:pointer"><span class="si">${ic("upload")}</span><span class="w"><b>Restore from a backup file</b><span>Merges in — nothing here gets overwritten</span></span>${ic("chevron-right", "chev")}</label>
       <div class="setrow"><span class="si">${ic("hard-drive")}</span><span class="w"><b>Photo storage</b><span id="storeline">Checking…</span></span></div>
-    </div><p class="foot">${D.footer}</p><p class="foot">Blackmoor Repair HQ · ${APP ? "Android app " + esc(APP.version()) + " · works offline" : "version 3 · works offline once opened"}.</p>`;
+    </div><p class="foot">${D.footer}</p><p class="foot">Repair HQ · ${APP ? "Android app " + esc(APP.version()) + " · works offline" : "version 3 · works offline once opened"}.</p>`;
   } else {
     h += `<div class="sec-h"><h2>In an emergency</h2></div>${infoCard(H.shut, "red", "alert")}`;
     h += `<div class="sec-h"><h2>Systems</h2></div>${infoCard(H.systems[0], "blue")}${infoCard(H.systems[1], "orange")}${infoCard(H.systems[2], "teal")}${infoCard(H.systems[3], "slate")}`;
@@ -729,11 +750,11 @@ function panelRain(C) {
 function panelZip(A) {
   const k = A.years.length - 1, ix = a => a.map((v, i) => [A.years[i], Math.round(v / a[0] * 1000) / 10]), hp = Math.round((A.home[k] / A.home[0] - 1) * 100), ip = Math.round((A.income[k] / A.income[0] - 1) * 100);
   const Y = gnice(90, Math.max(A.home[k] / A.home[0], A.income[k] / A.income[0]) * 100, 4);
-  return gpanel("zip", `Home values vs. incomes, ZIP ${A.zip}`, `Both start at 100 in ${A.years[0]}. Home values are up ${hp}%; household incomes are up ${ip}%.`, [["Median home value", GZ.cyan], ["Median household income", GZ.pink]],
+  return gpanel("zip", `Home values vs. incomes in your ZIP code`, `Both start at 100 in ${A.years[0]}. Home values are up ${hp}%; household incomes are up ${ip}%.`, [["Median home value", GZ.cyan], ["Median household income", GZ.pink]],
     { kind: "line", h: 200, x0: A.years[0], x1: A.years[k], xT: [A.years[0], 2015, 2019, A.years[k]].map(y => [y, "'" + String(y).slice(2)]), yLo: Y.lo, yHi: Y.hi, yT: Y.t, yF: v => v,
       mr: 46, series: [{ c: GZ.cyan, pts: ix(A.home), end: true, label: "+" + hp + "%" }, { c: GZ.pink, pts: ix(A.income), end: true, label: "+" + ip + "%" }],
       snaps: A.years.map((y, i) => ({ x: y, ys: [A.home[i] / A.home[0] * 100, A.income[i] / A.income[0] * 100], html: `<b>${y}</b><br><span class="k" style="background:${GZ.cyan}"></span>Home ${usd(A.home[i])}<br><span class="k" style="background:${GZ.pink}"></span>Income ${usd(A.income[i])}` })),
-      aria: `From ${A.years[0]} to ${A.years[k]}, median home value rose ${hp}% and median household income rose ${ip}% in ZIP ${A.zip}.` },
+      aria: `From ${A.years[0]} to ${A.years[k]}, median home value rose ${hp}% and median household income rose ${ip}% in your ZIP code.` },
     gtable(["Year", "Home value", "Income"], A.years.map((y, i) => [y, usd(A.home[i]), usd(A.income[i])])));
 }
 function viewInsights() {
@@ -751,7 +772,7 @@ function viewInsights() {
     ${gsec("Weather", "Lexington · 1991–2020")}
     <div class="gtiles n4">${gtile("Freezing nights", "~" + Math.round(C.yr.frz), GZ.cyan, "a year at 32°F or less")}${gtile("90°F days", "~" + Math.round(C.yr.hot), GZ.pink, "a year, mostly Jun–Sep")}${gtile("Rain + melt", C.yr.pr.toFixed(1) + " in", GZ.violet, "a year")}${gtile("Snowfall", C.yr.sn + " in", GZ.green, "a year, mostly Dec–Feb")}</div>
     ${panelTemps(C)}${panelRain(C)}
-    ${gsec("Your neighborhood", "ZIP " + A.zip)}
+    ${gsec("Your neighborhood", "by ZIP code")}
     <div class="gtiles n4">${gtile("Median home", money(A.home[k]), GZ.cyan, "value, " + A.years[k])}${gtile("Household income", money(A.income[k]), GZ.pink, "median, " + A.years[k])}${gtile("People", A.pop[k].toLocaleString("en-US"), GZ.violet, "+" + Math.round((A.pop[k] / A.pop[0] - 1) * 100) + "% since " + A.years[0])}${gtile("Homeowners", A.own + "%", GZ.amber, "of homes, owned")}</div>
     ${panelZip(A)}
     ${gsec("Know your area", "risks + costs")}
@@ -1096,7 +1117,7 @@ async function importBackup(file) {
   let data; try { data = JSON.parse(await file.text()); } catch (e) { toast("That file isn't a backup from this app"); return; }
   const inc = data && data.state; if (!inc || typeof inc !== "object") { toast("That file isn't a backup from this app"); return; }
   const merged = mergeState(localShare(), inc);
-  Object.assign(state, { done: merged.done, up: merged.up, pk: merged.pk, boxes: merged.boxes, bn: merged.bn, bnMod: merged.bnMod, tomb: merged.tomb });
+  Object.assign(state, { done: merged.done, up: merged.up, pk: merged.pk, boxes: merged.boxes, bn: merged.bn, bnMod: merged.bnMod, tomb: merged.tomb }); learnRooms();
   if (inc.install && (!state.install || inc.install < state.install)) state.install = inc.install;
   let n = 0; for (const [id, v] of Object.entries(data.photos || {})) { if (typeof v === "string" && v.startsWith("data:image/") && state.boxes[id] && !(await photoGet(id))) { if (await photoPut(id, v)) { photoCache[id] = v; n++; if (sync.on) pushPhoto(id, v); } } }
   await save(); render(); toast("✓ Backup merged in" + (n ? " · " + plural(n, "photo") + " added" : ""));
@@ -1150,7 +1171,7 @@ document.addEventListener("click", e => {
     case "export": exportBackup(); break;
     case "closeapp": dropApp(); break;
     case "copyjobs": { const p = PROS[id], jobs = ITEMS.filter(i => i.pros === id && !state.done[i.id]); if (!p || !jobs.length) break;
-      const txt = `Hi — I'd like a quote for ${jobs.length === 1 ? "this job" : "these " + jobs.length + " jobs"} at ${D.street.replace(" · ", ", ")}:\n` + jobs.map((j, n) => `${n + 1}. ${plain(j.title)} — ${plain(j.loc)}`).join("\n");
+      const txt = `Hi — I'd like a quote for ${jobs.length === 1 ? "this job" : "these " + jobs.length + " jobs"} at my house in ${D.street}:\n` + jobs.map((j, n) => `${n + 1}. ${plain(j.title)} — ${plain(j.loc)}`).join("\n");
       copyText(txt).then(ok => toast(ok ? "📋 Copied " + plural(jobs.length, "repair") + " — paste it into a text or email" : "This phone wouldn't copy — try again")); break; }
   }
 });

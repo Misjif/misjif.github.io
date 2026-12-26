@@ -301,7 +301,7 @@ public class FixWidget extends AppWidgetProvider {
             h = (HttpURLConnection) new URL(address).openConnection();
             h.setConnectTimeout(6000);
             h.setReadTimeout(6000);
-            h.setRequestProperty("User-Agent", "BlackmoorRepairHQ (Android)");
+            h.setRequestProperty("User-Agent", "RepairHQ (Android)");
             int code = h.getResponseCode();
             if (code != 200) { Log.w(TAG, "weather: HTTP " + code); return null; }
             try (InputStream in = h.getInputStream()) {

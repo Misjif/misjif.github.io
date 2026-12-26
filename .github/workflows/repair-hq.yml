@@ -82,7 +82,7 @@ jobs:
           grep -q '^same contents' out/build/signed.txt
           N=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
           if gh release view "repair-hq-v$N" > /dev/null 2>&1; then gh release upload "repair-hq-v$N" dist/repair-hq.apk --clobber
-          else gh release create "repair-hq-v$N" dist/repair-hq.apk --target "$GITHUB_SHA" --title "Blackmoor Repair HQ $N" --latest=false --notes-file test/notes.md; fi
+          else gh release create "repair-hq-v$N" dist/repair-hq.apk --target "$GITHUB_SHA" --title "Repair HQ $N" --latest=false --notes-file test/notes.md; fi
           echo "posted v$N" | tee out/phone/posted.txt
 
       - name: Phone results to the branch repair-hq-android-out

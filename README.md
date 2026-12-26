@@ -1,4 +1,4 @@
-# Blackmoor Repair HQ for Android
+# Repair HQ for Android
 
 The house app as a real Android app: every screen lies inside the APK. It asks for internet (sync with the other phone through Firebase) and the camera (box photos), nothing else.
 
@@ -14,7 +14,7 @@ The house app as a real Android app: every screen lies inside the APK. It asks f
 | `app/src/debug/` | Test build only: may talk to a stand-in database on the test machine |
 | `test/phone.mjs` | Uses the app on an emulated phone with real touches, including sync against a stand-in database |
 | `.github/workflows/repair-hq.yml` | Builds and tests on every push to `repair-hq-android`. Results go to the branch `repair-hq-android-out` |
-| `dist/` | The signed APK. Each build checks its signature with Android's own tool, checks that it is the same app as the source, installs it on the emulated phone, and posts it under Releases |
+| `dist/` | The signed APK, when a new version is on its way. Each build checks its signature with Android's own tool, checks that it is the same app as the source, installs it on the emulated phone, and posts it under Releases |
 
 ## Rules
 
