@@ -41,7 +41,8 @@ const kidOr = (x = 'the little one') => kidName() || x, herOr = (x = 'she') => h
 const U = (() => {
   const data = d => Object.entries(d ?? {}).map(([k, v]) => v == null || v === false ? '' : ' data-' + k + '="' + esc(v) + '"').join('');
   const act = (a, d) => ' data-act="' + a + '"' + data(d), lab = l => l ? ' aria-label="' + esc(l) + '"' : '';
-  const Y = s => '<b class="y">' + esc(s) + '</b>', N = s => '<b class="n">' + esc(s) + '</b>', Z = s => '<b class="z">' + esc(s) + '</b>', W = s => '<b class="w">' + esc(s) + '</b>', B = s => '<b>' + esc(s) + '</b>', M = s => '<span class="m">' + esc(s) + '</span>';
+  const tone = k => s => '<b class="' + k + (String(s).length > 30 ? ' lng' : '') + '">' + esc(s) + '</b>', Y = tone('y'), N = tone('n'), Z = tone('z'), W = tone('w'), B = s => '<b' + (String(s).length > 30 ? ' class="lng"' : '') + '>' + esc(s) + '</b>',   // lng: a long one (a name out of his calendar) runs on over two lines
+    M = s => '<span class="m">' + esc(s) + '</span>';
   const c = (k, s) => k === 'y' ? Y(s) : k === 'n' ? N(s) : k === 'z' ? Z(s) : k === 'w' ? W(s) : B(s);
   // a button: words, icon (i), a quiet second word (em), more classes (c)
   const btn = (words, a, d, { i = '', em = '', c = '', label = '', x = '' } = {}) => '<button class="btn ' + c + '"' + act(a, d) + lab(label) + x + '>' + (i ? ic(i) : '') + '<span>' + words + '</span>' + (em ? '<em>' + em + '</em>' : '') + '</button>';
@@ -85,7 +86,7 @@ const U = (() => {
 })();
 
 // ---------- THE GROUND: the sky over the farm (or a painting), and the day under it as a gentle hill, 7 AM to 7 PM ----------
-const G7 = 420, G19 = 1140, gW = () => Math.min(document.documentElement.clientWidth || 412, 900), gE = () => (gW() < 400 ? 20 : 24);
+const G7 = 420, G19 = 1140, gW = () => Math.min(document.documentElement.clientWidth || 412, 1600), gE = () => (gW() < 400 ? 20 : 24);
 const gX = (m, W = gW(), a = G7, b = G19) => gE() + (Math.min(b, Math.max(a, m)) - a) / (b - a) * (W - 2 * gE());
 const f1 = v => (+v).toFixed(1);
 const hillOf = (H, sag, W) => { const y1 = H - 8, yc = H - 8 - 2 * sag; return { y: x => { const t = x / W; return y1 * (1 - t) ** 2 + 2 * t * (1 - t) * yc + t * t * y1; }, clip: 'M0 0H' + W + 'V' + y1 + 'Q' + W / 2 + ' ' + yc + ' 0 ' + y1 + 'Z' }; };
@@ -137,5 +138,6 @@ const choice = (h, p, a, d, i = 'right', cl = '') => '<button class="row"' + U.a
 if (!BG) { let y0 = null, sh = null; addEventListener('touchstart', e => { sh = e.target.closest?.('#pnl .sheet'); y0 = sh && sh.scrollTop <= 0 && e.touches[0].clientY - sh.getBoundingClientRect().top < 64 ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchmove', e => { if (y0 == null) return; sh.style.transform = 'translateY(' + Math.max(0, e.touches[0].clientY - y0) + 'px)'; }, { passive: true }); addEventListener('touchend', e => { if (y0 == null) return; const d = e.changedTouches[0].clientY - y0; y0 = null; if (d > 90) closePnl(); else if (sh) sh.style.transform = ''; }, { passive: true }); }
 // the page's hue, on the tabs, the clock's backing and the panels too
 // a word like "drive-in" stays in one piece at the end of a line: its hyphen becomes the kind that doesn't break
-const keepWhole = root => { for (const e of root.querySelectorAll('h1, h2, h3, h4, .big, .say')) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (t.data.includes('-')) { const n = t.data.replace(/([A-Za-z]{2,12})-(?=[A-Za-z]{2,8}\b)/g, '$1\u2011'); if (n !== t.data) t.data = n; } } };
+const keepWhole = root => { for (const e of root.querySelectorAll('h1, h2, h3, h4, .big, .say')) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (t.data.includes('-')) { const n = t.data.replace(/([A-Za-z]{2,12})-(?=[A-Za-z]{2,8}\b)/g, '$1\u2011'); if (n !== t.data) t.data = n; } }
+  for (const e of root.querySelectorAll('.st p, .para')) if (/\bI-\d/.test(e.textContent)) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (/\bI-\d/.test(t.data)) t.data = t.data.replace(/\bI-(?=\d)/g, 'I\u2011'); } };   // a highway's name stays whole, too
 const tint = root => { keepWhole(root === SHEET ? PANEL : VIEW); const p = (root === SHEET ? PANEL : VIEW).querySelector('.pg'); if (!p) return; root.style.setProperty('--h', p.dataset.h); root.style.setProperty('--c', p.dataset.c); };

@@ -29,7 +29,7 @@ export const ensure = async () => { if (top() !== MAIN) { await start(); await a
 export const back = async () => { await key('BACK', 1200); };
 export const home = async () => { for (let i = 0; i < 5 && top() !== MAIN; i++) { await key('BACK', 1000); if (/launcher/i.test(top())) break; } if (top() !== MAIN) { await start(); await attach(); } else await ensure(); };
 // every page over the tabs closed, then a tab, at its top
-export const tab = async (t = 'today', ms = 900) => { await js(`(() => { for (let i = 0; i < 8 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.S.sel = null; FE.ACTS.tab({ dataset: { tab: ${JSON.stringify(t)} } }); FE.paint(); scrollTo(0, 0); })()`); await wait(ms); };
+export const tab = async (t = 'today', ms = 900) => { await js(`(() => { for (let i = 0; i < 8 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea); i++) FE.back(); FE.S.sel = null; FE.S.nightx = FE.today(); FE.ACTS.tab({ dataset: { tab: ${JSON.stringify(t)} } }); FE.paint(); scrollTo(0, 0); })()`); await wait(ms); };
 // and with nothing planned
 export const clean = async () => { await js('(() => { for (let i = 0; i < 8 && (FE.S.pnl || FE.S.open || FE.S.info || FE.S.idea || FE.S.fmap); i++) FE.back(); FE.S.sel = null; for (const k of Object.keys(FE.S.plans)) FE.ACTS.unplan({ dataset: { p: k } }); FE.ACTS.tab({ dataset: { tab: "today" } }); FE.paint(); scrollTo(0, 0); })()'); await wait(900); };
 // ONLY=regex runs just the steps it names (and the first start), for a quick look at one thing

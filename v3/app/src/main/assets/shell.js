@@ -23,6 +23,8 @@ const paint = () => {
   if (S.open || S.info || S.idea) paintSheet();
   deep(); if (S.pnl) paintPnl();
 };
+// the phone turned on its side, or a folding one opened: every picture and hill is drawn to the screen's width, so they're drawn again. Not while he's typing
+if (!BG) { const wide = () => document.documentElement.clientWidth; let w = wide(), rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (wide() === w || document.activeElement?.matches('input, textarea')) return; w = wide(); VIEW.querySelector('.psky')?.remove(); paint(); }, 90); }); }
 // the pages over a tab, by S.info
 const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), times: () => timesView(), nudges: () => nudgesView(), apps: () => appsView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView() };
 const paintSheet = (fresh = false) => {

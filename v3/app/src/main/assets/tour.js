@@ -4,7 +4,7 @@
 // Each tip has its own id, so a new feature's tip shows once after an update. To add one: a row here (page, what it points at, title, words)
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
 const TIPS = [
-  { id: 'new-3', s: 'today', q: '#pkt, #view .deck + .in', w: 'his', up: 1, t: 'This is 3.0', x: 'Everything you had is still here. Each page starts with the answer, and the rest hangs on one line, in the order you need it.' },   // only where 2.x was before
+  { id: 'new-3', s: 'today', q: '#pkt, #view .deck + .in, #view .big', w: 'his', up: 1, t: 'This is 3.0', x: 'Everything you had is still here. Each page starts with the answer, and the rest hangs on one line, in the order you need it.' },   // only where 2.x was before
   { id: 'q-help3', s: 'today', q: '#view .qb', t: 'Tips for any page', x: 'Tap the ? at the top of a page for a short tour of it. Tap it again to stop.' },
   // his phone
   { id: 'n-hill', s: 'today', q: '#view .gr .hit', t: 'Your day, on a hill', x: 'The dot is now. Plans are the bold parts, the nap is violet and her shift is tan. Tap it to see what’s left of the day.' },

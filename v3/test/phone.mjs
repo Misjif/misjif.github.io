@@ -372,6 +372,8 @@ await step('the widget page, shortcuts, what the app knows', async () => {
 // 3.0: Home gives one answer with two more behind it; Another moves on without losing the first
 await step('three picks, one at a time', async () => {
   await tab('today'); const n = await count('#deck > *'); yes('three picks at the top of Home, one in view: ' + n, n >= 1 && n <= 3); await shot('12f-three-picks');
+  // run late in the evening, Home is about tomorrow until he asks for today (tab() in lib.mjs asks, so everything else here works at any hour)
+  if (await js('clock() >= Math.max(BED() + 30, 1200) && !outingNow()')) { await js('(() => { FE.S.nightx = null; FE.paint(); })()'); await wait(500); yes('3.0: after bedtime, Home is about tomorrow: ' + await text('#view .in .k'), /Before you go to bed/.test(await body())); await shot('12f0-after-bedtime'); await tab('today'); }
   if (n > 1) { const h0 = await text('#view .big'); await tap('#view [data-act=nxanother]', .5, .5, 1100); const h1 = await text('#view .big'); yes('Another shows the next: ' + h0 + ' → ' + h1, !!h1 && h1 !== h0);
     for (let i = 1; i < n; i++) await tap('#view [data-act=nxanother]', .5, .5, 1000); is('…and round to the first again', await text('#view .big'), h0); }
   await tap('#view [data-act=dial]', .5, .5, 1100); yes('3.0: a tap on the hill says how much of the day is left: ' + (await body()).slice(0, 140), await has('.dial .mid')); await shot('12f2-the-dial'); await back();
@@ -611,7 +613,8 @@ await step('plans go into his calendar', async () => {
   is('2.10.1: “your calendar” opens its day, while the entry hasn’t reached Google', await js(`FamilyAndroid.calOpen(${JSON.stringify(cal)})`), 'day'); await wait(2500); console.log('the calendar opens: ' + top()); await reopen();
   if (!FAKE) {
     sh(`content delete --uri content://com.android.calendar/events/${cal}`);   // as if he deleted it in his calendar app
-    await tap('#panel [data-act=calopen]', .5, .5, 2500); await reopen(); const cal2 = await calId(), row2 = rowOf(cal2);
+    // the page may have noticed by now (then its line says so and offers to put it back), or not yet (then a tap on the old link does it)
+    const seen = await has('#panel [data-act=calback]'); await tap(seen ? '#panel [data-act=calback]' : '#panel [data-act=calopen]', .5, .5, 2500); await reopen(); const cal2 = await calId(), row2 = rowOf(cal2);
     yes('…and one deleted in his calendar goes back in with a tap there: ' + row2.trim().slice(0, 120), !!cal2 && cal2 !== cal && row2.includes('title=' + title) && /deleted=0/.test(row2)); is('…once, not again on the next tap', await js(`FamilyAndroid.calOpen(${JSON.stringify(cal2)})`), 'day'); await wait(1500); await reopen();
   }
   await js('FE.readCalendar()'); await wait(800); yes('…and the app’s own reading of his calendar skips it (no clash with itself)', await js(`D.fitOf(FE.S.events.find(r => r.id === ${I}), FE.S.cal).s !== 'clash'`));
@@ -908,6 +911,16 @@ await step('how it looks, measured', async () => {
   is('2.13.2: a shared calendar file’s name', JSON.parse(await js('JSON.stringify([icsName({ title: "Noon Year’s Eve Party" }), icsName({ title: "Mr. Fox\'s Arts & Crafts" })])')), ['Noon Year’s Eve Party.ics', 'Mr Fox’s Arts and Crafts.ics']);
   // 3.0: in Light, the phone's clock at the top is white over a painting and dark over a plain page
   await js('FE.ACTS.look({ dataset: { k: "light" } })'); await tab('today', 900); const t1 = await js('toneWas'); await shot('41g-light-home'); await js('FE.ACTS.info({ dataset: {} })'); await wait(700); const t2 = await js('toneWas'); await shot('41h-light-settings'); await tab('today', 300); await js('FE.ACTS.look({ dataset: { k: "dark" } })'); is('3.0: in Light the phone’s clock is white over the painting, and dark over a plain page', [t1, t2], [true, false]);
+});
+
+// every painting and hill is drawn to the screen's width: turned, they're drawn again
+await step('the phone turned on its side', async () => {
+  await clean(); await tab('today', 900);
+  const look = async () => JSON.parse(await js('JSON.stringify((() => { const W = document.documentElement.clientWidth, g = document.querySelector("#view .gr > svg").getBoundingClientRect(), p = [...document.querySelectorAll("#view .grp img")].map(e => e.getBoundingClientRect()); return [innerWidth > innerHeight, Math.abs(g.width - W) < 2, p.some(r => r.left <= 0 && r.right >= W)]; })())'));
+  is('3.0: held upright, the sky and the hill reach both edges', await look(), [false, true, true]);
+  sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(3500); is('…turned on its side they still do', await look(), [true, true, true]); await shot('34-turned');
+  await js(`(() => { const r = FE.S.events.find(r => /^Noon Year/i.test(r.title) && r.day >= FE.today()) ?? FE.S.events[0]; FE.openSheet(r.id); })()`); await wait(1200); await shot('34b-turned-event');
+  sh('settings put system user_rotation 0'); await wait(3500); await clean(); await tab('today', 900); is('…and upright again', await look(), [false, true, true]);
 });
 
 // The countdown's Directions always opened Google Maps on the web. The test phone has no Waze, so a stand-in is installed for this step: an
