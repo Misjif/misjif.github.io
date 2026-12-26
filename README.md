@@ -34,7 +34,7 @@ To update it, replace the files. The phone loads the new version the next time t
 
 ---
 
-# Blackmoor Repair HQ
+# Repair HQ
 
 The house app: repairs from the Whalen inspection, upkeep routines on timers, moving boxes with photos, and the house's facts and pros. Version 3 is a redesign of the app in the Repair-HQ repositories. It reads the same saved data, and it syncs with phones still on the old version.
 

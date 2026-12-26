@@ -1,8 +1,8 @@
 {
  "id": "./",
- "name": "Blackmoor Repair HQ",
+ "name": "Repair HQ",
  "short_name": "Repair HQ",
- "description": "Repairs, upkeep, boxes and house facts for 2252 Blackmoor Park Ln.",
+ "description": "Repairs, upkeep, boxes and house facts.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
