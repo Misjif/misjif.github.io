@@ -1,0 +1,307 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileDebug
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:compressDebugAssets
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugJavaResource
+> Task :app:processDebugResources
+> Task :app:validateSigningDebug
+
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:mergeLibDexDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:javaPreCompileRelease
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:checkReleaseAarMetadata
+> Task :app:mergeProjectDexDebug
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:parseReleaseLocalResources
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:mergeReleaseResources
+> Task :app:mergeExtDexDebug
+> Task :app:compressReleaseAssets
+> Task :app:mergeExtDexRelease
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:extractProguardFiles
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseJavaResource
+
+> Task :app:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:generateReleaseLintReportModel
+> Task :app:optimizeReleaseResources
+> Task :app:bundleReleaseClassesToCompileJar
+> Task :app:generateReleaseUnitTestLintModel
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+> Task :app:lintAnalyzeReleaseUnitTest
+> Task :app:lintAnalyzeRelease
+
+> Task :app:lintReportRelease
+Wrote HTML report to file:///home/runner/work/misjif.github.io/misjif.github.io/v3/app/build/reports/lint-results-release.html
+
+> Task :app:lintRelease
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/AndroidManifest.xml:72: Warning: Attribute enableOnBackInvokedCallback is only used in API level 33 and higher (current min is 30) [UnusedAttribute]
+        android:enableOnBackInvokedCallback="true"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/events_widget.xml:11: Warning: Attribute previewLayout is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:previewLayout="@layout/w_loading"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/events_widget.xml:13: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/events_widget.xml:14: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellHeight="3"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/next_widget.xml:5: Warning: Attribute previewLayout is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:previewLayout="@layout/w_next"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/next_widget.xml:11: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellWidth="2"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/next_widget.xml:12: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellHeight="2"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/pick_widget.xml:5: Warning: Attribute previewLayout is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:previewLayout="@layout/w_pickme"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/pick_widget.xml:11: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellWidth="2"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/pick_widget.xml:12: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellHeight="1"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/search_widget.xml:5: Warning: Attribute previewLayout is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:previewLayout="@layout/w_search"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/search_widget.xml:11: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/xml/search_widget.xml:12: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:targetCellHeight="1"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_bar.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_loading.xml:8: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_main.xml:10: Warning: Attribute clipToOutline is only used in API level 31 and higher (current min is 30) [UnusedAttribute]
+    android:clipToOutline="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedAttribute":
+   This check finds attributes set in XML files that were introduced in a
+   version newer than the oldest version targeted by your application (with
+   the minSdkVersion attribute).
+
+   This is not an error; the application will simply ignore the attribute.
+   However, if the attribute is important to the appearance or functionality
+   of your application, you should consider finding an alternative way to
+   achieve the same result with only available attributes, and then you can
+   optionally create a copy of the layout in a layout-vNN folder which will be
+   used on API NN or higher where you can take advantage of the newer
+   attribute.
+
+   Note: This check does not only apply to attributes. For example, some tags
+   can be unused too, such as the new <tag> element in layouts introduced in
+   API 21.
+
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/java/app/blackmoor/familyevents/Countdown.java:141: Warning: Use @RequiresApi(36) instead of @TargetApi` to propagate the requirement to callers of live [UseRequiresApi]
+    @android.annotation.TargetApi(36)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/java/app/blackmoor/familyevents/EventsWidget.java:669: Warning: Use @RequiresApi(31) instead of @TargetApi` to propagate the requirement to callers of mailSwipe [UseRequiresApi]
+    @android.annotation.TargetApi(31)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/java/app/blackmoor/familyevents/MainActivity.java:252: Warning: Use @RequiresApi(33) instead of @TargetApi` to propagate the requirement to users of Back [UseRequiresApi]
+    @TargetApi(33)
+    ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseRequiresApi":
+   The @TargetApi annotation only suppresses API warnings locally.
+   @RequiresApi on the other hand will propagate the requirement out to any
+   callers of this API, making sure that they either perform API level checks
+   (using for example SDK_INT), or defining @RequiresApi annotations
+   themselves.
+
+   (The @TargetApi annotation predates @RequiresApi, and was introduced as an
+   early way to suppress lint API warnings for a particular API level.
+   Accidentally using @TargetApi can lead to crashes since there is no check
+   that other calls to this method actually check that the call is safe.)
+
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/java/app/blackmoor/familyevents/MainActivity.java:95: Warning: Using setJavaScriptEnabled can introduce XSS vulnerabilities into your application, review carefully [SetJavaScriptEnabled]
+        s.setJavaScriptEnabled(true);
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/java/app/blackmoor/familyevents/RefreshJob.java:101: Warning: Using setJavaScriptEnabled can introduce XSS vulnerabilities into your application, review carefully [SetJavaScriptEnabled]
+                s.setJavaScriptEnabled(true);
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetJavaScriptEnabled":
+   Your code should not invoke setJavaScriptEnabled if you are not sure that
+   your app really requires JavaScript support.
+
+   https://goo.gle/SetJavaScriptEnabled
+   https://developer.android.com/training/articles/security-tips
+
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_bar.xml:88: Warning: This tag and its children can be replaced by one <TextView/> and a compound drawable [UseCompoundDrawables]
+        <LinearLayout
+         ~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_line.xml:41: Warning: This tag and its children can be replaced by one <TextView/> and a compound drawable [UseCompoundDrawables]
+    <LinearLayout
+     ~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_main.xml:113: Warning: This tag and its children can be replaced by one <TextView/> and a compound drawable [UseCompoundDrawables]
+                    <LinearLayout
+                     ~~~~~~~~~~~~
+
+   Explanation for issues of type "UseCompoundDrawables":
+   A LinearLayout which contains an ImageView and a TextView can be more
+   efficiently handled as a compound drawable (a single TextView, using the
+   drawableTop, drawableLeft, drawableRight and/or drawableBottom attributes
+   to draw one or more images adjacent to the text).
+
+   If the two widgets are offset from each other with margins, this can be
+   replaced with a drawablePadding attribute.
+
+   There's a lint quickfix to perform this conversion in the Eclipse plugin.
+
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_main.xml:34: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+            <LinearLayout
+             ~~~~~~~~~~~~
+
+   Explanation for issues of type "DisableBaselineAlignment":
+   When a LinearLayout is used to distribute the space proportionally between
+   nested layouts, the baseline alignment property should be turned off to
+   make the layout computation faster.
+
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_mailcard.xml:32: Warning: Nested weights are bad for performance [NestedWeights]
+            android:layout_weight="1"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_mailcard.xml:61: Warning: Nested weights are bad for performance [NestedWeights]
+            android:layout_weight="1"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_mailcard.xml:90: Warning: Nested weights are bad for performance [NestedWeights]
+            android:layout_weight="1"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_mailcov.xml:56: Warning: Nested weights are bad for performance [NestedWeights]
+            android:layout_weight="1"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_main.xml:210: Warning: Nested weights are bad for performance [NestedWeights]
+                android:layout_weight="1"
+                ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "NestedWeights":
+   Layout weights require a widget to be measured twice. When a LinearLayout
+   with non-zero weights is nested inside another LinearLayout with non-zero
+   weights, then the number of measurements increase exponentially.
+
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_main.xml:11: Warning: This LinearLayout layout or its FrameLayout parent is unnecessary; transfer the background attribute to the other view [UselessParent]
+    <LinearLayout
+     ~~~~~~~~~~~~
+
+   Explanation for issues of type "UselessParent":
+   A layout with children that has no siblings, is not a scrollview or a root
+   layout, and does not have a background, can be removed and have its
+   children moved directly into the parent for a flatter and more efficient
+   layout hierarchy.
+
+/home/runner/work/misjif.github.io/misjif.github.io/v3/app/src/main/res/layout/w_bar.xml:79: Warning: Missing contentDescription attribute on image [ContentDescription]
+        <ImageView
+         ~~~~~~~~~
+
+   Explanation for issues of type "ContentDescription":
+   Non-textual widgets like ImageViews and ImageButtons should use the
+   contentDescription attribute to specify a textual description of the widget
+   such that screen readers and other accessibility tools can adequately
+   describe the user interface.
+
+   Note that elements in application screens that are purely decorative and do
+   not provide any content or enable a user action should not have
+   accessibility content descriptions. In this case, set their descriptions to
+   @null. If your app's minSdkVersion is 16 or higher, you can instead set
+   these graphical elements' android:importantForAccessibility attributes to
+   no.
+
+   Note that for text fields, you should not set both the hint and the
+   contentDescription attributes since the hint will never be shown. Just set
+   the hint.
+
+   https://developer.android.com/guide/topics/ui/accessibility/apps#special-cases
+
+0 errors, 32 warnings
+
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798311180390.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/misjif.github.io/misjif.github.io/v3/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 27s
+75 actionable tasks: 75 executed

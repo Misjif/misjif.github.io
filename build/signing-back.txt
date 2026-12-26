@@ -1,0 +1,2 @@
+signed dist/back-to-2.13.2.apk 8614087 bytes
+certificate 76:A3:7C:F7:EE:46:03:6D:14:31:32:0A:F7:BE:E7:BB:9F:64:9F:3B:1E:15:5D:28:0C:CF:3B:4F:CA:D4:3C:6D
