@@ -29,7 +29,7 @@ await step('first start', async () => {
   await shot('01-home', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '3.1');
+  is('version', await js('FamilyAndroid.version()'), '3.2');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hh .wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16') && /\d°/.test(await text('.hh .wx') ?? ''));
@@ -535,7 +535,7 @@ await step('the Home screen widget', async () => {
   await lab('374x419,374x326'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-4x3.xml`, xml);
   yes('4 × 3: the time and the weather now', findAll(xml, /^\d{1,2}:\d{2}$/).length >= 2 && findAll(xml, WX).length >= 2);
   yes('…the first answer, and rows for what’s next, each pick with its two-tap swap', findAll(xml, LEAD).length >= 2 + 4 && findAll(xml, /^Book ahead: /).length >= 2 && findAll(xml, /^Another idea, with two quick taps: /).length >= 3); yes('…and no list or filter', findAll(xml, /^Showing .*Change the filter$/).length === 0 && findAll(xml, /^Also today$/).length === 0); await shot('14c-widget-4x3');
-  await lab('179x204,179x419'); await shot('16-widget-small-and-tall'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-small.xml`, xml); yes('small sizes show the day and the answer too', findAll(xml, /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}/).length >= 2 && findAll(xml, LEAD).length >= 2);
+  await lab('179x204,179x419'); await shot('16-widget-small-and-tall'); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-small.xml`, xml); yes('small sizes show the day and the answer too', findAll(xml, /^[A-Z][a-z]{2}(, [A-Z][a-z]{2})? \d{1,2}$/).length >= 2 && findAll(xml, LEAD).length >= 2);
   await lab('374x600'); xml = ui(); yes('the widget is handed the next thing to book', (model()?.tips ?? []).some(t => t.l === 'Book ahead'));
   const ev = findAll(xml, EV)[0]; yes('an event in the widget, to tap: ' + ev?.t, !!ev);
   if (ev) { sh(`input tap ${ev.x} ${ev.y}`); await wait(3500); is('a tap on an event opens the app', top(), MAIN); await attach(); yes('…at that event: ' + await js('FE.S.open'), await until('!!FE.S.open', 8000)); if (starred) yes('…and the star from the widget is in Saved', await until('Object.values(FE.S.saved).some(r => r.title === ' + JSON.stringify(starred) + ')', 5000)); await shot('17-widget-tap-opens-the-event'); await back(); }
@@ -558,6 +558,30 @@ await step('the Home screen widget', async () => {
     await event('Evening plans', a[0], a[1]); await lab('374x419', 1500); yes('…and the widget learns it: Winter Lights Drive moves to the clashes', (await job()) && lights()); await lab('374x419', 1500); await shot('18-widget-after-calendar-change');
   } catch (e) { yes('calendar change: ' + String(e.message).split('\n')[0], false); }
   console.log(sh(`dumpsys jobscheduler | grep -A3 "${PKG}" | head -20 || true`)); await key('HOME', 800);
+});
+
+// 3.2: THE THREE DESIGNS, each with all of it: the time, the date, the weather, the day, what comes first, the emails under the shutter, directions; the next
+// alarm; and his pick, in Settings, for the one that's placed next
+await step('the widget’s three designs', async () => {
+  if (FAKE) return skip('the widget’s three designs: only on Android');
+  await ensure(); await tab('today', 300); await js(`(() => { for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; const t = D.dayOf(Date.now()), c = Math.floor((Date.now() - D.msOf(t, 0)) / 60000), p = FE.ideas.LIST.find(p => p.io === 'in' && !p.drive), id = 'idea|' + p.id + '|' + t; if (c < 1290) FE.S.plans[id] = { id, src: 'idea', ref: p.id, day: t, start: c + 80, end: Math.min(1439, c + 140), title: p.n, place: p.area, cat: p.c, at: Date.now(), st: {} }; FE.paint(); })()`);
+  await js('FamilyAndroid.mailSet(JSON.stringify({ on: true, n: 3, how: "tap", auto: 1 }))'); sh(`cmd notification allow_listener ${PKG}/${PKG}.MailListener`); await wait(2000); const TIME = /^\d{1,2}:\d{2}$/, DATE = /Opens your family calendar\.$/, SHUT = /^Emails, covered\. .*Tap to show them\.$/, NOW = await js('JSON.stringify({ lead: FE.widgetModel().lead[0], stops: Object.values(FE.widgetModel().stops)[0]?.length, dirs: FE.widgetModel().dirs.length })'); console.log('handed over: ' + NOW.slice(0, 600));
+  sh('am start -a android.intent.action.SET_ALARM --ei android.intent.extra.alarm.HOUR 6 --ei android.intent.extra.alarm.MINUTES 30 --ez android.intent.extra.alarm.SKIP_UI true 2>&1; true'); await wait(3500); const clocks = /Next alarm clock information:[\s\S]{0,400}?triggerTime|mNextAlarmClock/.test(sh('dumpsys alarm | grep -i -A6 "next alarm clock" || true')), nextA = sh('settings get system next_alarm_formatted').trim(); console.log('the phone’s next alarm: ' + nextA);
+  for (const d of ['hill', 'line', 'dial']) for (const size of ['374x419', '374x204']) {
+    await key('HOME', 700); await lab(d + ':' + size, 2200); let xml = ui(); if (size === '374x419') fs.writeFileSync(`${OUT}/ui-design-${d}.xml`, xml); await shot('60-' + d + '-' + size); const n = re => findAll(xml, re).length, say = 'the ' + d + ', ' + size.replace('x', ' × ') + ': ';
+    yes('3.2: ' + say + 'the time, the date and the weather', n(TIME) >= 1 && n(DATE) === 1 && n(WX) >= 1); yes('…the day, and a tap on it is there: ' + (d === 'line' ? findAll(xml, /Opens it\.$/).slice(0, 4).map(x => x.t.slice(0, 40)).join(' | ') : ''), d === 'line' ? n(/^\d{1,2}:\d{2}, .+Opens it\.$/) >= (size === '374x419' ? 2 : 1) : n(/Opens Our week\.$/) === 1); if (d !== 'line') yes('…what comes first: ' + findAll(xml, LEAD)[0]?.t, n(LEAD) >= 1);
+    yes('…the emails, covered, and none of their words', n(SHUT) === 1 && n(/^Email from /) === 0); if (d !== 'hill') yes('…directions', n(/^Directions( to |\.)/) >= 1);
+    const s = findAll(xml, SHUT)[0]; if (s) { sh(`input tap ${s.x} ${s.y}`); await wait(2000); xml = ui(); yes('…a tap opens the shutter', n(SHUT) === 0 && n(/^(No new email yet|Email from )/) >= 1 && n(/^Cover the emails$/) >= 1); await shot('60-' + d + '-' + size + '-open'); const e = findAll(xml, /^Cover the emails$/)[0]; if (e) { sh(`input tap ${e.x} ${e.y}`); await wait(2000); xml = ui(); yes('…and the eye shuts it', n(SHUT) === 1 && n(/^Email from /) === 0); } }
+  }
+  await key('HOME', 700); await lab('hill:374x419', 2000); const al = findAll(ui(), /^(Next alarm )?6:30( [A-Z][a-z]{2})?$/)[0]; if (!nextA || nextA === 'null') skip('the next alarm: this phone’s clock app didn’t set one'); else yes('3.2: the next alarm, beside the time: ' + al?.t, !!al);
+  if (al) { sh(`input tap ${al.x} ${al.y}`); await wait(2500); const app = top(); yes('…and a tap on it opens the alarms: ' + app, !!app && !/familyevents|launcher/i.test(app)); }
+  await key('HOME', 700); await lab('dial:374x640,line:179x419', 2200); await shot('60-tall-and-narrow'); await key('HOME', 700); await lab('dial:179x204,dial:179x204,line:374x82', 2200); await shot('60-small-ones');
+  // his pick, in Settings: a picture of the real one, each part outlined, and the next one placed starts with it
+  await ensure(); await js("openInfo(); openPage('wtaps')"); await wait(2500); yes('3.2: Settings, The widget: a real picture of it, with its parts to tap', await until("document.querySelector('#panel .wgr1 img')?.naturalWidth > 600", 8000) && await js("document.querySelectorAll('#panel .wgh').length") >= 4); await shot('61-settings-hill');
+  for (const d of ['line', 'dial']) { await tap(`#panel [data-act=wdset][data-d=${d}]`, .5, .5, 2200); yes(`…the ${d}, picked: its picture, too`, await js(`document.querySelector('#panel [data-act=wdset][data-d=${d}]')?.classList.contains('on') || document.querySelector('#panel [data-act=wdset][data-d=${d}]')?.getAttribute('aria-pressed') === 'true' || document.querySelector('#panel [data-act=wdset][data-d=${d}]')?.getAttribute('aria-checked') === 'true'`) && await js("document.querySelector('#panel .wgr1 img')?.naturalWidth > 600")); await shot('61-settings-' + d); }
+  await key('HOME', 700); await lab('374x419', 2200); yes('…and the next one placed is the dial', findAll(ui(), /^Your day around the clock\. Opens Our week\.$/).length === 1); await ensure(); await js("FamilyAndroid.widgetDesign(0, 'hill')"); await key('HOME', 700); await lab('374x419', 2200); yes('…or the hill again', findAll(ui(), /^Your day on a line\. Opens Our week\.$/).length === 1);
+  sh(`am start -n ${PKG}/.MainActivity --es page wtaps -a app.blackmoor.familyevents.OPEN 2>&1; true`); await wait(2500); await attach(); yes('3.2: a press and hold on the widget opens its settings here', await until("FE.S.info === 'wtaps'", 8000));
+  await js("FamilyAndroid.mailSet(JSON.stringify({ on: false })); for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; FE.paint()"); sh(`cmd notification disallow_listener ${PKG}/${PKG}.MailListener`); await tab('today', 400); await key('HOME', 800);
 });
 
 // 2.2: the moving wallpaper: Android's own preview runs it (the Set wallpaper screen), and nothing crashes
@@ -730,21 +754,21 @@ await step('the widget’s email', async () => {
   // 2.12.2: the cover works on its own, with no email yet, every time (asked for: "its function needs to be solely tied to itself, not to any emails"): each way, open and closed twice
   let xml; const empty = x => !!findAll(x, /^No new email yet/)[0], tapOn = async re => { const f = findAll(xml, re)[0]; if (f) { sh(`input tap ${f.x} ${f.y}`); await wait(2000); xml = ui(); } return !!f; };
   await key('HOME', 800); await lab('374x204', 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail-empty.xml`, xml);
-  yes('no email yet: the cover is there anyway, and nothing under it shows', !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !empty(xml)); await shot('32a-widget-email-empty-covered');
+  yes('no email yet: the cover is there anyway, and nothing under it shows', !!findAll(xml, /^Emails, covered\. .*Tap to show them\.$/)[0] && !empty(xml)); await shot('32a-widget-email-empty-covered');
   for (const round of [1, 2]) {
-    yes(`…a tap opens it (${round} of 2): “No new email yet”`, await tapOn(/^Emails, covered\. Tap to show them\.$/) && empty(xml) && !!findAll(xml, /^Cover the emails$/)[0]); if (round === 1) await shot('32a-widget-email-empty-shown');
-    yes(`…and the eye covers it again (${round} of 2)`, await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !empty(xml));
+    yes(`…a tap opens it (${round} of 2): “No new email yet”`, await tapOn(/^Emails, covered\. .*Tap to show them\.$/) && empty(xml) && !!findAll(xml, /^Cover the emails$/)[0]); if (round === 1) await shot('32a-widget-email-empty-shown');
+    yes(`…and the eye covers it again (${round} of 2)`, await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Emails, covered\. .*Tap to show them\.$/)[0] && !empty(xml));
   }
-  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "corner" }))'); await wait(500); await key('HOME', 800); await lab('374x204', 2200); xml = ui();
-  yes('the corner way, no email yet: the eye is there', !!findAll(xml, /^Show the emails$/)[0] && !!findAll(xml, /^Emails, covered\. The corner button shows them\.$/)[0] && !empty(xml));
+  await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "corner" }))'); await wait(500); await key('HOME', 800); await lab('374x326', 2200); xml = ui();
+  yes('the corner way, no email yet: the eye is there', !!findAll(xml, /^Show the emails$/)[0] && !!findAll(xml, /^Emails, covered\. .*The corner button shows them\.$/)[0] && !empty(xml));
   for (const round of [1, 2]) { yes(`…the eye opens it (${round} of 2)`, await tapOn(/^Show the emails$/) && empty(xml) && !!findAll(xml, /^Cover the emails$/)[0]); yes(`…and covers it again (${round} of 2)`, await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Show the emails$/)[0] && !empty(xml)); }
   await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "swipe" }))'); await wait(500); await key('HOME', 800); await lab('374x204', 2200); xml = ui();
   const boxOf = (x, id) => { const m = new RegExp('resource-id="[^"]*:id/' + id + '"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"').exec(x); return m ? m.slice(1).map(Number) : null; };
   const slide = async up => { const L = boxOf(xml, 'mlist'); if (L) { const x = (L[0] + L[2]) >> 1, h = L[3] - L[1]; sh(up ? `input swipe ${x} ${L[3] - 8} ${x} ${L[1] - h} 150` : `input swipe ${x} ${L[1] + 8} ${x} ${L[3] + h} 150`); await wait(1800); xml = ui(); } return !!L; };
-  yes('the swipe way, no email yet: the cover is there', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !empty(xml));
+  yes('the swipe way, no email yet: the cover is there', !!findAll(xml, /^Emails, covered\. .*Swipe up to show them\.$/)[0] && !empty(xml));
   for (const round of [1, 2]) {
     yes(`…a swipe up shows “No new email yet” (${round} of 2)`, await slide(true) && empty(xml) && !findAll(xml, /^Emails, covered\./)[0]); if (round === 1) await shot('32a-widget-email-empty-swiped');
-    yes(`…and a swipe down covers it (${round} of 2)`, await slide(false) && !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !empty(xml));
+    yes(`…and a swipe down covers it (${round} of 2)`, await slide(false) && !!findAll(xml, /^Emails, covered\. .*Swipe up to show them\.$/)[0] && !empty(xml));
   }
   await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "tap" }))'); await wait(800);
   for (const [tag, from, subj] of [['fe1', 'Ann Smith', 'Lunch on Friday?'], ['fe2', 'Library', 'Your hold is ready']]) { sh(`cmd notification post -t '${from}' ${tag} '${subj}'`); await wait(900); }
@@ -752,17 +776,18 @@ await step('the widget’s email', async () => {
   yes('…none of it in the page’s storage', await js('!Object.keys(localStorage).some(k => (localStorage.getItem(k) || "").includes("Lunch on Friday"))'));
   await openSettings(); await tap('#fives [data-k=wtaps]', .5, .5, 1000); await tap('#panel [data-act=mailset]', .5, .5, 1000); yes('Settings, The widget, Emails: on, and allowed', await js('document.querySelector("#panel .sw[role=switch]")?.getAttribute("aria-checked") === "true"') && /allowed|working|on\b/i.test(await body())); await shot('32-widget-email-settings');
   await key('HOME', 800); await lab('374x326', 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail.xml`, xml);
-  yes('the widget: the emails with the rest, covered', !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0] && !findAll(xml, /^Email from Ann Smith/)[0] && findAll(xml, /^Book ahead: /).length >= 1); await shot('32b-widget-email-covered');
-  await tapOn(/^Emails, covered\. Tap to show them\.$/); yes('…a tap shows them, the newest first', !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Ann Smith: Lunch on Friday\?\. Opens it\.$/)[0] && findAll(xml, /^Email from Library/)[0].y < findAll(xml, /^Email from Ann/)[0].y); await shot('32c-widget-email-shown');
-  yes('…and the corner button covers them again', await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0]);
+  yes('3.2: two are new: the light is on behind the shutter', !!findAll(xml, /^Emails, covered\. Two new\. /)[0]); yes('the widget: the emails with the rest, covered', !!findAll(xml, /^Emails, covered\. .*Tap to show them\.$/)[0] && !findAll(xml, /^Email from Ann Smith/)[0] && findAll(xml, /^Book ahead: /).length >= 1); await shot('32b-widget-email-covered');
+  await tapOn(/^Emails, covered\. .*Tap to show them\.$/); yes('…a tap shows them, the newest first', !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Ann Smith: Lunch on Friday\?\. Opens it\.$/)[0] && findAll(xml, /^Email from Library/)[0].y < findAll(xml, /^Email from Ann/)[0].y); await shot('32c-widget-email-shown');
+  yes('…and the corner button covers them again', await tapOn(/^Cover the emails$/) && !!findAll(xml, /^Emails, covered\. .*Tap to show them\.$/)[0]);
+  yes('3.2: …and now that he’s seen them, none are new: the light is out', !!findAll(xml, /^Emails, covered\. None new\. /)[0] && !findAll(xml, /Ann Smith/)[0]);
   // 2.12.1: the swipe shutter: a list of two pages (the cover, the emails), each exactly as tall as the list: a swipe up slides the cover
   // away, down slides it back, and nothing of the emails is there while it's covered. 3.0: on a 4 × 2 the answer is on the cover
   for (const size of ['374x204', '374x326']) {
     await ensure(); await js('FamilyAndroid.mailSet(JSON.stringify({ how: "swipe" }))'); await wait(500); await key('HOME', 800); await lab(size, 2200); xml = ui(); fs.writeFileSync(`${OUT}/ui-widget-mail-swipe-${size}.xml`, xml);
-    const list = boxOf(xml, 'mlist'), cov = boxOf(xml, 'mcrow'); yes(`swipe at ${size}: the cover fills the list: ` + JSON.stringify({ list, cov }), !!list && !!cov && Math.abs(cov[1] - list[1]) <= 2 && Math.abs(cov[3] - list[3]) <= 2 && list[3] - list[1] >= 34 * 3);
-    yes('…covered: nothing of the emails is there', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]); if (size === '374x204') { yes('3.0: …and the answer is there with it: ' + findAll(xml, LEAD)[0]?.t, !!findAll(xml, LEAD)[0]); await shot('32d-widget-email-swipe-covered'); }
-    await slide(true); const card = boxOf(xml, 'mcard'), list2 = boxOf(xml, 'mlist'); yes('…a swipe up slides it to the emails, a whole page: ' + JSON.stringify({ card, list2 }), !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!card && !!list2 && Math.abs(card[1] - list2[1]) <= 2 && Math.abs(card[3] - list2[3]) <= 2); if (size === '374x204') await shot('32e-widget-email-swipe-shown');
-    await slide(false); yes('…and a swipe down slides the cover back', !!findAll(xml, /^Emails, covered\. Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]);
+    const list = boxOf(xml, 'mlist'), cov = boxOf(xml, 'mcrow') ?? boxOf(xml, 'shut'); yes(`swipe at ${size}: the cover fills the list: ` + JSON.stringify({ list, cov }), !!list && !!cov && Math.abs(cov[1] - list[1]) <= 2 && Math.abs(cov[3] - list[3]) <= 2 && list[3] - list[1] >= 34 * 3);
+    yes('…covered: nothing of the emails is there', !!findAll(xml, /^Emails, covered\. .*Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]); if (size === '374x204') { yes('3.0: …and the answer is there with it: ' + findAll(xml, LEAD)[0]?.t, !!findAll(xml, LEAD)[0]); await shot('32d-widget-email-swipe-covered'); }
+    await slide(true); const card = boxOf(xml, 'mopen'), list2 = boxOf(xml, 'mlist'); yes('…a swipe up slides it to the emails, a whole page: ' + JSON.stringify({ card, list2 }), !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !!card && !!list2 && Math.abs(card[1] - list2[1]) <= 2 && Math.abs(card[3] - list2[3]) <= 2); if (size === '374x204') await shot('32e-widget-email-swipe-shown');
+    await slide(false); yes('…and a swipe down slides the cover back', !!findAll(xml, /^Emails, covered\. .*Swipe up to show them\.$/)[0] && !findAll(xml, /^Email from /)[0]);
     if (size === '374x204') { const a = findAll(xml, LEAD)[0]; if (a) { sh(`input tap ${a.x} ${a.y}`); await wait(3000); await attach(); is('3.0: a tap on the answer there opens the app', top(), MAIN); await tab('today', 300); } }
   }
   // 2.12.3: THE CHECK: what the phone says, step by step; a long-text alert (the shape Gmail's take); the test email end to end; and Android
@@ -800,7 +825,7 @@ await step('the widget’s email from Gmail itself', async () => {
   yes('Gmail’s replies (made up): signed in, the newest three of Primary kept, Notification access off: ' + JSON.stringify({ ran: f.ran, n: f.n, count: st.count, access: st.access }), f.ran === '' && f.in === true && f.n === 3 && st.count === 3 && st.access === false);
   yes('…it asked Gmail for headers only (who from, the subject), never an email’s words: ' + JSON.stringify(f.asked), f.asked.length === 5 && /\/messages\?labelIds=INBOX&maxResults=15$/.test(f.asked[0]) && f.asked.slice(1).every(u => /\/messages\/a[1-4]\?format=metadata&metadataHeaders=From&metadataHeaders=Subject$/.test(u)));
   yes('…none of it in the page’s storage', await js('!Object.keys(localStorage).some(k => /Pickup at 3|Ann Smith/.test(localStorage.getItem(k) || ""))'));
-  await key('HOME', 800); await lab('374x326', 2200); let xml = ui(); const cov = findAll(xml, /^Emails, covered\. Tap to show them\.$/)[0]; if (cov) { sh(`input tap ${cov.x} ${cov.y}`); await wait(2000); xml = ui(); } fs.writeFileSync(`${OUT}/ui-widget-gmail.xml`, xml);
+  await key('HOME', 800); await lab('374x326', 2200); let xml = ui(); const cov = findAll(xml, /^Emails, covered\. .*Tap to show them\.$/)[0]; if (cov) { sh(`input tap ${cov.x} ${cov.y}`); await wait(2000); xml = ui(); } fs.writeFileSync(`${OUT}/ui-widget-gmail.xml`, xml);
   yes('…the widget: covered, and a tap shows them, the promotion left out', !!cov && !!findAll(xml, /^Email from Ann Smith: Pickup at 3\. Opens it\.$/)[0] && !!findAll(xml, /^Email from school@example\.com: \(no subject\)\. Opens it\.$/)[0] && !!findAll(xml, /^Email from Library: Your hold is ready\. Opens it\.$/)[0] && !findAll(xml, /Big Store/)[0]); await shot('33d-widget-gmail');
   await ensure(); f = await fake({ list, msgs: M }); yes('…checked again: what it already has isn’t asked for again (' + f.asked.length + ' request)', f.ran === '' && f.asked.length === 1 && f.n === 3);
   f = await fake({ list, msgs: M, which: 'inbox' }); yes('…the whole inbox: the promotion comes in too', f.ran === '' && f.which === 'inbox' && f.n === 3 && f.asked.length === 1);
@@ -1142,9 +1167,9 @@ await step('after the phone restarts', async () => {
 // FROM 2.13.2 TO THIS VERSION, AND BACK. The workflow builds 2.13.2 again from the repository's root (out/was-debug.apk). It's filled the way a
 // family would have it, this one goes over it, changes a few things and sets every option it has, then 2.13.2 goes over that: nothing may be
 // lost either way, and every page has to open. (A test build may be put over a newer one with -d; on the real phone the way back has the higher version code.)
-await step('from 2.13.2 to 3.1, and back', async () => {
+await step('from 2.13.2 to 3.2, and back', async () => {
   const WAS = 'out/was-debug.apk', NOW = 'app/build/outputs/apk/debug/app-debug.apk';
-  if (!FAKE && !fs.existsSync(WAS)) return skip('from 2.13.2 to 3.1: this run has no 2.13.2 beside it');
+  if (!FAKE && !fs.existsSync(WAS)) return skip('from 2.13.2 to 3.2: this run has no 2.13.2 beside it');
   const put = (what, apk) => { let o = ''; try { o = adb('install', '-r', '-d', apk).split('\n').pop(); } catch (e) { o = String(e.message).slice(0, 300); } is(what, o, 'Success'); };
   const open = async (tips = false) => { await start(); await attach(); const ok1 = await loaded(); await js('window.__errs = []; addEventListener("error", e => __errs.push(e.message)); addEventListener("unhandledrejection", e => __errs.push(String(e.reason?.message ?? e.reason))); ' + (tips ? '' : 'FE.ACTS.toff?.({ dataset: {} })')); await wait(1200); return ok1; };
   // what he keeps, in one piece, with its keys in order
@@ -1171,19 +1196,19 @@ await step('from 2.13.2 to 3.1, and back', async () => {
     Object.assign(S.prefs, { her: 'Test', shift: 'desk', kid: { name: 'Test', born: '2025-05', nap: [750, 870] }, look: 'light', setup: '2' }); store.set('prefs', S.prefs); S.tips = { on: true, seen: { 'q-help': 1, 't-strip': 1 } }; store.set('tips', S.tips); FamilyAndroid.widgetTap('clock', 'com.android.settings'); applyLook?.(); FE.paint();
   })()`); await wait(1500); const A1 = await snap(); yes('it’s set up: ' + Object.entries(A1).map(([k, v]) => k + ' ' + (v && typeof v === 'object' ? Object.keys(v).length : v)).join(', '), Object.keys(A1.plans).length === 3 && A1.prefs.kid?.name === 'Test' && Object.keys(A1.tix ?? {}).length === 1); await shot('45a-in-2.13.2');
 
-  put('3.1 goes over it', NOW);
-  // his Home screen, before he has opened 3.1: the widget has only 2.13.2's news, and says nothing that isn't so
-  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326,374x70,179x204', 2000); const x = ui(); yes('the widget, before 3.1 has been opened: ' + (findAll(x, /^Filling this in/)[0]?.t ?? ''), findAll(x, /^Filling this in$/).length >= 3 && !/Nothing left today/.test(x) && findAll(x, /Open the weather forecast$/).length >= 3); await shot('45a2-widget-before-opening'); }
-  yes('3.1 starts and loads', await open(true)); await until('!!document.querySelector("#tour .tipw")', 9000); is('…says so once, in the first of a few tips', [await text('#tour .tipw h2'), await js('tour?.L.length ?? 0')], ['This is 3.1', 5]); await shot('45-this-is-3.1'); await js('FE.ACTS.toff({ dataset: {} })'); is('…and is 3.1', await js('FamilyAndroid.version()'), '3.1'); yes('…and what’s new in it is marked New for him', await js('optNew(OPT.get("ages"))'));
-  const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, the little one’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.1'); await tour('3.1, with 2.13.2’s data');
-  // changed in 3.1, with everything it stores that 2.13.2 never had: every option it has is set to something else, and one day has its own nap
+  put('3.2 goes over it', NOW);
+  // his Home screen, before he has opened 3.2: the widget has only 2.13.2's news, and says nothing that isn't so
+  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326,374x70,179x204', 2000); const x = ui(); yes('the widget, before 3.2 has been opened: ' + (findAll(x, /^Filling this in/)[0]?.t ?? ''), findAll(x, /^Filling this in$/).length >= 3 && !/Nothing left today/.test(x) && findAll(x, /Open the weather forecast$/).length >= 3); await shot('45a2-widget-before-opening'); }
+  yes('3.2 starts and loads', await open(true)); await until('!!document.querySelector("#tour .tipw")', 9000); is('…says so once, in the first of a few tips', [await text('#tour .tipw h2'), await js('tour?.L.length ?? 0')], ['This is 3.2', 5]); await shot('45-this-is-3.2'); await js('FE.ACTS.toff({ dataset: {} })'); is('…and is 3.2', await js('FamilyAndroid.version()'), '3.2'); yes('…and what’s new in it is marked New for him', await js('optNew(OPT.get("ages"))'));
+  const B1 = await snap(); is('nothing he kept is lost: plans, stars, ratings, notes, ideas for someday, his own events and sources, her days off, tickets, settings, the little one’s details, the widget’s picks', lost(A1, B1), []); await shot('45b-the-same-in-3.2'); await tour('3.2, with 2.13.2’s data');
+  // changed in 3.2, with everything it stores that 2.13.2 never had: every option it has is set to something else, and one day has its own nap
   await js(`(() => { const S = FE.S, p = Object.values(S.plans).find(p => p.src === 'ev'), i = Object.values(S.plans).find(p => p.src === 'idea'); p.packX = ['The good stroller']; p.pack = [...(p.pack ?? []), 'packx0']; delete i.maybe; savePlans(); Object.assign(S.prefs, { bed: 1170, home: 'hamburg', look: 'dark', ages: [1, 4], active: 2, carnap: false, win: [960, 1140], duo: false, calput: false, pause: Date.now() + 5 * 864e5, brief: false, leave: false, rate: false, plan7: false, open6: false, briefAt: 540, lead: 30, quiet: [1200, 540], still: true, far: 45, herfav: ['gardens'], hadCal: 1, hadLoc: 1 }); store.set('prefs', S.prefs); napJust(FE.today() + 2, [700, 800]); hideIt('i|ravenrun', 'Raven Run', 'Raven Run'); optLog('far'); applyLook(); const r = S.events.find(r => !r.deal && r.day >= FE.today() + 2 && !S.saved[r.id]); FE.ACTS.save({ dataset: { id: r.id } }); FE.paint(); })()`); await wait(1200); const C1 = await snap(), own = () => js(`JSON.stringify(['napon', 'hid', 'optlog', 'verAt'].map(k => store.get(k, null)))`), O1 = await own(); yes('every option it has is set, one day has its own nap, and one place is hidden', Object.keys(C1.prefs).length >= Object.keys(B1.prefs).length + 18 && /ravenrun/.test(O1) && /700/.test(O1));
 
-  put('2.13.2 goes back over 3.1', WAS);
-  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326', 2000); const x = ui(); yes('2.13.2’s widget, on 3.1’s news', findAll(x, /^\d{1,2}:\d{2}$/).length >= 1 && !/stopped|Open the app once/.test(x)); await shot('45b2-widget-after-going-back'); }
+  put('2.13.2 goes back over 3.2', WAS);
+  if (!FAKE) { sh(`appwidget grantbind --package ${PKG} --user 0 2>&1; true`); await lab('374x326', 2000); const x = ui(); yes('2.13.2’s widget, on 3.2’s news', findAll(x, /^\d{1,2}:\d{2}$/).length >= 1 && !/stopped|Open the app once/.test(x)); await shot('45b2-widget-after-going-back'); }
   yes('2.13.2 starts and loads again', await open()); is('…and is 2.13.2', await js('FamilyAndroid.version()'), '2.13.2');
-  const D1 = await snap(); is('…and nothing is lost on the way back, with what 3.1 changed', lost(C1, D1), []); await shot('45c-back-in-2.13.2'); await tour('2.13.2 again, with 3.1’s data');
-  put('and 3.1 once more', NOW); yes('3.1 starts and loads', await open()); is('…with everything as it was, its own options too', [lost(C1, await snap()), await own()], [[], O1]);
+  const D1 = await snap(); is('…and nothing is lost on the way back, with what 3.2 changed', lost(C1, D1), []); await shot('45c-back-in-2.13.2'); await tour('2.13.2 again, with 3.2’s data');
+  put('and 3.2 once more', NOW); yes('3.2 starts and loads', await open()); is('…with everything as it was, its own options too', [lost(C1, await snap()), await own()], [[], O1]);
 });
 
 console.log(process.env.ONLY ? `\npartial run (${process.env.ONLY}): ${N.ok} ok, ${N.bad} not` : `\n${N.ok} passed, ${N.bad} failed` + (N.skipped ? `, ${N.skipped} skipped` : '')); bye(); process.exit(0);   // the open link to the page would keep the test running

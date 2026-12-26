@@ -54,6 +54,7 @@ const aboutOf = r => S.about[D.seriesOf(r)] ?? null;
 // his links, then his sources in the order he added them. It takes what it lacked from the other (the address, the end time, the
 // words) and links to it ("Also on"); an id that went (a plan's, a star's) leads to the one that stayed
 S.twinOf = store.get('twinOf', {});
+S.wdes = store.get('wdes', 'hill');   // 3.2: the design he picked last, for a widget that isn't placed yet
 const srcPri = r => (r.src === 'H' ? 4 + (S.srcs.findIndex(x => x.id === r.sid) + 2) / 100 : { L: 0, K: 1, G: 2, U: 3 }[r.src] ?? 5);
 const twinInfo = r => { const a = r.about ?? aboutOf(r); return { street: D.streetOf(D.knownOf(r)?.addr ?? a?.addr) || D.streetOf(r.place), name: D.nameKey(r.place), geo: Array.isArray(a?.geo) ? a.geo : null }; };
 const srcName = r => (r.src === 'L' ? 'the Lexington Public Library' : r.src === 'K' ? 'Lex Fun 4 Kids' : r.src === 'G' ? r.from || D.GUIDE : r.src === 'U' ? 'your link' + (D.hostOf(r.url) ? ' (' + D.hostOf(r.url) + ')' : '') : r.from || 'your source');
@@ -99,6 +100,8 @@ window.FEnative = {
   // a tap on the Home screen widget: an event, or a day
   go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.link === 'string') { if (S.open || S.info || S.idea) closeSheet(); openLink(to.link, typeof to.hint === 'string' ? to.hint : ''); return; }   // 2.3: a link shared to the app
     if (typeof to.plan === 'string' && S.plans[to.plan]) { const p = S.plans[to.plan]; if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (p.src === 'invite') { S.inv = p.id; openPage('invite'); } else openOuting(p.id); return; }   // 3.0: a plan on the widget
+    if (to.page === 'kid') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openInfo(); openPage('kid'); return; }   // 3.2: the nap, on the widget's line
+    if (to.page === 'nodrive') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'explore') go('explore'); if (!S.fmap) MAP_ACTS.fmap(); toast('Nothing to drive to yet. Plan something, and this takes you there'); return; }   // 3.2: the widget's Directions, with no plan ahead
     if (to.page === 'week') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'plan') go('plan'); return; }   // 3.0: the widget's line
     if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; }
     if (to.page === 'pick') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); for (let d = today(); d <= today() + 6; d++) { const L = openOf(d).filter(([, b]) => d !== today() || b - 45 > clock()); if (L.length) { const [a, b] = L[0]; openDecide(d, d === today() ? Math.max(a, Math.ceil(clock() / 15) * 15) : a, b); return; } } toast('No open stretch this week: it’s all planned'); return; }   // 2.4: the app icon's Pick for me

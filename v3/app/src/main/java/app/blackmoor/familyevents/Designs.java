@@ -2,6 +2,7 @@ package app.blackmoor.familyevents;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -43,6 +44,7 @@ final class Designs {
 
     private final Context c; private final String pkg; private final JSONObject m, day, lead, off; private final int id, clock; private final long today, now; private final float w, h, fs, den; private final boolean wide;
     private final EventsWidget.Mail mail; private final List<EventsWidget.Line> rest; private final String[] s; private final String opens, alarm; private final PendingIntent go;
+    private boolean small = false;   // the dial, two cells wide
     private RemoteViews v;      // the one being put together
     private String cond = "";   // the high and the low, as said on this size
 
@@ -54,16 +56,23 @@ final class Designs {
         opens = lead == null ? "Opens the app." : "plan".equals(lead.optString("k")) ? "Opens the outing." : "Opens it."; go = EventsWidget.openLead(c, lead, today);
     }
 
+    /** For its picture in Settings: the widget as it is now, shut. */
+    static RemoteViews still(Context c, JSONObject m, String design, long today, float w, float h) {
+        Designs d = new Designs(c, m, AppWidgetManager.INVALID_APPWIDGET_ID, today, w, h); if (d.mail != null) { d.mail.open = false; if ("swipe".equals(d.mail.how)) d.mail.how = "tap"; }
+        return d.pick(design);
+    }
     /** A name with a hyphen in it ("Joseph-Beth") stays in one piece when a line breaks. */
     private static String[] whole(String[] s) { String[] o = new String[s.length]; for (int i = 0; i < s.length; i++) o[i] = s[i].replaceAll("(?<=\\p{L})-(?=\\p{L})", "\u2011"); return o; }
 
     static RemoteViews draw(Context c, JSONObject m, String design, int id, long today, float w, float h) {
-        Designs d = new Designs(c, m, id, today, w, h);
-        if (h < 108) return d.wide ? d.bar() : d.hill();
-        if (DIAL.equals(design) && !d.wide) return d.dialSmall();
-        if (DIAL.equals(design) && h >= 170) return d.dial();
-        if (LINE.equals(design) && d.wide && h >= 170) return d.line();
-        return d.hill();
+        return new Designs(c, m, id, today, w, h).pick(design);
+    }
+    private RemoteViews pick(String design) {
+        if (h < 108) return wide ? bar() : hill();
+        if (DIAL.equals(design) && !wide) return dialSmall();
+        if (DIAL.equals(design) && h >= 170) return dial();
+        if (LINE.equals(design) && wide && h >= 170) return line();
+        return hill();
     }
 
     // ---------- THE PIECES EVERY DESIGN IS MADE OF ----------
@@ -119,7 +128,7 @@ final class Designs {
     /** WHAT COMES FIRST, as large as fits across `in`: in one line down to `least`, then (with `max` 2 or more) in two; a name too long for that in its
      *  short form. Returns how high it is, in dp. */
     private float lead(float in, float top, float least, int max, float subSp, int subMax) {
-        String big = s[0], sub = s[1]; float sp = -1; int bl = 1;
+        String big = s[0], sub = s[1]; float sp = -1; int bl = 1; least = Math.min(least, top); if (fs > 1.4f && wide) { max = 1; subMax = 1; least = top * .75f; } subSp = hi(subSp, 1.5f);   // very large text: one line each
         for (String t : new String[]{s[0], s[2]}) { for (float z = top; z >= least; z -= 1.5f) if (EventsWidget.linesOf(c, t, z, true, in) == 1) { sp = z; big = t; break; } if (sp > 0) break; }
         if (sp < 0) {
             sp = max > 1 ? Math.max(least, top - 3) : least; big = EventsWidget.linesOf(c, s[0], sp, true, in) <= max ? s[0] : s[2]; bl = Math.min(max, EventsWidget.linesOf(c, big, sp, true, in));
@@ -135,7 +144,7 @@ final class Designs {
     private int rows(int box, int n, float rowH) {
         List<EventsWidget.Line> L = new ArrayList<>(rest); L.sort((a, b) -> a.rank - b.rank); if (L.size() > n) L = new ArrayList<>(L.subList(0, Math.max(0, n))); L.sort((a, b) -> a.order - b.order);
         v.removeAllViews(box); for (EventsWidget.Line l : L) v.addView(box, EventsWidget.lineView(c, l, rowH, wide)); show(box, !L.isEmpty() || box == R.id.wrows);
-        boolean chip = off != null && !(wide && has(L, 30)); show(R.id.offchip, chip);   // her days off with nothing planned, and no room for their row: a few gold words
+        boolean chip = off != null && !has(L, 30) && (wide || h >= w + 90 && box == R.id.wrows && small); show(R.id.offchip, chip);   // her days off with nothing planned, and no room for their row: a few gold words
         if (chip) { v.setTextViewText(R.id.offchip, "Plan " + off.optString("w", "her") + " day off"); v.setOnClickPendingIntent(R.id.offchip, EventsWidget.openPage(c, "offdays")); v.setContentDescription(R.id.offchip, EventsWidget.offSay(off)); }
         return L.size();
     }
@@ -191,7 +200,7 @@ final class Designs {
         }
         r.setViewVisibility(R.id.mfoot, foot ? View.VISIBLE : View.GONE);
         if (foot) {
-            r.setTextViewText(R.id.mfoott, inList ? "Swipe down to cover them" : mail.auto <= 0 ? "Open until you cover them" : mail.auto == 1 ? "Covers itself in a minute" : "Covers itself in " + mail.auto + " minutes"); r.setViewVisibility(R.id.mfooti, inList ? View.GONE : View.VISIBLE);
+            r.setTextViewText(R.id.mfoott, inList ? "Swipe down to cover them" : mail.auto <= 0 ? (wDp < 220 ? "Open" : "Open until you cover them") : wDp < 220 ? "Shuts in " + mail.auto + " min" : mail.auto == 1 ? "Covers itself in a minute" : "Covers itself in " + mail.auto + " minutes"); r.setViewVisibility(R.id.mfooti, inList ? View.GONE : View.VISIBLE);
             if (!inList) { r.setOnClickPendingIntent(R.id.mfoot, EventsWidget.mailCover(c, false)); r.setContentDescription(R.id.mfoot, "Cover the emails"); }
         }
         return r;
@@ -268,7 +277,7 @@ final class Designs {
         float cl = hi(small ? 38 : 50, 1.1f), te = hi(small ? 25 : 28, 1.15f), da = hi(small ? 15 : 17, 1.4f), co = hi(14, 1.4f), wxw = wxWide(te, co), left = small ? in - 92 - wxw - 14 : in - wxw - 14;
         head(cl, te, da, co, left - 8, (small ? left : in - 92) >= wd("00:00", cl, true) + alarmWide(14) + 12, small);
         // THE TOP: the date and the weather, then the clock as the dot on the line
-        float headH = small ? 9 + lh(cl, true) + lh(da, true) + 9 : Math.max(13 + Math.max(30, lh(te, true)) + 4 + lh(co, false) + 8, 19 + lh(da, true) + 10), nowH = small ? 0 : lh(cl, true), pad = small ? 10 : 14, stopH = 14 + lh(16, true) + 3 + lh(14, false) + 2, last = 14 + lh(16, true) + 8, gap = 8;
+        float headH = small ? 9 + lh(cl, true) + lh(da, true) + 9 : Math.max(13 + Math.max(30, lh(te, true)) + 4 + lh(co, false) + 8, 19 + lh(da, true) + 10), nowH = small ? 0 : lh(cl, true), pad = small ? 10 : 14, stopH = 14 + lh(hi(16, 1.5f), true) + 3 + lh(hi(14, 1.5f), false) + 2, last = 14 + lh(hi(16, 1.5f), true) + 8, gap = 8;
         float room = h - headH - nowH - pad, shut = mail == null || small ? 0 : (h >= 360 ? 58 : 50) + gap, list = full ? 44 + 3 * 56 : 0, rowH = 36 * Math.max(1, fs * .92f), mailH = shut; int n = 0; boolean foot = false;
         List<JSONObject> L = stopsOf(); int keep = 1;
         if (op) { float r = small ? room : room - (h >= 360 ? stopH : 0); if (small) keep = 0; else if (h < 360) keep = 0; foot = openH(Math.min(2, Math.max(1, mail.count)), true) + gap <= r; n = fitOf(r - gap - (small ? -gap : 0), foot); mailH = (small ? 0 : gap) + openH(n, foot); }
@@ -279,9 +288,9 @@ final class Designs {
         if (most == 0) { S = new ArrayList<>(); used = 0; } L = S;
         v.removeAllViews(R.id.wstops); for (int i = 0; i < L.size(); i++) v.addView(R.id.wstops, stop(L.get(i), i, L.size(), stopH, last, brief && i == L.size() - 1, small && i == L.size() - 1 && mail != null && !op)); show(R.id.wstops, !L.isEmpty()); v.setViewVisibility(R.id.wdotl, L.isEmpty() ? View.INVISIBLE : View.VISIBLE); v.setInt(R.id.wdotl, "setColorFilter", 0x4DFFFFFF);
         float spare = have - used; int got = 0;
-        if (!small) { int fit = Math.max(0, Math.min(3, (int) Math.floor((spare - 4) / rowH))); got = rows(full ? R.id.wrowsb : R.id.wrows, fit, rowH); spare = Math.max(0, spare - got * rowH); show(R.id.wrows, !full); } else show(R.id.offchip, false);
+        if (!small) { int fit = Math.max(0, Math.min(3, (int) Math.floor((spare - 4) / rowH))); got = rows(full ? R.id.wrowsb : R.id.wrows, fit, rowH); spare = Math.max(0, spare - got * rowH); show(R.id.wrows, !full); }
         float air = small ? 0 : Math.min(spare, 44); if (!small) v.setViewPadding(R.id.whead, 0, 0, 0, px(air));   // what's left shows more of the painting
-        if (small) { show(R.id.mslot, op); v.removeAllViews(R.id.mslot); if (op) v.addView(R.id.mslot, emails(in, mailH, n, foot, false)); show(R.id.wround, mail != null && !op); v.removeAllViews(R.id.wround); if (mail != null && !op) v.addView(R.id.wround, round(50)); }
+        if (small) { show(R.id.mslot, op); v.removeAllViews(R.id.mslot); if (op) v.addView(R.id.mslot, emails(in, room, n, foot, false)); show(R.id.wround, mail != null && !op); v.removeAllViews(R.id.wround); if (mail != null && !op) v.addView(R.id.wround, round(50)); }
         else mailAt(mailH, gap, in, n, foot);
         // THE PICTURE: the plan's own painting, or the sky
         JSONArray a = lead == null ? null : lead.optJSONArray("a"); String sky = skyNow(), art = sky == null ? null : a != null && !"rest".equals(lead.optString("k")) ? "art/" + a.optString(0) : "sky/" + sky; boolean night = art != null && !art.startsWith("sky/") && (sky.startsWith("night") || sky.endsWith("-night"));
@@ -316,7 +325,7 @@ final class Designs {
             long left = Math.round((t - now) / (double) MIN); if (left <= 1) { title = home ? "Time to head back" : "Time to leave"; } else if (left <= 90) p = "In " + EventsWidget.mins(left) + "." + (p.isEmpty() ? "" : " " + p);
         }
         if (d != today && i == 0) { if ("work".equals(k)) at = z.format(WD); else p = EventsWidget.dayWord(d, today) + "." + (p.isEmpty() ? "" : " " + p); }
-        r.setTextViewText(R.id.stime, at); r.setTextColor(R.id.stime, "work".equals(k) ? WORK : INK); r.setImageViewResource(R.id.sicon, iconOf(o.optString("i"))); r.setInt(R.id.sicon, "setColorFilter", col != 0 ? col : "ink".equals(k) || "gh".equals(k) ? INK : SOFT);
+        r.setTextViewTextSize(R.id.stime, TypedValue.COMPLEX_UNIT_SP, hi(15, 1.12f)); r.setTextViewTextSize(R.id.stitle, TypedValue.COMPLEX_UNIT_SP, hi(16, 1.5f)); r.setTextViewTextSize(R.id.ssub, TypedValue.COMPLEX_UNIT_SP, hi(14, 1.5f)); r.setTextViewText(R.id.stime, at); r.setTextColor(R.id.stime, "work".equals(k) ? WORK : INK); r.setImageViewResource(R.id.sicon, iconOf(o.optString("i"))); r.setInt(R.id.sicon, "setColorFilter", col != 0 ? col : "ink".equals(k) || "gh".equals(k) ? INK : SOFT);
         boolean thick = "ink".equals(k) || col != 0; int bar = thick ? R.id.sthick : R.id.sthin; r.setViewVisibility(R.id.sthick, thick ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.sthin, thick ? View.GONE : View.VISIBLE); r.setImageViewResource(bar, last ? R.drawable.w_lnfade : R.drawable.w_ln); r.setInt(bar, "setColorFilter", col != 0 ? col : thick ? INK : 0x4DFFFFFF);
         r.setTextViewText(R.id.stitle, title); r.setTextColor(R.id.stitle, "nap".equals(k) ? NAP : INK); r.setTextViewText(R.id.ssub, p); r.setViewVisibility(R.id.ssub, p.isEmpty() ? View.GONE : View.VISIBLE); if (Build.VERSION.SDK_INT >= 31) r.setInt(R.id.srow, "setMinimumHeight", px(p.isEmpty() && last ? shortDp : hDp));
         PendingIntent dir = count && d == today && !home ? EventsWidget.drive(c, m, o.optString("g"), now) : home ? EventsWidget.driveHome(c) : null; r.setViewVisibility(R.id.sgo, dir == null || endFree ? View.GONE : View.VISIBLE); if (dir != null) { r.setOnClickPendingIntent(R.id.sgo, dir); r.setContentDescription(R.id.sgo, home ? "Directions home" : "Directions to it"); }
@@ -335,7 +344,7 @@ final class Designs {
 
     // ---------- 3. THE DIAL ----------
     private RemoteViews dial() {
-        v = new RemoteViews(pkg, R.layout.w_dial); boolean full = h >= 540, strip = h < 280, op = opened(); float fl = hi(13, 1.25f), fiveH = 50 + 6 + lh(fl, true) + 2, pad = 12, gap = 8;
+        v = new RemoteViews(pkg, R.layout.w_dial); boolean full = h >= 540, strip = h < 280, op = opened(); float fl = hi(13, 1.1f), fiveH = 50 + 6 + lh(fl, true) + 2, pad = 12, gap = 8;
         // HOW LARGE IT IS: as wide as leaves the words beside it their room, and as tall as leaves the buttons theirs
         float side = 132 * Math.min(1.3f, Math.max(1, fs)), r = Math.min(98, Math.min((w - 18 - side) / 2 - Dial.AROUND, (strip ? h - 8 : h - 6 - fiveH - pad) / 2 - Dial.AROUND)); r = Math.max(50, r); float box = 2 * (r + Dial.AROUND), rc = w - 18 - box - 2;
         float k = r / 98, cl = hi(45 * k, 1.1f), te = hi(strip ? 25 : 28, 1.15f), da = hi(Math.max(12.5f, 15 * Math.min(1, k + .08f)), 1.2f), co = hi(14, 1.25f), face = 2 * (r - 11);
@@ -377,13 +386,13 @@ final class Designs {
     }
     /** Two cells wide: the dial alone, with the weather in its opening and what comes first inside it; taller, that's under it with a row or two. */
     private RemoteViews dialSmall() {
-        v = new RemoteViews(pkg, R.layout.w_dial2); boolean only = h < w + 90, op = opened(); float r = Math.max(40, Math.min(w, h) / 2 - Dial.AROUND), k = r / 98, face = 2 * (r - 11), da = hi(13, 1.1f), cl = hi(50 * k, 1.05f);
+        v = new RemoteViews(pkg, R.layout.w_dial2); small = true; boolean only = h < w + 90, op = opened(); float r = Math.max(40, Math.min(w, h) / 2 - Dial.AROUND), k = r / 98, face = 2 * (r - 11), da = hi(13, 1.1f), cl = hi(50 * k, 1.05f);
         head(cl, hi(17, 1.1f), da, 12, face * .74f, false, false); show(R.id.cond, false); v.setInt(R.id.whead, "setGravity", only ? android.view.Gravity.CENTER : android.view.Gravity.CENTER_HORIZONTAL);
         v.setImageViewBitmap(R.id.wpic, Dial.draw(c, skyNow(), ground(), r, Math.max(8, 11 * k), nowAt())); v.setOnClickPendingIntent(R.id.wpic, EventsWidget.openPage(c, "week")); v.setContentDescription(R.id.wpic, "Your day around the clock. Opens Our week.");
         String nx = nextIn(face * .74f, hi(13, 1.1f)); show(R.id.wnext, only && !nx.isEmpty()); show(R.id.wbody, !only); if (only) { v.setTextViewText(R.id.wnext, nx); size(R.id.wnext, hi(13, 1.1f)); v.setOnClickPendingIntent(R.id.wnext, go); v.setContentDescription(R.id.wnext, s[0] + ". " + s[1] + " " + opens); return v; }
         float in = w - 32, room = h - 2 * (r + Dial.AROUND) - 16, btn = 56, rowH = 45 * Math.max(1, fs * .92f); float leadH = lead(in, hi(19, 1.2f), 16, room < 190 ? 2 : 3, 14, room < 190 ? 1 : 2); room -= leadH + btn; int fit = Math.max(0, Math.min(3, (int) Math.floor(room / rowH)));
         v.removeAllViews(R.id.wround); show(R.id.wround, true);
-        if (op) { show(R.id.wlead, false); rows(R.id.wrows, 0, rowH); show(R.id.offchip, false); show(R.id.wrows, false); float have = room + leadH + btn; int n = fitOf(have, true); v.addView(R.id.wround, emails(in, openH(n, true), n, true, false)); return v; }
+        if (op) { show(R.id.wlead, false); rows(R.id.wrows, 0, rowH); show(R.id.offchip, false); show(R.id.wrows, false); float have = room + leadH + btn; int n = fitOf(have, true); v.addView(R.id.wround, emails(in, have, n, true, false)); return v; }
         rows(R.id.wrows, fit, rowH); if (mail != null) v.addView(R.id.wround, round(46)); v.addView(R.id.wround, goButton()); return v;
     }
     /** What comes first in a word or two, for inside a small dial: "Leave 10:00". */

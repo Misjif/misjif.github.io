@@ -191,7 +191,7 @@ public class MainActivity extends Activity {
             String plan = i.getStringExtra("plan");   // 3.0: one of his plans, from the widget
             if (plan != null && plan.matches("[\\w|: .'’&-]{1,200}")) o.put("plan", plan);
             String page = i.getStringExtra("page");
-            if (page != null && page.matches("checkin|weekend|outing|rate|offdays|pick|search|map|mail|week")) o.put("page", page);   // 2.12: mail, the widget's email settings   // a nudge; 2.4: the small widgets
+            if (page != null && page.matches("checkin|weekend|outing|rate|offdays|pick|search|map|mail|week|kid|nodrive|wtaps")) o.put("page", page); if (i.getIntExtra("wid", 0) > 0) o.put("wid", i.getIntExtra("wid", 0));   // 3.2: the nap's page, nowhere to drive to, one widget's settings   // 2.12: mail, the widget's email settings   // a nudge; 2.4: the small widgets
             return o.length() > 0 ? o.toString() : "";
         } catch (JSONException e) { return ""; }
     }
@@ -414,7 +414,7 @@ public class MainActivity extends Activity {
                 org.json.JSONArray items = st.optJSONArray("items");
                 return new JSONObject().put("on", mp.getBoolean("on", false)).put("access", MailListener.allowed(MainActivity.this)).put("app", MailListener.app(MainActivity.this))
                         .put("appName", String.valueOf(Taps.label(MainActivity.this, "mail") == null ? "Gmail" : Taps.label(MainActivity.this, "mail")))
-                        .put("acct", mp.getString("acct", "")).put("n", mp.getInt("n", 3)).put("how", mp.getString("how", "tap")).put("auto", mp.getInt("auto", 1))
+                        .put("acct", mp.getString("acct", "")).put("n", mp.getInt("n", 3)).put("how", mp.getString("how", "tap")).put("auto", mp.getInt("auto", 1)).put("who", mp.getBoolean("who", false))
                         .put("accts", st.optJSONArray("accts") == null ? new org.json.JSONArray() : st.optJSONArray("accts")).put("count", items == null ? 0 : items.length())
                         .put("listening", MailListener.listening()).put("gmail", GmailSync.state(MainActivity.this)).toString();   // 2.13
             } catch (JSONException e) { return "{}"; }
@@ -430,6 +430,7 @@ public class MainActivity extends Activity {
                 if (o.has("n")) e.putInt("n", Math.max(1, Math.min(3, o.optInt("n", 3))));
                 if (o.has("how") && o.optString("how").matches("tap|corner|swipe")) e.putString("how", o.optString("how"));
                 if (o.has("auto") && o.optInt("auto", -1) >= 0 && o.optInt("auto") <= 60) e.putInt("auto", o.optInt("auto"));
+                if (o.has("who")) e.putBoolean("who", o.optBoolean("who"));   // 3.2: just who they're from
                 e.putLong("openAt", 0).apply();
                 if (again) MailListener.restart(MainActivity.this);   // another account: only its emails, from the alerts showing now
                 else if (o.optBoolean("on", false) && MailListener.allowed(MainActivity.this)) { MailListener.reseed(); android.service.notification.NotificationListenerService.requestRebind(new android.content.ComponentName(MainActivity.this, MailListener.class)); }
@@ -510,6 +511,21 @@ public class MainActivity extends Activity {
                 getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("askedNotify", true).apply();
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
             });
+        }
+        // 3.2: THE WIDGET'S DESIGN: the ones on the Home screen, how each design looks right now, his pick, and putting one there
+        @JavascriptInterface public String widgetList() { return EventsWidget.list(MainActivity.this); }
+        @JavascriptInterface public boolean widgetDesign(int id, String d) { return EventsWidget.setDesign(MainActivity.this, id, String.valueOf(d)); }
+        @JavascriptInterface public String widgetPic(String d, int w, int h) {
+            if (w < 110 || h < 60 || w > 900 || h > 1100) return "{}";
+            final String[] out = { "{}" }; java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            runOnUiThread(() -> { try { out[0] = EventsWidget.picture(MainActivity.this, d, w, h); } catch (Exception e) { android.util.Log.w("FEWidget", "its picture: " + e); } finally { done.countDown(); } });
+            try { done.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+            return out[0];
+        }
+        @JavascriptInterface public boolean widgetPin(String d) {
+            android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+            EventsWidget.setDesign(MainActivity.this, 0, String.valueOf(d));
+            return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new android.content.ComponentName(MainActivity.this, EventsWidget.class), null, null);
         }
         @JavascriptInterface public int placed() {   // 3.1: how many of its widgets are on the Home screen, of any kind. -1: this phone can't say
             try { android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(getApplicationContext()); if (m == null) return -1; int n = 0; for (android.appwidget.AppWidgetProviderInfo p : m.getInstalledProvidersForPackage(getPackageName(), null)) n += m.getAppWidgetIds(p.provider).length; return n; } catch (RuntimeException e) { return -1; }

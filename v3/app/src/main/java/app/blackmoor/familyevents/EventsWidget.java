@@ -267,6 +267,26 @@ public class EventsWidget extends AppWidgetProvider {
         SharedPreferences.Editor e = prefs(c).edit().putString("design", d); if (id > 0) e.putString("design:" + id, d); else for (int k : placed(c)) e.putString("design:" + k, d);
         e.apply(); updateAll(c); return true;
     }
+    /** The ones on his Home screen, for Settings: [{id, d: its design, w, h: its size in points, upright}]. */
+    static String list(Context c) {
+        JSONArray a = new JSONArray(); AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : placed(c)) { Bundle o = m.getAppWidgetOptions(id); try { a.put(new JSONObject().put("id", id).put("d", design(c, id)).put("w", o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)).put("h", o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0))); } catch (JSONException ignored) { } }
+        return a.toString();
+    }
+    /** The widget as it would look now in a design, drawn by the app off screen (the main thread): {pic: a picture, at: {part: [x, y, w, h] in points}}. */
+    static String picture(Context c, String look, int w, int h) throws JSONException {
+        JSONObject m = model(c); if (m == null) return "{}"; float d = c.getResources().getDisplayMetrics().density; int W = Math.round(w * d), H = Math.round(h * d);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(c); View v = Designs.still(c, m, look, LocalDate.now(ZONE).toEpochDay(), w, h).apply(c, box); box.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        box.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY)); box.layout(0, 0, W, H);
+        float k = Math.min(1, 1080f / W); Bitmap b = Bitmap.createBitmap(Math.round(W * k), Math.round(H * k), Bitmap.Config.ARGB_8888); android.graphics.Canvas cv = new android.graphics.Canvas(b); cv.scale(k, k);
+        android.graphics.Path edge = new android.graphics.Path(); edge.addRoundRect(new android.graphics.RectF(0, 0, W, H), 28 * d, 28 * d, android.graphics.Path.Direction.CW); cv.clipPath(edge); box.draw(cv);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, out); b.recycle();
+        JSONObject at = new JSONObject(); Object[][] P = {{"clock", R.id.wclk}, {"date", R.id.title}, {"wx", R.id.wx}, {"mail", R.id.shut}, {"mail", R.id.fm}, {"mail", R.id.rnd}};
+        for (Object[] p : P) { View x = box.findViewById((Integer) p[1]); if (x == null || !x.isShown() && !shown(x, box) || x.getWidth() < 4 || at.has((String) p[0])) continue; android.graphics.Rect r = new android.graphics.Rect(0, 0, x.getWidth(), x.getHeight()); box.offsetDescendantRectToMyCoords(x, r); at.put((String) p[0], new JSONArray().put(Math.round(r.left / d)).put(Math.round(r.top / d)).put(Math.round(r.width() / d)).put(Math.round(r.height() / d))); }
+        return new JSONObject().put("pic", "data:image/webp;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)).put("at", at).put("w", w).put("h", h).toString();
+    }
+    private static boolean shown(View x, View box) { for (View q = x; q != null && q != box; q = q.getParent() instanceof View ? (View) q.getParent() : null) if (q.getVisibility() != View.VISIBLE) return false; return true; }
+
     static int[] placed(Context c) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, EventsWidget.class)); }
 
     static void update(Context c, AppWidgetManager m, int id) {
@@ -617,6 +637,7 @@ public class EventsWidget extends AppWidgetProvider {
             return r;
         }
         r.setViewVisibility(R.id.la, x.icon == 0 ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.li, x.icon == 0 ? View.GONE : View.VISIBLE);
+        float fs = c.getResources().getConfiguration().fontScale; if (fs > 1.3f) r.setTextViewTextSize(R.id.la, TypedValue.COMPLEX_UNIT_SP, 14.5f * 1.3f / fs);   // its column keeps its width
         if (x.icon == 0) { r.setTextViewText(R.id.la, x.a); r.setTextColor(R.id.la, x.atint); } else { r.setImageViewResource(R.id.li, x.icon); r.setInt(R.id.li, "setColorFilter", x.rtint == GOLD ? GOLD : INK); }
         r.setTextViewText(R.id.lt, x.t);
         String end = x.again ? "Again" : x.r;

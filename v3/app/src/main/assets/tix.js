@@ -247,10 +247,10 @@ const gmWhy = gm => gm.err ? (GMWHY[gm.err] ?? ['Something went wrong', 'Its cod
 const gmText = w => U.N(esc(w[0]) + '.') + ' ' + esc(w[1]);
 const mailSetView = () => {
   const m = mailNow(), on = !!m.on, ok = !!m.access, gm = m.gmail ?? {}, gin = !!gm.in && !gm.need, app = m.appName || 'Gmail', w = gmWhy(gm), busy = !!gm.busy, n = m.n ?? 3, lab = x => '<p class="lab">' + x + '</p>';
-  let h = '<div class="in" style="margin-top:26px" id="mailbox">' + U.row('Your newest ' + (on ? nw(n) : 'emails'), 'On the widget, under a cover', { r: U.sw(on, 'mailon', null, 'Newest emails on the widget') }) + '</div>';
+  let h = '<div class="in" style="margin-top:26px" id="mailbox">' + U.row('Your newest ' + (on ? nw(n) : 'emails'), 'On the widget, behind the shutter', { r: U.sw(on, 'mailon', null, 'Newest emails on the widget') }) + '</div>';
   if (on) {
     if (gin && gm.at) h += '<div class="in" style="margin-top:22px"><p class="para">' + U.Y('Signed in') + (gm.email ? ' as ' + esc(gm.email) : '') + '. Checked ' + esc(agoWords(gm.at)) + ', ' + (gm.n ? 'and ' + esc(plur(gm.n, 'email')) + (gm.n === 1 ? ' is' : ' are') + ' on the widget.' : 'with nothing in your ' + (gm.which === 'inbox' ? 'inbox' : 'Primary inbox') + '.') + '</p></div>';
-    h += U.sec('How it works', lab('How many') + U.seg([['1', '1'], ['2', '2'], ['3', '3']], String(n), 'mailn', { key: 'n', label: 'How many emails' }) + lab('Uncover them with') + U.seg([['tap', 'A tap'], ['corner', 'A corner'], ['swipe', 'A swipe']], m.how || 'tap', 'mailhow', { key: 'how', label: 'How the cover opens' }) + '<p class="s" style="margin-top:10px">' + ({ tap: 'A tap on the cover shows them.', corner: 'A small eye at the bottom right.', swipe: 'Up slides the cover away, down slides it back.' }[m.how || 'tap']) + '</p>' + lab('Cover them again after') + U.seg([['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['0', 'Never']], String(m.auto ?? 1), 'mailauto', { key: 'auto', label: 'Cover them again after' })).replace('<p class="lab">', '<p class="lab" style="margin-top:0">');
+    h += U.sec('How it works', lab('How many') + U.seg([['1', '1'], ['2', '2'], ['3', '3']], String(n), 'mailn', { key: 'n', label: 'How many emails' }) + lab('The shutter opens with') + U.seg([['tap', 'A tap'], ['corner', 'A corner'], ['swipe', 'A swipe']], m.how || 'tap', 'mailhow', { key: 'how', label: 'How the shutter opens' }) + '<p class="s" style="margin-top:10px">' + ({ tap: 'A tap anywhere on it.', corner: 'Only the small eye at its right.', swipe: 'Up shows them, down shuts it again. Where it’s round, as on the dial, a tap opens it.' }[m.how || 'tap']) + '</p>' + lab('It shuts again after') + U.seg([['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['0', 'Never']], String(m.auto ?? 1), 'mailauto', { key: 'auto', label: 'It shuts again after' }) + lab('Behind it') + U.seg([['0', 'Who and what about'], ['1', 'Just who']], m.who ? '1' : '0', 'mailwho', { key: 'who', label: 'What an open email shows' }) + '<p class="s" style="margin-top:10px">Light shows between its slats when something new has come. Nobody can read a word until you open it.</p>').replace('<p class="lab">', '<p class="lab" style="margin-top:0">');
     h += U.sec('Where they come from', U.rows([
       U.row('Gmail', w && gm.err !== 'again' ? gmText(w) + (gm.msg && !/^(cancel|net|denied|busy)$/.test(gm.err) ? ' <span class="m">(' + esc(gm.msg) + ')</span>' : '') : gin ? 'It reads your inbox itself, every 15 minutes or so' : gm.need ? U.N('Google asks you to sign in again') : 'It reads your inbox itself. The sure way', gin ? { r: U.sm(busy ? 'Checking' : 'Check now', 'gmailsync', null, { i: 'refresh' }) } : { act: 'gmailin', v: busy ? 'Opening' : gm.need ? 'Sign in again' : w ? 'Try again' : 'Sign in' }),
       gin ? '' : U.row('Or your email app’s alerts', ok ? (m.listening === false ? U.N('Android has it stopped right now') : 'New ones, as ' + esc(app) + ' alerts you to them') : 'New ones, as they come in. Any email app', { act: ok ? 'mailcheck' : 'mailaccess', v: ok ? (m.listening === false ? 'Stopped' : 'Allowed') : 'Turn it on' }),
@@ -277,13 +277,13 @@ const mailCheckView = () => {
   const k = S.mailChk, app = esc(k.appName || 'Gmail'), log = Array.isArray(k.log) ? k.log : [], real = log.filter(o => !/^test/.test(o.why)), kept = real.filter(o => o.why === 'kept' || o.why === 'nosave'), gm = k.gmail ?? {}, A1 = (...L) => '<div class="acts">' + L.map(([w, a, i]) => U.sm(w, a, null, { i })).join('') + '</div>';
   const good = (h, p) => ({ i: 'check', h, p, c: 'past' }), bad = (h, p, x = '') => ({ i: 'dot', h: U.N(h), p, x }), next = (h, p, x = '') => ({ i: 'ring', h: '<span class="s">' + h + '</span>', p, x });
   const primary = app + ' alerts only for your Primary inbox, out of the box. In ' + app + ': the menu, Settings, your account, Notifications: All. Then Inbox notifications, Notify for every message.';
-  let title = 'Why no emails?', say, L = [k.on ? good('It’s turned on', 'Your newest ' + nw(mailNow().n ?? 3) + ', under a cover.') : bad('It’s turned off', 'Turn it on, on the page before this one.')];
+  let title = 'Why no emails?', say, L = [k.on ? good('It’s turned on', 'Your newest ' + nw(mailNow().n ?? 3) + ', behind the shutter.') : bad('It’s turned off', 'Turn it on, on the page before this one.')];
   if (gm.in) {   // signed in to Gmail: its own checks are what matter (alerts only make them sooner)
     const w = gmWhy(gm);
     L.push(gm.need ? bad('Google wants you to sign in again', esc(GMWHY.again[1]), A1(['Sign in again', 'gmailin', 'mail'])) : good('Signed in to Gmail', esc(gm.email || '') + '.'));
     if (!gm.need) L.push(w ? bad(esc(w[0]), esc(w[1]) + (gm.err === 'net' && k.online === false ? ' This phone is offline right now.' : ''), A1(['Check now', 'gmailsync', 'refresh'])) : gm.at ? good('The last check worked', esc(cap(agoWords(gm.at))) + ', in ' + (gm.which === 'inbox' ? 'your whole inbox' : 'Primary') + '.') : next('Not checked yet', 'It checks within a few minutes.', A1(['Check now', 'gmailsync', 'refresh'])));
     L.push(k.saveOk ? good('This phone can save them', '') : bad('This phone won’t save them', 'They show while the app is running, then they’re lost. ' + esc(k.saveErr || '')));
-    L.push(k.count > 0 ? good(esc(cap(plur(k.count, 'email')) + ' on the widget'), 'Under the cover, newest first.') : next('Nothing in your ' + (gm.which === 'inbox' ? 'inbox' : 'Primary inbox') + ' yet', ''));
+    L.push(k.count > 0 ? good(esc(cap(plur(k.count, 'email')) + ' on the widget'), 'Behind the shutter, newest first.') : next('Nothing in your ' + (gm.which === 'inbox' ? 'inbox' : 'Primary inbox') + ' yet', ''));
     L.push(k.access && k.listening ? good('Alerts are on, too', 'So a new one shows right away.') : next('Every 15 minutes or so', 'Sooner with your email app’s alerts, if you turn them on.'));
   } else {
     L.push(k.access ? good('Android allows it', k.conn ? 'Since ' + esc(atWhen(k.conn)) + '.' : '') : bad('Android’s OK is missing', 'Notification access for Family Events is off, so no alert can reach it.', A1(['Turn it on', 'mailaccess', 'check'], ['App info', 'mailinfo', 'info'])));
@@ -291,7 +291,7 @@ const mailCheckView = () => {
       L.push(k.installed ? good(app + ' is on this phone', '') : bad(app + ' isn’t on this phone', 'Pick the email app you use.', '<div class="acts">' + U.sm('Pick it', 'wtapfor', { k: 'mail' }) + '</div>'));
       L.push(k.listening ? good('It’s listening', k.any ? esc(cap(plur(k.any, 'alert')) + ' from your apps since then.') : 'No alert from any app since then, which is normal if it’s been quiet.') : bad('Android has it stopped', 'An update, or the app being closed, can do that.' + (k.bgLimited ? ' Battery use is set to Restricted: App info, Battery, Unrestricted.' : ''), A1(['Start it again', 'mailrelisten', 'refresh'], ['Notification access', 'mailaccess', 'check'])));
       L.push(k.saveOk ? good('This phone can save them', '') : bad('This phone won’t save them', 'They show while the app is running, then they’re lost. ' + esc(k.saveErr || '')));
-      L.push(k.count > 0 ? good(esc(cap(plur(k.count, 'email')) + ' on the widget'), 'Under the cover, newest first.') : real.length && !kept.length ? bad(app + '’s alerts weren’t emails', 'See what became of each, below. ' + primary, A1([app + '’s alerts', 'mailappalerts', 'mail'])) : next('Then emails show up', (k.mine ? '' : app + ' hasn’t alerted since. ') + primary, A1([app + '’s alerts', 'mailappalerts', 'mail'])));
+      L.push(k.count > 0 ? good(esc(cap(plur(k.count, 'email')) + ' on the widget'), 'Behind the shutter, newest first.') : real.length && !kept.length ? bad(app + '’s alerts weren’t emails', 'See what became of each, below. ' + primary, A1([app + '’s alerts', 'mailappalerts', 'mail'])) : next('Then emails show up', (k.mine ? '' : app + ' hasn’t alerted since. ') + primary, A1([app + '’s alerts', 'mailappalerts', 'mail'])));
     }
   }
   const wrong = L.findIndex(s => s.i === 'dot'); say = wrong < 0 ? (k.count > 0 ? U.Y('It’s working.') + ' Your emails are on the widget.' : U.Y('Everything works.') + ' It’s waiting for a new email.') : U.N(L[wrong].h.replace(/<[^>]+>/g, '') + '.') + (wrong > 0 && L.filter(s => s.i === 'dot').length === 1 ? ' Everything else works.' : ''); if (wrong < 0) title = 'The widget’s email'; oneNow(L);
@@ -312,7 +312,8 @@ const calPickView = () => {
 };
 
 // the widget opens the email settings (its "Email is off" line)
-{ const was = window.FEnative.go; window.FEnative.go = (to = {}) => { if (to?.page === 'mail' && !BG) { H.length = 0; if (S.tab !== 'today') go('today'); openInfo(); ACTS.mailset(); return; } was(to); }; }
+{ const was = window.FEnative.go; window.FEnative.go = (to = {}) => { if (to?.page === 'wtaps' && !BG) { H.length = 0; if (S.tab !== 'today') go('today'); S.wid = +to.wid || S.wid; openInfo(); openPage('wtaps'); return; }   // 3.2: that widget's settings, from a press and hold on it
+  if (to?.page === 'mail' && !BG) { H.length = 0; if (S.tab !== 'today') go('today'); openInfo(); ACTS.mailset(); return; } was(to); }; }
 Object.assign(window.FEnative, {
   // 2.13: Gmail's sign-in and checks (GmailSync.java): a word when something changed, and the email pages drawn again
   gmail: st => {
@@ -386,7 +387,7 @@ const TIX_ACTS = {
   mailon: () => {   // 2.12.1: turned on anywhere (the widget's page, the email app's page), it goes on to Android's OK if that's still needed
     const m = mailNow(); try { A?.mailSet?.(JSON.stringify({ on: !m.on })); } catch { }
     if (!m.on && !m.access && !m.gmail?.in) { if (S.info !== 'mailset') { ACTS.mailset(); toast('One more step: sign in to Gmail, or Android’s OK'); return; } toast('Next: sign in to Gmail, or Android’s OK, below'); }   // 2.13
-    else toast(m.on ? 'Emails off the widget, and forgotten' : 'Your newest emails are on the widget, covered');
+    else toast(m.on ? 'Emails off the widget, and forgotten' : 'Your newest emails are on the widget, behind the shutter');
     paintSheet();
   },
   mailaccess: () => { try { A?.mailAccess?.(); } catch { } },
@@ -410,6 +411,7 @@ const TIX_ACTS = {
   mailacct: b => { try { A?.mailSet?.(JSON.stringify({ acct: b.dataset.a ?? '' })); } catch { } paintSheet(); },
   mailn: b => { try { A?.mailSet?.(JSON.stringify({ n: +b.dataset.n })); } catch { } paintSheet(); },
   mailhow: b => { try { A?.mailSet?.(JSON.stringify({ how: b.dataset.how })); } catch { } paintSheet(); },
+  mailwho: b => { try { A?.mailSet?.(JSON.stringify({ who: b.dataset.who === '1' })); } catch { } paintSheet(); },
   mailauto: b => { try { A?.mailSet?.(JSON.stringify({ auto: +b.dataset.auto })); } catch { } paintSheet(); },
   calpick: () => openPage('calpick'),
   calpickset: b => { const ok = A?.calPick?.(b.dataset.id) === true; toast(ok ? 'New plans go into ' + (A.calName?.() || 'that calendar') : 'Couldn’t pick that calendar'); if (ok) back(); },

@@ -20,6 +20,7 @@ public class MailOpen extends Activity {
             if (x != null) { x.remove("go"); i.putExtras(x); }
             startActivity(i); finish(); return;
         }
+        MailListener.prefs(this).edit().putLong("seenAt", System.currentTimeMillis()).apply(); EventsWidget.updateAll(this);   // 3.2: he's looking, so the light behind the shutter goes out
         String key = getIntent().getStringExtra("k");
         PendingIntent pi;
         synchronized (MailListener.LINKS) { pi = key == null ? null : MailListener.LINKS.get(key); }
