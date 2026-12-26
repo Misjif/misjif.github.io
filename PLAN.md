@@ -731,11 +731,11 @@ Library sign-up pages are fetched for events whose text or flag asks for sign-up
 
 ### Why 12 to 15 exist (Brian, 21 Dec 16:25 to 16:49)
 
-The app exists because planning is hard for him (he has said so), and his wife ended up carrying the family's "thought work".
+So that planning the family's time is easier, and shared.
 
 Research behind the design:
-- Household thought work has four jobs: anticipating needs, finding options, deciding, and monitoring (Daminger, *American Sociological Review* 2019). Women in her study did more of the anticipating and monitoring.
-- ADHD supports work best when they make information, time and motivation visible, at the point of performance (Barkley).
+- Household thought work has four jobs: anticipating needs, finding options, deciding, and monitoring (Daminger, *American Sociological Review* 2019).
+- Help works best at the moment it's needed, where it's needed: what to do, how much time is left, and why it's worth it.
 
 So the app takes over the anticipating and the monitoring:
 - one weekly moment to notice (12);
