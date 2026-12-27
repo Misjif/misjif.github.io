@@ -33,7 +33,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -205,8 +207,10 @@ public class GmailSync extends JobService {
 
     /** THE CHECK ITSELF: the inbox's newest fifteen, then who each is from, its subject and when (metadata only, Primary first), the
      *  newest three kept. Already-read ones aren't asked for again. "" when it worked, "401" when the token was refused, else the
-     *  reason it didn't (also kept for Settings). */
+     *  reason it didn't (also kept for Settings). 3.3: which are still unread is asked at every check (one list), so an email read in
+     *  Gmail puts the widget's light out; and each keeps "got", when the app first saw it. */
     static synchronized String run(Context c, Get net, String email) {
+        if (!signedIn(c) || !MailListener.on(c)) return "off";   // 3.3: signed out, or the widget's emails turned off, while this waited its turn
         SharedPreferences p = prefs(c);
         long t = System.currentTimeMillis();
         p.edit().putLong("try", t).apply();
@@ -216,6 +220,16 @@ public class GmailSync extends JobService {
         if (r.status != 200) return fail(c, r);
         try {
             JSONArray ids = new JSONObject(r.body).optJSONArray("messages");
+            // 3.3: the inbox's unread ones now (Gmail gives those with both labels). Not with q=is:unread: headers-only access can't search.
+            // Any of the newest fifteen that's unread is among these fifteen. If it can't be had, each email keeps its mark from before.
+            Set<String> unread = null;
+            Sites.Reply ur = net.get(API + "messages?labelIds=INBOX&labelIds=UNREAD&maxResults=" + LOOK);
+            if (ur.status == 401) return "401";
+            if (ur.status == 200) try {
+                JSONArray ua = new JSONObject(ur.body).optJSONArray("messages");   // none unread: no list at all
+                unread = new HashSet<>();
+                for (int i = 0; ua != null && i < ua.length(); i++) { JSONObject x = ua.optJSONObject(i); if (x != null) unread.add(x.optString("id")); }
+            } catch (JSONException e) { unread = null; }
             JSONObject was, now = new JSONObject();
             try { String s = Sealed.read(c, "gmcache"); was = s == null || s.isEmpty() || "!".equals(s) ? new JSONObject() : new JSONObject(s); } catch (JSONException e) { was = new JSONObject(); }
             JSONArray items = new JSONArray();
@@ -229,14 +243,20 @@ public class GmailSync extends JobService {
                     if (mr.status == 404) continue;   // gone since the list
                     if (mr.status == 401) return "401";
                     if (mr.status != 200) return fail(c, mr);
-                    m = parse(new JSONObject(mr.body));
-                }
+                    m = parse(new JSONObject(mr.body)).put("got", System.currentTimeMillis());   // 3.3: first seen now, so one that came before he last looked still lights the shutter
+                } else if (!m.has("got")) m.put("got", m.optLong("at"));   // kept before 3.3: as if seen when it came
+                if (unread != null) m.put("u", unread.contains(id));
                 now.put(id, m);
                 if (primary && m.optBoolean("other")) continue;
-                items.put(new JSONObject().put("k", "gm:" + id).put("f", m.optString("f")).put("s", m.optString("s")).put("a", email).put("at", m.optLong("at")).put("u", m.optBoolean("u")).put("g", true));
+                items.put(new JSONObject().put("k", "gm:" + id).put("f", m.optString("f")).put("s", m.optString("s")).put("a", email).put("at", m.optLong("at")).put("got", m.optLong("got")).put("u", m.optBoolean("u")).put("g", true));
             }
-            Sealed.write(c, "gmcache", now.toString());
-            MailListener.putGmail(c, items);
+            // 3.3: the rest of the newest fifteen stay as kept, so one that shows again later keeps when it was first seen
+            for (int i = 0; ids != null && i < ids.length(); i++) { JSONObject x = ids.optJSONObject(i); String id = x == null ? "" : x.optString("id"); if (!id.isEmpty() && !now.has(id) && was.optJSONObject(id) != null) now.put(id, was.optJSONObject(id)); }
+            synchronized (MailListener.class) {   // 3.3: none of it kept if the widget's emails were turned off while it asked (MailListener.forget)
+                if (!MailListener.on(c)) return "off";
+                Sealed.write(c, "gmcache", now.toString());
+                MailListener.putGmail(c, items);
+            }
             p.edit().putLong("at", t).putString("err", "").putString("msg", "").putBoolean("need", false).putInt("n", items.length()).apply();
             keep(c);
             return "";
@@ -321,10 +341,12 @@ public class GmailSync extends JobService {
             if (!email.isEmpty()) try {
                 Tasks.await(Identity.getAuthorizationClient(app).revokeAccess(RevokeAccessRequest.builder().setAccount(new Account(email, "com.google")).setScopes(Collections.singletonList(new Scope(SCOPE))).build()), 20, TimeUnit.SECONDS);
             } catch (Exception e) { Log.w(TAG, "not revoked at Google: " + e); }   // forgotten here all the same; Google's own page can take it back too
-            stop(app);
-            prefs(app).edit().clear().apply();
-            Sealed.write(app, "gmcache", "");
-            MailListener.dropGmail(app);
+            synchronized (GmailSync.class) {   // 3.3: after a check that's running (run() holds this), so it can't bring emails back; any later one finds him signed out
+                stop(app);
+                prefs(app).edit().clear().apply();
+                Sealed.write(app, "gmcache", "");
+                MailListener.dropGmail(app);
+            }
             busy = false;
             EventsWidget.updateAll(app);
             tell(app);
@@ -347,9 +369,9 @@ public class GmailSync extends JobService {
     /** Primary only, or everything in the inbox: kept, then checked again (what was already read isn't asked for again) */
     static void which(Context c, String w) { prefs(c).edit().putString("which", "inbox".equals(w) ? "inbox" : "primary").apply(); soon(c); }
 
-    /** THE TIMES IT CHECKS */
+    /** THE TIMES IT CHECKS. 3.3: none while the widget's emails are off, or while Google wants him to sign in again (need() stopped them) */
     static void keep(Context c) {
-        if (!signedIn(c) || !MailListener.on(c)) return;
+        if (!signedIn(c) || !MailListener.on(c) || needsSignIn(c)) return;
         try {
             JobScheduler s = c.getSystemService(JobScheduler.class);
             if (s == null || s.getPendingJob(EVERY) != null) return;
@@ -377,7 +399,8 @@ public class GmailSync extends JobService {
     @Override public boolean onStopJob(JobParameters p) { return true; }
 
     /** The phone test (test builds only): Gmail's replies made up, run through the same steps to the widget. The addresses it asked
-     *  for come back too, so the test can see it asks for headers only. */
+     *  for come back too, so the test can see it asks for headers only. 3.3: the unread list holds those of the list whose made-up
+     *  labels have UNREAD (take UNREAD off one to read it in "Gmail"); unreadStatus makes that list fail. */
     static String fake(Context c, String json) {
         JSONArray asked = new JSONArray();
         try {
@@ -389,6 +412,17 @@ public class GmailSync extends JobService {
             if (f.has("which")) prefs(c).edit().putString("which", "inbox".equals(f.optString("which")) ? "inbox" : "primary").apply();
             String out = run(c, url -> {
                 asked.put(url);
+                if (url.contains("/messages?") && url.contains("labelIds=UNREAD") && f.optJSONObject("list") != null) {
+                    JSONArray all = f.optJSONObject("list").optJSONArray("messages"), un = new JSONArray();
+                    JSONObject ms = f.optJSONObject("msgs");
+                    for (int i = 0; all != null && i < all.length(); i++) {
+                        JSONObject x = all.optJSONObject(i), m = x == null || ms == null ? null : ms.optJSONObject(x.optString("id"));
+                        JSONArray L = m == null ? null : m.optJSONArray("labelIds");
+                        for (int j = 0; L != null && j < L.length(); j++) if ("UNREAD".equals(L.optString(j))) { un.put(x); break; }
+                    }
+                    try { return new Sites.Reply(f.optInt("unreadStatus", f.optInt("status", 200)), un.length() == 0 ? "{\"resultSizeEstimate\":0}" : new JSONObject().put("messages", un).put("resultSizeEstimate", un.length()).toString()); }
+                    catch (JSONException e) { return new Sites.Reply(500, ""); }
+                }
                 if (url.contains("/messages?")) return new Sites.Reply(f.optInt("status", 200), f.optJSONObject("list") == null ? f.optString("body", "") : f.optJSONObject("list").toString());
                 String id = url.replaceAll(".*/messages/([^?]+).*", "$1");
                 JSONObject m = f.optJSONObject("msgs") == null ? null : f.optJSONObject("msgs").optJSONObject(id);

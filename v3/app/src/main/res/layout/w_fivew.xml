@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.3: THE FIVE BUTTONS, a widget of their own (4 x 1): the calendar, the alarms, the weather, the emails under a round shutter, and
+     directions to what's next (w_five, added to fvslot). Open, the newest emails take their place, with the eye that covers them again -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_bg"
+    android:clipToOutline="true"
+    android:paddingStart="8dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="6dp">
+    <LinearLayout
+        android:id="@+id/fvslot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:orientation="vertical">
+        <include layout="@layout/w_five" />
+    </LinearLayout>
+</FrameLayout>

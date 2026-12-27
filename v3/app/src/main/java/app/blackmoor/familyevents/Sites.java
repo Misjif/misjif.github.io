@@ -76,30 +76,43 @@ final class Sites {
         }
     }
 
-    /** A site's reply: https, one of the app's sites only, also after a redirect. */
+    /** A site's reply: https, one of the app's sites only, also after a redirect. Each redirect is looked at before it's followed (four at
+     *  most), so a site off the list is never even asked. Test builds send the sites to the stand-in, like fetchLinkInfo() */
     static Reply fetch(String address, String agent) {
         HttpURLConnection c = null;
         try {
             URL u = new URL(address);
-            if (!"https".equals(u.getProtocol()) || !SITES.contains(u.getHost())) throw new IOException("not one of the app's sites");
+            if (!onList(u)) throw new IOException("not one of the app's sites");
             String base = testBase;
-            URL to = base == null ? u : new URL(base + "/" + u.getHost() + u.getFile());
-            c = (HttpURLConnection) to.openConnection();
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(25000);
-            c.setRequestProperty("User-Agent", agent);
-            c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
-            int code = c.getResponseCode();
-            URL end = c.getURL();
-            if (base == null && (!"https".equals(end.getProtocol()) || !SITES.contains(end.getHost()))) throw new IOException("sent to another site");
-            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            return new Reply(code, in == null ? "" : read(in));
+            for (int hop = 0; ; hop++) {
+                URL to = base == null ? u : new URL(base + "/" + u.getHost() + u.getFile());
+                c = (HttpURLConnection) to.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(25000);
+                c.setRequestProperty("User-Agent", agent);
+                c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
+                int code = c.getResponseCode();
+                String loc = code >= 300 && code < 400 ? c.getHeaderField("Location") : null;
+                if (loc != null) {
+                    c.disconnect(); c = null;
+                    if (hop >= 4) throw new IOException("too many redirects");
+                    String next = new URL(to, loc).toString();
+                    if (base != null && next.startsWith(base + "/")) next = "https://" + next.substring(base.length() + 1);   // the stand-in's address, as the site's own
+                    u = new URL(next);
+                    if (!onList(u)) throw new IOException("sent to another site");
+                    continue;
+                }
+                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                return new Reply(code, in == null ? "" : read(in));
+            }
         } catch (Exception e) {
             return new Reply(0, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
         } finally {
             if (c != null) c.disconnect();
         }
     }
+    private static boolean onList(URL u) { return "https".equals(u.getProtocol()) && SITES.contains(u.getHost()); }
 
     /** 2.3: a page he shared to the app ("Add from a link"): any https site, as he chose it, read once. Redirects stay on https.
      *  2.13 (23 Dec 20:08: "all it did was nothing at all ... Just seemed to auto fail"): the answer says what happened, so the
@@ -213,12 +226,16 @@ final class Sites {
         ContentUris.appendId(b, from);
         ContentUris.appendId(b, to);
         String[] cols = {CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.TITLE,
-                CalendarContract.Instances.AVAILABILITY, CalendarContract.Instances.SELF_ATTENDEE_STATUS, CalendarContract.Instances.STATUS, CalendarContract.Instances.EVENT_ID};
+                CalendarContract.Instances.AVAILABILITY, CalendarContract.Instances.SELF_ATTENDEE_STATUS, CalendarContract.Instances.STATUS, CalendarContract.Instances.EVENT_ID,
+                CalendarContract.Instances.CUSTOM_APP_PACKAGE, CalendarContract.Instances.DESCRIPTION};
         java.util.Set<String> ours = CalWrite.ours(ctx);   // 1.16: the app's own plans aren't other things in his day
+        String me = ctx.getPackageName();
         JSONArray out = new JSONArray();
         try (Cursor c = ctx.getContentResolver().query(b.build(), cols, CalendarContract.Instances.VISIBLE + "=1", null, CalendarContract.Instances.BEGIN + " ASC")) {
             while (c != null && c.moveToNext() && out.length() < 3000) {
                 if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED || c.getInt(6) == CalendarContract.Events.STATUS_CANCELED || ours.contains(String.valueOf(c.getLong(7)))) continue;
+                // also the app's own entries it no longer has the ids of (a new install, Clear everything): its name on them, or its line first
+                if (me.equals(c.getString(8)) || (!c.isNull(9) && c.getString(9).startsWith(CalWrite.MARK))) continue;
                 JSONObject o = new JSONObject();
                 o.put("begin", c.getLong(0));
                 o.put("end", c.isNull(1) ? 0 : c.getLong(1));

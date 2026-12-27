@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.3: the five buttons, a widget of their own: 4 x 1 as it comes (taller, the newest emails get more room when it's open). It looks again
+     every 30 minutes (the weather), and with the big one -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/w_five_desc"
+    android:initialLayout="@layout/w_fivew"
+    android:previewLayout="@layout/w_fivew"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

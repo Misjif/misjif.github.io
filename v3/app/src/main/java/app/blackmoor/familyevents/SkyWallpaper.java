@@ -13,6 +13,7 @@ import android.graphics.Shader;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
@@ -83,13 +84,30 @@ public class SkyWallpaper extends WallpaperService {
 
         @Override public void onCreate(SurfaceHolder s) { super.onCreate(s); setOffsetNotificationsEnabled(false); }
         @Override public void onSurfaceChanged(SurfaceHolder s, int f, int width, int height) { super.onSurfaceChanged(s, f, width, height); w = width; ht = height; key = ""; frame(); }
-        @Override public void onVisibilityChanged(boolean v) { visible = v; h.removeCallbacks(tick); if (v) frame(); }
+        @Override public void onVisibilityChanged(boolean v) { visible = v; h.removeCallbacks(tick); if (v) { calmAt = 0; frame(); } }   // each showing looks at Battery Saver afresh
         @Override public void onSurfaceDestroyed(SurfaceHolder s) { visible = false; h.removeCallbacks(tick); super.onSurfaceDestroyed(s); }
         @Override public void onDestroy() { h.removeCallbacks(tick); free(); super.onDestroy(); }
 
+        // Battery Saver, or the phone asking for less motion: looked up once a minute (and at each showing), not at every frame
+        private boolean calmNow, soft;   // soft: this phone's wallpaper surface won't take the GPU's canvas, so frames are drawn in software
+        private long calmAt;
         private boolean calm() {
-            PowerManager pm = getSystemService(PowerManager.class);
-            return (pm != null && pm.isPowerSaveMode()) || Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+            long t = SystemClock.elapsedRealtime();
+            if (calmAt == 0 || t - calmAt > 60_000) {
+                calmAt = t;
+                PowerManager pm = getSystemService(PowerManager.class);
+                calmNow = (pm != null && pm.isPowerSaveMode()) || Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+            }
+            return calmNow;
+        }
+
+        /** The frame's canvas: the GPU's (far lighter than drawing the whole screen in software 12 to 24 times a second), or, where the
+         *  surface won't give one, the software canvas as before. Never both on one surface: once soft, always soft */
+        private Canvas lock(SurfaceHolder sh) {
+            if (!soft) {
+                try { return sh.lockHardwareCanvas(); } catch (RuntimeException e) { soft = true; }
+            }
+            return sh.lockCanvas();
         }
 
         private void frame() {
@@ -97,11 +115,12 @@ public class SkyWallpaper extends WallpaperService {
             if (w <= 0 || ht <= 0) return;
             long now = System.currentTimeMillis();
             if (key.isEmpty() || now - picked > 60_000) pick();
+            boolean still = calm();
             SurfaceHolder sh = getSurfaceHolder(); Canvas c = null;
-            try { c = sh.lockCanvas(); if (c != null) draw(c, calm() ? 0 : now); }
+            try { c = lock(sh); if (c != null) draw(c, still ? 0 : now); }
             catch (RuntimeException ignored) { }
             finally { if (c != null) try { sh.unlockCanvasAndPost(c); } catch (RuntimeException ignored) { } }
-            if (visible) h.postDelayed(tick, calm() ? 60_000 : rainNear != null || snowNear != null ? 42 : 84);
+            if (visible) h.postDelayed(tick, still ? 60_000 : rainNear != null || snowNear != null ? 42 : 84);
         }
 
         // WHICH SKY: the hour against sunrise and sunset, and the weather now (or the day's, if the app hasn't looked for 3 hours)

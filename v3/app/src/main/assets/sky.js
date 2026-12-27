@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: the moving sky over the farm, at the top of Home (and Our week and Ideas).
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 // THE PAINTED SKY (2.0; painted again, larger and deeper, for 3.0). The farm from the owner's Gemini picture, at each time of day and in each
 // weather (sky/*.webp, 1344 x 1200, made by tools/paint/art.py), with what moves drawn on top: clouds drifting, rain, snow, twinkling stars, and the moon crossing the night.
@@ -43,7 +43,7 @@ const skyGeo = (W, H) => { const h = Math.max(W / 1.12, (H - 23) / .7, H), w = h
 const skyBox = el => { const r = el.getBoundingClientRect(), g = skyGeo(r.width, r.height); return { w: r.width, h: r.height, hy: g.y + .7 * g.h }; };
 // 2.9: never higher than just under the status bar (a high moon slid up behind the clock)
 const skyXY = (b, o, top = 0) => ({ x: b.w * (.5 + Math.max(-1, Math.min(1, o.az / (130 * RAD))) * .46), y: Math.max(top, b.hy - Math.max(-.05, Math.min(1, o.alt / (60 * RAD))) * (b.hy - b.h * .06)) });
-// the moon in its phase: the lit part of its disc (radius 38.4 of the painting's 192), turned toward the sun; the rest faint
+// the moon in its phase: the lit part of its disc (radius 39.4 of the painting's 192), turned toward the sun; the rest faint
 const moonLit = k => { const r = 39.4, rx = (r * Math.abs(1 - 2 * k)).toFixed(2); return 'M96 ' + (96 - r) + 'A' + r + ' ' + r + ' 0 0 1 96 ' + (96 + r) + 'A' + rx + ' ' + r + ' 0 0 ' + (k < .5 ? 0 : 1) + ' 96 ' + (96 - r) + 'Z'; };
 let moonN = 0;
 const moonSvg = () => { const id = 'mlit' + (++moonN); return '<svg viewBox="0 0 192 192" width="76" height="76"><defs><clipPath id="' + id + '"><path class="lit" d="' + moonLit(1) + '"/></clipPath></defs><image class="dim" href="sky/moon.webp" width="192" height="192"/><image href="sky/moon.webp" width="192" height="192" clip-path="url(#' + id + ')"/></svg>'; };

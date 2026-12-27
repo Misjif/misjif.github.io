@@ -2,16 +2,16 @@
 // Lexington Family Events 3.0: THE WIDGET's own page (his phone): what it looks like right now, what each part of it opens, and his pick
 // of the apps for the date, the time and the weather. The picks live on the phone (Taps.java); the widget uses them at once.
 // Then Privacy (what the app knows, and clearing it), and the two-minute setup.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 const WSPOT = [   // key, what, icon, the usual, the list's heading, the usual in a word, the page's title
   ['date', 'The date', 'calendar', 'Nori, or else Google Calendar', 'Calendars on your phone', 'Your calendar', 'The date opens'],
-  ['clock', 'The time', 'clock', 'The Clock app’s alarms', 'Clocks on your phone', 'Your clock', 'The time opens'],
+  ['clock', 'The time', 'alarm', 'The Clock app’s alarms', 'Clocks on your phone', 'Your clock', 'The time opens'],
   ['wx', 'The weather', 'sun', 'Pixel Weather, or a search', 'Weather apps on your phone', 'Your weather app', 'The weather opens'],
   ['gps', 'Directions', 'go', 'The usual', 'Maps apps on your phone', 'Google Maps', 'Directions open in'],
   ['mail', 'Email', 'mail', 'The usual', 'Email apps on your phone', 'Gmail', 'Email opens in'],
 ];
 const wtapsNow = () => { try { return JSON.parse(A?.widgetTaps?.() ?? '{}'); } catch { return {}; } };
-const wtapWord = (t, k) => { const x = t[k] ?? {}; return !x.p ? 'The usual' : x.p === 'app' ? 'This app' : x.n || 'An app'; };
+const wtapWord = (t, k) => { const x = t[k] ?? {}; return !x.p ? 'The usual' : x.p === 'app' ? 'This app' : x.p === 'timer' ? 'Timer' : x.n || 'An app'; };
 // the widget as it is right now, from the same words the phone draws it with
 const widgetSays = m => {
   const n = now(), l = m.lead.find(x => x.u > n), t = today(); if (!l) return { h: 'Nothing left today', p: 'Rest counts, too.', l: null };
@@ -33,7 +33,8 @@ const WDES = [['hill', 'The hill', 'Your day on the farm’s hill, and the next 
 const widgetsOn = () => { try { return JSON.parse(A?.widgetList?.() ?? '[]'); } catch { return []; } };
 const widgetIt = (L = widgetsOn()) => L.find(x => x.id === S.wid) ?? L[0] ?? { id: 0, d: S.wdes ?? 'hill', w: 0, h: 0 };   // the one being changed; with none placed, the one to put there
 const wdName = () => { const L = widgetsOn(), n = [...new Set(L.map(x => x.d))]; return n.length > 1 ? 'Different ones' : WDES.find(x => x[0] === (n[0] ?? S.wdes ?? 'hill'))?.[1] ?? 'The hill'; };
-const wPics = new Map(), wReal = (d, w, h) => { const k = [d, w, h, Math.floor(now() / 60000), sent.length, S.prefs.wsky, S.prefs.walarm, S.prefs.wopen, S.prefs.woff, JSON.stringify(mailNow()).length].join('|'); if (!wPics.has(k)) { let o = {}; try { o = JSON.parse(A?.widgetPic?.(d, w, h) ?? '{}'); } catch { } wPics.set(k, o); if (wPics.size > 8) wPics.delete(wPics.keys().next().value); } return wPics.get(k); };
+// the phone is handed what changed first (toWidget(0)), so the picture it draws has it
+const wPics = new Map(), wReal = (d, w, h) => { toWidget(0); const k = [d, w, h, Math.floor(now() / 60000), sent.length, S.prefs.wsky, S.prefs.walarm, S.prefs.wopen, S.prefs.woff, wshutOf(), JSON.stringify(mailNow()).length].join('|'); if (!wPics.has(k)) { let o = {}; try { o = JSON.parse(A?.widgetPic?.(d, w, h) ?? '{}'); } catch { } wPics.set(k, o); if (wPics.size > 8) wPics.delete(wPics.keys().next().value); } return wPics.get(k); };
 const WPART = { clock: ['What the time opens', 'wtapfor', { k: 'clock' }], date: ['What the date opens', 'wtapfor', { k: 'date' }], wx: ['What the weather opens', 'wtapfor', { k: 'wx' }], mail: ['The emails', 'mailset', null] };
 const widgetShow = it => {
   const w = it.w >= 230 ? Math.min(480, it.w) : 374, h = it.w >= 230 && it.h >= 170 ? Math.min(it.h, 460) : 419, o = wReal(it.d, w, h); if (!o.pic) return widgetPic();
@@ -42,7 +43,7 @@ const widgetShow = it => {
 const wtapsView = () => {
   const L = widgetsOn(), none = noWidget() && !L.length, it = widgetIt(L), add = U.sec(none ? 'Or put it there yourself' : 'Adding it, or making it bigger', '<p class="para">Touch and hold an empty spot on your Home screen, then Widgets. Once it’s there, touch and hold it and drag its edges: taller, it lists the rest of the day, too.</p><p class="para">There’s also a small one for what’s next, one that picks for you, and a search bar.</p>'), size = x => (x.h >= 540 ? 'Tall' : x.w < 230 ? 'Small' : x.h < 108 ? 'One row' : x.h < 236 ? 'Short' : 'Large');
   return U.plain('The widget', '<div class="in" style="margin-top:26px">' + widgetShow(it) + '</div><div class="in opt" data-opt="wdesign" style="margin-top:22px">' + (L.length > 1 ? U.seg(L.map((x, i) => [String(x.id), size(x) + (L.filter(q => size(q) === size(x)).length > 1 ? ' ' + (i + 1) : '')]), String(it.id), 'wdone', { key: 'id', label: 'Which widget' }) + '<div style="height:14px"></div>' : '') + U.seg(WDES.map(([k, n]) => [k, n]), it.d, 'wdset', { key: 'd', label: 'Which design' }) + '<p class="s" style="margin-top:12px">' + (WDES.find(x => x[0] === it.d)?.[2] ?? '') + '</p>' + (none ? '<div style="margin-top:22px">' + U.gold('Put it on your Home screen', 'wdpin', null, { i: 'add' }) + '</div>' : '') + '</div>' +
-    U.sec('On it', U.rows([optRow('mailset'), optRow('walarm'), optRow('wopen'), optRow('woff', { h: esc(cap(hers())) + ' days off' }), optRow('wsky')], 'tight')) +
+    U.sec('On it', U.rows([optRow('mailset'), optRow('wshut'), optRow('walarm'), optRow('wopen'), optRow('woff', { h: esc(cap(hers())) + ' days off' }), optRow('wsky')], 'tight')) +
     U.sec('What a tap opens', U.rows([optRow('date', { h: 'The date', p: '' }), optRow('clock', { h: 'The time', p: '' }), optRow('wx', { h: 'The weather', p: '' }), optRow('gps', { h: 'Directions', p: '' })], 'tight') + '<p class="s" style="margin-top:14px">What’s next opens its own page, and the day’s line opens Our week. Tap something that’s open now twice for another.</p>') + add,
     { say: none ? U.B('It isn’t on your Home screen yet.') + ' Pick how it should look.' : 'Tap the time, the date, the weather or the emails on it to change that part.' });
 };
@@ -52,10 +53,22 @@ const wtapForView = () => {
   const opt = (p, title, sub, pic) => U.row(esc(title), esc(sub), { act: 'wtapset', d: { p, n: title }, pic, r: cur === p ? 'tick' : '', label: title + (cur === p ? ', picked' : '') }), own = i => '<span class="appl">' + ic(i) + '</span>', appPic = p => '<img class="appi" src="appicon/' + encodeURIComponent(p) + '.png" alt="" loading="lazy">';
   const usual = { gps: 'com.google.android.apps.maps', mail: 'com.google.android.gm' }[k], L0 = list.filter(a => a.p !== usual), fit = L0.filter(a => a.fit), rest = L0.filter(a => !a.fit), m = k === 'mail' ? mailNow() : null;
   return U.plain(esc(sp[6]), (m ? '<div class="in" style="margin-top:26px">' + U.row('On the widget, too', m.on ? 'Your newest emails, behind the shutter' : 'Picking the app alone doesn’t show them', { r: U.sw(!!m.on, 'mailon', null, 'Newest emails on the widget') }) + '</div>' : '') +
-    '<div class="in" style="margin-top:26px">' + U.rows([opt('', sp[5], 'The usual', own(sp[2])), k === 'gps' || k === 'mail' ? '' : opt('app', 'This app', 'Family Events', own('sunset')), ...fit.map(a => opt(a.p, a.n, '', appPic(a.p)))], 'apps') + '</div>' +
+    '<div class="in" style="margin-top:26px">' + U.rows([opt('', sp[5], 'The usual', own(sp[2])), k === 'clock' ? opt('timer', 'Timer', 'The Clock app’s timers', own('clock')) : '', k === 'gps' || k === 'mail' ? '' : opt('app', 'This app', 'Family Events', own('sunset')), ...fit.map(a => opt(a.p, a.n, '', appPic(a.p)))], 'apps') + '</div>' +
     (rest.length ? U.sec('Every other app', S.wall ? U.rows(rest.map(a => opt(a.p, a.n, '', appPic(a.p))), 'apps') : '<p class="para">Pick any app on your phone. ' + U.a('Show them all', 'wtapall') + '</p>', String(rest.length)) : ''), {});
 };
+// 3.3: THE SHUTTER'S LOOK, his pick: what covers the emails on the widget. Shutter.java draws them; these are their likenesses, unlit
+const WSHUT = [['frost', 'Frost', 'Frosted glass, with the sky of the hour behind it. New email lights it like a lamp inside.'], ['plain', 'Plain', 'Just the widget’s own color. Its edge turns gold for new email.'], ['curtain', 'Curtain', 'Drawn curtains. New email is light at the gap and round the edges.'], ['night', 'Night', 'Stars over the farm’s hill. New email lights the window.'], ['slats', 'Slats', 'The first one: slats, with light between them.']];
+const wshutName = () => WSHUT.find(x => x[0] === wshutOf())[1];
+const wshutPic = k => { const box = 'position:absolute;inset:0;width:100%;height:100%;';
+  if (k === 'frost') { const w = skyNow(today()); return '<img class="pt" src="sky/' + skyFile(w.phase, w.kind) + '.webp" alt="" style="--z:1.4;--y:62%;filter:blur(5px) brightness(.6) saturate(.5)"><span style="' + box + 'background:rgba(34,62,98,.45);box-shadow:inset 0 0 14px rgba(228,238,255,.32)"></span>'; }
+  if (k === 'plain') return '<span style="' + box + 'background:#0A1C29;box-shadow:inset 0 0 0 1px rgba(255,255,255,.17);border-radius:inherit"></span>';
+  if (k === 'curtain') return '<span style="' + box + 'background:linear-gradient(180deg,rgba(0,0,0,.32),transparent 36%,transparent 70%,rgba(0,0,0,.22)),linear-gradient(90deg,#1c2e44,#26405c 9%,#1b2c41 17%,#25405f 27%,#1a2b40 37%,#23395a 45%,#0e1a28 50%,#23395a 55%,#1a2b40 63%,#25405f 73%,#1b2c41 83%,#26405c 91%,#1c2e44)"></span>';
+  if (k === 'night') return '<svg viewBox="0 0 80 64" preserveAspectRatio="xMidYMid slice" style="' + box + 'background:linear-gradient(#0e1730,#1f2e4c)" aria-hidden="true"><g fill="#F5F6FB">' + [[9, 11, .9], [22, 25, .6], [37, 8, .7], [55, 17, .9], [70, 9, .6], [64, 29, .5], [15, 36, .5]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" opacity=".8"/>').join('') + '</g><path d="M0 52Q40 30 80 52V64H0Z" fill="#0A1220"/><path d="M44 42.6V35l5-4.4 5 4.4v7.6Z" fill="#0A1220"/><path d="M0 52Q40 30 80 52" fill="none" stroke="rgba(255,255,255,.32)"/><rect x="49.6" y="36.4" width="2.6" height="2.6" fill="#28354d"/></svg>';
+  return '<span style="' + box + 'background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 25%,transparent 75%,rgba(0,0,0,.22)),repeating-linear-gradient(180deg,#6a819b 0 1px,#4a627c 1px 4px,#33475f 8px,#25364b 10.5px,#101a2a 10.5px 12.5px)"></span>'; };
+PANELS.wshut = () => U.hd('The shutter’s look') + '<p class="s" style="margin:-8px 0 14px">It covers your emails on the widget. When something new comes, a warm light comes on behind it.</p>' + U.rows(WSHUT.map(([k, h, p]) => U.row(esc(h), esc(p), { act: 'wshutset', d: { v: k }, pic: wshutPic(k), r: wshutOf() === k ? 'check' : '', label: h + (wshutOf() === k ? ', picked' : '') })));
 const WTAP_ACTS = {
+  wshutp: () => openPnl('wshut'),
+  wshutset: b => { const v = b.dataset.v, was = wshutOf(); if (!WSHUT.some(x => x[0] === v)) return; if (v === 'frost') delete S.prefs.wshut; else S.prefs.wshut = v; closePnl(); optKept('wshut'); if (v !== was) toast('The shutter is ' + WSHUT.find(x => x[0] === v)[1].toLowerCase() + ' now'); },
   wdone: b => { S.wid = +b.dataset.id; paintSheet(); }, wdset: b => { const d = b.dataset.d, L = widgetsOn(), it = widgetIt(L); S.wdes = d; store.set('wdes', d); try { A?.widgetDesign?.(L.length ? it.id : 0, d); } catch { } paintSheet(); if (L.length) toast('It’s ' + WDES.find(x => x[0] === d)[1].toLowerCase() + ' now'); },
   wdpin: () => { let ok = false; try { ok = A?.widgetPin?.(widgetIt().d) === true; } catch { } if (!ok) toast('This Home screen can’t be asked. Touch and hold an empty spot on it, then Widgets'); },
   wtaps: () => openPage('wtaps'), wtapfor: b => { S.wspot = b.dataset.k; S.wall = false; openPage('wtapfor'); }, wtapall: () => { S.wall = true; paintSheet(); },

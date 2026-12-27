@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: What the Home screen widget shows.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // THE HOME SCREEN WIDGET: what it shows, worked out here by the app's own rules, and handed to the phone. Temperatures stay in °C.
 const widgetTips = () => {
   const t = today(), out = [], week = [];
@@ -111,9 +111,12 @@ const widgetModel = () => {
   const wp = weekPicks(), pk = o => ({ ...(o.u ? { u: o.u } : {}), w: pickDay(o.d), k: o.key, t: o.r ? o.r.title : o.p.n, ...shorter(o.r ? o.r.title : o.p.n), m: o.when ?? pickDay(o.d) + ' · ' + (o.p.area || ''), r: o.r ? '' : pickNote(o.p), ...(o.r ? { o: o.r.id } : { p: o.p.id }), d: o.d });
   const lead = widgetLeads(), week = { k: wkState().k, slots: WSLOTS.map(([slot, label]) => ({ s: slot, l: label ?? kidLabel(), c: wp[slot].map(pk) })) };
   return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, clk: clockMode(), cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel(), next: nextModel(), sky: S.prefs.wsky !== false, off: (L => L ? { n: L.length, w: hers(), d: L[0], t: !knownWork() ? 'The weekend’s open' : (herName() || 'She') + '’s off ' + (L[0] === t ? 'today' : L[0] === t + 1 ? 'tomorrow' : L[0] < t + 7 ? wdLong(L[0]) : monDay(L[0])) } : null)(S.prefs.woff === false ? null : offNudge()),
-    lead, pls: widgetPlans(), wks: widgetWeek(), opn: S.prefs.wopen === false ? [] : widgetOpen(), stops: Object.fromEntries([...new Set(lead.map(l => l.d).concat(t))].map(d => [d, widgetStops(d)])), dirs: widgetDirs(), alarm: S.prefs.walarm !== false };
+    lead, pls: widgetPlans(), wks: widgetWeek(), opn: S.prefs.wopen === false ? [] : widgetOpen(), stops: Object.fromEntries([...new Set(lead.map(l => l.d).concat(t))].map(d => [d, widgetStops(d)])), dirs: widgetDirs(), alarm: S.prefs.walarm !== false, shut: wshutOf() };
 };
-let wt, sent = ''; const toWidget = () => { if (!A?.widget || BG) return; clearTimeout(wt); wt = setTimeout(() => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }, 800); };
+// 3.3: the shutter's look, his pick (Settings, The widget): frost unless he picked another (Shutter.java draws them)
+const wshutOf = () => (['plain', 'curtain', 'night', 'slats'].includes(S.prefs.wshut) ? S.prefs.wshut : 'frost');
+// handed to the phone a moment after things settle; `wait` 0: now (the widget's picture in Settings is drawn from what the phone has)
+let wt, sent = ''; const toWidget = (wait = 800) => { if (!A?.widget || BG) return; clearTimeout(wt); const go = () => { try { const m = widgetModel(), at = m.at; delete m.at; const j = JSON.stringify(m); if (j !== sent || now() - wAt > 30 * 60000) { sent = j; wAt = now(); m.at = at; A.widget(JSON.stringify(m)); } } catch (e) { console.log('widget: ' + e.message); } }; if (wait) wt = setTimeout(go, wait); else go(); };
 let wAt = 0;
 // 2.4: NEXT UP, for its small widget: the next plan this week that isn't over (with when to leave), else nothing
 const nextModel = () => { const t = today(), c = clock(); for (let d = t; d <= t + 7; d++) for (const pl of plansOn(d)) { if (d === t && endOf(pl) <= c) continue; const lv = pl.start >= 0 ? leaveAt(pl) : null, r = find(pl.ref); return { t: pl.title, day: d, at: pl.start >= 0 ? D.msOf(d, pl.start) : 0, leave: lv == null ? 0 : D.msOf(d, lv), where: r?.place ? String(r.place).split(' · ')[0].slice(0, 40) : '' }; } return null; };

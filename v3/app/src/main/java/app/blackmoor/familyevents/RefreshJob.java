@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.os.PersistableBundle;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -91,6 +92,7 @@ public class RefreshJob extends JobService {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the stand-in
         if (p.getJobId() == WX) { new Thread(() -> { try { weatherNow(); } finally { jobFinished(p, false); } }).start(); return true; }   // the weather now: no page
         if (MainActivity.visible) { EventsWidget.idle(this); return false; }   // the app is on the screen, and keeps the widget up to date itself
+        if (params != null) return false;   // the every-4-hours one and a now one can start together: one page does the work of both, and this one ends at once
         params = p;
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the test's stand-in sites
         main.post(() -> {
@@ -107,6 +109,14 @@ public class RefreshJob extends JobService {
                 web.setWebViewClient(new WebViewClient() {
                     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Sites.asset(RefreshJob.this, r); }
                     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+                    // the page's renderer died (or Android took it back): this refresh ends, not the whole app with it (Android's way when
+                    // nobody answers), and the widget's refresh button lights again. A WebView can't be used after this: it goes
+                    @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                        if (web == v) web = null;
+                        v.destroy();
+                        RefreshJob.this.done();
+                        return true;
+                    }
                 });
                 web.loadUrl(Sites.PAGE + (p.getExtras().getInt("force", 0) == 1 ? "#bg!" : "#bg"));
             } catch (Exception e) {
@@ -118,8 +128,12 @@ public class RefreshJob extends JobService {
         return true;
     }
 
+    /** Android stops a job: the page goes only if it's that job's (the weather job has none), and a later refresh can start again. */
     @Override
-    public boolean onStopJob(JobParameters p) { main.post(this::tearDown); return true; }
+    public boolean onStopJob(JobParameters p) {
+        main.post(() -> { if (params != null && params.getJobId() == p.getJobId()) { params = null; tearDown(); } });
+        return true;
+    }
 
     private void tearDown() {
         main.removeCallbacksAndMessages(null);

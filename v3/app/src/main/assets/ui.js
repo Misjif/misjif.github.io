@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: the pieces every page is built from, and which painting goes with what. The rules are in v3/DESIGN.md.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // These take ready-made HTML: whoever calls them escapes what came from outside (esc). Labels and data are escaped here.
 
 // ---------- THE PAINTINGS (tools/paint/art.py): which one, its hue and how strong it is, and the part of it that must stay in view ----------
@@ -29,9 +29,10 @@ const photoOf = r => aboutOf(r)?.img || S.places.map?.[D.placeOf(r)]?.img || '',
 // ---------- WORDS ----------
 const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const nw = n => NUMW[n] ?? String(n), plur = (n, one, many = one + 's') => nw(n) + ' ' + (n === 1 ? one : many);
-const hm0 = m => { const s = D.hm(m).replace(/ ?(AM|PM)$/, ''); return s.includes(':') ? s : s + ':00'; }, hmB = m => hm0(m).replace(/:00$/, '');   // on the line, where the order says which half of the day; and short, 7 for 7:00
-const hmS = m => D.hm(m).replace(/^12 PM$/, 'noon').replace(' ', '\u00a0'), hmN = m => (m === 720 ? 'noon' : hmB(m));   // in a sentence: 11 AM, 10:30 AM, noon
+const hm0 = m => { const s = D.hm(m).replace(/ ?(AM|PM)$/, ''); return s.includes(':') ? s : s + ':00'; }, hmB = m => (/M$/.test(D.hm(m)) ? hm0(m).replace(/:00$/, '') : hm0(m));   // on the line, where the order says which half of the day; and short, 7 for 7:00 (on a 24-hour clock 14:00, never a bare 14)
+const hmS = m => D.hm(m).replace(/^12 PM$/, 'noon').replace(' ', '\u00a0'), hmN = m => (m === 720 && /M$/.test(D.hm(m)) ? 'noon' : hmB(m));   // in a sentence: 11 AM, 10:30 AM, noon (24-hour: 12:00)
 const span0 = (a, b) => hmB(a) + ' to ' + hmB(b);
+const hmT = m => D.hm(m).replace(':00', '').replace(/ [AP]M$/, '');   // a mark on a scale of hours: 10, 1 (24-hour: 10, 13)
 // how long, as you would say it
 const durSay = m => { m = Math.max(0, Math.round(m)); if (m < 2) return 'a minute'; if (m < 20) return m + ' minutes'; const r = Math.round(m / 5) * 5; if (r < 55) return r + ' minutes'; if (r <= 70) return 'an hour'; if (r <= 100) return 'an hour and a half'; if (r <= 135) return 'two hours'; if (r <= 165) return 'two and a half hours'; return nw(Math.round(m / 60)) + ' hours'; };
 const durNum = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; };
@@ -118,7 +119,7 @@ const dial = ({ inner, at, S: S0 = [], big, small, dark }) => {
   const arc = (a, b) => { const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R); return 'M' + f1(x1) + ' ' + f1(y1) + 'A' + R + ' ' + R + ' 0 ' + ((b - a) / 720 * 300 > 180 ? 1 : 0) + ' 1 ' + f1(x2) + ' ' + f1(y2); }, L = (a, b, col, w = 5, g = 0) => b > a ? (g ? '<path d="' + arc(a, b) + '" style="stroke:' + col + '" stroke-width="' + (w + 12) + '" opacity="' + g + '"/>' : '') + '<path d="' + arc(a, b) + '" style="stroke:' + col + '" stroke-width="' + w + '"/>' : '';
   const Df = R * 2 - 40, n = Math.min(G19, Math.max(G7, at)), [nx, ny] = pt(n, R), [kx, ky] = pt(dark, R);
   return '<div class="dial" style="width:' + W + 'px;height:' + H + 'px"><div class="face" style="left:' + f1(cx - Df / 2) + 'px;top:' + f1(cy - Df / 2) + 'px;width:' + Df + 'px;height:' + Df + 'px">' + inner(Df) + '</div><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><g fill="none" stroke-linecap="round">' + L(G7, n, 'var(--gp)') + L(n, Math.max(n, dark), 'var(--gl)') + L(Math.max(n, dark), G19, 'var(--gn)') + S0.map(([a, b, k]) => L(a + 5, b - 5, k === 'need' ? 'var(--nl)' : 'var(--' + k + ')', 12, .14)).join('') + '</g><circle cx="' + f1(kx) + '" cy="' + f1(ky) + '" r="5" style="fill:var(--ink)"/><circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="19" style="fill:var(--ink);opacity:.22"/><circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="11" style="fill:var(--ink)"/></svg>' +
-    [420, 600, 780, 960, 1140].map(m => { const [x, y] = pt(m, R + (m === 420 || m === 1140 ? 28 : W < 400 ? 22 : 26)); return '<span class="gm" style="left:' + f1(x) + 'px;top:' + f1(y - 9) + 'px;transform:translateX(-50%)">' + esc(m === 420 || m === 1140 ? D.hm(m).replace(':00', '') : hmB(m)) + '</span>'; }).join('') + '<div class="mid" style="top:' + f1(cy - 62) + 'px"><b>' + big + '</b><span>' + small + '</span></div></div>';
+    [420, 600, 780, 960, 1140].map(m => { const [x, y] = pt(m, R + (m === 420 || m === 1140 ? 28 : W < 400 ? 22 : 26)); return '<span class="gm" style="left:' + f1(x) + 'px;top:' + f1(y - 9) + 'px;transform:translateX(-50%)">' + esc(m === 420 || m === 1140 ? D.hm(m).replace(':00', '') : hmT(m)) + '</span>'; }).join('') + '<div class="mid" style="top:' + f1(cy - 62) + 'px"><b>' + big + '</b><span>' + small + '</span></div></div>';
 };
 
 // ---------- A PANEL: one short choice, up from the bottom. S.pnl says which ({ k, … }); PANELS holds how each is drawn ----------
@@ -137,8 +138,13 @@ const openPnl = (k, o = {}) => { S.pnl = { k, ...o }; paintPnl(true); deep(); },
 const choice = (h, p, a, d, i = 'right', cl = '') => '<button class="row"' + U.act(a, d) + '><div><h3 class="' + cl + '">' + h + '</h3>' + (p ? '<p>' + p + '</p>' : '') + '</div>' + (i ? ic(i) : '') + '</button>';
 // drag a panel down by its top edge and it goes
 if (!BG) { let y0 = null, sh = null; addEventListener('touchstart', e => { sh = e.target.closest?.('#pnl .sheet'); y0 = sh && sh.scrollTop <= 0 && e.touches[0].clientY - sh.getBoundingClientRect().top < 64 ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchmove', e => { if (y0 == null) return; sh.style.transform = 'translateY(' + Math.max(0, e.touches[0].clientY - y0) + 'px)'; }, { passive: true }); addEventListener('touchend', e => { if (y0 == null) return; const d = e.changedTouches[0].clientY - y0; y0 = null; if (d > 90) closePnl(); else if (sh) sh.style.transform = ''; }, { passive: true }); }
-// the page's hue, on the tabs, the clock's backing and the panels too
 // a word like "drive-in" stays in one piece at the end of a line: its hyphen becomes the kind that doesn't break
 const keepWhole = root => { for (const e of root.querySelectorAll('h1, h2, h3, h4, .big, .say')) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (t.data.includes('-')) { const n = t.data.replace(/([A-Za-z]{2,12})-(?=[A-Za-z]{2,8}\b)/g, '$1\u2011'); if (n !== t.data) t.data = n; } }
   for (const e of root.querySelectorAll('.st p, .para')) if (/\bI-\d/.test(e.textContent)) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (/\bI-\d/.test(t.data)) t.data = t.data.replace(/\bI-(?=\d)/g, 'I\u2011'); } };   // a highway's name stays whole, too
-const tint = root => { keepWhole(root === SHEET ? PANEL : VIEW); const p = (root === SHEET ? PANEL : VIEW).querySelector('.pg'); if (!p) return; root.style.setProperty('--h', p.dataset.h); root.style.setProperty('--c', p.dataset.c); };
+// 3.2.1: a page with a bar at its foot keeps room for it as tall as it really is (two rows, big text, the phone's own gesture bar): --barh, in app.css
+const barFit = b => { const h = b.offsetHeight; if (h) b.parentElement?.style.setProperty('--barh', h + 'px'); }, barOn = new Map();
+const barRO = typeof ResizeObserver === 'function' ? new ResizeObserver(L => { for (const x of L) barFit(x.target); }) : null;
+// the page's hue, on the tabs, the clock's backing and the panels too; and the room its bar needs
+const tint = root => { keepWhole(root === SHEET ? PANEL : VIEW); const p = (root === SHEET ? PANEL : VIEW).querySelector('.pg'); if (!p) return; root.style.setProperty('--h', p.dataset.h); root.style.setProperty('--c', p.dataset.c);
+  const b = p.querySelector(':scope > .bar'), was = barOn.get(root); if (was && was !== b) barRO?.unobserve(was); barOn.set(root, b);
+  if (b) { if (!p.classList.contains('tshow')) p.classList.add('barred'); barFit(b); if (b !== was) barRO?.observe(b, { box: 'border-box' }); } };   // barred: also a page that made its bar by hand (the dial's)

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 2.4: Next up. No half-hour wake-up of its own (0): the big widget redraws it with itself, and the app's news and an outing's ticks do too -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/w_next_desc"
     android:initialLayout="@layout/w_next"
@@ -10,5 +11,5 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

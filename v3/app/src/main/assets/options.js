@@ -2,7 +2,7 @@
 // Lexington Family Events 3.1: SETTINGS. Every option is in one list (OPTS), and the pages are drawn from it: the front (the family on the hill,
 // five rows, and a field that finds any option), a page for each of you, and the pages about the app. What needs you comes up by itself.
 // To add an option: one line in OPTS, and its id on its page. The rules are in v3/DESIGN.md, "Options".
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 // ---------- WHAT EACH OPTION MEANS FOR THE REST OF THE APP. With nothing set, all of it is as it was in 3.0 ----------
 S.napon = store.get('napon', {});   // just that day's nap: { day: [from, to] }
@@ -71,6 +71,7 @@ const OPTS = [
 
   { id: 'mailon', pg: 'wtaps', find: 1, h: 'Emails on the widget', p: 'Your newest, behind the shutter', t: 'sw', get: () => !!mailNow().on, set: on => { if (on !== !!mailNow().on) ACTS.mailon({ dataset: {} }); }, f: 'gmail inbox show hide', w: 'his' },
   { id: 'mailset', pg: 'wtaps', h: 'Emails', p: 'Your newest, behind the shutter', t: 'go', act: 'mailset', v: () => { const m = mailNow(); return m.on ? cap(nw(m.n ?? 3)) : 'Off'; }, f: 'gmail inbox how many sign in account', w: 'his' },
+  { id: 'wshut', pg: 'wtaps', n: '3.3', h: 'The shutter’s look', p: 'What covers your emails', t: 'go', act: 'wshutp', v: () => wshutName(), f: 'cover shutter look background texture plain bars frost glass curtain night stars slats', w: 'his', on: () => !!mailNow().on },
   { id: 'mailauto', pg: 'wtaps', find: 1, h: 'Emails shut again after', p: '', t: 'go', act: 'mailset', v: () => ({ 0: 'Never', 1: '1 minute' }[mailNow().auto ?? 1] ?? (mailNow().auto ?? 1) + ' minutes'), f: 'hide private privacy shutter close', w: 'his', on: () => !!mailNow().on },
   { id: 'wdesign', pg: 'wtaps', find: 1, h: 'The widget’s design', p: 'The hill, the line or the dial', t: 'go', act: 'wtaps', v: () => wdName(), f: 'look style layout which three dial clock timeline change', w: 'his', n: '3.2' },
   { id: 'walarm', pg: 'wtaps', h: 'Next alarm', p: 'Beside the time', t: 'sw', get: () => S.prefs.walarm !== false, set: on => { S.prefs.walarm = on; }, f: 'wake clock morning widget', w: 'his', n: '3.2' },
@@ -173,7 +174,7 @@ const settingsView = () => {
   noteHad(); const N = needsOf(), g = famHill(famOf(), 'Settings', !N.length ? (badSrcs().length ? 'Nothing needs you.' : 'Everything’s working.') : esc(N.length === 1 ? 'One thing needs you.' : cap(nw(N.length)) + ' things need you.')), more = N.length - 1;
   const need = N.length ? '<div class="in" id="needs" style="margin-top:-4px">' + (S.needAll ? N : N.slice(0, 1)).map(needRow).join('') + (more > 0 && !S.needAll ? '<p class="links">' + U.a('And ' + nw(more) + ' more', 'needall') + '</p>' : '') + '</div>' : '';
   return U.page(g.html + need + '<div class="in" id="fives" style="margin-top:' + (N.length ? 26 : 34) + 'px">' + U.rows(FRONT.filter(r => !(WEB && r[3] === 'his')).map(([k, i, say]) => U.row(esc(OPTPG[k]()), say(), { act: 'optpg', d: { k }, i })), 'fives') + '</div>' +
-    '<p class="in lnks">' + [['Learn the app', 'learn'], ['What’s new', 'whatsnew'], ['About ' + (A?.version?.() ?? '3.1'), 'about']].map(([w, a]) => U.a(esc(w), a)).join('') + '</p>' +
+    '<p class="in lnks">' + [['Learn the app', 'learn'], ['What’s new', 'whatsnew'], [A?.version?.() ? 'About ' + A.version() : 'About the app', 'about']].map(([w, a]) => U.a(esc(w), a)).join('') + '</p>' +
     U.bar('<button class="fld fndb" data-act="optfind">' + ic('search') + '<span>Find a setting</span></button>'), { art: g.art, cls: 'barred' });
 };
 
@@ -239,7 +240,7 @@ const herView = () => {
   const t = today(), nm = herNm(), W7 = workDays().filter(d => d < t + 7), wd = d => (d === t ? 'today' : d === t + 1 ? 'tomorrow' : wdLong(d)), days = Array.from({ length: 7 }, (_, i) => t + i), at = Math.max(.12, Math.min(.88, clock() / 1440)), on = linked(), m0 = on ? others()[0] : null;
   const say = S.calState !== 'granted' ? 'Her shifts come from your calendar.' : !S.prefs.shift ? 'The app can find her shifts in your calendar.' : W7.length ? 'Works ' + andList(W7.map(wd)) + '.' : 'Off all week.';
   const g = skyHead(nm || 'Her', esc(say), { scale: [0, 7], S: W7.map(d => [d - t + .06, d - t + .94, 'work']), marks: days.map((d, i) => [i + .5, wdShort(d), 'c', W7.includes(d) ? 'w' : '', 7 - i]), at });
-  const ph = !P?.ready ? [U.row('Not linked', 'It needs a one-time setup first', { act: 'pairs' })] : on ? [U.row(U.Y('Linked'), 'She sees your plans and what fits. Never ' + (kidName() ? esc(kidName()) + '’s' : 'the little one’s') + ' details', { act: 'pairs' }), U.row(S.unpair ? U.N('Tap again to stop sharing') : 'Stop sharing', 'Both phones forget each other', { act: 'unpair', r: '' })] : [U.row('Not linked', 'Ask each other about events, and see who’s got what', { act: 'pairs', v: 'Link it' })];
+  const ph = !P?.ready ? [U.row('Not linked', 'It needs a one-time setup first', { act: 'pairs' })] : on ? [U.row(U.Y('Linked'), 'She sees your plans and what fits. Never ' + (kidName() ? esc(kidName()) + '’s' : 'the little one’s') + ' details', { act: 'pairs' }), U.row(S.unpair ? U.N('Tap again to stop sharing') : 'Stop sharing', 'This phone stops sharing. Ask ' + esc(herNm() || 'her') + ' to tap Stop sharing on hers, too', { act: 'unpair', r: '' })] : [U.row('Not linked', 'Ask each other about events, and see who’s got what', { act: 'pairs', v: 'Link it' })];
   return U.page(g.html + '<div class="in" style="margin-top:26px">' + optRows(['shift', 'win', 'duo', 'offnudge', 'herfav']) + '</div><section class="in sec opt" data-opt="pair">' + U.hd('Her phone', on ? esc((m0.name ? m0.name + '’s ' : 'Her ') + (m0.kind === 'web' ? 'iPhone' : 'phone')) : '') + U.rows(ph) + '</section>', { art: g.art });
 };
 PANELS.win = () => U.hd('When ' + esc(allSay()) + ' can go out') + '<p class="s" style="margin:-8px 0 16px">On a day she works. You can still move one day by itself, in Our week.</p>' + duoSlide('win') + '<div class="foot">' + (S.prefs.win ? U.btn('Back to ' + esc(span0(...D.WIN)), 'winauto') : '') + U.gold('Done', 'pnlx', null, { i: 'check' }) + '</div>';
@@ -282,13 +283,16 @@ const hiddenView = () => { const L = Object.entries(S.hid).sort((a, b) => b[1].a
 PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance', ''], [20, '20 minutes', ''], [30, '30 minutes', ''], [45, '45 minutes', ''], [60, 'An hour', '']].map(([v, h, p]) => choice(h, p, 'farset', { v }, (S.prefs.far || 0) === v ? 'check' : ''))) + '<p class="s" style="margin-top:16px">Farther ones only show up when you search. Day trips keep their own place in Ideas.</p>';
 
 // ---------- WHAT'S NEW ----------
-const NEWS = [
+const NEWS = [   // the newest version's first
+  ['widget', 'Three designs for the widget', 'The hill, the line or the dial. Press and hold it to pick, or pick here.', 'wtaps', null], ['mail', 'A shutter over your emails', 'A warm light comes on behind it when something new comes.', 'mailset', null],
+  ['alarm', 'Your next alarm, beside the time', 'On the widget, so you know it’s set.', 'optgo', { id: 'walarm' }], ['go', 'Directions in one tap', 'From the widget, to what’s next, in the app you pick.', 'optgo', { id: 'gps' }],
+  ['phone', 'Settings shows your real widget', 'Tap a part of it to change what it opens.', 'wtaps', null],
   ['smile', 'A page for each of you', 'The nap, her shifts, your calendar: what’s about a person is on their page.', 'optpg', { k: 'kid' }], ['bell', 'Every notification has its own switch', 'And a pause, and quiet hours you set.', 'optpg', { k: 'notif' }],
   ['search', 'Find a setting', 'Two letters are enough. Or say what’s bugging you.', 'optfind', null], ['moon', 'Hold the nap to move it', 'On any page, for just that day or every day.', null, null],
   ['eyeoff', 'Not for us', 'Something that isn’t for you never comes up again.', 'hidden', null], ['go', 'How far you’d drive', 'Farther ones wait until you search.', 'optgo', { id: 'far' }],
   ['alert', 'What needs you comes first', 'Like Gmail signing you out, with the button that fixes it.', null, null],
 ];
-const newsView = () => U.plain('What’s new', U.line(endLast(NEWS.filter(x => !WEB || x[0] === 'search').map(([i, h, p, a, d]) => ({ i, h: esc(h), p: esc(p), open: a ? [a, d] : null, r: a ? ic('right') : '', label: h }))), 'margin-top:32px').replace('<ol class="th"', '<ol class="th nt"') + '<div class="in" style="margin-top:36px">' + U.row('Everything that was in Settings', 'It’s all still here. Find a setting knows its old name, too', { act: 'optfind' }) + '</div>', { say: 'Settings, sorted by who each thing is about.' });
+const newsView = () => U.plain('What’s new', U.line(endLast(NEWS.filter(x => !WEB || x[0] === 'search').map(([i, h, p, a, d]) => ({ i, h: esc(h), p: esc(p), open: a ? [a, d] : null, r: a ? ic('right') : '', label: h }))), 'margin-top:32px').replace('<ol class="th"', '<ol class="th nt"') + '<div class="in" style="margin-top:36px">' + U.row('Everything that was in Settings', 'It’s all still here. Find a setting knows its old name, too', { act: 'optfind' }) + '</div>', { say: 'Three designs for the widget, and Settings sorted by who each thing is about.' });
 
 // ---------- FIND A SETTING: every word typed starts a word somewhere; its name counts most ----------
 const plainW = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '').split(/[^a-z0-9°]+/).filter(Boolean);

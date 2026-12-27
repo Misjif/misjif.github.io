@@ -27,7 +27,7 @@ import java.util.Locale;
 /**
  * 2.2: the countdown to leaving, on the lock screen. From an hour before leaving on an outing's day: a quiet notification that counts
  * down by itself (the phone's own timer), with the next step. On Android 16 it asks to be a Live Update, with the steps on its progress
- * bar. "+10 min" moves it all (the app takes the move the next time it opens); "Directions" opens his directions app (2.13.1: his pick in
+ * bar. "10 min late" moves it all (the app takes the move the next time it opens); "Directions" opens his directions app (2.13.1: his pick in
  * Settings, Your apps, as everywhere else; before, always Google Maps). It goes away after the start.
  * The app sets it (or clears it, once he's left) each time it works the day out: {id, title, leave, start, where, steps: [{at, w}]}.
  */
@@ -40,7 +40,7 @@ public class Countdown extends BroadcastReceiver {
     static void set(Context c, String json) {
         JSONObject o = null;
         try { if (json != null && !"null".equals(json)) o = new JSONObject(json); } catch (JSONException ignored) { }
-        if (o != null && prefs(c).getString("late:" + o.optString("id"), null) != null) {   // a +10 the app hasn't taken yet still counts
+        if (o != null && prefs(c).getString("late:" + o.optString("id"), null) != null) {   // a "10 min late" the app hasn't taken yet still counts
             try { o = shift(o, prefs(c).getInt("lateby:" + o.optString("id"), 0)); } catch (JSONException ignored) { }
         }
         prefs(c).edit().putString("now", o == null ? "" : o.toString()).apply();
@@ -63,11 +63,12 @@ public class Countdown extends BroadcastReceiver {
         long from = o.optLong("leave") - WINDOW;
         if (now >= from) post(c, o);
         else if (nm != null) nm.cancel(ID);
-        // again in 5 minutes (the bar and the next step move on), or when the hour before leaving begins
-        if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now >= from ? now + 5 * 60_000L : from, pi);
+        // again in 5 minutes (the bar and the next step move on), or when the hour before leaving begins. 3.3: exact when Android lets
+        // the app (Nudge.exact); inexact, a sleeping phone could bring it up to an hour late
+        if (am != null) Nudge.exact(am, now >= from ? now + 5 * 60_000L : from, pi);
     }
 
-    /** "+10 min" from the notification, with the app closed: the times move here at once; the app takes the minutes when it opens */
+    /** "10 min late" from the notification, with the app closed: the times move here at once; the app takes the minutes when it opens */
     static String takeLate(Context c) {
         SharedPreferences p = prefs(c); JSONArray q = new JSONArray();
         for (String k : p.getAll().keySet()) if (k.startsWith("lateby:")) { try { q.put(new JSONObject().put("p", k.substring(7)).put("m", p.getInt(k, 0))); } catch (JSONException ignored) { } }

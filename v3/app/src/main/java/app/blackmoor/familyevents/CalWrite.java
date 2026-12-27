@@ -43,6 +43,20 @@ final class CalWrite {
     /** The entries the app put in his calendar (event ids). */
     static Set<String> ours(Context c) { return prefs(c).getStringSet("ids", Collections.emptySet()); }
 
+    /** The line each of its own entries starts with (Sites.read also skips by it): a calendar that won't take the app's own fields leaves only this */
+    static final String MARK = "Planned in Lexington Family Events";
+
+    /** Whether a row is really one of its own: the app's name on it, or its line first. A kept id alone isn't enough: ids are given out again
+     *  once Calendar Storage is cleared, and one could then be an entry of his own, which the app must never change or delete. */
+    private static boolean mine(Context c, Cursor k, int pkg, int about) {
+        return c.getPackageName().equals(k.getString(pkg)) || (!k.isNull(about) && k.getString(about).startsWith(MARK));
+    }
+
+    /** An id that isn't one of its own entries any more: forgotten, and its row left as it is. */
+    private static void forget(Context c, long id) {
+        Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id)); prefs(c).edit().putStringSet("ids", s).apply();
+    }
+
     private static final String WRITABLE = Calendars.VISIBLE + "=1 AND " + Calendars.CALENDAR_ACCESS_LEVEL + ">=" + Calendars.CAL_ACCESS_CONTRIBUTOR;
 
     /** His main calendar: the one he picked in Settings (2.12) while it's still there, else a Google account's own (primary) calendar,
@@ -140,8 +154,9 @@ final class CalWrite {
         if (id <= 0 || !allowed(c) || !ours(c).contains(String.valueOf(id))) return false;
         Uri one = ContentUris.withAppendedId(Events.CONTENT_URI, id);
         long cal;
-        try (Cursor k = c.getContentResolver().query(one, new String[]{Events.CALENDAR_ID, Events.DELETED}, null, null, null)) {
+        try (Cursor k = c.getContentResolver().query(one, new String[]{Events.CALENDAR_ID, Events.DELETED, Events.CUSTOM_APP_PACKAGE, Events.DESCRIPTION}, null, null, null)) {
             if (k == null || !k.moveToFirst() || (!k.isNull(1) && k.getInt(1) == 1)) return false;
+            if (!mine(c, k, 2, 3)) { forget(c, id); return false; }   // not its own: untouched (the page adds a new entry)
             cal = k.getLong(0);
         } catch (RuntimeException e) { return false; }
         ContentValues v = valuesOf(p);
@@ -165,7 +180,7 @@ final class CalWrite {
         v.put(Events.TITLE, p.optString("title"));
         String where = p.optString("where"), url = p.optString("url");
         if (!where.isEmpty()) v.put(Events.EVENT_LOCATION, where);
-        v.put(Events.DESCRIPTION, "Planned in Lexington Family Events" + (url.startsWith("https://") ? "\n" + url : ""));
+        v.put(Events.DESCRIPTION, MARK + (url.startsWith("https://") ? "\n" + url : ""));
         long start = p.optLong("start"), end = p.optLong("end"), day = p.optLong("day");
         if (start > 0) { v.put(Events.DTSTART, start); v.put(Events.DTEND, Math.max(end, start + 30 * 60_000L)); v.put(Events.EVENT_TIMEZONE, "America/New_York"); }
         else { long u = day * 86_400_000L; v.put(Events.ALL_DAY, 1); v.put(Events.DTSTART, u); v.put(Events.DTEND, u + 86_400_000L); v.put(Events.EVENT_TIMEZONE, "UTC"); }
@@ -193,8 +208,9 @@ final class CalWrite {
      *  (not one of its own). Your plan says which, so a slow sync shows as one instead of looking like nothing happened. */
     static String state(Context c, long id) {
         if (id <= 0 || !ours(c).contains(String.valueOf(id)) || !allowed(c)) return "";
-        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Events.CONTENT_URI, id), new String[]{Events._SYNC_ID, Events.DELETED, Events.DIRTY, Events.CALENDAR_ID}, null, null, null)) {
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Events.CONTENT_URI, id), new String[]{Events._SYNC_ID, Events.DELETED, Events.DIRTY, Events.CALENDAR_ID, Events.CUSTOM_APP_PACKAGE, Events.DESCRIPTION}, null, null, null)) {
             if (k == null || !k.moveToFirst() || (!k.isNull(1) && k.getInt(1) == 1)) return "gone";
+            if (!mine(c, k, 4, 5)) { forget(c, id); return ""; }   // that id is someone else's entry now: not one of its own
             Account a = accountOf(c, k.getLong(3));
             if (a == null) return "local";   // a calendar on this phone only: nothing to send
             boolean synced = !k.isNull(0) && !k.getString(0).isEmpty(), dirty = !k.isNull(2) && k.getInt(2) == 1;
@@ -217,10 +233,10 @@ final class CalWrite {
         if (id <= 0 || !ours(c).contains(String.valueOf(id))) return new Shown(null, "");
         Uri one = ContentUris.withAppendedId(Events.CONTENT_URI, id);
         if (!allowed(c)) return new Shown(new Intent(Intent.ACTION_VIEW, one), "event");   // can't look: as before
-        String[] cols = {Events.DTSTART, Events.DTEND, Events.ALL_DAY, Events._SYNC_ID, Events.DELETED};
+        String[] cols = {Events.DTSTART, Events.DTEND, Events.ALL_DAY, Events._SYNC_ID, Events.DELETED, Events.CUSTOM_APP_PACKAGE, Events.DESCRIPTION};
         try (Cursor k = c.getContentResolver().query(one, cols, null, null, null)) {
-            if (k == null || !k.moveToFirst() || (!k.isNull(4) && k.getInt(4) == 1)) {   // deleted in the calendar app: no longer one of its own
-                Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id)); prefs(c).edit().putStringSet("ids", s).apply();
+            if (k == null || !k.moveToFirst() || (!k.isNull(4) && k.getInt(4) == 1) || !mine(c, k, 5, 6)) {   // deleted in the calendar app (or the id is another entry's now): no longer one of its own
+                forget(c, id);
                 return new Shown(null, "gone");
             }
             long start = k.getLong(0), end = k.isNull(1) ? start : k.getLong(1); boolean allDay = !k.isNull(2) && k.getInt(2) == 1;
@@ -242,19 +258,21 @@ final class CalWrite {
         return l.getTimeInMillis();
     }
 
-    /** Takes one of its own entries back out. Never anything it didn't add. */
+    /** Takes one of its own entries back out. Never anything it didn't add: the row itself must say it's the app's (mine). */
     static boolean drop(Context c, long id) {
         if (id <= 0 || !allowed(c) || !ours(c).contains(String.valueOf(id))) return false;
         Uri one = ContentUris.withAppendedId(Events.CONTENT_URI, id);
-        long cal = -1;
-        try (Cursor k = c.getContentResolver().query(one, new String[]{Events.CALENDAR_ID}, null, null, null)) { if (k != null && k.moveToFirst()) cal = k.getLong(0); }
-        catch (RuntimeException e) { Log.w(TAG, "can't look: " + e); }
+        long cal;
+        try (Cursor k = c.getContentResolver().query(one, new String[]{Events.CALENDAR_ID, Events.CUSTOM_APP_PACKAGE, Events.DESCRIPTION}, null, null, null)) {
+            if (k == null) return false;   // can't look, so nothing is deleted
+            if (!k.moveToFirst() || !mine(c, k, 1, 2)) { forget(c, id); return false; }   // not there any more, or not its own: nothing deleted
+            cal = k.getLong(0);
+        } catch (RuntimeException e) { Log.w(TAG, "can't look: " + e); return false; }
         int n;
         try { n = c.getContentResolver().delete(one, null, null); }
         catch (RuntimeException e) { Log.w(TAG, "not removed: " + e); return false; }
-        Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id));
-        prefs(c).edit().putStringSet("ids", s).apply();
-        if (n > 0 && cal >= 0) sendSoon(c, cal);   // 2.12: the removal goes up now too, not whenever the phone gets to it
+        forget(c, id);
+        if (n > 0) sendSoon(c, cal);   // 2.12: the removal goes up now too, not whenever the phone gets to it
         return n > 0;
     }
 }

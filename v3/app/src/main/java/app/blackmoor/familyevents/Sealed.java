@@ -67,7 +67,7 @@ final class Sealed {
             byte[] all = bytes(f);
             if (all.length <= IV) return null;
             Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
-            x.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(TAG, Arrays.copyOfRange(all, 0, IV)));
+            x.init(Cipher.DECRYPT_MODE, key(c, false), new GCMParameterSpec(TAG, Arrays.copyOfRange(all, 0, IV)));
             return x.doFinal(all, IV, all.length - IV);
         } catch (GeneralSecurityException | IOException | RuntimeException e) {
             fail(e);
@@ -100,7 +100,7 @@ final class Sealed {
         File part = new File(f.getParentFile(), f.getName() + ".part");
         try {
             Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
-            x.init(Cipher.ENCRYPT_MODE, key(!noStrong && c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)));
+            x.init(Cipher.ENCRYPT_MODE, key(c, !noStrong && c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)));
             byte[] iv = x.getIV(), sealed = x.doFinal(data);
             if (iv == null || iv.length != IV) { err = "no IV"; return false; }
             try (FileOutputStream out = new FileOutputStream(part)) { out.write(iv); out.write(sealed); out.getFD().sync(); }
@@ -116,21 +116,30 @@ final class Sealed {
 
     /** Settings, "Clear what the app knows": every sealed file and the key, gone. */
     static synchronized void forget(Context c) {
+        files(c);
+        try { KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); ks.deleteEntry(ALIAS); }
+        catch (GeneralSecurityException | IOException e) { /* nothing left to open it with either way */ }
+    }
+
+    /** Every sealed file (the lists, the widget's emails, the tickets' pictures) deleted */
+    private static void files(Context c) {
         File d = new File(c.getNoBackupFilesDir(), "sealed");
         File[] all = d.listFiles();
         if (all != null) for (File f : all) f.delete();
         File t = new File(c.getNoBackupFilesDir(), "tix");
         File[] tx = t.listFiles();
         if (tx != null) for (File f : tx) f.delete();
-        try { KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); ks.deleteEntry(ALIAS); }
-        catch (GeneralSecurityException | IOException e) { /* nothing left to open it with either way */ }
     }
 
-    private static SecretKey key(boolean strong) throws GeneralSecurityException, IOException {
+    /** The key, made when there's none. 3.3: one made while sealed files are there (the old key gone from the phone's keystore) means
+     *  they can never be opened again: they're deleted first, so they don't read "!" forever and saving tickets works again (the page
+     *  won't save over a list it can't open). Synchronized, so two threads can't each make one. */
+    private static synchronized SecretKey key(Context c, boolean strong) throws GeneralSecurityException, IOException {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
         Key k = ks.getKey(ALIAS, null);
         if (k instanceof SecretKey) return (SecretKey) k;
+        files(c);
         KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
         KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)

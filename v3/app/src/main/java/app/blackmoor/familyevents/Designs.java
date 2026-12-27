@@ -43,7 +43,7 @@ final class Designs {
     private static final DateTimeFormatter LONG = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US), TITLE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US), SHORT = DateTimeFormatter.ofPattern("EEE d", Locale.US), WD = DateTimeFormatter.ofPattern("EEE", Locale.US);
 
     private final Context c; private final String pkg; private final JSONObject m, day, lead, off; private final int id, clock; private final long today, now; private final float w, h, fs, den; private final boolean wide;
-    private final EventsWidget.Mail mail; private final List<EventsWidget.Line> rest; private final String[] s; private final String opens, alarm; private final PendingIntent go;
+    private final EventsWidget.Mail mail; private final List<EventsWidget.Line> rest; private final String[] s; private final String opens, alarm, look; private final PendingIntent go;   // look: the shutter's, his pick
     private boolean small = false, chipOn = false;   // the dial, two cells wide; her empty days off, as a few gold words
     private RemoteViews v;      // the one being put together
     private String cond = "";   // the high and the low, as said on this size
@@ -53,7 +53,7 @@ final class Designs {
         fs = c.getResources().getConfiguration().fontScale; den = c.getResources().getDisplayMetrics().density; wide = w >= 230;
         day = EventsWidget.dayAt(m.optJSONArray("days"), today); lead = EventsWidget.leadOf(m, now); off = m.optJSONObject("off"); mail = EventsWidget.mailOf(c); rest = EventsWidget.linesFor(c, m, id, lead, now, today); alarm = alarmOf(c, m, now);
         s = whole(EventsWidget.before3(m) ? new String[]{"Filling this in", "Opening the app is quicker.", "Filling this in"} : EventsWidget.says(lead, now, today));
-        opens = lead == null ? "Opens the app." : "plan".equals(lead.optString("k")) ? "Opens the outing." : "Opens it."; go = EventsWidget.openLead(c, lead, today);
+        opens = lead == null ? "Opens the app." : "plan".equals(lead.optString("k")) ? "Opens the outing." : "Opens it."; go = EventsWidget.openLead(c, lead, today); look = Shutter.lookOf(m.optString("shut"));
     }
 
     /** For its picture in Settings: the widget as it is now, shut. */
@@ -160,10 +160,13 @@ final class Designs {
     private String count() { return !mail.access ? (mail.gneed ? "Sign in to Gmail again" : "Email is off") : mail.fresh == 0 ? "No new email" : mail.fresh + " new"; }
     private String mailSay() { return !mail.access ? (mail.gneed ? "Google asks you to sign in to Gmail again. Opens the app’s email settings." : "Email is off. Opens the app to turn it on.") : "Emails, covered. " + (mail.fresh == 0 ? "None new. " : (mail.fresh == 1 ? "One new. " : mail.fresh == 2 ? "Two new. " : "Three new. ")); }
 
-    /** Shut: slats, how many are new, and how it opens. inList: a page of the swipe's list, which has its own height. */
+    /** The shutter's picture in his look (Shutter.java), lit when something new has come. Frost shows the hour's sky through it, if the painted sky is on. */
+    private android.graphics.Bitmap cover(float wDp, float hDp, float corner, boolean lit) { return Shutter.draw(c, wDp, hDp, corner, lit, look, skyNow()); }
+
+    /** Shut: the cover, how many are new, and how it opens. inList: a page of the swipe's list, which has its own height. */
     private RemoteViews shutter(float wDp, float hDp, boolean inList) {
-        RemoteViews r = new RemoteViews(pkg, R.layout.w_shut); tall(r, R.id.shut, hDp); float hh = Build.VERSION.SDK_INT >= 31 ? hDp : 60, ls = hi(15, 1.5f);
-        r.setImageViewBitmap(R.id.shpic, Shutter.draw(c, wDp, hh, Math.min(18, hh * .32f), mail.access && mail.fresh > 0));
+        RemoteViews r = new RemoteViews(pkg, R.layout.w_shut); tall(r, R.id.shut, hDp); float hh = Build.VERSION.SDK_INT >= 31 ? hDp : 60, ls = hi(15, 1.5f); boolean lit = mail.access && mail.fresh > 0;
+        r.setImageViewBitmap(R.id.shpic, cover(wDp, hh, Math.min(18, hh * .32f), lit)); r.setInt(R.id.shi, "setColorFilter", lit ? GOLD : INK);   // gold, like the light: something new
         boolean corner = mail.access && "corner".equals(mail.how) && !inList; String left = count(), right = !mail.access ? (mail.gneed ? "Sign in" : "Turn it on") : inList ? "Swipe up" : "Open";
         r.setTextViewText(R.id.sht, left); r.setTextViewTextSize(R.id.sht, TypedValue.COMPLEX_UNIT_SP, ls); r.setTextViewText(R.id.shrt, right); r.setTextViewTextSize(R.id.shrt, TypedValue.COMPLEX_UNIT_SP, ls); r.setTextColor(R.id.shrt, mail.access ? SOFT : GOLD);
         boolean fits = 13 + 50 + wd(left, ls, true) + 8 + 52 + wd(right, ls, true) <= wDp; r.setViewVisibility(R.id.shr, corner || fits ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.shrt, !corner && fits ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.shri, corner ? View.VISIBLE : View.GONE);
@@ -177,7 +180,7 @@ final class Designs {
     /** Shut, as a round button: his pick of how it opens is for the wide one; a round one is its own corner, and a tap opens it (or, open, covers them). */
     private RemoteViews round(float size) {
         RemoteViews r = new RemoteViews(pkg, R.layout.w_rnd); boolean lit = mail.access && mail.fresh > 0, op = opened();
-        r.setImageViewBitmap(R.id.rndpic, Shutter.draw(c, size, size, size / 2, lit)); r.setImageViewResource(R.id.rndi, op ? R.drawable.wi_eyeoff : R.drawable.wi_mail); r.setInt(R.id.rndi, "setColorFilter", mail.access ? INK : GOLD);
+        r.setImageViewBitmap(R.id.rndpic, cover(size, size, size / 2, lit)); r.setImageViewResource(R.id.rndi, op ? R.drawable.wi_eyeoff : R.drawable.wi_mail); r.setInt(R.id.rndi, "setColorFilter", mail.access ? INK : GOLD);
         r.setViewVisibility(R.id.rndn, lit && !op ? View.VISIBLE : View.GONE); r.setTextViewText(R.id.rndn, String.valueOf(mail.fresh)); r.setTextViewTextSize(R.id.rndn, TypedValue.COMPLEX_UNIT_SP, hi(13, 1.3f));
         r.setOnClickPendingIntent(R.id.rnd, !mail.access ? EventsWidget.openPage(c, "mail") : EventsWidget.mailCover(c, !op)); r.setContentDescription(R.id.rnd, op ? "Cover the emails" : mailSay() + (mail.access ? "Tap to show them." : ""));
         return r;
@@ -192,7 +195,7 @@ final class Designs {
 
     /** Open: the slats folded at the top, the emails, and when it covers itself (the eye does it now). inList: the swipe's second page. */
     private RemoteViews emails(float wDp, float hDp, int n, boolean foot, boolean inList) {
-        RemoteViews r = new RemoteViews(pkg, R.layout.w_shutopen); if (inList || Build.VERSION.SDK_INT >= 31) tall(r, R.id.mopen, hDp); r.setImageViewBitmap(R.id.mfold, Shutter.fold(c, wDp, 13)); r.removeAllViews(R.id.mrows);
+        RemoteViews r = new RemoteViews(pkg, R.layout.w_shutopen); if (inList || Build.VERSION.SDK_INT >= 31) tall(r, R.id.mopen, hDp); r.setImageViewBitmap(R.id.mfold, Shutter.fold(c, wDp, 13, look, skyNow())); r.removeAllViews(R.id.mrows);
         for (int k = 0; k < Math.max(1, Math.min(n, mail.count)); k++) {
             JSONObject o = mail.items == null || mail.count == 0 ? null : mail.items.optJSONObject(k); RemoteViews e = new RemoteViews(pkg, R.layout.w_mail); String key = o == null ? "" : o.optString("k"), from = o == null ? "" : o.optString("f"), about = o == null ? "" : o.optString("s");
             e.setTextViewText(R.id.mwho, o == null ? "No new email yet" : EventsWidget.mailWords(from, mail.who ? "" : about)); e.setTextViewText(R.id.mat, o == null ? "" : EventsWidget.when(c, m, o.optLong("at"), today)); String say = o == null ? "No new email yet. Opens your email app." : "Email from " + from + (mail.who ? "" : ": " + about) + ". Opens it.";
@@ -272,7 +275,7 @@ final class Designs {
     private void slide(float hDp, float in) {
         RemoteViews cov = new RemoteViews(pkg, R.layout.w_mailcov); tall(cov, R.id.mcrow, hDp); cov.setOnClickFillInIntent(R.id.mclead, EventsWidget.goes(lead, today)); cov.setContentDescription(R.id.mclead, s[0] + ". " + s[1] + " " + opens);
         String big = EventsWidget.linesOf(c, s[0], 21, true, in) == 1 ? s[0] : s[2]; cov.setTextViewText(R.id.mcbig, big); cov.setTextViewText(R.id.mcsub, EventsWidget.linesOf(c, s[1], 15, false, in) == 1 ? s[1] : EventsWidget.brief1(s[1]));
-        cov.setImageViewBitmap(R.id.mcpic, Shutter.draw(c, 58, 58, 29, mail.access && mail.fresh > 0)); cov.setViewVisibility(R.id.mcn, mail.fresh > 0 ? View.VISIBLE : View.GONE); cov.setTextViewText(R.id.mcn, String.valueOf(mail.fresh)); cov.setContentDescription(R.id.mcshut, mailSay() + "Swipe up to show them.");
+        cov.setImageViewBitmap(R.id.mcpic, cover(58, 58, 29, mail.access && mail.fresh > 0)); cov.setViewVisibility(R.id.mcn, mail.fresh > 0 ? View.VISIBLE : View.GONE); cov.setTextViewText(R.id.mcn, String.valueOf(mail.fresh)); cov.setContentDescription(R.id.mcshut, mailSay() + "Swipe up to show them.");
         show(R.id.wleadrow, false); show(R.id.mslot, false); swipe(cov, emails(w - 36, hDp, fitOf(hDp, false), false, true), hDp);
     }
     private void tallList(boolean full) { show(R.id.lhead, full); show(R.id.lbox, full); if (full) EventsWidget.list(c, v, m, day, id, today, clock); }
@@ -376,14 +379,16 @@ final class Designs {
     private RemoteViews goButton() {
         RemoteViews r = new RemoteViews(pkg, R.layout.w_gob); PendingIntent dir = EventsWidget.drive(c, m, "", now); r.setOnClickPendingIntent(R.id.gob, dir != null ? dir : EventsWidget.openPage(c, "nodrive")); r.setInt(R.id.gob, "setColorFilter", dir != null ? INK : SOFT); r.setContentDescription(R.id.gob, dir != null ? "Directions to " + EventsWidget.driveTo(m, now) : "Directions. Nothing to drive to yet. Opens the map."); return r;
     }
-    /** THE FIVE BUTTONS: the calendar, the alarms, the weather, the emails under a round shutter, and directions to what's next. */
-    private RemoteViews five(float sp) {
-        RemoteViews r = new RemoteViews(pkg, R.layout.w_five); for (int t : new int[]{R.id.fct, R.id.fat, R.id.fwt, R.id.fmt, R.id.fgt}) r.setTextViewTextSize(t, TypedValue.COMPLEX_UNIT_SP, sp);
-        String cal = Taps.label(c, "date"); r.setOnClickPendingIntent(R.id.fc, EventsWidget.nori(c)); r.setContentDescription(R.id.fc, "Opens " + (cal != null ? cal : "your family calendar") + "."); r.setOnClickPendingIntent(R.id.fa, EventsWidget.alarms(c)); r.setContentDescription(R.id.fa, "Alarms." + (alarm.isEmpty() ? "" : " The next is " + alarm + "."));
+    /** THE FIVE BUTTONS: the calendar, the alarms, the weather, the emails under a round shutter, and directions to what's next. words: what
+     *  each opens, under it (a widget of their own that's very short goes without; TalkBack still says it). */
+    private RemoteViews five(float sp) { return five(sp, true); }
+    private RemoteViews five(float sp, boolean words) {
+        RemoteViews r = new RemoteViews(pkg, R.layout.w_five); for (int t : new int[]{R.id.fct, R.id.fat, R.id.fwt, R.id.fmt, R.id.fgt}) { r.setTextViewTextSize(t, TypedValue.COMPLEX_UNIT_SP, sp); r.setViewVisibility(t, words ? View.VISIBLE : View.GONE); }
+        String cal = Taps.label(c, "date"); r.setOnClickPendingIntent(R.id.fc, EventsWidget.nori(c)); r.setContentDescription(R.id.fc, "Opens " + (cal != null ? cal : "your family calendar") + "."); r.setOnClickPendingIntent(R.id.fa, EventsWidget.alarms(c, false)); r.setContentDescription(R.id.fa, "Alarms." + (alarm.isEmpty() ? "" : " The next is " + alarm + "."));
         JSONObject nw = m.optJSONObject("now"), x = day == null ? null : day.optJSONObject("x"); String g = nw != null ? nw.optString("g") : x == null ? "" : x.optString("g"); r.setImageViewResource(R.id.fwi, EventsWidget.sky(g.isEmpty() ? "partly" : g, nw != null && !nw.optBoolean("light", true))); r.setOnClickPendingIntent(R.id.fw, EventsWidget.weather(c)); r.setContentDescription(R.id.fw, c.getString(R.string.widget_weather));
         r.setViewVisibility(R.id.fm, mail == null ? View.GONE : View.VISIBLE);
         if (mail != null) {
-            boolean op = opened(); r.setImageViewBitmap(R.id.fmpic, Shutter.draw(c, 50, 50, 25, mail.access && mail.fresh > 0)); r.setImageViewResource(R.id.fmi, op ? R.drawable.wi_eyeoff : R.drawable.wi_mail); r.setInt(R.id.fmi, "setColorFilter", mail.access ? INK : GOLD);
+            boolean op = opened(); r.setImageViewBitmap(R.id.fmpic, cover(50, 50, 25, mail.access && mail.fresh > 0)); r.setImageViewResource(R.id.fmi, op ? R.drawable.wi_eyeoff : R.drawable.wi_mail); r.setInt(R.id.fmi, "setColorFilter", mail.access ? INK : GOLD);
             r.setTextViewText(R.id.fmt, !mail.access ? (mail.gneed ? "Sign in" : "Turn it on") : op ? "Cover" : mail.fresh > 0 ? mail.fresh + " new" : c.getString(R.string.w_fm)); r.setTextColor(R.id.fmt, !mail.access ? GOLD : mail.fresh > 0 && !op ? INK : SOFT);
             r.setOnClickPendingIntent(R.id.fm, !mail.access ? EventsWidget.openPage(c, "mail") : EventsWidget.mailCover(c, !op)); r.setContentDescription(R.id.fm, op ? "Cover the emails" : mailSay() + (mail.access ? "Tap to show them." : ""));
         }
@@ -407,6 +412,33 @@ final class Designs {
         String t = !"plan".equals(lead.optString("k")) ? "" : lv > now ? (on.isEmpty() ? "Leave " : on) + timeOf(lv) : st > now ? "Time to go" : lv > 0 ? s[2] : ""; return wd(t, sp, true) <= in ? t : "";
     }
     private String timeOf(long ms) { ZonedDateTime z = Instant.ofEpochMilli(ms).atZone(ZONE); return EventsWidget.h24(c) ? String.format(Locale.US, "%d:%02d", z.getHour(), z.getMinute()) : (z.getHour() % 12 == 0 ? 12 : z.getHour() % 12) + String.format(Locale.US, ":%02d", z.getMinute()); }
+
+    // ---------- 3.3: ON THEIR OWN (SmallWidgets): the shutter, two by two, and the five buttons, four by one. Their taps are their own (the
+    // emails' cover, the apps), never the big one's day, filter or list ----------
+    static RemoteViews square(Context c, JSONObject m, long today, float w, float h) { return new Designs(c, m, AppWidgetManager.INVALID_APPWIDGET_ID, today, w, h).sq(); }
+    static RemoteViews buttons(Context c, JSONObject m, long today, float w, float h) { return new Designs(c, m, AppWidgetManager.INVALID_APPWIDGET_ID, today, w, h).fiveRow(); }
+
+    /** The shutter alone: shut, the cover in his look with how many are new in the middle; open, the emails, and the eye (or the foot) that covers
+     *  them again. A tap opens it, or only the eye in the corner, as he picked for the big one; a swipe is the big one's, so here it's a tap. */
+    private RemoteViews sq() {
+        v = new RemoteViews(pkg, R.layout.w_sq); float in = w - 20, hh = h - 20, ls = hi(15, 1.5f); boolean op = opened();
+        show(R.id.sqshut, !op); show(R.id.sqopen, op); v.removeAllViews(R.id.sqopen);
+        if (op) { boolean foot = footIn(hh); v.addView(R.id.sqopen, emails(in, hh, fitOf(hh, foot), foot, false)); return v; }
+        boolean on = mail != null && mail.access, lit = on && mail.fresh > 0, corner = on && "corner".equals(mail.how);
+        v.setImageViewBitmap(R.id.sqpic, cover(in, hh, 18, lit)); v.setInt(R.id.sqi, "setColorFilter", lit ? GOLD : INK);
+        v.setTextViewText(R.id.sqt, mail == null ? "Emails are off" : count()); size(R.id.sqt, ls); show(R.id.sqo, !corner); show(R.id.sqe, corner);
+        v.setTextViewText(R.id.sqo, on ? "Open" : mail != null && mail.gneed ? "Sign in" : "Turn them on"); size(R.id.sqo, ls); v.setTextColor(R.id.sqo, on ? SOFT : GOLD);
+        if (!on) { v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.openPage(c, "mail")); v.setContentDescription(R.id.sqshut, mail == null ? "Emails are off. Opens the app to turn them on." : mailSay()); }
+        else if (corner) { v.setOnClickPendingIntent(R.id.sqe, EventsWidget.mailCover(c, true)); v.setContentDescription(R.id.sqe, "Show the emails"); v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.mailCover(c, null)); v.setContentDescription(R.id.sqshut, mailSay() + "The corner button shows them."); }
+        else { v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.mailCover(c, true)); v.setContentDescription(R.id.sqshut, mailSay() + "Tap to show them."); }
+        return v;
+    }
+    /** The five buttons alone; open, the newest emails take their place, with the eye that covers them. */
+    private RemoteViews fiveRow() {
+        v = new RemoteViews(pkg, R.layout.w_fivew); float in = w - 16, hh = h - 12, fl = hi(13, 1.1f); v.removeAllViews(R.id.fvslot);
+        v.addView(R.id.fvslot, opened() ? emails(in, hh, fitOf(hh, false), false, false) : five(fl, hh >= 50 + 6 + lh(fl, true) + 2));
+        return v;
+    }
 
     // ---------- ONE ROW HIGH ----------
     private RemoteViews bar() {

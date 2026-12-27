@@ -1,14 +1,18 @@
 'use strict';
 // Lexington Family Events 3.1: Learn the app, About, and the form the setup asks with. Settings itself is options.js.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 const ago = ms => (ms ? cap(agoWords(ms)) : 'Not yet');
-const timeOpt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + esc(l) + '</option>', timesOpt = (a, b, on, step = 30) => Array.from({ length: (b - a) / step + 1 }, (_, i) => a + i * step).map(m => timeOpt(m, D.hm(m), m === on)).join('');
+const timeOpt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + esc(l) + '</option>';
+// times from a to b, every 15 minutes; the one that's set is always there and chosen, even off the steps (3.2.1: a setup run again kept
+// the first one, 6:00 AM or noon, over his own)
+const timesOpt = (a, b, on, step = 15) => { const L = Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step); if (Number.isFinite(on) && !L.includes(on)) { L.push(on); L.sort((x, y) => x - y); } return L.map(m => timeOpt(m, D.hm(m), m === on)).join(''); };
 // THE LITTLE ONE, in the setup: name, birth month and daycare. Kept locked on this phone (Vault.java), never backed up or sent
 const kidForm = () => {
-  const k = S.prefs.kid ?? {}, c = k.care ?? {}, y = D.partsOf(today()).year, born = /^\d{4}-\d{2}$/.test(k.born ?? '') ? k.born : y + '-01'; S.kd ??= new Set(c.days ?? []);
+  const k = S.prefs.kid ?? {}, c = k.care ?? {}, y = D.partsOf(today()).year, born = /^\d{4}-\d{2}$/.test(k.born ?? '') ? k.born : y + '-01', by = +born.slice(0, 4); S.kd ??= new Set(c.days ?? []);
+  const years = [...new Set([...Array.from({ length: 12 }, (_, i) => y - i), by])].sort((p, q) => q - p);   // twelve years back, and his own year whatever it is
   return U.inp('Name', '<input id="kname" class="opt" maxlength="24" autocomplete="off" value="' + esc(k.name ?? '') + '" placeholder="First name">') +
-    U.inp('Born', '<span class="pair"><select id="kmon" aria-label="Birth month">' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => timeOpt(String(i + 1).padStart(2, '0'), m, +born.slice(5) === i + 1)).join('') + '</select><select id="kyear" aria-label="Birth year">' + Array.from({ length: 6 }, (_, i) => y - i).map(v => timeOpt(v, v, +born.slice(0, 4) === v)).join('') + '</select></span>') +
+    U.inp('Born', '<span class="pair"><select id="kmon" aria-label="Birth month">' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => timeOpt(String(i + 1).padStart(2, '0'), m, +born.slice(5) === i + 1)).join('') + '</select><select id="kyear" aria-label="Birth year">' + years.map(v => timeOpt(v, v, v === by)).join('') + '</select></span>') +
     '<p class="lab">Daycare days</p><div class="chs">' + [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri']].map(([w, l]) => U.ch(l, 'kday', { w }, { on: S.kd.has(w) })).join('') + '</div><div style="margin-top:8px">' +
     U.inp('Hours', '<span class="pair"><select id="kfrom" aria-label="Daycare starts">' + timesOpt(360, 720, c.from ?? 480) + '</select><i>to</i><select id="kto" aria-label="Daycare ends">' + timesOpt(720, 1140, c.to ?? 1020) + '</select></span>') + '</div>';
 };
@@ -35,7 +39,7 @@ const PARTS = [
   ['ideas', 'Ideas', 'ideas', ['ideas', 'idea']],
   ['event', 'An event page', 'star', ['event']],
   ['outing', 'Outing day, and How was it', 'car', ['outing', 'rate']],
-  ['settings', 'Settings and these tips', 'adjust', ['settings', 'kid', 'her', 'you', 'notif', 'look', 'learn', 'wtaps', 'year', 'srcs', 'knows', 'optfind']],
+  ['settings', 'Settings and these tips', 'adjust', ['settings', 'kid', 'her', 'you', 'notif', 'look', 'learn', 'wtaps', 'year', 'srcs', 'knows']],
 ];
 const partTips = p => TIPS.filter(t => tipOK(t) && p[3].includes(t.s));
 const tipCount = () => { const all = PARTS.flatMap(partTips); return { all: all.length, seen: all.filter(t => S.tips.seen[t.id]).length }; };

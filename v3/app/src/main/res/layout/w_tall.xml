@@ -7,7 +7,6 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="6dp"
         android:visibility="gone">
         <TextView
             android:id="@+id/listt"
@@ -19,38 +18,44 @@
             android:maxLines="1"
             android:textColor="@color/w_ink"
             android:textSize="16sp" />
-        <LinearLayout
+        <!-- the filter: 48 to touch (filt), 36 to see (filtc) -->
+        <FrameLayout
             android:id="@+id/filt"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/w_chip"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="14dp">
-            <ImageView
-                android:id="@+id/filti"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/wi_filter" />
-            <TextView
-                android:id="@+id/filtt"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp">
+            <LinearLayout
+                android:id="@+id/filtc"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:textColor="@color/w_ink"
-                android:textSize="13.5sp" />
-        </LinearLayout>
+                android:layout_height="36dp"
+                android:layout_gravity="center_vertical"
+                android:background="@drawable/w_chip"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp">
+                <ImageView
+                    android:id="@+id/filti"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/wi_filter" />
+                <TextView
+                    android:id="@+id/filtt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:textColor="@color/w_ink"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
     <FrameLayout
         android:id="@+id/lbox"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:visibility="gone">
         <ListView
@@ -74,242 +79,322 @@
             android:padding="12dp"
             android:textColor="@color/w_soft"
             android:textSize="15sp" />
-        <!-- the list of filters, over the list while it's open: All, Free, Ages 0–3, Saved, Day trips, Weekend, and the six kinds -->
+        <!-- the list of filters, over the list while it's open: All, Free, Ages 0–3, Saved, Day trips, Weekend, and the six kinds. Each is 48 to
+             touch (pf0…), 38 to see (p0…) -->
         <LinearLayout
             android:id="@+id/picker"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
             android:orientation="vertical"
-            android:paddingTop="4dp"
             android:visibility="gone">
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="6dp"
+                android:layout_height="48dp"
                 android:orientation="horizontal">
-                <TextView
-                    android:id="@+id/p0"
+                <FrameLayout
+                    android:id="@+id/pf0"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p1"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p0"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf1"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p2"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p1"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf2"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p2"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
             </LinearLayout>
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="6dp"
+                android:layout_height="48dp"
                 android:orientation="horizontal">
-                <TextView
-                    android:id="@+id/p3"
+                <FrameLayout
+                    android:id="@+id/pf3"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p4"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p3"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf4"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p5"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p4"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf5"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p5"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
             </LinearLayout>
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="6dp"
+                android:layout_height="48dp"
                 android:orientation="horizontal">
-                <TextView
-                    android:id="@+id/p6"
+                <FrameLayout
+                    android:id="@+id/pf6"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p7"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p6"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf7"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p8"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p7"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf8"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p8"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
             </LinearLayout>
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="6dp"
+                android:layout_height="48dp"
                 android:orientation="horizontal">
-                <TextView
-                    android:id="@+id/p9"
+                <FrameLayout
+                    android:id="@+id/pf9"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p10"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p9"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf10"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
-                <TextView
-                    android:id="@+id/p11"
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p10"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/pf11"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
-                    android:layout_weight="1"
-                    android:autoSizeMaxTextSize="13.5sp"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeTextType="uniform"
-                    android:background="@drawable/w_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:textColor="@color/w_ink" />
+                    android:layout_weight="1">
+                    <TextView
+                        android:id="@+id/p11"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"
+                        android:autoSizeMaxTextSize="13.5sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeTextType="uniform"
+                        android:background="@drawable/w_chip"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/w_ink" />
+                </FrameLayout>
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

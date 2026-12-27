@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.3: the shutter, a widget of its own: 2 x 2 as it comes. It looks again every 30 minutes (the frost shows the hour's sky), and with
+     the big one whenever an email comes or the shutter opens and covers itself again -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/w_shut_desc"
+    android:initialLayout="@layout/w_sq"
+    android:previewLayout="@layout/w_sq"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="90dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

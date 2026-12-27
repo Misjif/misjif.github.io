@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 2.0: Painting, Back, taps, and the start.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // PAINTING
 // Five tabs that never move. Their keys stay 1.x's (today is Now, explore is Find, plan is Our week), so links from the widget, the nudges
 // and Back keep working; Settings is the round button at the top of Now
@@ -102,14 +102,14 @@ const ACTS = {
   ...SET_ACTS,   // 2.0: Learn the app, the look, the time (settings.js)
   ...OPT_ACTS,   // 3.1: Settings, finding an option, holding something (options.js)
   ...NEXT_ACTS,   // 2.0: the picks and the low-energy day (next.js)
-  ...HOME_ACTS,   // 3.0: Home, the dial, one at a time (home.js)
+  ...HOME_ACTS,   // 3.0: Home, the dial, one at a time, and Plan it's arrow (home.js)
   ...FIND_ACTS,   // 3.0: the sentence, the sorts, the panels (find.js)
   ...PLACE_ACTS,   // 3.0: Ideas, a place's page, where home is (places.js)
   ...WEEK_ACTS,   // 3.0: Our week and its lists, and the way back from everything (week.js)
   ...OUT_ACTS,   // 3.0: outing day (outing.js)
   ...PLAN_ACTS,   // 3.0: Plans, and Plan the week (plans.js)
   toastdo: () => { const f = toastDo; $('#toast').classList.remove('show', 'act'); toastDo = null; f?.(); },
-  ...SEND_ACTS,   // 2.0: Share it or Invite them, and Plan it's arrow (send.js)
+  ...SEND_ACTS,   // 2.0: Share it or Invite them (send.js)
   ...DECIDE_ACTS,   // 2.2: Decide, and Our week's days (decide.js)
   ...LINK_ACTS,   // 2.3: events from links, Someday (links.js)
   ...MAP_ACTS,   // 2.3: the map in Find (map.js)
@@ -128,7 +128,6 @@ const ACTS = {
   cinext: () => { S.ci.step = Math.min(CISTEPS.length - 1, S.ci.step + 1); ciFresh(); paintSheet(true); PANEL.scrollTop = 0; },
   ciback: () => { S.ci.step = Math.max(0, S.ci.step - 1); ciFresh(); paintSheet(true); PANEL.scrollTop = 0; },
   cienergy: b => { S.ci = { ...(S.ci ?? { step: 0 }), energy: b.dataset.v }; S.wkplan = null; if (weekendOf(satOf(today())).s === 'open') planWeekend(); paint(); },
-  wkplan: () => { planWeekend(); paint(); },
   wkmore: () => { if (S.wkplan && !S.wkplan.none) S.wkplan.skip = [...(S.wkplan.skip ?? []), S.wkplan.key]; planWeekend(); paint(); },
   wkok: () => { const o = S.wkplan; if (!o || o.none) return; addPlan({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null }); S.wkplan = null; if (S.info === 'mysat') closeSheet(); toast('Planned for ' + inDay(o.day)); paint(); },
   wkrest: () => { S.rest[satOf(today())] = { at: now() }; S.wkplan = null; savePlans(); if (S.info === 'mysat') closeSheet(); toast('Rest weekend, on purpose', 'Undo', () => ACTS.wkunrest()); paint(); },
@@ -153,8 +152,6 @@ const ACTS = {
   bswap: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const r = b.dataset.k === 'ev' ? find(b.dataset.id) : null, p = b.dataset.k === 'idea' ? ideaById(b.dataset.id) : null; if (!r && !p) return; const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start >= 0 ? pl.start : SLOTS(pl.day)[0][0], pl.start >= 0 ? endOf(pl) : SLOTS(pl.day)[0][1]); swapPlan(pl, np, { swapped: pl.title }); toast('Swapped to ' + np.title); paint(); },
   opack: b => { const pl = S.plans[S.out?.id]; if (!pl) return; const k = b.dataset.k, got = pl.pack ?? []; pl.pack = got.includes(k) ? got.filter(x => x !== k) : [...got, k]; pl.st = { ...pl.st, packed: packOf(pl).every(i => pl.pack.includes(i.k)) }; savePlans(); paintSheet(); },
   onote: () => { const pl = S.plans[S.out?.id], k = pl && rateKey(pl); if (!k) return; const v = ($('#onote')?.value ?? '').trim().slice(0, 500); if (v) S.notes[k] = v; else delete S.notes[k]; store.set('notes', S.notes); closePnl(); paintSheet(); toast('Kept for next time'); },
-  orate: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; rate(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Glad it was good' : 'Noted'); paint(); },
-  oagain: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; again(pl, b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'It’ll come back around' : 'Noted'); paint(); },
   odone: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; savePlans(); closeSheet(); },
   oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); swapPlan(pl, np, { own: undefined, pack: undefined }); toast('Switched to ' + np.title); paint(); },
   claim: b => { const id = b.dataset.p, pl = WEB ? S.rplans?.find(x => x.id === id) : S.plans[id]; if (!pl) return; const own = pl.own && mine(pl) ? null : meOwn(); pl.own = own; if (!WEB) store.set('plans', S.plans); if (P?.ready && P.paired()) P.claim(id, own).catch(e => toast('Couldn’t share it just now')); toast(own ? 'You’ve got this' : 'Handed back'); if (S.open || S.idea || S.info) paintSheet(); paint(); },
@@ -163,7 +160,6 @@ const ACTS = {
   tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; saveTips(); endTour(); },
   toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Off. The ? at the top of a page still plays them'); if (!SHEET.hidden) paintSheet(); },
   tipq: () => { if (tour) { endTour(); return; } const L = tipsHere(true).filter(t => t.id !== 'q-help3'); if (L.length) startTour(L); else toast('No tips for this page'); },   // 2.7.2: the "?": a second tap stops them
-  treplay: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); if (S.tab !== 'today') go('today'); scrollTo(0, 0); maybeTour(); },
   offdays: () => openOffdays(),
   oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; paintSheet(); },
   oomore: () => { const o = S.oplan; if (!o) return; const skip = [...(o.skip ?? []), o.key].filter(Boolean), pick = planMyDay(o.day, 'ok', skip); S.oplan = pick ? { ...pick, day: o.day, skip } : { none: true, day: o.day, skip }; paintSheet(); },
@@ -192,10 +188,9 @@ const ACTS = {
   adrop: async b => { try { await P.drop(b.dataset.id); toast('Taken back'); } catch (e) { toast('Couldn’t take it back (' + e.message + ')'); } },
   pairscan: () => openPair('scan'),
   pairs: () => { S.unpair = false; openPage('pairs'); }, pairdone: () => { const n = ($('#pairname')?.value ?? '').trim(); if (n && n !== P.name()) { P.name(n); P.hello(WEB ? 'web' : 'android').catch(() => {}); } back(); },
-  unpair: async () => { if (!S.unpair) { S.unpair = true; paintSheet(); setTimeout(() => { if (S.unpair) { S.unpair = false; if (['pairs', 'her'].includes(S.info)) paintSheet(); } }, 5000); return; } S.unpair = false; await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('The phones forgot each other'); if (S.info) paintSheet(); else paint(); },
+  unpair: async () => { if (!S.unpair) { S.unpair = true; paintSheet(); setTimeout(() => { if (S.unpair) { S.unpair = false; if (['pairs', 'her'].includes(S.info)) paintSheet(); } }, 5000); return; } S.unpair = false; await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('This phone stopped sharing'); if (S.info) paintSheet(); else paint(); },
   info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { const was = S.saved[r.id]; delete S.saved[r.id]; toast('Removed from Saved', 'Undo', () => { S.saved[r.id] = was; store.set('saved', S.saved); paint(); }); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
-  fold: b => { S.fold[b.dataset.k] = !S.fold[b.dataset.k]; paint(); },
   refresh: () => refresh(),
   unit: b => { S.prefs.unit = b.dataset.u || (S.prefs.unit === 'C' ? 'F' : 'C'); store.set('prefs', S.prefs); paint(); },
   askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
@@ -208,12 +203,9 @@ const ACTS = {
   bunmark: b => { delete S.book[b.dataset.k]; store.set('book', S.book); paint(); },
   schedok: () => { delete S.prefs.newSched; store.set('prefs', S.prefs); paint(); },
   askoff: () => { const L = askOff(); if (L.length) shareOut('Days to ask off', 'Days to ask off, for things to book:\n' + L.map(o => shortDay(o.r.day) + ': ' + o.r.title).join('\n')); },
-  wnext: b => { const s = wkState(); s.skip[b.dataset.slot].push(b.dataset.key); store.set('wk', s); paint(); },
-  wagain: b => { const s = wkState(); s.skip[b.dataset.slot] = []; store.set('wk', s); paint(); },
   wplace: b => { remember(); S.iday = +b.dataset.d; openIdea(b.dataset.id); },
   adjust: b => { const d = +b.dataset.d; S.adjust = S.adjust === d ? null : d; paint(); },
   wreset: b => { const d = +b.dataset.d; const w0 = famWin(); setWin(d, w0[0], w0[1]); paint(); },
-  shiftoff: () => { S.prefs.shift = ''; store.set('prefs', S.prefs); readCalendar().then(() => { fresh(); paint(); toast('Work days are no longer marked'); }); },
   settings: () => A?.settings(),
   url: b => A ? A.open(b.dataset.url) : window.open(b.dataset.url),
   dir: b => { const r = find(b.dataset.id); if (!r) return; navTo(whereTo(r)); },   // 2.12: in his maps app (Settings, You)

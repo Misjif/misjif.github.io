@@ -140,7 +140,7 @@ final class Hill {
         Canvas cv = new Canvas(out); cv.scale(s, s); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG); float w = wDp, h = solid;
         float aw = w * 1.14f, ah = aw * pic.getHeight() / pic.getWidth(); if (ah < h) { aw *= h / ah; ah = h; }
         float x = Math.max(w - aw, Math.min(0, w * .56f - aw * fx / 100f)), y = Math.max(h - ah, Math.min(0, see - ah * fy / 100f)); cv.drawBitmap(pic, null, new RectF(x, y, x + aw, y + ah), p); pic.recycle();
-        if (night) { p.setColor(0x7A060A20); cv.drawRect(0, 0, w, h, p); }
+        if (night) { p.setColor(0x7A060A20); cv.drawRect(0, 0, w, h, p); p.setColor(0xFF000000); }   // opaque again: Android dims a shader by the paint's own alpha
         int PANEL = 0x000A1C29;   // colors.xml, w_panel
         p.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x8C080C2C, 0x33080C2C, 0x5C080C2C, PANEL | 0xD6000000, PANEL | 0xFF000000}, new float[]{0, .33f, .56f, .8f, 1}, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, h + 1, p);
         shade(cv, p, w * .2f, 30, Math.min(w * .62f, 230), 44, w, h); shade(cv, p, w * .9f, 34, Math.min(w * .42f, 160), 48, w, h); p.setShader(null);

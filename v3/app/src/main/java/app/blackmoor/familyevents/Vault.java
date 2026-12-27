@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
-import android.security.keystore.StrongBoxUnavailableException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -48,11 +47,22 @@ final class Vault {
         }
     }
 
-    /** Seal and keep them; "" removes them. Written whole to a new file, then put in place. */
+    /** Seal and keep them; "" removes them. Written whole to a new file, then put in place. 3.3: if the key can't seal (a StrongBox key
+     *  that was made but won't work, say) while nothing is sealed under it yet, it's made again in the phone's ordinary secure hardware and
+     *  tried once more, as Sealed does. Before, every save failed from then on, and the page wouldn't save its settings. */
     static synchronized boolean write(Context c, String json) {
         File dir = c.getNoBackupFilesDir(), f = new File(dir, FILE);
         if (json == null || json.isEmpty()) return !f.exists() || f.delete();
         if (json.length() > 8000) return false;
+        if (sealOnce(c, dir, f, json)) return true;
+        if (f.exists()) return false;   // what's sealed under this key stays as it is
+        try { KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); ks.deleteEntry(ALIAS); noStrong = true; }
+        catch (GeneralSecurityException | IOException e) { return false; }
+        return sealOnce(c, dir, f, json);
+    }
+    private static volatile boolean noStrong;
+
+    private static boolean sealOnce(Context c, File dir, File f, String json) {
         File part = new File(dir, FILE + ".part");
         try {
             Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
@@ -86,9 +96,9 @@ final class Vault {
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
                 .setRandomizedEncryptionRequired(true);
-        if (c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
+        if (!noStrong && c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {   // 3.3: any failure to make it in StrongBox (not only "unavailable") falls back to the ordinary hardware, as in Sealed
             try { g.init(spec.setIsStrongBoxBacked(true).build()); return g.generateKey(); }
-            catch (StrongBoxUnavailableException e) { spec.setIsStrongBoxBacked(false); }
+            catch (GeneralSecurityException | RuntimeException e) { spec.setIsStrongBoxBacked(false); try { ks.deleteEntry(ALIAS); } catch (GeneralSecurityException ignored) { } }
         }
         g.init(spec.build());
         return g.generateKey();

@@ -186,12 +186,19 @@ public class EventsWidget extends AppWidgetProvider {
         tick(c);
         RefreshJob.keep(c);
         GmailSync.keep(c);   // 2.13: the widget's email straight from Gmail, if he signed in (kept across restarts too)
-        if (stale(c) || Sites.calendarChanged(c, LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli())) RefreshJob.now(c, false);
+        if (stale(c)) RefreshJob.now(c, false);
+        else calendarLater(c);
         if (nowOld(c)) RefreshJob.weatherNow(c);   // 1.11.1: the temperature now stays within the hour
+    }
+    /** 3.3: whether his calendar changed is a read of it, so it's done off the main thread (Sites.NET), and the broadcast is held open until it's done. */
+    private void calendarLater(Context c) {
+        Context app = c.getApplicationContext(); long day0 = LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli(); PendingResult done = goAsync();
+        try { Sites.NET.execute(() -> { try { if (Sites.calendarChanged(app, day0)) RefreshJob.now(app, false); } catch (RuntimeException e) { Log.w(TAG, "calendar: " + e); } finally { done.finish(); } }); }
+        catch (RuntimeException e) { done.finish(); }   // no thread for it now: the next half hour asks again
     }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }
     @Override public void onEnabled(Context c) { RefreshJob.keep(c); GmailSync.keep(c); }
-    @Override public void onDisabled(Context c) { RefreshJob.stop(c); }
+    @Override public void onDisabled(Context c) { if (!SmallWidgets.any(c)) RefreshJob.stop(c); }   // 3.3: only once none of any kind is left
     @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = prefs(c).edit(); for (int id : ids) e.remove("sel." + id).remove("filt." + id).remove("pick." + id).remove("design:" + id); e.apply(); }
 
     @Override
@@ -455,7 +462,6 @@ public class EventsWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    /** The phone's own alarms (its Clock app), from a tap on the time. */
     /** The phone's own forecast: Pixel Weather where it's there, else a search for the weather (the Google app shows the forecast), else the app. */
     static PendingIntent weather(Context c) {
         PendingIntent mine = Taps.picked(c, "wx", 7); if (mine != null) return mine;   // 2.4: his pick in Settings
@@ -468,9 +474,14 @@ public class EventsWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 7, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    static PendingIntent alarms(Context c) {
-        PendingIntent mine = Taps.picked(c, "clock", 2); if (mine != null) return mine;   // 2.4: his pick in Settings
-        if ("app".equals(Taps.get(c, "clock"))) return openApp(c, "clock", null, -1, null);
+    /** The phone's own alarms (its Clock app), from a tap on the time. */
+    static PendingIntent alarms(Context c) { return alarms(c, true); }
+    /** @param time the time itself (his pick: another clock app, this app, or 3.3's Timer); false: the five buttons' Alarms, which says it opens
+     *  alarms, so only another clock app he picked changes it */
+    static PendingIntent alarms(Context c, boolean time) {
+        String pick = Taps.get(c, "clock");
+        if (time || !pick.isEmpty() && !"app".equals(pick) && !"timer".equals(pick)) { PendingIntent mine = Taps.picked(c, "clock", 2); if (mine != null) return mine; }   // 2.4: his pick in Settings
+        if (time && "app".equals(pick)) return openApp(c, "clock", null, -1, null);
         return PendingIntent.getActivity(c, 2, new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
@@ -667,9 +678,10 @@ public class EventsWidget extends AppWidgetProvider {
         // in again shows as that, in place of the emails (they'd be getting old)
         x.gneed = GmailSync.needsSignIn(c); x.access = !x.gneed && (GmailSync.signedIn(c) || MailListener.allowed(c)); x.open = at > 0 && (x.auto <= 0 || now - at < x.auto * 60_000L);
         x.items = x.access ? MailListener.state(c).optJSONArray("items") : null; x.count = x.items == null ? 0 : Math.min(x.n, x.items.length());
-        // 3.2: which are new: they came after he last opened the shutter or an email here, and weren't already read in Gmail when the app first saw them
+        // 3.2: which are new: they came after he last opened the shutter or an email here, and weren't already read in Gmail when the app first saw them.
+        // 3.3: "came" is the later of when it was sent and when the app first saw it ("got"), so one that arrives late, sent before he last looked, still counts
         long seen = mp.getLong("seenAt", 0); x.who = mp.getBoolean("who", false);
-        for (int k = 0; k < x.count; k++) { JSONObject o = x.items.optJSONObject(k); if (o != null && o.optLong("at") > seen && !(o.optBoolean("g") && !o.optBoolean("u", true))) x.fresh++; }
+        for (int k = 0; k < x.count; k++) { JSONObject o = x.items.optJSONObject(k); if (o != null && Math.max(o.optLong("at"), o.optLong("got")) > seen && !(o.optBoolean("g") && !o.optBoolean("u", true))) x.fresh++; }
         return x;
     }
     /** An email in a row: who in ink, about what in a softer one. */

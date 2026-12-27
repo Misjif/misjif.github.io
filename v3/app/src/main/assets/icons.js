@@ -49,7 +49,6 @@ const P = {
   bed: '<path d="M4 18V8M4 15h16v3M20 15v-2a3 3 0 0 0-3-3h-6v5"/><circle cx="7.5" cy="11.5" r="1.5"/>',
   cup: '<path d="M6 9h10v5a5 5 0 0 1-5 5 5 5 0 0 1-5-5zM16 10.5h1.5a2 2 0 0 1 0 4H16M9 6V4.5M13 6V4.5"/>',
   brief: '<rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8M4 12.5h16"/>',
-  tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   // 2.12: the widget's email and its cover, and a ticket kept in another app (a wallet, Ticketmaster)
   mail: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.4"/><path d="M4.4 7.2 12 12.6l7.6-5.4"/>',
   eye: '<path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/>',

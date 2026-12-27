@@ -1,8 +1,7 @@
 'use strict';
-// Lexington Family Events: the screens. Now (1.x Today: the day's weather and what fits), Find (1.x Explore: every event, with filters),
-// Ideas (places to go any day), Saved, and each event and place in full. The phone fetches the sites (FamilyAndroid.fetch), reads the calendar, and opens links.
-// Lexington Family Events 2.0: the state, the phone's bridge, his calendar, loading the sites, and the words and cards every screen uses.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// Lexington Family Events: the state, the phone's bridge (the phone fetches the sites with FamilyAndroid.fetch, reads the calendar and opens
+// links), his calendar, loading the sites, and the words every screen uses. The screens themselves are in their own parts.
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 const D = window.D, I = window.ICONS, ic = I.ic, A = window.FamilyAndroid ?? null, IDS = window.IDEAS;
 // WEB: her iPhone's copy of the app (a Home Screen web app); P: the pairing between the two phones (pair.js)
 const WEB = !!window.FE_WEB, P = window.Pair ?? null;
@@ -40,9 +39,9 @@ const S = {
   idea: null, fromIdea: null, iday: null, icat: 'all', iflags: new Set(), ideas: store.get('ideas', {}),
   events: store.get('events', []), at: store.get('at', 0), wx: store.get('wx', null), wxAt: store.get('wxAt', 0),
   hist: store.get('hist', {}), plans: store.get('plans', {}), week: WEB ? null : store.get('week', null), notes: store.get('notes', {}), out: null, rplans: null, tips: store.get('tips', { on: true, seen: {} }), off: store.get('off', {}), oplan: null, rate: null, rest: store.get('rest', {}), checkin: store.get('checkin', {}), history: store.get('history', {}), ci: null, wkplan: null, about: store.get('about', {}), places: store.get('places', { at: 0, map: {} }), saved: store.get('saved', {}), seen: store.get('seen', { base: 0, s: {} }),
-  prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '', fold: { risk: true, clash: true, trips: true, out: true, care: true, kbed: true, kclash: true, big: true },
-  wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),
-  book: store.get('book', {}), reg: store.get('reg', {}), bookTry: store.get('bookTry', null),   // 2.9: and the page he opened to book, to ask after. What he booked or skipped, by event series; the library's sign-up pages, by event id   // her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
+  prefs: { unit: 'F', calCard: true, ...store.get('prefs', {}) }, cal: null, calState: A ? A.calendarState() : 'none', loading: false, err: '',
+  wins: store.get('wins', {}), adjust: null, mode: null, kidEdit: false, kd: null, wk: store.get('wk', null),   // wins: her work days' family windows he moved, by day: [from, to] in minutes (the rest are 3:00 to 5:30 PM)
+  book: store.get('book', {}), reg: store.get('reg', {}), bookTry: store.get('bookTry', null),   // 2.9: what he booked or skipped, by event series; the library's sign-up pages, by event id; and the page he opened to book, to ask after
 };
 const now = () => Date.now(), today = () => D.dayOf(now()), clock = () => D.clockOf(now());
 const deg = c => (c == null ? '–' : Math.round(S.prefs.unit === 'C' ? c : c * 1.8 + 32) + '°');
@@ -94,20 +93,20 @@ window.FEnative = {
   photo: (k, id) => { if (id) { (S.photos[k] ??= []).push(id); store.set('photos', S.photos); toast('Added to Our year'); } if (S.info === 'year') paintSheet(); },   // 2.5: a photo picked for an outing (or none)
   room: r => setRoom(r),
   resume: () => resume(),
-  notify: () => paint(),
-  calWrite: () => { calTried.clear(); calSync(); paint(); },
-  loc: () => { toLeave(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered   // 1.16: writing to his calendar, allowed (or not)   // the answer to the notifications question
+  notify: () => paint(),   // the answer to the notifications question
+  calWrite: () => { calTried.clear(); calSync(); paint(); },   // 1.16: writing to his calendar, allowed (or not)
+  loc: () => { toLeave(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered
   // a tap on the Home screen widget: an event, or a day
   go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.link === 'string') { if (S.open || S.info || S.idea) closeSheet(); openLink(to.link, typeof to.hint === 'string' ? to.hint : ''); return; }   // 2.3: a link shared to the app
     if (typeof to.plan === 'string' && S.plans[to.plan]) { const p = S.plans[to.plan]; if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (p.src === 'invite') { S.inv = p.id; openPage('invite'); } else openOuting(p.id); return; }   // 3.0: a plan on the widget
     if (to.page === 'kid') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openInfo(); openPage('kid'); return; }   // 3.2: the nap, on the widget's line
-    if (to.page === 'nodrive') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'explore') go('explore'); if (!S.fmap) MAP_ACTS.fmap(); toast('Nothing to drive to yet. Plan something, and this takes you there'); return; }   // 3.2: the widget's Directions, with no plan ahead
+    if (to.page === 'nodrive') { if (S.open || S.info || S.idea) closeSheet(); if (S.imap) mapClose(); if (S.tab !== 'explore') go('explore'); if (!S.fmap) MAP_ACTS.fmap(); toast('Nothing to drive to yet. Plan something, and this takes you there'); return; }   // 3.2: the widget's Directions, with no plan ahead
     if (to.page === 'week') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'plan') go('plan'); return; }   // 3.0: the widget's line
     if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; }
     if (to.page === 'pick') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); for (let d = today(); d <= today() + 6; d++) { const L = openOf(d).filter(([, b]) => d !== today() || b - 45 > clock()); if (L.length) { const [a, b] = L[0]; openDecide(d, d === today() ? Math.max(a, Math.ceil(clock() / 15) * 15) : a, b); return; } } toast('No open stretch this week: it’s all planned'); return; }   // 2.4: the app icon's Pick for me
-    if (to.page === 'search' || to.page === 'map') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'explore') go('explore'); if (to.page === 'map' && !S.fmap) MAP_ACTS.fmap(); else paint(); if (to.page === 'search') setTimeout(() => { const q = $('#q'); if (q) { scrollTo(0, 0); q.focus(); A?.showKeys?.(); } }, 300); return; }   // 2.4: the search bar widget
+    if (to.page === 'search' || to.page === 'map') { if (S.open || S.info || S.idea) closeSheet(); if (to.page === 'search' ? S.fmap : S.imap) mapClose(); if (S.tab !== 'explore') go('explore'); if (to.page === 'map' && !S.fmap) MAP_ACTS.fmap(); else paint(); if (to.page === 'search') setTimeout(() => { const q = $('#q'); if (q) { scrollTo(0, 0); q.focus(); A?.showKeys?.(); } }, 300); return; }   // 2.4: the search bar widget (3.2.1: a map left open gives way: any map for the search, the Ideas one for the map)
     if (to.page === 'link') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'explore') go('explore'); setTimeout(() => LINK_ACTS.lkpaste(), 500); return; }   // 2.4: the app icon's Add from a link (once the app is in front)
- if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (to.page === 'rate') { takeLeft(); const q = toRate(); if (q) openRate(q.id); return; } const pl = outingNow() ?? plansOn(today()).find(p => p.start < 0 || p.start + 30 > clock()) ?? plansOn(today())[0]; if (pl) openOuting(pl.id); else toast('Nothing planned today'); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; if (to.fold) S.fold[to.fold] = false; paint(); scrollTo(0, 0); } },
+ if (to.page === 'outing' || to.page === 'rate') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (to.page === 'rate') { takeLeft(); const q = toRate(); if (q) openRate(q.id); return; } const pl = outingNow() ?? plansOn(today()).find(p => p.start < 0 || p.start + 30 > clock()) ?? plansOn(today())[0]; if (pl) openOuting(pl.id); else toast('Nothing planned today'); return; } if (to.page === 'offdays') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openOffdays(); return; } if (to.page === 'weekend') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); setTimeout(() => $('#wkend')?.scrollIntoView({ block: 'center' }), 100); return; } if (typeof to.idea === 'string' && ideaById(to.idea)) { if (S.tab !== 'today') go('today'); if (Number.isInteger(to.day) && to.day >= today()) S.iday = to.day; openIdea(to.idea); return; } if (typeof to.open === 'string' && find(to.open)) { if (S.tab !== 'today') go('today'); openSheet(to.open); } else if (Number.isInteger(to.day) && to.day >= today()) { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); S.sel = to.day === today() ? null : to.day; paint(); scrollTo(0, 0); } },
 };
 const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // the widget's own refresh, with no one looking: fetch, work out, hand over, done (forced: its refresh button)
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
@@ -130,10 +129,10 @@ const readCalendar = async () => {
 // LOADING
 const save = () => { store.set('events', S.events); store.set('at', S.at); };
 const markSeen = () => {
-  const s = S.seen, first = !s.base, t = today(), liveKeys = new Set();
+  const s = S.seen, first = !s.base, t = today(), liveKeys = new Set(), savedKeys = new Set(Object.values(S.saved).map(D.seriesOf));   // saved is by event id, seen by series
   if (first) s.base = now();
   for (const r of S.events) { const k = D.seriesOf(r); liveKeys.add(k); if (!(k in s.s)) s.s[k] = first || r.day > t + D.AHEAD - 7 ? 0 : now(); }
-  for (const k in s.s) if (!liveKeys.has(k) && !S.saved[k]) delete s.s[k];
+  for (const k in s.s) if (!liveKeys.has(k) && !savedKeys.has(k)) delete s.s[k];
   store.set('seen', s);
 };
 const tidyAbout = () => { const keep = new Set([...S.events, ...Object.values(S.saved)].map(D.seriesOf)); for (const k in S.about) if (!keep.has(k) && now() - (S.about[k].at ?? 0) > 3 * DAYMS) delete S.about[k]; store.set('about', S.about); };
@@ -159,6 +158,8 @@ const refresh = async () => {
   if (WEB) return webRefresh();
   if (S.loading) return;
   S.loading = true; S.err = ''; paint();
+  let done = false;
+  try {   // 3.2.1: whatever goes wrong, loading ends, or every refresh after it would stop at the line above
   const t = today();
   const [k, l, w, m] = await Promise.allSettled([D.lexfun(get, t), D.library(get, t), get(D.WX).then(x => D.weatherOf(JSON.parse(x))), readMine(t)]);   // 2.6: and his own sources (sources.js)
   if (w.status === 'fulfilled') { S.wx = w.value; S.wxAt = now(); store.set('wx', S.wx); store.set('wxAt', S.wxAt); } else console.log('weather: ' + w.reason?.message);
@@ -177,7 +178,8 @@ const refresh = async () => {
   addLights();
   for (const id in S.saved) { const r = S.events.find(x => x.id === id); if (r) S.saved[id] = r; }
   markSeen(); fresh(); save(); store.set('saved', S.saved); tidyAbout();
-  S.loading = false;
+  done = true;
+  } finally { S.loading = false; if (!done) paint(); }
   await readCalendar(); paint(); share();
   if (!BG) { details(); places(); bookDetails(); setTimeout(geoIdle, 1500); }
 };
@@ -248,7 +250,6 @@ const dayWord = d => { const t = today(); return d === t ? 'Today' : d === t + 1
 const nextWord = (d, from) => (d === from + 1 ? (from === today() ? 'tomorrow' : 'the next day') : D.sayDay(d, { weekday: 'long' }));
 const longDay = d => D.sayDay(d, { weekday: 'long', month: 'long', day: 'numeric' });
 const shortDay = d => D.sayDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
-const length = m => (m >= 60 ? Math.floor(m / 60) + ' hr' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
 const riskWords = k => (k.k === 'k' ? 'Frigid: feels like ' + deg(k.t) : k.k === 'h' ? 'Very hot: feels like ' + deg(k.t) : D.WET[k.k] + ' ' + k.p + '% around ' + D.hm(k.at));
 const clashWords = b => 'Clashes with ' + (b?.title || (WEB ? theirs() + ' plans' : 'your plans')) + (b && b.e != null ? ', ' + (b.s <= 0 && b.e >= 1440 ? 'all day' : D.span(b.s, b.e)) : '');
 // her work days: her name comes from his own calendar's words (“Name work”), on the phone; without one, “her”
@@ -258,9 +259,6 @@ const hers = () => (WEB ? 'your' : herName() ? herName() + '’s' : 'her');
 const partner = () => S.partner || '';
 const theirs = () => (partner() ? partner() + '’s' : 'his');
 const winOf = d => S.cal?.win?.[d] ?? famWin(), isWork = d => !!S.cal?.work?.[d];
-const iffyWords = f => 'Iffy: ' + hers() + ' work day, ' + (f.car ? 'from the car before bed' : D.span(f.w[0], f.w[1]));
-const outWords = f => (f.why === 'shift' ? 'During ' + hers() + ' shift' : 'Too close to bedtime');
-const fitWords = f => (f?.s === 'iffy' ? iffyWords(f) : f?.s === 'out' ? outWords(f) : f?.s === 'clash' ? clashWords(f.by) : '');
 const placeLine = r => (r.place || '').replace(/^The /, '') + (r.town ? ', ' + r.town : '');
 const whereTo = r => { const kn = D.knownOf(r); if (kn) return kn.addr; const a = aboutOf(r);   // 1.20: a known place's right entrance first
   if (r.src === 'L') return 'Lexington Public Library ' + r.place.replace(/ Branch$/i, '') + ', Lexington, KY'; return a?.addr || [r.place, r.town || 'Lexington', 'KY'].filter(Boolean).join(', '); };

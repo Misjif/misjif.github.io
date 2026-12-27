@@ -54,6 +54,8 @@ public class MainActivity extends Activity {
     private PermissionRequest camWant;   // the page's ask for the camera (pairing), while Android asks the person
     /** On the screen now: the widget's refresh in the background waits for another time. */
     static volatile boolean visible;
+    /** When a dead page last started the screen again (kept across the new screen it makes; 0: never) */
+    private static long restartAt;
 
     private FrameLayout frame;
     private WebView web;
@@ -76,7 +78,7 @@ public class MainActivity extends Activity {
         if (saved == null) sharedTicket(getIntent());   // 2.12: a ticket shared to the app while it was closed
         GmailSync.listener = s -> js("window.FEnative&&FEnative.gmail&&FEnative.gmail(" + s + ")");   // 2.13: Gmail's sign-in and checks, heard by the page
         if (saved == null) Sites.NET.execute(() -> Sites.pruneTiles(getApplicationContext()));   // 2.3: the map's old pictures out
-        if (saved != null) tab = saved.getString("tab", "today");
+        if (saved != null) { tab = saved.getString("tab", "today"); photoFor = saved.getString("photoFor"); tixFor = saved.getString("tixFor"); }   // a picker open when Android let the app go: its answer still finds its plan
 
         Window w = getWindow();
         w.setDecorFitsSystemWindows(false);
@@ -156,6 +158,7 @@ public class MainActivity extends Activity {
         String u = web.getUrl();
         int i = u == null ? -1 : u.indexOf('#');
         b.putString("tab", i < 0 ? tab : u.substring(i + 1));
+        b.putString("photoFor", photoFor); b.putString("tixFor", tixFor);   // a picker open now: Android may close the app behind it
     }
 
     @Override
@@ -167,6 +170,14 @@ public class MainActivity extends Activity {
         // 2.12.3: the widget's email on and allowed but Android not running its listener (after an update, or the app stopped): ask again
         if (MailListener.on(this) && MailListener.allowed(this) && !MailListener.listening()) web.postDelayed(() -> { if (!MailListener.listening()) MailListener.relisten(this, false); }, 3000);
         GmailSync.freshen(this);   // 2.13: signed in to Gmail, a check when the app opens (if the last was over two minutes ago)
+        // 3.2: with the swipe shutter the widget can't tell when he looked, so opening the app counts: its "new mail" light goes out
+        Context a = getApplicationContext();
+        Sites.NET.execute(() -> {
+            try {
+                EventsWidget.Mail m = EventsWidget.mailOf(a);
+                if (m != null && m.swipe() && m.fresh > 0) { MailListener.prefs(a).edit().putLong("seenAt", System.currentTimeMillis()).apply(); EventsWidget.updateAll(a); }
+            } catch (RuntimeException e) { android.util.Log.w("FEMail", "seen: " + e); }
+        });
     }
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { GmailSync.listener = null; frame.removeView(web); web.destroy(); super.onDestroy(); }
@@ -217,16 +228,22 @@ public class MainActivity extends Activity {
     /** 2.12: a ticket shared to the app (a screenshot, a photo, a PDF): kept sealed, then the page asks which plan it's for */
     private void sharedTicket(Intent i) {
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction()) || i.getType() == null || i.getType().startsWith("text/")) return;
-        Uri u = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM);
+        Uri u = content(Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM));
         String type = i.getType();
         if (u == null || !(type.startsWith("image/") || "application/pdf".equals(type))) return;
         Sites.NET.execute(() -> {
             String got = Tix.keep(getApplicationContext(), u, "application/pdf".equals(type) ? type : null);
-            String call = "window.FEnative&&FEnative.tixShared(" + (got == null ? "null" : got) + ")";
-            if (ready) js(call); else pendingJs = call;
+            whenReady("window.FEnative&&FEnative.tixShared(" + (got == null ? "null" : got) + ")");
         });
     }
-    private volatile String pendingJs = null;
+
+    /** Only what another app hands over through Android (content://): never a file:// path, which could point at the app's own private files */
+    private static Uri content(Uri u) { return u != null && android.content.ContentResolver.SCHEME_CONTENT.equals(u.getScheme()) ? u : null; }
+
+    /** Calls for the page from before it was ready (a ticket shared as the app starts, a picker's answer after Android closed the app):
+     *  kept in order, and all run once the page says it's ready; after that, at once */
+    private final java.util.List<String> pendingJs = new java.util.ArrayList<>();
+    private void whenReady(String call) { synchronized (pendingJs) { if (ready) js(call); else pendingJs.add(call); } }
 
     @Override
     protected void onNewIntent(Intent i) {
@@ -278,19 +295,20 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == GmailSync.SIGNIN) { GmailSync.onResult(this, data); return; }   // 2.13: Google's sign-in sheet closed
+        // the answers wait for the page: after Android closed the app behind the picker, it's only starting again now
         if (req == TIX && tixFor != null) {   // 2.12: a ticket picked for a plan: kept sealed; the page hears back with FEnative.tix(plan, it or null)
             String plan = tixFor; tixFor = null;
-            Uri u = res == RESULT_OK && data != null ? data.getData() : null;
-            if (u == null) { js("FEnative.tix(" + JSONObject.quote(plan) + ", null)"); return; }
+            Uri u = content(res == RESULT_OK && data != null ? data.getData() : null);
+            if (u == null) { whenReady("FEnative.tix(" + JSONObject.quote(plan) + ", null)"); return; }
             String type = getContentResolver().getType(u);
-            Sites.NET.execute(() -> { String got = Tix.keep(getApplicationContext(), u, "application/pdf".equals(type) ? type : null); js("FEnative.tix(" + JSONObject.quote(plan) + ", " + (got == null ? "null" : got) + ")"); });
+            Sites.NET.execute(() -> { String got = Tix.keep(getApplicationContext(), u, "application/pdf".equals(type) ? type : null); whenReady("FEnative.tix(" + JSONObject.quote(plan) + ", " + (got == null ? "null" : got) + ")"); });
             return;
         }
         if (req != PHOTO || photoFor == null) return;
         String key = photoFor; photoFor = null;
-        Uri u = res == RESULT_OK && data != null ? data.getData() : null;
-        if (u == null) { js("FEnative.photo(" + JSONObject.quote(key) + ", null)"); return; }
-        Sites.NET.execute(() -> { String id = Photos.keep(getApplicationContext(), u); js("FEnative.photo(" + JSONObject.quote(key) + ", " + (id == null ? "null" : JSONObject.quote(id)) + ")"); });
+        Uri u = content(res == RESULT_OK && data != null ? data.getData() : null);
+        if (u == null) { whenReady("FEnative.photo(" + JSONObject.quote(key) + ", null)"); return; }
+        Sites.NET.execute(() -> { String id = Photos.keep(getApplicationContext(), u); whenReady("FEnative.photo(" + JSONObject.quote(key) + ", " + (id == null ? "null" : JSONObject.quote(id)) + ")"); });
     }
 
     private boolean calendarOk() { return Sites.calendarOk(this); }
@@ -334,9 +352,16 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        /** Android took the page's memory back while the app was away: start it again. */
+        /** Android took the page's memory back while the app was away (or the page crashed): start it again, once a minute at most. A page
+         *  that crashes as it opens would otherwise start again for ever: the second time within the minute, the app closes instead. */
         @Override
-        public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+        public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            long now = SystemClock.elapsedRealtime();
+            if (restartAt > 0 && now - restartAt < 60_000) { finish(); return true; }
+            restartAt = now;
+            recreate();
+            return true;
+        }
     }
 
     /** What the page can ask of the phone. Only the app's own page is ever shown, so nobody else can call this. */
@@ -463,7 +488,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String mailTest() { return MailListener.test(MainActivity.this); }
         @JavascriptInterface public void mailTestClear() { MailListener.testClear(MainActivity.this); }
         @JavascriptInterface public void mailRelisten() { MailListener.relisten(MainActivity.this, true); }
-        @JavascriptInterface public void mailUnbind() { MailListener.unbind(); }   // the phone test: Android stopping it
+        @JavascriptInterface public void mailUnbind() { if (testBuild()) MailListener.unbind(); }   // the phone test only (test builds): Android stopping it
         /** 2.12.3: Android's notification page for his email app (whether it may alert at all, and how) */
         @JavascriptInterface public void mailAppAlerts() {
             runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, MailListener.app(MainActivity.this))); } catch (ActivityNotFoundException e) { go(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + MailListener.app(MainActivity.this)))); } });
@@ -476,7 +501,10 @@ public class MainActivity extends Activity {
             android.content.ClipData d = cb == null ? null : cb.getPrimaryClip();
             return d == null || d.getItemCount() == 0 ? "" : String.valueOf(d.getItemAt(0).coerceToText(MainActivity.this));
         }
-        @JavascriptInterface public void ready() { ready = true; frame.postInvalidate(); String p = pendingJs; pendingJs = null; if (p != null) js(p); }
+        @JavascriptInterface public void ready() {
+            synchronized (pendingJs) { ready = true; for (String p : pendingJs) js(p); pendingJs.clear(); }   // all that came before, in order
+            frame.postInvalidate();
+        }
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }

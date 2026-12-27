@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Internet for the event sites, the library, the forecast and Wikipedia; the calendar to see what fits (read only, after Android asks).
-     Nothing else. The Home screen widget shows what the app works out, and refreshes in the background every few hours. -->
+<!-- What the app asks for, each below with its reason: the internet (the event sites, the library, the forecast, Wikipedia, the map, his own
+     event sources, Gmail once he signs in); his calendar, to see what fits and to put the plans he commits to in it; the camera, only to
+     scan the other phone's pairing code; notifications (the morning brief, leaving, how it was); where he is, only around a planned outing
+     (all of these after Android asks him). Granted with the app, with no question: exact alarms for "time to leave", leaving as a Live
+     Update (Android 16), the network state, the Clock app's alarms, seeing whether calendar sync is on, and starting again after a restart.
+     The widget's email needs Notification access, which he turns on in Android's own Settings. Nothing else.
+     Nothing goes into Android's backup or a copy to a new phone (allowBackup off, xml/backup_rules and xml/data_extraction_rules).
+     The Home screen widget shows what the app works out, and refreshes in the background every few hours. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -28,6 +34,10 @@
     <!-- 2.13: the widget's email straight from Gmail is checked every 15 minutes or so; this keeps that check after the phone restarts, and
          (2.13.1) puts the reminders back in then (granted with the app, it asks nothing). Signing in to Gmail happens on Google's own sheet: no permission for it here -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- "time to leave" comes at its minute, not when Android next gets round to it: exact alarms. Android 13 and later grant
+         USE_EXACT_ALARM with the app; Android 12 has SCHEDULE_EXACT_ALARM in its place (also granted with the app); Android 11 needs neither -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <!-- the weather on the widget opens the phone's own forecast: Pixel Weather, or else a search for the weather -->
     <queries>
@@ -63,12 +73,17 @@
         <package android:name="com.google.android.gm" />
     </queries>
 
+    <!-- nothing of the app's goes into Android's backup to Google or onto a new phone: the widget's saved news has the little one's and
+         her names, the calendar notes hold his entries' ids, the page's own storage his plans. allowBackup off stops the backup; Android 12
+         and later still copy to a new phone unless xml/data_extraction_rules says no; xml/backup_rules is the same for Android 11 -->
     <application
         android:label="@string/name"
         android:icon="@mipmap/icon"
         android:roundIcon="@mipmap/icon"
         android:theme="@style/App"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="false"
         android:supportsRtl="false">

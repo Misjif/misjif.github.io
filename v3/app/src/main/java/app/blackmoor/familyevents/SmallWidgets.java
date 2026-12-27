@@ -4,7 +4,12 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.ArrayMap;
+import android.util.Log;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -15,11 +20,15 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Map;
 
 /** 2.4: THE SMALL WIDGETS, beside the big one: a search bar (Find, with the map a tap away), Pick for me (one tap, Decide for the
  *  next open stretch), and Next up (the next plan and when to leave, with a live countdown on the day). They draw from the big
- *  widget's data (EventsWidget.model), so they need nothing of their own, and redraw with it. 3.0: the same dark page, ink and gold as the big one. */
+ *  widget's data (EventsWidget.model), so they need nothing of their own, and redraw with it. 3.0: the same dark page, ink and gold as the big one.
+ *  3.3: two more, pieces of the big one on their own (Designs draws them): the shutter over the emails, and the five buttons. And any of them
+ *  keeps the refresh in the background going, as the big one does, until the last of the app's widgets is gone. */
 final class SmallWidgets {
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
     private static final long HOUR = 3_600_000L;
@@ -29,11 +38,28 @@ final class SmallWidgets {
     static void updateAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, Next.class))) next(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, Shut.class))) own(c, m, id, true);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, Five.class))) own(c, m, id, false);
+    }
+
+    /** 3.3: whether any of the app's widgets, of any kind, is on the Home screen. */
+    static boolean any(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (Class<?> k : new Class<?>[]{EventsWidget.class, Next.class, Search.class, Pick.class, Shut.class, Five.class}) if (m.getAppWidgetIds(new ComponentName(c, k)).length > 0) return true;
+        return false;
+    }
+
+    /** 3.3: what each small one does besides drawing: the refresh in the background goes on while it's there (placed, or after a restart), and
+     *  stops only when the last of any kind goes. */
+    abstract static class Small extends AppWidgetProvider {
+        @Override public void onEnabled(Context c) { RefreshJob.keep(c); }
+        @Override public void onDisabled(Context c) { if (!any(c)) RefreshJob.stop(c); }
     }
 
     /** The search bar: the bar opens Find with the keyboard up; the round map button opens Find's map. */
-    public static final class Search extends AppWidgetProvider {
+    public static final class Search extends Small {
         @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+            RefreshJob.keep(c);
             for (int id : ids) {
                 RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_search);
                 if (c.getResources().getConfiguration().fontScale > 1.15f) v.setTextViewText(R.id.stext, "Search events");   // big text: words that fit whole
@@ -45,8 +71,9 @@ final class SmallWidgets {
     }
 
     /** Pick for me: the same as the app icon's shortcut. */
-    public static final class Pick extends AppWidgetProvider {
+    public static final class Pick extends Small {
         @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+            RefreshJob.keep(c);
             for (int id : ids) {
                 RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_pickme);
                 if (c.getResources().getConfiguration().fontScale > 1.15f) v.setViewVisibility(R.id.psub, View.GONE);
@@ -57,8 +84,40 @@ final class SmallWidgets {
     }
 
     /** Next up: the next plan in the week (the model's "next"), or Pick for me when nothing is planned. */
-    public static final class Next extends AppWidgetProvider {
-        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) next(c, m, id); }
+    public static final class Next extends Small {
+        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) next(c, m, id); RefreshJob.keep(c); }
+    }
+
+    /** 3.3: THE SHUTTER on its own, two by two: the emails' cover in his look, how many are new, and a tap to show them. */
+    public static final class Shut extends Small {
+        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) own(c, m, id, true); RefreshJob.keep(c); GmailSync.keep(c); }
+        @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { own(c, m, id, true); }
+        @Override public void onEnabled(Context c) { super.onEnabled(c); GmailSync.keep(c); }
+    }
+
+    /** 3.3: THE FIVE BUTTONS on their own, four by one: the calendar, the alarms, the weather, the emails under a round shutter, directions. */
+    public static final class Five extends Small {
+        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) own(c, m, id, false); RefreshJob.keep(c); GmailSync.keep(c); }
+        @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { own(c, m, id, false); }
+        @Override public void onEnabled(Context c) { super.onEnabled(c); GmailSync.keep(c); }
+    }
+
+    /** The shutter (shut) or the five buttons, drawn for the exact sizes the Home screen shows it at (Android 12 on), like the big one. Before the
+     *  app has run, from nothing: the emails need no events, and the buttons go to their apps all the same. */
+    static void own(Context c, AppWidgetManager m, int id, boolean shut) {
+        try {
+            JSONObject model = EventsWidget.model(c); if (model == null) model = new JSONObject();
+            long today = LocalDate.now(ZONE).toEpochDay(); Bundle o = m.getAppWidgetOptions(id);
+            if (Build.VERSION.SDK_INT >= 31) {
+                Map<SizeF, RemoteViews> map = new ArrayMap<>();
+                @SuppressWarnings("deprecation") ArrayList<SizeF> L = o == null ? null : o.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
+                if (L != null) for (SizeF z : L) if (map.size() < 4 && z.getWidth() > 40 && z.getHeight() > 30) map.put(new SizeF(z.getWidth(), z.getHeight()), shut ? Designs.square(c, model, today, z.getWidth(), z.getHeight()) : Designs.buttons(c, model, today, z.getWidth(), z.getHeight()));
+                if (!map.isEmpty()) { m.updateAppWidget(id, new RemoteViews(map)); return; }
+            }
+            int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0), h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            if (w <= 0) w = shut ? 160 : 330; if (h <= 0) h = shut ? 160 : 80;
+            m.updateAppWidget(id, shut ? Designs.square(c, model, today, w, h) : Designs.buttons(c, model, today, w, h));
+        } catch (Exception e) { Log.w("SmallWidgets", "drawing: " + e); }
     }
 
     static void next(Context c, AppWidgetManager m, int id) {

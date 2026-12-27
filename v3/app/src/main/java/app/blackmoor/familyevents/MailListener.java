@@ -100,6 +100,26 @@ public class MailListener extends NotificationListenerService {
         } catch (RuntimeException e) { return null; }
     }
 
+    /** 3.3: an email from Gmail itself on the widget (GmailSync, "gm:<id>"): the link of Gmail's own alert for it (the same sender and
+     *  subject) while the phone still shows one, which opens that email; else null. Gmail's app has no documented link to one email, and
+     *  hands mail.google.com links to its inbox, so this is the one way to open it there. Needs Notification access, as the alerts do. */
+    static PendingIntent gmailLink(Context c, String key) {
+        MailListener m = live; if (m == null || key == null || !key.startsWith("gm:")) return null;
+        JSONObject it = null; JSONArray items = state(c).optJSONArray("items");
+        for (int i = 0; items != null && i < items.length() && it == null; i++) { JSONObject o = items.optJSONObject(i); if (o != null && key.equals(o.optString("k"))) it = o; }
+        if (it == null) return null;
+        try {
+            StatusBarNotification[] all = m.getActiveNotifications();
+            if (all != null) for (StatusBarNotification n : all) {
+                Notification x = n == null ? null : n.getNotification();
+                if (x == null || x.extras == null || x.contentIntent == null || !GMAIL.equals(n.getPackageName()) || (x.flags & Notification.FLAG_GROUP_SUMMARY) != 0) continue;
+                CharSequence from = first(x.extras, Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_CONVERSATION_TITLE), subj = textOf(x.extras, x.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES));
+                if (from != null && subj != null && clip(from.toString(), 60).equals(it.optString("f")) && clip(firstLine(subj.toString()), 120).equals(it.optString("s"))) return x.contentIntent;
+            }
+        } catch (RuntimeException e) { return null; }
+        return null;
+    }
+
     /** Settings changed the account or the app: start over from the alerts showing now */
     static void reseed() { MailListener m = live; if (m != null) m.seed(); }
 
@@ -150,7 +170,16 @@ public class MailListener extends NotificationListenerService {
             JSONObject st = state(c);
             JSONArray was = st.optJSONArray("items"), now = new JSONArray();
             String f = clip(from.toString(), 60), sj = s.isEmpty() ? "(no subject)" : clip(s, 120);
-            JSONObject it = new JSONObject().put("k", n.getKey()).put("f", f).put("s", sj).put("a", acct).put("at", n.getPostTime());
+            // 3.3: when it came, by the alert's own time when it has one (an alert the app posts again keeps it, so the light behind the
+            // shutter doesn't come on again); and "got", when this app first saw that email, kept as the alert comes again
+            long got = n.getPostTime();
+            for (int i = 0; was != null && i < was.length(); i++) {
+                JSONObject o = was.optJSONObject(i);
+                if (o == null || !(n.getKey().equals(o.optString("k")) || f.equals(o.optString("f")) && sj.equals(o.optString("s")))) continue;
+                long og = o.has("got") ? o.optLong("got") : o.optLong("at");   // kept before 3.3: its "at" was when it came
+                if (og > 0 && og < got) got = og;
+            }
+            JSONObject it = new JSONObject().put("k", n.getKey()).put("f", f).put("s", sj).put("a", acct).put("at", x.when > 0 ? x.when : n.getPostTime()).put("got", got);
             if (test) it.put("t", true);
             now.put(it);
             for (int i = 0; was != null && i < was.length() && now.length() < KEEP; i++) {
@@ -248,15 +277,22 @@ public class MailListener extends NotificationListenerService {
     /** Kept: in memory, and sealed on the phone. False when the sealed copy couldn't be written (the check says why). */
     private static boolean save(Context c, JSONObject st) { String t = st.toString(); mem = t; return Sealed.write(c, "mail", t); }
 
-    /** What's kept: {items: [{k, f (from), s (subject), a (account), at, t (the check's test)}], accts: [...]} */
+    /** What's kept: {items: [{k, f (from), s (subject), a (account), at, got (3.3: when first seen), t (the check's test)}], accts: [...]} */
     static JSONObject state(Context c) {
         String s = mem;
         if (s == null) { s = Sealed.read(c, "mail"); if ("!".equals(s)) s = ""; mem = s; }
         try { return s.isEmpty() ? new JSONObject() : new JSONObject(s); } catch (JSONException e) { return new JSONObject(); }
     }
 
-    /** Settings: off forgets everything kept; a new email app or account starts over (keeping the list of accounts to pick from) */
-    static void forget(Context c) { mem = ""; Sealed.write(c, "mail", ""); synchronized (LINKS) { LINKS.clear(); } diag(c).edit().remove("log").remove("mine").apply(); }
+    /** Settings: off forgets everything kept; a new email app or account starts over (keeping the list of accounts to pick from).
+     *  3.3: off forgets Gmail's too (its sealed copy, up to fifteen senders and subjects) and stops its checks; the sign-in stays, so
+     *  turning it on again needs nothing more. "on" goes off first, so a Gmail check that's running keeps nothing (GmailSync.run). */
+    static synchronized void forget(Context c) {
+        prefs(c).edit().putBoolean("on", false).apply();
+        mem = ""; Sealed.write(c, "mail", ""); Sealed.write(c, "gmcache", ""); GmailSync.stop(c);
+        synchronized (LINKS) { LINKS.clear(); }
+        diag(c).edit().remove("log").remove("mine").apply();
+    }
     static void restart(Context c) {
         JSONArray a = state(c).optJSONArray("accts");
         String t = "";

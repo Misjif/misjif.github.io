@@ -24,11 +24,13 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /** 2.4: WHAT EACH SPOT ON THE WIDGET OPENS, his pick (Settings, The widget): the date, the time and the weather. "" is the usual
- *  (Nori or Google Calendar; the Clock's alarms; Pixel Weather), "app" is this app, anything else is an app's package. An app he
- *  picked and later removed falls back to the usual. The list he picks from is the phone's own launcher apps. */
+ *  (Nori or Google Calendar; the Clock's alarms; Pixel Weather), "app" is this app, "timer" the Clock's timers (3.3, the time only),
+ *  anything else is an app's package. An app he picked and later removed falls back to the usual. The list he picks from is the
+ *  phone's own launcher apps. */
 final class Taps {
     static final String[] SPOTS = { "date", "clock", "wx", "gps", "mail", "tix" };   // 2.12: directions, the widget's email, ticket apps
     private static final Pattern PKG = Pattern.compile("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
+    static final String TIMER = "timer";
     // the kind of app that fits each spot, by its name on the phone (so a calendar or weather app needn't be known ahead)
     private static final Pattern[] FITS = {
             Pattern.compile("calendar|cozi|skylight|nori|timetree|familywall|outlook|planner|agenda", Pattern.CASE_INSENSITIVE),
@@ -45,7 +47,7 @@ final class Taps {
     static String get(Context c, String spot) { return prefs(c).getString(spot, ""); }
 
     static boolean set(Context c, String spot, String pick) {
-        if (index(spot) < 0 || pick == null || !(pick.isEmpty() || "app".equals(pick) || PKG.matcher(pick).matches() && (launchable(c, pick) || "mail".equals(spot) && installed(c, pick)))) return false;
+        if (index(spot) < 0 || pick == null || !(pick.isEmpty() || "app".equals(pick) || TIMER.equals(pick) && "clock".equals(spot) || PKG.matcher(pick).matches() && (launchable(c, pick) || "mail".equals(spot) && installed(c, pick)))) return false;
         boolean changed = !pick.equals(get(c, spot));
         prefs(c).edit().putString(spot, pick).apply();
         if ("mail".equals(spot) && changed) MailListener.restart(c);   // 2.12: another email app: its emails, not the last one's
@@ -59,6 +61,7 @@ final class Taps {
         String p = get(c, spot);
         if (p.isEmpty()) return null;
         if ("app".equals(p)) return null;   // the widget's own fallback opens the app
+        if (TIMER.equals(p)) return "clock".equals(spot) ? PendingIntent.getActivity(c, code, new Intent(AlarmClock.ACTION_SHOW_TIMERS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT) : null;
         Intent i = c.getPackageManager().getLaunchIntentForPackage(p);
         if (i == null) return null;
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -70,6 +73,7 @@ final class Taps {
         String p = get(c, spot);
         if (p.isEmpty()) return null;
         if ("app".equals(p)) return c.getString(R.string.name);
+        if (TIMER.equals(p)) return "Timer";
         return nameOf(c, p);
     }
 

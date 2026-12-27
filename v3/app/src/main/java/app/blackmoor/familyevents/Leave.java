@@ -28,10 +28,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * 1.17: "How was it?" only after he leaves. The app hands over today's and tomorrow's outings with their places. From each one's
- * start until 3 hours after its end, about every 10 minutes, the phone's location is checked against the place (Android's own
- * geocoder turns the address into a point). Seen there after the start, then away: a notification asks how it was, and the app
+ * 1.17: "How was it?" only after he leaves. The app hands over today's and tomorrow's outings with their places. From 15 minutes
+ * before each one's start until 3 hours after its end, about every 10 minutes, the phone's location is checked against the place
+ * (Android's own geocoder turns the address into a point). Seen there, then away after the start: a notification asks how it was, and the app
  * asks on Today too. Needs location "all the time"; without it nothing is checked, and nothing is asked. The location stays on the phone.
+ * 3.3: the checks come on time (exact alarms, when Android lets the app), and work with Approximate location too (see check).
  */
 public class Leave extends BroadcastReceiver {
     static final String CHECK = "app.blackmoor.familyevents.LEAVE_CHECK";
@@ -100,7 +101,7 @@ public class Leave extends BroadcastReceiver {
             long s = o.optLong("s"), e = o.optLong("e"), t = now < s - EARLY ? s - EARLY : now < e + AFTER ? now + STEP : 0;
             if (t > 0 && (at == 0 || t < at)) at = t;
         }
-        if (at > 0 && allowed(c)) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); else am.cancel(pi);
+        if (at > 0 && allowed(c)) Nudge.exact(am, at, pi); else am.cancel(pi);   // 3.3: exact when Android lets the app (inexact, one could come an hour late)
     }
 
     @Override
@@ -133,10 +134,12 @@ public class Leave extends BroadcastReceiver {
         return best != null && System.currentTimeMillis() - best.getTime() < 15 * MIN ? best : null;
     }
 
-    /** One look at where he is, for each outing on now: there (after it's about to start), or, having been there, away after it started. */
+    /** One look at where he is, for each outing on now: there (after it's about to start), or, having been there, away after it started.
+     *  3.3: a rough fix (over 500 m, as Approximate location always is: about 2 km) counts too, by its own margin: there when the place is
+     *  within it, away only when farther than it plus 500 m. Before, nothing was ever asked with Approximate location, while the checks ran on. */
     static void check(Context c, Location l) {
         long now = System.currentTimeMillis();
-        if (l.hasAccuracy() && l.getAccuracy() > 500) return;   // too rough to say
+        float rough = l.hasAccuracy() && l.getAccuracy() > 500 ? l.getAccuracy() : 0;
         JSONArray L = list(c);
         for (int i = 0; i < L.length(); i++) {
             JSONObject o = L.optJSONObject(i); if (o == null || !o.has("lat")) continue;
@@ -145,8 +148,8 @@ public class Leave extends BroadcastReceiver {
             float[] d = new float[1];
             Location.distanceBetween(l.getLatitude(), l.getLongitude(), o.optDouble("lat"), o.optDouble("lng"), d);
             int r = o.optInt("r", 200);
-            if (d[0] <= r) { if (now <= e + MIN * 60) prefs(c).edit().putBoolean("there:" + id, true).apply(); }
-            else if (d[0] > r + 100 && now >= s && prefs(c).getBoolean("there:" + id, false)) left(c, o);
+            if (d[0] <= r + rough) { if (now <= e + MIN * 60) prefs(c).edit().putBoolean("there:" + id, true).apply(); }
+            else if (d[0] > (rough > 0 ? Math.max(r + 100, rough + 500) : r + 100) && now >= s && prefs(c).getBoolean("there:" + id, false)) left(c, o);
         }
     }
 
