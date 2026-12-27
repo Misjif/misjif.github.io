@@ -77,36 +77,58 @@ Five releases, each with 5 to 10 changes and one phone test, as the owner's rule
 
 They're one picture, seen in different places. [How](3-icon-and-opening.md), and [the lock screen](4-lock-screen.md)
 
-- [ ] The icon, in your wallpaper's colors too
-- [ ] The opening that becomes your day
-- [ ] Holding the icon: when to leave
-- [ ] The day on the farm's fence
-- [ ] Its switch
+- [ ] The icon, in your wallpaper's colors too (not now: he kept the original icon, 27 Dec)
+- [ ] The opening that becomes your day (not yet: his call, 27 Dec)
+- [x] Holding the icon: when to leave
+- [x] The day on the farm's fence
+- [x] Its switch
 
 ### 3.4: on its side, on the counter
 
 It touches every page's layout, so it goes in once the pages have stopped moving. [How](5-on-its-side.md)
 
-- [ ] Two columns
-- [ ] The tabs down the edge
-- [ ] Panels from the side
-- [ ] The clock with your day, while it charges
-- [ ] The same at night, dim
+- [x] Two columns
+- [x] The tabs down the edge
+- [x] Panels from the side
+- [x] The clock with your day, while it charges
+- [x] The same at night, dim
 
 ### 3.5: learning the app, and what other people see
 
 Tips and answers point at real buttons, so they come after the buttons. [How](6-learning.md), and [what others see](7-what-others-see.md)
 
-- [ ] What's new, once
-- [ ] Learn the app as a line
-- [ ] "How do I…"
-- [ ] The missing tips
-- [ ] Every empty page says what goes there
-- [ ] Pictures on invitations
-- [ ] Shared links open in the app
-- [ ] Better words in the calendar
-- [ ] A reminder when it's time to leave
-- [ ] A plan opens from the calendar
+- [x] What's new, once
+- [x] Learn the app as a line
+- [x] "How do I…"
+- [x] The missing tips
+- [x] Every empty page says what goes there
+- [x] Pictures on invitations
+- [x] Shared links open in the app
+- [x] Better words in the calendar
+- [x] A reminder when it's time to leave
+- [x] A plan opens from the calendar
+
+### 3.6: everything since 3.2, in one update (built 27 Dec; not yet tested on the phone or released)
+
+He asked (27 Dec) for all of 3.3 to 3.5 to be built, then parking ([10-parking.md](10-parking.md)), his own parking spots and his own leave time, and for one testing and polishing pass before anything goes to his phone. So 3.3 to 3.6 go out together as **3.6** (version code 66, way back 67), and What's new has one entry, "since 3.2".
+
+- [x] 3.2's bugs and the reviews' problems; his three screenshots (the event page's bar, Decide's buttons, the email cover's looks: Frost, Plain, Curtain, Night, Slats)
+- [x] Calendars near you to try, on Add a source (seven; DiscoverLexKids' terms forbid use in another app, so it isn't one)
+- [x] Leave at another time: the car on the morning's line, the time he sets stays his, and Reset
+- [x] Parking P1 to P7, his own spots, and the real-map checks (`node v3/tools/park/check.mjs`: 14 of 14; 11 fail on 3.5's code)
+- [ ] He checks the venue picks in [v3/tools/park/picks.md](../tools/park/picks.md) and answers the two parking numbers (5 and 10 assumed)
+- [ ] The testing and polishing pass, then the release
+
+**What the phone test must learn** (it was written for 3.2; fix these before the full run, in `v3/test/`):
+- PERMS in phone.mjs and release.mjs: add `android.permission.USE_EXACT_ALARM` after RECEIVE_BOOT_COMPLETED.
+- The work list's title is now "Outside family time" (it expected one ending "shift").
+- Gmail's fake answers: 6 requests, the second the UNREAD list (phone.mjs ~826), and 2 where it expected 1 (~830).
+- Shortcuts: `pick`, `week`, `link` and the dynamic `leavenow` (it expected `leave`).
+- Learn the app: seven `lpart` stops and one `lresume` (it expected "of N"). After an update, What's new opens before the first tip.
+- Parking: the map query is `around:900` with 4 decimals; the p7 lots are "Free Lot, Test Garage" (the store's lot is left out), the first one "Going here".
+- New checks for 3.6 (each from its part's plan): the split pages at 998×448 and 800×360; What's new once; How do I's Show me; the Park stop, Change, Not this one, his own spot (paste, short link, I'm here now, Keep this spot), the walk on the Leave at line, Reset, the lot until We've parked, invitations silent until tapped, at most 20 lookups a day, and the way to 2.13.2 and back with plans and spots.
+- Replace the made-up full name in the test files with a stand-in.
+- phone.sh's `[tested]` message must contain " 0 failed", or a `[tested]` commit never releases.
 
 ### Then
 
