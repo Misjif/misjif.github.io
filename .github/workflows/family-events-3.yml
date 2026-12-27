@@ -95,7 +95,7 @@ jobs:
             $T/zipalign -c -P 16 4 dist/family-events.apk && echo "aligned for 16 KB pages"
             python3 test/same.py out/build/unsigned.apk dist/family-events.apk; } 2>&1 | tee out/build/signed.txt
 
-      - name: 3.6, parking test data. On a commit that says [parking answers], OpenStreetMap's answers for the venues in tools/park/venues.json, asked once and politely (tools/park/ask.mjs), go with the build's results to build/park
+      - name: 3.6, parking test data. On a commit that says [parking answers], OpenStreetMap's answers (lots, entrances, highways, tracks and busy streets) for the venues in tools/park/venues.json, asked once and politely (tools/park/ask.mjs), go with the build's results to build/park
         if: ${{ always() && contains(github.event.head_commit.message, '[parking answers]') }}
         continue-on-error: true
         timeout-minutes: 15

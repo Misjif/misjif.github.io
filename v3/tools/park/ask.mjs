@@ -11,9 +11,9 @@ const UA = 'LexFamilyEvents-tests/3.6 (github.com/misjif/misjif.github.io; one-t
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const r5 = x => +(+x).toFixed(5);
 // the tags the app reads, and nothing else
-const KEEP = /^(name|amenity|parking|access|fee|fee:conditional|charge|maxstay|operator|opening_hours|capacity|capacity:disabled|surface|highway|railway|ref|layer|entrance|bridge|tunnel)$/;
+const KEEP = /^(name|amenity|parking|access|fee|fee:conditional|charge|maxstay|operator|opening_hours|capacity|capacity:disabled|surface|highway|railway|ref|layer|entrance|bridge|tunnel|lit|supervised|covered|lanes|service)$/;
 // the same question the app asks (plan 10-parking.md, "Asking the map")
-const QUERY = (la, lo, r) => `[out:json][timeout:25];nwr["amenity"="parking"](around:${r},${la},${lo});out tags center qt 400;node["amenity"="parking_entrance"](around:${r},${la},${lo});out body qt 200;way["highway"~"^(motorway|trunk)$"](around:${r},${la},${lo});out geom qt 100;way["railway"="rail"](around:${r},${la},${lo});out geom qt 50;`;
+const QUERY = (la, lo, r) => `[out:json][timeout:25];nwr["amenity"="parking"](around:${r},${la},${lo});out tags center qt 400;node["amenity"="parking_entrance"](around:${r},${la},${lo});out body qt 200;way["highway"~"^(motorway|trunk)$"](around:${r},${la},${lo});out geom qt 100;way["railway"="rail"](around:${r},${la},${lo});out geom qt 50;way["highway"~"^(primary|secondary)$"](around:${r},${la},${lo});out geom qt 300;`;
 
 const geocode = async q => {
   const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=' + encodeURIComponent(q), { headers: { 'User-Agent': UA, 'Accept-Language': 'en' } });
@@ -49,7 +49,7 @@ for (const v of V) {
   const els = Array.isArray(j?.elements) ? j.elements : null, n = k => (els ?? []).filter(k).length;
   const rec = { note: '© OpenStreetMap contributors, ODbL (openstreetmap.org/copyright)', venue: v, geo, asked: new Date().toISOString(), status: a.status, remark: j?.remark ?? (els ? '' : 'not JSON or no elements: ' + a.text.slice(0, 160)), elements: (els ?? []).map(trim) };
   fs.writeFileSync(path.join(out, v.id + '.json'), JSON.stringify(rec));
-  sum.push(`${v.id}: ${geo.at.join(',')} (${geo.name.split(',').slice(0, 3).join(',')}) HTTP ${a.status}; lots ${n(e => e.tags?.amenity === 'parking')}, entrances ${n(e => e.tags?.amenity === 'parking_entrance')}, big roads ${n(e => e.tags?.highway)}, rail ${n(e => e.tags?.railway)}${rec.remark ? '; REMARK ' + rec.remark : ''}`);
+  sum.push(`${v.id}: ${geo.at.join(',')} (${geo.name.split(',').slice(0, 3).join(',')}) HTTP ${a.status}; lots ${n(e => e.tags?.amenity === 'parking')}, entrances ${n(e => e.tags?.amenity === 'parking_entrance')}, big roads ${n(e => /^(motorway|trunk)$/.test(e.tags?.highway))}, busy streets ${n(e => /^(primary|secondary)$/.test(e.tags?.highway))}, rail ${n(e => e.tags?.railway)}${rec.remark ? '; REMARK ' + rec.remark : ''}`);
   await sleep(8000);
 }
 fs.writeFileSync(path.join(out, 'summary.txt'), sum.join('\n') + '\n');
