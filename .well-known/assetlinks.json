@@ -14,5 +14,17 @@
       "package_name": "app.blackmoor.repairhq",
       "sha256_cert_fingerprints": ["42:DC:C7:19:7D:D4:51:1B:0C:7A:BD:32:84:55:72:E8:5D:E2:14:5F:A7:B9:07:DF:04:1C:9B:AA:1E:3A:F2:CF"]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.blackmoor.familyevents",
+      "sha256_cert_fingerprints": [
+        "76:A3:7C:F7:EE:46:03:6D:14:31:32:0A:F7:BE:E7:BB:9F:64:9F:3B:1E:15:5D:28:0C:CF:3B:4F:CA:D4:3C:6D"
+      ]
+    }
   }
 ]
