@@ -1,0 +1,19 @@
+[
+  { "id": "lib-central", "n": "Central Library", "q": "140 E Main St, Lexington, KY 40507" },
+  { "id": "lib-beaumont", "n": "Beaumont Branch", "q": "3080 Fieldstone Way, Lexington, KY 40513" },
+  { "id": "lib-eastside", "n": "Eastside Branch", "q": "3000 Blake James Dr, Lexington, KY 40509" },
+  { "id": "childrens", "n": "Lexington Children's Museum", "q": "440 W Short St, Lexington, KY 40507" },
+  { "id": "lasc", "n": "Living Arts & Science Center", "q": "362 N Martin Luther King Blvd, Lexington, KY 40508" },
+  { "id": "rupp", "n": "Rupp Arena", "q": ["Rupp Arena, Lexington, Kentucky", "Central Bank Center, Lexington, Kentucky"] },
+  { "id": "opera", "n": "Lexington Opera House", "q": ["Lexington Opera House, Lexington, Kentucky", "Opera House, North Broadway, Lexington, Kentucky"] },
+  { "id": "kytheatre", "n": "Kentucky Theatre", "q": ["Kentucky Theatre, Lexington, Kentucky", "Kentucky Theatre, East Main Street, Lexington"] },
+  { "id": "josephbeth", "n": "Joseph-Beth Booksellers", "q": "161 Lexington Green Cir, Lexington, KY 40503" },
+  { "id": "malibu", "n": "Malibu Jack's", "q": "2520 Nicholasville Rd, Lexington, KY 40503" },
+  { "id": "arboretum", "n": "The Arboretum", "q": "500 Alumni Dr, Lexington, KY 40503" },
+  { "id": "gatton", "n": "Gatton Park on the Town Branch", "q": ["795 Manchester St, Lexington, KY 40508", "Gatton Park on the Town Branch, Lexington"] },
+  { "id": "legends", "n": "The ballpark (Legends Field)", "q": ["Wild Health Field, Lexington, Kentucky", "Legends Field, Lexington, Kentucky"] },
+  { "id": "hamburg", "n": "Hamburg Pavilion", "q": "2308 Sir Barton Way, Lexington, KY 40509" },
+  { "id": "horsepark", "n": "Kentucky Horse Park", "q": "4089 Iron Works Pkwy, Lexington, KY 40511" },
+  { "id": "louzoo", "n": "Louisville Zoo", "q": "1100 Trevilian Way, Louisville, KY 40213" },
+  { "id": "kysci", "n": "Kentucky Science Center", "q": "727 W Main St, Louisville, KY 40202" }
+]

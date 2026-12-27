@@ -4,7 +4,7 @@ name: Lexington Family Events 3.0
 on:
   push:
     branches: [family-events-android]
-    paths: ['v3/**', '!v3/plan/**', '.github/workflows/family-events-3.yml']   # the plan and its pictures build nothing
+    paths: ['v3/**', '!v3/plan/**', '!v3/tools/park/**', '.github/workflows/family-events-3.yml']   # the plan, its pictures and the parking test data build nothing
 permissions:
   contents: write
 concurrency:
@@ -94,6 +94,12 @@ jobs:
           { $T/apksigner verify --verbose --print-certs --min-sdk-version 30 dist/family-events.apk
             $T/zipalign -c -P 16 4 dist/family-events.apk && echo "aligned for 16 KB pages"
             python3 test/same.py out/build/unsigned.apk dist/family-events.apk; } 2>&1 | tee out/build/signed.txt
+
+      - name: 3.6, parking test data. On a commit that says [parking answers], OpenStreetMap's answers for the venues in tools/park/venues.json, asked once and politely (tools/park/ask.mjs), go with the build's results to build/park
+        if: ${{ always() && contains(github.event.head_commit.message, '[parking answers]') }}
+        continue-on-error: true
+        timeout-minutes: 15
+        run: mkdir -p out/build/park && node tools/park/ask.mjs tools/park/venues.json out/build/park
 
       - name: Build results to the branch family-events-android-3-out
         if: always()
