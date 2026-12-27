@@ -453,8 +453,10 @@ const parkTend = () => {
   if (WEB) return; const t = today(); let ch = false;
   for (const pl of Object.values(S.plans)) {
     if (pl.day < t || pl.day > t + 8 || pl.maybe || pl.gone || pl.st?.done || pl.start < 0 || (pl.lot && !pl.lot.auto)) continue;
-    const lv0 = leaveOf(pl); if (lv0 == null || now() >= D.msOf(pl.day, lv0) - 3 * 3600000) continue;   // frozen from 3 hours before
+    const lv0 = leaveOf(pl); if (lv0 == null) continue;
+    const frozen = now() >= D.msOf(pl.day, lv0) - 3 * 3600000; if (frozen && pl.lot) continue;   // from 3 hours before, a lot it has stays; a plan made later still gets its first one, or Directions would skip it
     const c = parkPickOf({ pl: { ...pl, lot: null } }), want = c.pick && (c.sure === 'sure' || c.sure === 'likely' || c.sure === 'you') ? lotRec(c.pick) : null;   // none: the times are as they always were
+    if (frozen && !want) continue;
     if (sameLot(want, pl.lot) && (want?.walk ?? null) === (pl.lot?.walk ?? null)) continue;
     if (!want && !pl.lot) continue;
     if (want) pl.lot = want; else delete pl.lot;

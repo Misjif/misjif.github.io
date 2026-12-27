@@ -89,7 +89,7 @@ const studio = () => { const d8 = x => x.iso.replace(/-/g, ''), sat = days.find(
   return L.join('\r\n'); };
 // 2.12: OpenStreetMap's parking around a point: a private lot (the closest, left out), a free lot, a paid garage, a shop's lot, one too far
 const overpass = q => {
-  const m = /around:800,([-\d.]+),([-\d.]+)/.exec(q); if (!m) return JSON.stringify({ elements: [] });
+  const m = /around:\d+,([-\d.]+),([-\d.]+)/.exec(q); if (!m) return JSON.stringify({ elements: [] });   // 3.6: asked 900 m around (400 when that's too many)
   const la = +m[1], lo = +m[2], n = (id, dla, dlo, tags) => ({ type: 'node', id, lat: +(la + dla).toFixed(6), lon: +(lo + dlo).toFixed(6), tags: { amenity: 'parking', ...tags } });
   return JSON.stringify({ version: 0.6, elements: [n(1, .00005, 0, { access: 'private', name: 'Private Lot' }), n(2, .0011, 0, { name: 'Free Lot', fee: 'no', access: 'yes', opening_hours: '24/7' }),
     { type: 'way', id: 3, center: { lat: la, lon: +(lo + .0034).toFixed(6) }, tags: { amenity: 'parking', parking: 'multi-storey', name: 'Test Garage', fee: 'yes', opening_hours: 'Mo-Su 06:00-23:30', capacity: '600' } },

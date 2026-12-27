@@ -22,7 +22,7 @@ if [[ "$MSG" == *"[look]"* ]]; then OUT=$OUT node test/look.mjs 2>&1 | tee $OUT/
 export ONLY=$(printf '%s' "$MSG" | sed -n 's/.*\[only: \([^]]*\)\].*/\1/p' | head -1)
 SAME=$(git log -1 --pretty=%B | sed -n 's/.*\[tested \([0-9a-f]\{7,40\}\)\].*/\1/p')
 if [ -f dist/family-events.apk ] && [ -n "$SAME" ] && git fetch -q --depth=1 origin "$SAME" 2>/dev/null && git diff --quiet "$SAME" HEAD -- . ':(exclude)dist' ':(exclude)test/phone.sh' ':(exclude)*.md'; then
-  echo "Same code as $SAME, whose phone test passed (0 failed): not run again." | tee $OUT/test.txt
+  echo "Same code as $SAME, whose phone test passed with 0 failed: not run again." | tee $OUT/test.txt
 else
   OUT=$OUT node test/phone.mjs 2>&1 | tee $OUT/test.txt
 fi
