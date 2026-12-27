@@ -667,7 +667,7 @@ public class EventsWidget extends AppWidgetProvider {
         // in again shows as that, in place of the emails (they'd be getting old)
         x.gneed = GmailSync.needsSignIn(c); x.access = !x.gneed && (GmailSync.signedIn(c) || MailListener.allowed(c)); x.open = at > 0 && (x.auto <= 0 || now - at < x.auto * 60_000L);
         x.items = x.access ? MailListener.state(c).optJSONArray("items") : null; x.count = x.items == null ? 0 : Math.min(x.n, x.items.length());
-        // 3.2: which are new: they came after he last opened the shutter (or an email, or the app), and he hasn't read them in Gmail since
+        // 3.2: which are new: they came after he last opened the shutter or an email here, and weren't already read in Gmail when the app first saw them
         long seen = mp.getLong("seenAt", 0); x.who = mp.getBoolean("who", false);
         for (int k = 0; k < x.count; k++) { JSONObject o = x.items.optJSONObject(k); if (o != null && o.optLong("at") > seen && !(o.optBoolean("g") && !o.optBoolean("u", true))) x.fresh++; }
         return x;
