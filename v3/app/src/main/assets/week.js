@@ -115,7 +115,7 @@ const dayInfo = (d, { ideas = true } = {}) => {
   const t = today(), PL = plansOf7(d), work = isWork(d), w = winOf(d), [from, to] = shiftOf(d), nm = theirNm(), [n0, n1] = NAP(d), hol = D.holidayOn(d), busy = busyOf(d), care = WEB ? null : S.prefs.kid?.care, cd = !!care?.days?.includes(D.partsOf(d).weekday) && care.from != null, op = WEB ? [] : openOf(d), S0 = [];
   if (work) S0.push([from, to, 'work']); if (cd) S0.push([care.from, care.to, 'soft']); for (const [a, b] of busy) if (a > 0 || b < 1440) S0.push([a, b, 'soft']);
   if (little() && !(cd && care.from <= n0 && care.to >= n1)) S0.push([n0, n1, 'nap']);
-  for (const q of PL) if (q.start >= 0) S0.push([WEB ? q.start : leaveAt(q) ?? q.start, WEB ? endOf(q) : Math.ceil((endOf(q) + driveOf(q)) / 5) * 5, q.maybe ? 'maybe' : 'ink']);
+  for (const q of PL) if (q.start >= 0) S0.push([WEB ? q.start : leaveAt(q) ?? q.start, WEB ? endOf(q) : homeOf(q), q.maybe ? 'maybe' : 'ink']);
   const works = work ? nm + (WEB ? ' work ' : ' works ') + span0(from, to) + '.' : '', dayc = cd ? 'Daycare ' + span0(care.from, care.to) + '.' : '', bz = busy[0], bzw = bz ? (bz[0] <= 0 && bz[1] >= 1440 ? bz[2] : bz[2] + (bz[0] >= 0 ? ' from ' + hmN(bz[0]) + ' to ' + hmN(bz[1]) : '')) + (busy.length > 1 ? ', and ' + nw(busy.length - 1) + ' more' : '') + '.' : '';
   const main = PL.find(q => !q.maybe) ?? PL[0], more = PL.length - 1; let h, p = '', open = ['wday', { d }], k = 'none';
   if (main) {

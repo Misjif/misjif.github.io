@@ -90,7 +90,7 @@ final class Sites {
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(25000);
-                c.setRequestProperty("User-Agent", agent);
+                c.setRequestProperty("User-Agent", agentFor(u, agent));
                 c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
                 int code = c.getResponseCode();
                 String loc = code >= 300 && code < 400 ? c.getHeaderField("Location") : null;
@@ -113,6 +113,14 @@ final class Sites {
         }
     }
     private static boolean onList(URL u) { return "https".equals(u.getProtocol()) && SITES.contains(u.getHost()); }
+
+    /** 3.6: the map server (OpenStreetMap's Overpass) is run by volunteers and asks apps to name themselves, so it gets the app's own name,
+     *  as the map tiles do, not the browser's. The version comes from the agent: it ends with "LexFamilyEvents/" and the version */
+    static String agentFor(URL u, String agent) {
+        if (!"overpass-api.de".equals(u.getHost())) return agent;
+        int i = agent == null ? -1 : agent.lastIndexOf("LexFamilyEvents/");
+        return (i >= 0 ? agent.substring(i).trim() : "LexFamilyEvents") + " (Android app; +https://github.com/Misjif/misjif.github.io)";
+    }
 
     /** 2.3: a page he shared to the app ("Add from a link"): any https site, as he chose it, read once. Redirects stay on https.
      *  2.13 (23 Dec 20:08: "all it did was nothing at all ... Just seemed to auto fail"): the answer says what happened, so the

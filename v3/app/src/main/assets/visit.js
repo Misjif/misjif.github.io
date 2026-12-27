@@ -26,11 +26,12 @@ const visitOf = (o, who = null) => {
   const pl = o.pl ?? null, src = pl ? srcOf(pl) : o, r = src.r ?? null, p = src.p ?? null, day = pl?.day ?? r?.day ?? o.day, t = today(), c = day === t ? clock() : -1;
   const kid = little(), [n0, n1] = kid ? NAP(day) : [0, 0], bed = kid ? BED() : 1290, car = !!(r && (r.drive || D.driveThru(r))), work = isWork(day), win = work ? winOf(day) : null, w = who ?? modeOf(day);
   const v = { day, r, p, pl, car, work, win, n0, n1, bed, who: w, dr: pl ? driveOf(pl) : r ? minsToEv(r) : minsToPl(p) };
-  let s0 = pl ? pl.start : r ? r.start : o.start, e0 = pl ? (pl.end > pl.start ? pl.end : -1) : r ? (r.end > r.start ? r.end : -1) : o.end; if (pl && pl.src !== 'idea' && s0 >= 0) s0 += pl.late ?? 0;
+  let s0 = pl ? pl.start : r ? r.start : o.start, e0 = pl ? (pl.end > pl.start ? pl.end : -1) : r ? (r.end > r.start ? r.end : -1) : o.end; if (pl && pl.src !== 'idea' && s0 >= 0) s0 = thereBy(pl);
   v.allday = s0 == null || s0 < 0; if (v.allday) { s0 = 600; e0 = 1020; }
   const len = e0 > s0 ? e0 - s0 : 60; v.open = [s0, s0 + len]; v.end = e0 > s0;
-  v.flex = !pl && !p && (len >= LONGDAY || (car && len >= 120) || v.allday); const stay = car ? 40 : Math.min(len, p?.c === 'trip' ? len : v.flex || p ? 90 : len), pack = 10;
-  const at = a => ({ s: a, e: a + stay, lv: Math.floor((a - v.dr - pack) / 5) * 5, hm: Math.ceil((a + stay + v.dr) / 5) * 5 });
+  v.flex = !pl && !p && (len >= LONGDAY || (car && len >= 120) || v.allday); const stay = car ? 40 : Math.min(len, p?.c === 'trip' ? len : v.flex || p ? 90 : len);
+  v.acc = accessOf(pl ? { pl } : r ? { r } : { p, day, start: o.start, end: o.end }); const pack = 10 + v.acc.extra, back = v.acc.back;   // 3.6: parking and the walk, as the plan's leave time counts them (leaveOf)
+  const at = a => ({ s: a, e: a + stay, lv: Math.floor((a - v.dr - pack) / 5) * 5, hm: Math.ceil((a + stay + back + v.dr) / 5) * 5 });
   const cuts = x => (kid ? Math.max(0, Math.min(x.hm, n1) - Math.max(x.lv, n0)) : 0);
   let x = at(s0);
   if (v.flex) {   // open for hours: the best time to go
@@ -38,6 +39,7 @@ const visitOf = (o, who = null) => {
     for (let a = lo; a <= hi; a += 15) { const y = at(a), bad = cuts(y) * 3 + Math.max(0, y.hm - bed - (car ? 30 : 0)) * 2 + (lit ? Math.max(0, lit - a) * 1.2 : 0) + (a - lo) * .12; if (!best || bad < best.bad) best = { bad, y }; }
     if (best) x = best.y; else x = at(lo);
   }
+  if (pl && !v.flex && !v.allday) { const lv = leaveAt(pl); if (lv != null) x = { ...x, lv }; }   // 3.6: his own time, when he picked one
   Object.assign(v, x, { stay });
   v.over = day < t || (c >= 0 && (v.flex ? c > v.open[1] - 20 : c >= (v.end ? v.open[1] : s0 + 60))); v.on = c >= 0 && c >= s0 && !v.over; v.gone = c >= 0 && !v.over && c > v.lv + 5;   // too late to be there for its start
   v.cut = cuts(x); v.nap = !kid ? '' : v.hm <= n0 ? 'before' : v.lv >= n1 - 5 ? 'after' : v.dr >= 40 && carNap() && (Math.abs(v.lv - n0) <= 25 || Math.abs(v.e - n0) <= 30) ? 'car' : v.e <= n0 + 10 && v.hm - n0 <= 35 ? 'late' : v.s >= n1 && n1 - v.lv <= 30 ? 'wake' : 'cuts';
@@ -97,7 +99,7 @@ const groundOf = (day, { pick = null, marks = [], done = false, own = '' } = {})
     const [a, b] = shiftOf(day), home = Math.max(w[0], b); S0.push([a, b, 'work']);
     if (Math.min(b, G19) > Math.max(a, G7)) M0.push([(Math.max(G7, a) + Math.min(a < n0 ? n0 : G19, b)) / 2, (herName() || 'She') + ' works', 'c', 'w', 3]); if (home < G19) M0.push([home, 'Home at ' + hmB(home), 'c', 'w', 2]);
   }
-  for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), back = Math.ceil(((WEB ? p.end : endOf(p)) + (WEB ? 20 : driveOf(p))) / 5) * 5, v = Math.min(G19, back), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(back) : 'Out until ' + hmB(back)), 'c', '', p.id === own ? 7 : 4]); }
+  for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), back = WEB ? Math.ceil((p.end + 20) / 5) * 5 : homeOf(p), v = Math.min(G19, back), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(back) : 'Out until ' + hmB(back)), 'c', '', p.id === own ? 7 : 4]); }
   if (pick && !S0.some(([a, b, k]) => (k === 'ink' || k === 'gh') && a < pick[1] && b > pick[0])) S0.push([pick[0], pick[1], pick[2] ?? 'gh']);
   if (kid) { const past = c != null && c > n1; S0.push([n0, n1, past ? 'dn' : 'nap']); M0.push([(n0 + n1) / 2, c != null && c >= n0 && c < n1 ? 'Nap until ' + hm0(n1) : 'Nap', 'c', past ? '' : 'z', 5]); M0.push([BED(), 'Bed ' + hmB(BED()), 'r', '', 1]); }
   if (!w && set < G19 && !(c != null && c > set + 5)) M0.push([Math.min(set + 21, 1110), 'Dark ' + hm0(set), 'r', '', 2]);

@@ -98,10 +98,12 @@ The app reads events by itself. These are written into it, so someone has to loo
 | When | What | Where in the code |
 |---|---|---|
 | January 2027 | Shaker Village's winter hours (2027's dates weren't posted on 25 Dec 2026) | `ideas.js` |
+| Early January 2027 | Whether the Transit Center garage moved to the higher prices (LEXPARK's Rates & Hours page) | `tix.js`, PARKAT |
 | Spring 2027 | The school calendar for 2027–28; whether March 19 was a school day | `data.js` |
 | Every August | The library's holiday list for the next year (in through November 2027) | `data.js` |
 | Every October | The light shows: dates, prices, days off | `data.js` |
 | Twice a year | The hours of the places in Ideas; downtown's meters and garages | `ideas.js`, `tix.js` |
+| Every December | Where to park at the places events come back to: every lot, price and warning, from the venue's, the city's or LEXPARK's own page, with the date it was read (plan 10-parking.md) | `tix.js`, PARKAT |
 | When a source goes quiet | Its page has probably changed. Settings says which one | `data.js`, `feeds.js` |
 
 ## H. More options, later

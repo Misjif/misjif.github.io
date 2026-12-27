@@ -291,12 +291,13 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
-  { v: '3.5', d: '2026-12-27', say: 'Five things since 3.2. Everything you had is still here.', L: [
-    { pic: 'drive', h: 'Leave at another time', p: 'Tap the Leave home time on an outing and slide the car. Or press and hold the app’s icon.', go: 'outing', at: '#panel [data-act=oleave]', no: 'once you have a plan', w: 'his' },
+  { v: '3.6', d: '2026-12-27', say: 'Six things since 3.2. Everything you had is still here.', L: [   // 3.3 to 3.6 go out as one update
+    { pic: 'trip', h: 'Parking, part of every plan', p: 'Where to park and the walk are on the plan, and the time to leave counts them.', go: 'outing', at: '#panel [data-act=lots]', no: 'once you have a plan', w: 'his' },
+    { pic: 'shop', h: 'Your own parking spot', p: 'Paste a map link or the coordinates, or use where you are. It comes first next time.', go: 'outing', at: '#panel [data-act=lots]', no: 'once you have a plan', w: 'his' },
+    { pic: 'drive', h: 'Leave at another time', p: 'Tap the Leave home time and slide the car. The time you pick stays yours.', go: 'outing', at: '#panel [data-act=oleave]', no: 'once you have a plan', w: 'his' },
     { pic: 'holiday', h: 'Your day, in more places', p: 'On the lock screen’s fence, on the counter while the phone charges, and on its side in two columns.', go: 'look', at: '#panel [data-opt=dreamset]', w: 'his' },
     { pic: 'shows', h: 'A cover with five looks', p: 'Frost, Plain, Curtain, Night or Slats, over the emails on the widget. And two small widgets: the cover, and five buttons.', go: 'wtaps', at: '#panel [data-opt=wshut]', no: 'once your emails are on the widget', w: 'his' },
     { pic: 'party', h: 'Invitations that look like one', p: 'When you share. Links open the app, and calendar entries say when to leave.', go: 'event', at: '#panel .bar [data-act=sendopen]' },
-    { pic: 'storytime', h: 'Calendars near you', p: 'A few to try, on Add a source.', go: 'srcadd', at: '#panel [data-act=sanear]', w: 'his' },
   ] },
   { v: '3.2', d: '2026-12-26', say: 'Three designs for the widget, and a shutter over your emails.', L: [
     { i: 'widget', h: 'Three designs for the widget', p: 'The hill, the line or the dial. Press and hold it to pick, or pick here.', go: 'wtaps', w: 'his' },

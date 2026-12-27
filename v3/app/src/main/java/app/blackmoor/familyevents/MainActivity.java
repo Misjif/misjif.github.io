@@ -547,6 +547,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
+        /** 3.6: "I'm here now", for his own parking spot: where the phone is, once, and only with location allowed (askLoc() asks, as for
+         *  How was it). The place goes back to the page, which keeps it on the phone; it's never sent anywhere */
+        @JavascriptInterface public void here(int id) {
+            if (!Leave.where(MainActivity.this)) { js(Sites.answer(id, 403, "not allowed")); return; }
+            Leave.locate(getApplicationContext(), l -> js(Sites.answer(id, l == null ? 0 : 200, l == null ? "no fix" : String.format(Locale.US, "[%.6f,%.6f]", l.getLatitude(), l.getLongitude()))));
+        }
         @JavascriptInterface public void geocode(int id, String q) {   // 2.3: a place's address as a point on the map; only the address goes
             if (q == null || q.trim().isEmpty() || q.length() > 300) { js(Sites.answer(id, 400, "")); return; }
             Sites.NET.execute(() -> { String at = Sites.geocode(MainActivity.this, q); js(Sites.answer(id, at == null ? 0 : at.isEmpty() ? 404 : 200, at == null ? "no answer" : at)); });

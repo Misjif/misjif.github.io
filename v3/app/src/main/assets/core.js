@@ -95,7 +95,7 @@ window.FEnative = {
   resume: () => resume(),
   notify: () => paint(),   // the answer to the notifications question
   calWrite: () => { calTried.clear(); calSync(); paint(); },   // 1.16: writing to his calendar, allowed (or not)
-  loc: () => { toLeave(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered
+  loc: () => { toLeave(); hereAfter(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered (3.6: and I'm here now goes on)
   // a tap on the Home screen widget: an event, or a day
   go: (to = {}) => { if (BG) return; H.length = 0; if (typeof to.link === 'string') { if (S.open || S.info || S.idea) closeSheet(); openLink(to.link, typeof to.hint === 'string' ? to.hint : ''); return; }   // 2.3: a link shared to the app
     if (typeof to.plan === 'string' && S.plans[to.plan]) { const p = S.plans[to.plan]; if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (p.src === 'invite') { S.inv = p.id; openPage('invite'); } else openOuting(p.id); return; }   // 3.0: a plan on the widget
@@ -181,7 +181,7 @@ const refresh = async () => {
   done = true;
   } finally { S.loading = false; if (!done) paint(); }
   await readCalendar(); paint(); share();
-  if (!BG) { details(); places(); bookDetails(); setTimeout(geoIdle, 1500); }
+  if (!BG) { details(); places(); bookDetails(); setTimeout(geoIdle, 1500); setTimeout(parkWeek, 6000); }   // 3.6: parking for the next week's plans, one place at a time
 };
 // what an event's calendar file and page say, over what was known: a page that didn't answer, or doesn't say, takes nothing away. 2.13.1:
 // the weekly read and the morning's check both keep it from here (the check had its own copy, without the organizer's own page, so on the

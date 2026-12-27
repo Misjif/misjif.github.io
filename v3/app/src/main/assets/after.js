@@ -134,12 +134,12 @@ const locAsk = () => { const s = locState(); if (s === 'granted' || s === 'none'
 
 // HOW WAS IT? One drag, 1 to 10, then three quick questions, all on one page
 const RKID = [['loved', 'Loved it'], ['fine', 'Fine'], ['not', 'Not yet']], RBUSY = [['less', 'Quieter'], ['same', 'As it said'], ['more', 'Busier']], RAGAIN = [['no', 'No'], ['maybe', 'Maybe'], ['yes', 'Yes']];
-S.taps = store.get('taps', {});   // 2.0: quick taps from How was it, by event series or place: { st, ch, pk } each 1 (yes) or -1 (no)
+S.taps = store.get('taps', {});   // 2.0: quick taps from How was it, by event series or place: { st, ch, pk } each 1 (yes) or -1 (no). 3.6: Easy parking keeps the lot first there, Hard to park moves it down (parkTaps, tix.js)
 const TAPQ = [['st', 'stroller', 'Stroller', 'Easy with a stroller', 'Hard with a stroller'], ['ch', 'baby', 'Changing table', 'Changing table', 'No changing table'], ['pk', 'parking', 'Parking', 'Easy parking', 'Hard to park']];
 const openRate = id => { const pl = S.plans[id]; if (!pl) return; const k = rateKey(pl); S.rate = { id, score: S.hrate?.id === id ? S.hrate.n : 8, kid: null, busy: null, again: null, taps: { ...(k ? S.taps[k] ?? {} : {}) }, note: k ? S.notes[k] ?? '' : '' }; openPage('rate'); };
 const rateView = () => {
   const pl = S.rate && S.plans[S.rate.id]; if (!pl) return U.plain('How was it?', '', { say: 'This outing isn’t planned any more.', l: 'x' });
-  const o = srcOf(pl), art = artOfPlan(pl), g = groundOf(pl.day), sc = S.rate.score, where = planWhere(pl), out = pl.start >= 0 ? [[leaveAt(pl), Math.ceil((endOf(pl) + driveOf(pl)) / 5) * 5, 'dn']] : [], q = (t, L, k) => '<h3 style="margin:28px 0 12px">' + esc(t) + '</h3>' + U.seg(L, S.rate[k], 'rpick', { label: t, d: { k } });
+  const o = srcOf(pl), art = artOfPlan(pl), g = groundOf(pl.day), sc = S.rate.score, where = planWhere(pl), out = pl.start >= 0 ? [[leaveAt(pl), homeOf(pl), 'dn']] : [], q = (t, L, k) => '<h3 style="margin:28px 0 12px">' + esc(t) + '</h3>' + U.seg(L, S.rate[k], 'rpick', { label: t, d: { k } });
   const H = sideH(232, 290); return U.page([ground({ H, sag: 28, inner: sceneOf(art, H), S: [...g.S.filter(x => x[2] === 'nap'), ...out], marks: [...(out.length ? [[(out[0][0] + out[0][1]) / 2, 'Out for ' + durSay(out[0][1] - out[0][0]), 'c', '', 6]] : []), ...g.marks.filter(m => /Nap/.test(m[1]))], at: g.at, veil: 'ev', head: U.top([U.help()], { l: 'x' }) }) +
     '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'star') + esc(pl.title + (where ? ' at ' + where : '')) + '</div><h1 style="margin-top:5px">How was it?</h1><p class="say" style="margin-top:9px">Four quick answers, so the app knows what to suggest.</p>' +
     slideOne('rr', sc, 1, 10, pl.id) + '<div class="hrow s" style="justify-content:space-between"><span>Not good</span><b id="rrw">' + sc + ', ' + SCORESAY[sc].toLowerCase() + '</b><span>Loved it</span></div>' + (onSide() ? '</div>' : ''), (onSide() ? '<div class="in">' : '') +
@@ -151,7 +151,7 @@ const rateSave = () => {
   const r = S.rate, pl = r && S.plans[r.id]; if (!pl || r.score == null) return;
   const k = rateKey(pl);
   if (k) { const h = S.history[k] ?? {}; S.history[k] = { ...h, score: r.score, liked: r.score >= 7, kid: r.kid ?? h.kid ?? null, busy: r.busy ?? h.busy ?? null, again: r.again === 'yes' ? true : r.again === 'no' ? false : h.again ?? null, at: pl.day, title: pl.title, n: (h.n ?? 0) + 1 }; store.set('history', S.history); crowds.clear(); }
-  if (k) { const tp = Object.fromEntries(Object.entries(r.taps ?? {}).filter(([, v]) => v)); if (Object.keys(tp).length) S.taps[k] = tp; else delete S.taps[k]; store.set('taps', S.taps); const n = String($('#rnote')?.value ?? r.note ?? '').trim().slice(0, 500); if (n) S.notes[k] = n; else delete S.notes[k]; store.set('notes', S.notes); }
+  if (k) { const tp = Object.fromEntries(Object.entries(r.taps ?? {}).filter(([, v]) => v)); if (Object.keys(tp).length) S.taps[k] = tp; else delete S.taps[k]; store.set('taps', S.taps); parkTaps(pl, tp.pk ?? 0); const n = String($('#rnote')?.value ?? r.note ?? '').trim().slice(0, 500); if (n) S.notes[k] = n; else delete S.notes[k]; store.set('notes', S.notes); }
   pl.score = r.score; pl.rated = r.score >= 7 ? 1 : 0; pl.again = r.again === 'yes' ? true : r.again === 'no' ? false : pl.again; pl.st = { ...pl.st, done: true }; savePlans();
 };
 // what he's told the app ranks the picks: his 1 to 10 (7 and up is liked), "no" to going again, and "not yet for them" (half a year)

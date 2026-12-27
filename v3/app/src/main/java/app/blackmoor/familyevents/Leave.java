@@ -111,8 +111,9 @@ public class Leave extends BroadcastReceiver {
         locate(c, l -> { try { if (l != null) check(c, l); schedule(c); } finally { pr.finish(); } });
     }
 
-    /** Where the phone is now (fused, else GPS, else the network; 8 seconds at most), else its last place within 15 minutes. */
-    private static void locate(Context c, Consumer<Location> done) {
+    /** Where the phone is now (fused, else GPS, else the network; 8 seconds at most), else its last place within 15 minutes. 3.6: also for
+     *  "I'm here now" (his own parking spot, MainActivity.here), only with location allowed; the place goes to the page and nowhere else */
+    static void locate(Context c, Consumer<Location> done) {
         LocationManager lm = c.getSystemService(LocationManager.class);
         AtomicBoolean once = new AtomicBoolean();
         Consumer<Location> fin = l -> { if (once.compareAndSet(false, true)) done.accept(l != null ? l : last(lm)); };

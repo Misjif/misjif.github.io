@@ -12,7 +12,7 @@ const nextList = () => {
   return out;
 };
 // what everything worked out depends on: when it changes, the sums are done again (each plan's day and time, the stars and the ratings too)
-const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.cal?.at ?? 0, Object.values(S.plans).map(p => p.id + '@' + p.start).join(), Object.keys(S.saved).join(), Object.values(S.history ?? {}).map(h => [h.score, h.liked, h.again, h.kid].join(':')).join(), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length, optKey()].join('|');
+const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.parkV, S.cal?.at ?? 0, Object.values(S.plans).map(p => p.id + '@' + p.start).join(), Object.keys(S.saved).join(), Object.values(S.history ?? {}).map(h => [h.score, h.liked, h.again, h.kid].join(':')).join(), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length, optKey()].join('|');
 let pfMemo = { k: '', v: new Map() };   // worked out once per change: every place and event against the day is a lot of sums
 const picksFor = (day, n = 3, skip = []) => {
   const k = worldKey();
@@ -22,7 +22,7 @@ const picksFor = (day, n = 3, skip = []) => {
   pfMemo.v.set(q, out); return out;
 };
 const NEXT_ACTS = {
-  nxdir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const where = goesTo(pl) || srcOf(pl).p?.addr || ''; if (pl.lot?.at && pl.gone && !pl.parked) navTo('', pl.lot.at, pl.lot.n); else if (where) navTo(where); },   // 2.12: in his maps app
+  nxdir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const where = goesTo(pl) || srcOf(pl).p?.addr || ''; lotGo(pl, where); },   // 2.12: in his maps app (3.6: to the lot the plan keeps, until We've parked)
   lowday: () => { S.low = lowOn() ? 0 : today(); store.set('low', S.low); S.nextI = 0; paint(); if (!lowOn()) toast('Everything’s back'); },
   mkyes: b => { const p = S.plans[b.dataset.p]; if (!p) return; delete p.maybe; savePlans(); toCal(p); toast('It’s a yes: planned'); paint(); },
   pencil: b => { const r = find(b.dataset.id), d = +b.dataset.d; const p = r ? planOfEvent(r) : (() => { const x = ideaById(b.dataset.id); return x ? planOfPlace(x, d, +b.dataset.s, +b.dataset.e) : null; })(); if (!p) return; addPlan({ ...p, maybe: true }); closePnl(); toast('Penciled in: a maybe, not in your calendar'); paint(); },
