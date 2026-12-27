@@ -229,7 +229,7 @@ textarea { width: 100%; background: none; border: 0; border-bottom: 1px solid va
 .needs { display: flex; align-items: center; gap: 14px; } .needs + .needs { margin-top: 20px; } .needs > .ic { width: 24px; height: 24px; color: var(--need); } .needs > div { flex: 1; min-width: 0; } .needs h3 { color: var(--need); } .needs p { color: var(--soft); margin-top: 1px; text-wrap: pretty; } .st.needy > i > .ic { color: var(--need); } .rb.need::after { content: ''; position: absolute; right: 0; top: 0; width: 12px; height: 12px; border-radius: 6px; background: #FF8A66; box-shadow: 0 0 0 2.5px rgba(12, 18, 52, .6); }
 /* a switch, a time, and two ends to drag */
 .opt { position: relative; } .opt.lit::after, .st.lit::after, [data-opt].lit::after { content: ''; position: absolute; z-index: 3; inset: -9px -12px; border-radius: 18px; pointer-events: none; box-shadow: inset 0 0 0 2px var(--gold); background: color-mix(in srgb, var(--gold) 13%, transparent); animation: lit 1.6s ease both; } .st.lit::after { inset: -8px -12px 12px; } @keyframes lit { 0%, 60% { opacity: 1; } to { opacity: 0; } }
-.tms { white-space: nowrap; color: var(--soft); } .row > .v.tms { max-width: none; } .tm { position: relative; display: inline-block; } .tm u { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--mute); } .tm input { position: absolute; inset: -14px -9px; width: calc(100% + 18px); height: calc(100% + 28px); opacity: 0; border: 0; padding: 0; margin: 0; } .tm:focus-within u { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; } .st > .t .tm { z-index: 2; }
+.tms { white-space: nowrap; color: var(--soft); } .row > .v.tms { max-width: none; } .tm { position: relative; display: inline-block; } .tm u, u.lvu { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--mute); } .tm input { position: absolute; inset: -14px -9px; width: calc(100% + 18px); height: calc(100% + 28px); opacity: 0; border: 0; padding: 0; margin: 0; } .tm:focus-within u { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; } .st > .t .tm { z-index: 2; }
 .napd .big { color: var(--nap); } .hdrag { position: relative; } .hb { position: absolute; z-index: 6; transform: translateX(-50%); font: 600 15px/22px In, sans-serif; font-variant-numeric: tabular-nums; color: #FFF; background: rgba(24, 16, 66, .8); border-radius: 12px; padding: 3px 10px; pointer-events: none; } .hdrag .naph { z-index: 6; } .hdrag .naph em { width: 30px; height: 30px; margin: -4px 0 0 -15px; border-radius: 15px; background: #FFF; box-shadow: 0 0 0 4px color-mix(in srgb, var(--nap) 70%, transparent), 0 6px 16px rgba(6, 8, 40, .5); }
 .chs.wk5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); } .chs.wk5 .ch { padding: 4px 2px; justify-content: center; } html.bigtext #pnl .foot { flex-wrap: wrap; } html.bigtext #pnl .foot > .btn { flex: 1 1 auto; }
 /* what things open in, and three pictures of Home */
@@ -249,7 +249,54 @@ textarea { width: 100%; background: none; border: 0; border-bottom: 1px solid va
   .ask { font-size: 25px; line-height: 35px; } .fld { padding-left: 14px; } .fld input { font-size: 15px; } .wk { margin: 0 6px; } .wk b { width: 38px; height: 38px; } .wk span { gap: 1px; } .wk .sky { width: 15px; height: 15px; } .tn { width: 64px; height: 54px; } .row > .pc { width: 68px; height: 60px; } .hh { right: 148px; } .hh:not(.back) .wx, .hh:not(.back) .wx ~ p { margin-right: -108px; } .dial .mid b { font-size: 34px; } .tls { gap: 18px 12px; } .left > div { grid-template-columns: 26px 1fr auto 100px; }
 }
 html.bigtext { --ct: 71px; } html.bigtext .apt { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 6px; } html.bigtext .tms { white-space: normal; } html.bigtext .two { grid-template-columns: 1fr; } html.bigtext .btn, html.bigtext .ch { white-space: normal; } html.bigtext .hh:not(.back) { right: 120px; } html.bigtext .left > div { grid-template-columns: 26px 1fr auto 118px; } html.bigtext .tab { font-size: 11.5px; } html.bigtext .wk { font-size: 11px; } html.bigtext .seg > button { font-size: 13.5px; } html.bigtext .gm { font-size: 11.5px; }
-@media (min-width: 640px) { .deck > button { width: 420px; } .in, .th, .wd { max-width: 640px; margin-left: auto; margin-right: auto; } .th, .wd { max-width: calc(640px - 2 * var(--e)); } .th.nt { max-width: calc(649px - 2 * var(--e)); margin-left: calc(50vw - 329px + var(--e)); } .hrsl { margin: 0 calc(50vw - 320px + var(--e)) 0 calc(50vw - 320px + var(--e) + var(--ct) + var(--cl)); } }
+/* a tablet: the page in the middle, 640 wide. Not a phone on its side, which has its own (below) */
+@media (min-width: 640px) and (min-height: 541px) { .deck > button { width: 420px; } .in, .th, .wd { max-width: 640px; margin-left: auto; margin-right: auto; } .th, .wd { max-width: calc(640px - 2 * var(--e)); } .th.nt { max-width: calc(649px - 2 * var(--e)); margin-left: calc(50vw - 329px + var(--e)); } .hrsl { margin: 0 calc(50vw - 320px + var(--e)) 0 calc(50vw - 320px + var(--e) + var(--ct) + var(--cl)); } }
+/* ---------- ON ITS SIDE (3.4): a phone turned, 998 x 448 on his; the query is ui.js's onSide too. A page with a picture and a line is two
+   columns (U.page([left, right])): the picture, the answer and its buttons on the left, still; the line on the right, scrolling. The rest
+   are one column, 560 wide in the middle. The tabs are a column at the right edge, and panels come in from the right ---------- */
+.pgl, .pgc, .pgr { display: contents; }   /* a page drawn in two while the phone turned back reads as one */
+@keyframes fromr { from { transform: translateX(60px); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 540px) and (min-aspect-ratio: 4/3) {
+  :root { --tw: 52px; --lw: min(470px, 48vw); --ow: min(560px, 100vw - 84px); }
+  /* the tabs: a column at the right edge, an icon each (the name is still said), 48 to touch */
+  #tabs { left: auto; top: 0; width: var(--tw); padding: calc(var(--safe-t) + 4px) 0 calc(var(--safe-b) + 4px); grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(48px, 68px); align-content: center; background: none; box-shadow: none; }
+  .tab { align-content: center; gap: 0; } .tab .lbl { display: none; } .tab .ic { position: relative; } .tab.on::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 22px; background: var(--fill); box-shadow: var(--lip); } .tab .bdg { top: calc(50% - 16px); left: calc(50% + 6px); }
+  /* a page: clear of the tabs (on a tab's page); one column in the middle, or two */
+  #view > .pg { --pr: var(--tw); } #panel > .pg { --pr: 0px; }
+  .pg { --pl: max(0px, (100% - var(--pr) - var(--ow)) / 2); padding-right: var(--pr); padding-bottom: calc(var(--safe-b) + 32px); }
+  .pg:not(.split) { padding-left: var(--pl); padding-right: calc(var(--pr) + var(--pl)); }
+  .pg:not(.split) > .top:not(.stay) { left: calc(var(--pl) + 20px); right: calc(var(--pr) + var(--pl) + 20px); } .pg:not(.split) > .pic { left: var(--pl); right: calc(var(--pr) + var(--pl)); }
+  .pg:not(.split) > .bar { left: var(--pl); right: calc(var(--pr) + var(--pl)); }
+  .deck > button { width: calc(var(--ow) - 76px); }
+  .pg.split, #panel > .pg.split.barred { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr); align-items: start; padding-bottom: 0; }
+  .pg.split.solo, #panel > .pg.split.solo.barred { grid-template-columns: var(--lw); justify-content: center; }
+  /* the left one stays: as tall as the screen, the bar at its foot, and what's over the bar scrolls by itself only if big text needs it */
+  .split > .pgl { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: hidden; background: linear-gradient(180deg, var(--pt) 0, var(--pm) 260px, var(--pg) 1040px) var(--pg); }
+  .pgl > .pgc { display: block; position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: calc(var(--safe-b) + 14px); } .pgl > .pgc::-webkit-scrollbar { display: none; } .split.barred .pgc { padding-bottom: 4px; }
+  .pg.split > .pgl > .bar, #sheet .pg.split > .pgl > .bar { position: relative; left: auto; right: auto; bottom: auto; flex: none; padding: 10px var(--e) calc(var(--safe-b) + 10px); background: none; }
+  .pgl h1 { font-size: 27px; line-height: 32px; letter-spacing: -.018em; } .pgl .deck { display: none; }
+  /* Home's pick, as the drawing has it: no label over it, no facts under it (the line beside it has them); another day's name beside Back */
+  .pgl #picks > .in:first-child, .pgc .big ~ p.s { display: none; }
+  @media (max-height: 400px) { .pgc h1, .pgc .big { font-size: 22px; line-height: 27px; } .pgc .say { font-size: 17px; line-height: 24px; } .pgc .in > p.s, .pgc .k.sb { display: none; } .pgl .hh > p:not(.wx):not(.isay) { display: none; } .pgl .hh .wx { font-size: 17px; line-height: 22px; margin-top: 2px; } .pgc > .gr + .in > .k:first-child { display: none; } .pgc > .gr + .in > .k:first-child + h1 { margin-top: 0 !important; } } .pgl .hh.back { top: calc(var(--safe-t) + 8px); left: 76px; right: 76px; } .pgl .hh > p:last-child:not(.wx):not(.isay) { display: none; }
+  /* the right one: the line, from under the clock */
+  .split > .pgr { display: block; min-width: 0; padding: calc(var(--safe-t) + 14px) 0 calc(var(--safe-b) + 40px); }
+  .split > .pgr > :first-child, .split > .pgr > :first-child > :first-child { margin-top: 0 !important; }
+  html:has(#view > .split) body::after, #sheet:has(#panel > .split)::after { left: var(--lw); }
+  /* what's said for a moment: at the foot, under the line */
+  #toast { bottom: calc(var(--safe-b) + 16px); left: calc(50% - var(--tw) / 2); max-width: min(520px, 100vw - 100px); } html.locked #toast { left: 50%; }
+  html:not(.locked):has(#view > .split:not(.solo)) #toast { left: calc(var(--lw) + (100% - var(--lw) - var(--tw)) / 2); max-width: calc(100% - var(--lw) - var(--tw) - 32px); }
+  html.locked:has(#panel > .split:not(.solo)) #toast { left: calc(var(--lw) + (100% - var(--lw)) / 2); max-width: calc(100% - var(--lw) - 32px); }
+  /* a panel: in from the right, 470 wide, as tall as the screen; dragged right by its edge, it goes */
+  #pnl .sheet { left: auto; top: 0; width: min(470px, 100%); max-height: none; border-radius: 32px 0 0 32px; padding: calc(var(--safe-t) + 18px) var(--e) calc(var(--safe-b) + 24px) calc(var(--e) + 6px); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .1), -24px 0 60px var(--shade); animation-name: fromr; }
+  #pnl .sheet::before { position: absolute; left: 9px; top: 50%; width: 5px; height: 40px; margin: -20px 0 0; } html[data-look=light] #pnl .sheet { box-shadow: -24px 0 60px var(--shade); }
+  /* a tip: its words at the right, over the half the lit thing isn't in */
+  .tipw { left: auto; right: calc(var(--tw) + var(--e)); width: min(420px, 42vw); max-width: none; } .tipw:not(.up) { top: auto !important; bottom: calc(var(--safe-b) + 14px); } .tipw.up { bottom: auto !important; top: calc(var(--safe-t) + 14px); } .tipl { display: none; }
+  /* Find with the keyboard up (about 150 left): the field on the left, its first two results beside it */
+  .typing .pg.fnd { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr); align-items: start; min-height: 0; padding: 0; }
+  .typing .fnd :is(#fsay, #fcount, #fseg) { display: none; } .typing .fnd #results { padding-top: calc(var(--safe-t) + 4px); }
+  .typing .fnd #results > :not(:has(.f2)), .typing .fnd #results :is(.rk, .row, .st, .tls > button):not(.f2), .typing .fnd #results :is(.hero, .hd, .map, .wk, .btn.sm) { display: none; }
+  .typing .fnd #results > * { margin-top: 0 !important; } .typing .fnd #results .rows { gap: 8px; } .typing .fnd #results .row > .pc { width: 56px; height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- THE WIDGET, drawn as it is on the Home screen (always dark there, whatever the look) ---------- */
@@ -260,3 +307,5 @@ html.bigtext { --ct: 71px; } html.bigtext .apt { grid-template-columns: repeat(3
 .wgb { padding: 0 22px 20px; margin-top: -2px; } .wgb .big { font-size: 26px; line-height: 31px; } .wgb > p { font: 500 16px/22px In, sans-serif; color: var(--soft); margin-top: 3px; } .wgr { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 9px 0; margin-top: 16px; font: 400 15px/21px In, sans-serif; color: var(--soft); } .wgr em { font-style: normal; } .wgr b { font-weight: 600; color: var(--ink); } .wgr b svg { width: 20px; height: 20px; display: block; } .wgr span { color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px; } .wgr i { font-style: normal; text-align: right; }
 /* the setup's nap: two handles on the hill, and its times, typed or dragged */
 .naph { position: absolute !important; margin: 0 !important; } .napt { display: flex; align-items: baseline; gap: 8px; font: 700 27px/32px InD, sans-serif; letter-spacing: -.012em; color: var(--nap); } .napt input { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; outline: 0; padding: 0; min-height: 44px; field-sizing: content; border-bottom: 1px solid color-mix(in srgb, var(--nap) 50%, transparent); } .napt span { font: 500 20px/28px In, sans-serif; color: var(--soft); }
+/* 3.5 Leave at: the car is the handle; the start of an event is a mark on the line */
+.lvs .lvw { margin-top: 2px; min-height: 42px; } .lvs .slide em { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -15px; top: 7px; border-radius: 15px; color: var(--onink); } .lvs .slide em svg { width: 16px; height: 16px; } .hl > b.lvt { position: absolute; top: -5px; width: 2px; height: 16px; margin-left: -1px; border-radius: 1px; background: var(--soft); } .lvo { margin-top: 4px; }

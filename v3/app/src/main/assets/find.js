@@ -153,7 +153,7 @@ const noneView = (Q, range) => {
 };
 
 // ---------- THE PAGE. The field stays in place while the rest is drawn again, so typing never loses its spot ----------
-const findTop = () => '<div class="pg" data-h="255" data-c=".045" style="--h:255;--c:.045"><div class="in" style="padding-top:calc(var(--safe-t) + 10px)"><div class="fhead"><label class="fld">' + ic('search') + '<input id="q" type="search" placeholder="' + (gW() < 400 ? 'Search, or say it' : 'Search, or say what you want') + '" value="' + esc(S.q) + '" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Search, or say what you want"><button class="rb" id="clearq" data-act="clearq" aria-label="Clear the search">' + ic('x') + '</button></label><span id="fbtns">' + U.rb('q', 'tipq', null, 'Tips for this screen', 'fl qb') + U.rb('add', 'lkpaste', null, 'Add something from a link', 'fl') + '</span></div><h1 class="ask" id="fsay"></h1><p class="s" id="fcount" style="margin-top:8px" aria-live="polite"></p><div id="fseg" style="margin-top:20px"></div></div><div id="results"></div></div>';
+const findTop = () => '<div class="pg fnd" data-h="255" data-c=".045" style="--h:255;--c:.045"><div class="in" style="padding-top:calc(var(--safe-t) + 10px)"><div class="fhead"><label class="fld">' + ic('search') + '<input id="q" type="search" placeholder="' + (gW() < 400 ? 'Search, or say it' : 'Search, or say what you want') + '" value="' + esc(S.q) + '" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Search, or say what you want"><button class="rb" id="clearq" data-act="clearq" aria-label="Clear the search">' + ic('x') + '</button></label><span id="fbtns">' + U.rb('q', 'tipq', null, 'Tips for this screen', 'fl qb') + U.rb('add', 'lkpaste', null, 'Add something from a link', 'fl') + '</span></div><h1 class="ask" id="fsay"></h1><p class="s" id="fcount" style="margin-top:8px" aria-live="polite"></p><div id="fseg" style="margin-top:20px"></div></div><div id="results"></div></div>';
 const exploreView = () => { if (!$('#q')) VIEW.innerHTML = findTop(); exploreParts(); };
 const exploreParts = () => {
   if (S.fmap && !WEB) { bigMap(); return; }
@@ -164,7 +164,8 @@ const exploreParts = () => {
   else if (!n) { S.qinfo.none = true; h = noneView(Q, range); count = 'Nothing listed that’s all of that.'; }
   else { S.qinfo.none = false; h = ({ day: () => dayView(list, Q, range), near: () => nearView(list, Q), kind: () => kindView(list, Q) }[S.fsort] ?? (() => bestView(G, Q)))(); count = U.B(cap(plur(n, 'thing')).replace(/^(\w+)/, x => (n > 12 ? String(n) : x)) + ',') + ' and ' + (ok === n ? (n === 1 ? 'it fits just as it is.' : 'they all fit just as they are.') : ok ? nw(ok) + (ok === 1 ? ' fits just as it is.' : ' fit just as they are.') : 'each needs a small change.'); }
   $('#fsay').innerHTML = findSay(Q); $('#fcount').innerHTML = count; $('#fseg').innerHTML = typed ? '' : U.seg([['best', 'Best'], ['day', 'Day'], ['near', 'Near'], ['kind', 'Kind']], S.fsort, 'fsort', { key: 'k', label: 'Sort by' }); $('#fseg').style.marginTop = typed ? 0 : '20px';
-  v.innerHTML = h; keepWhole(v); if (v.querySelector('.wk')) v.querySelector('.wk').scrollLeft = side; if ($('#fnear')) nearMap();
+  v.innerHTML = h; keepWhole(v); for (const e of [...v.querySelectorAll('.rk, .row, .st, .tls > button')].slice(0, 2)) e.classList.add('f2');   // 3.4: on its side with the keyboard up, only these two show (app.css)
+  if (v.querySelector('.wk')) v.querySelector('.wk').scrollLeft = side; if ($('#fnear')) nearMap();
 };
 const paintFind = () => { exploreView(); if (S.pnl) paintPnl(); };
 // Back, in Find: the big map, then what's typed, then the sentence back to how it starts

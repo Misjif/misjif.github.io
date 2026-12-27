@@ -140,8 +140,8 @@ const weekSay = L => {
   const a = n || m ? cap([n ? plur(n, 'outing') : '', m ? (m === 1 ? 'a maybe' : nw(m) + ' maybes') : ''].filter(Boolean).join(' and ')) + '.' : 'Nothing planned yet.';
   return [a, !op.length ? '' : op.length === 1 ? cap(op[0]) + ' is open.' : op.length < 4 ? cap(andList(op)) + ' are open.' : cap(nw(op.length)) + ' days are open.'];
 };
-const weekGround = L => {
-  const t = today(), H = 250, w = skyNow(t), S0 = [], pts = [], marks = [], at = Math.max(.1, Math.min(.9, (clock() - 420) / 780));
+const weekGround = L => {   // 3.4: alone in the left column on its side, as tall as it
+  const t = today(), H = onSide() && splitNow() ? Math.max(250, vhNow() - 74) : 250, w = skyNow(t), S0 = [], pts = [], marks = [], at = Math.max(.1, Math.min(.9, (clock() - 420) / 780));
   L.forEach((o, i) => { if (o.work) S0.push([i + .05, i + .95, 'work']); if (o.main && !(i === 0 && o.main.start >= 0 && endOf(o.main) < clock())) pts.push([i === 0 ? Math.min(.92, at + .36) : i + .5, o.k === 'maybe' ? 'gh' : 'ink']); marks.push([i + .5, wdShort(o.d), 'c', o.work ? 'w' : '', 7 - i]); });
   return { art: skyArt(w.phase, w.kind), html: ground({ H, inner: paintedSky({ phase: w.phase, kind: w.kind, day: t, H }), scale: [0, 7], S: S0, pts, marks, at, veil: /^(snow|cloud)/.test(skyFile(w.phase, w.kind)) ? 'sn' : 'pt', head: U.top([U.help()]) + '<div class="hh wide"><h1>Our week</h1><p class="isay">' + esc(weekSay(L).filter(Boolean).join(' ')) + '</p></div>' }) };
 };
@@ -172,11 +172,11 @@ const keptPart = () => {
 };
 const ourWeekView = () => {
   textZoom(); const t = today(), L = Array.from({ length: 7 }, (_, i) => dayInfo(t + i)), g = weekGround(L), K = [['ink', 'Your plans', L.some(o => o.main)], ['nap', 'Nap', !WEB && little()], ['work', (WEB ? 'You work' : (herName() || 'She') + ' works'), L.some(o => o.work)], ['soft', 'On your calendar', L.some(o => o.S.some(s => s[2] === 'soft'))]].filter(k => k[2]), done = S.checkin.last === ciWeek(), sn = WEB ? null : schedNote(), asks = asksAll();
-  let h = g.html + '<div style="height:18px"></div>' + U.hrsl() + '<div style="height:14px"></div>' + L.map(o => dayRow(o)).join('') + '<div class="in"><p class="key">' + K.map(([k, w]) => '<span><i class="sg-' + k + '"></i>' + esc(w) + '</span>').join('') + '</p>' +
+  let h = '<div style="height:18px"></div>' + U.hrsl() + '<div style="height:14px"></div>' + L.map(o => dayRow(o)).join('') + '<div class="in"><p class="key">' + K.map(([k, w]) => '<span><i class="sg-' + k + '"></i>' + esc(w) + '</span>').join('') + '</p>' +
     (WEB ? '' : '<div class="hrow" style="margin-top:24px">' + (done ? U.btn('Look at the week again', 'checkin', null, { i: 'check', c: 'w1' }) : U.gold('Plan the week', 'checkin', null, { i: 'sparkle' })) + '</div>' + (done || weeksPlanned() > 1 ? '<p class="s" style="margin-top:12px;text-align:center">' + esc((done ? 'Done for this week. ' : '') + (weeksPlanned() > 1 ? cap(nw(weeksPlanned())) + ' weeks planned so far.' : '')) + '</p>' : '')) + '</div>';
   if (sn) h += '<div class="in" style="margin-top:32px"><div class="warn">' + ic('calendar') + '<div><h3>' + sn.h + '</h3><p class="s">' + sn.p + '</p><div class="acts">' + sn.x + '</div></div></div></div>';
   if (asks.length) h += U.head('Between you two') + U.line(endLast(asks.slice(0, 6).map(askLineOf)));
-  return U.page(h + bookPart() + workPart() + offPart() + keptPart(), { art: g.art });
+  return U.page([g.html, h + bookPart() + workPart() + offPart() + keptPart()], { art: g.art });   // 3.4: on its side the week's days are beside its picture
 };
 
 // ---------- SAVED FOR LATER: what you starred, the places you kept, and links with no date yet ----------

@@ -95,7 +95,8 @@ const leaveStopOf = (v, { out, car, note = '', planned = false } = {}) => {
   const isT = v.day === today(), c = clock(), m = v.lv - c, wake = v.nap === 'cuts' && v.lv > v.n0 && v.lv < v.n1, base = { at: v.lv, t: hm0(v.lv), t2: isT ? '' : esc(dayTag(v.day)), i: 'car' };
   if (isT && v.on) return null;
   if (isT && m < 2 && !v.flex) { const there = Math.ceil((c + v.dr + 5) / 5) * 5, late = there - v.s; return { ...base, at: c - .5, t: U.N('Now'), i: 'dot', c: 'far', h: U.N('Leave now'), p: esc('You’d be there at ' + hmB(there) + (late > 4 ? ', ' + durSay(late) + ' in.' : '.')) }; }
-  return { ...base, hold: WEB ? null : ['home'], h: wake ? U.N('Wake ' + kidWord() + ' and leave') : 'Leave home', p: (isT && m > 1 && m <= 100 && !planned ? 'In ' + durSay(m) + '. ' : '') + wxLine(v, v.lv, { out, car }) + (note ? ' ' + note : '') };
+  const mv = planned && v.pl && !v.pl.gone ? { t: '<u class="lvu">' + base.t + '</u>', open: ['oleave', { p: v.pl.id }], label: 'Leave at ' + D.hm(v.lv) + '. Change it' } : {};
+  return { ...base, ...mv, hold: WEB ? null : ['home'], h: wake ? U.N('Wake ' + kidWord() + ' and leave') : 'Leave home', p: (isT && m > 1 && m <= 100 && !planned ? 'In ' + durSay(m) + '. ' : '') + wxLine(v, v.lv, { out, car }) + (note ? ' ' + note : '') };
 };
 const homeStopOf = v => {
   const kid = little(), t = hm0(v.hm), base = { at: v.hm, t }, left = v.bed - v.hm;

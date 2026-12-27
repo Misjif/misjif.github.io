@@ -72,7 +72,9 @@ const U = (() => {
   const pic = (k, photo = '', { z = 0, seed = '' } = {}) => { const [, , x = 50, y = 60, z0 = 1.15] = ART[k] ?? ART.family, n = seed ? [...String(seed)].reduce((s, q) => (s * 31 + q.charCodeAt(0)) >>> 0, 7) % 5 : 0; return '<img class="pt" src="art/' + k + '.webp" alt="" loading="lazy" decoding="async" style="--x:' + (x + (n - 2) * (seed ? 4 : 0)) + '%;--y:' + y + '%;--z:' + (z || (seed ? z0 + n * .05 : z0)).toFixed(2) + '">' + (photo ? '<img class="ph" src="' + esc(photo) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : ''); };
   const tn = (k, photo, seed) => '<span class="tn">' + pic(k, photo, { seed }) + '</span>';
   const dots = (n, on) => '<span class="dds" role="img" aria-label="' + (on + 1) + ' of ' + n + '">' + Array.from({ length: n }, (_, i) => '<i class="' + (i === on ? 'on' : '') + '"></i>').join('') + '</span>';
-  const page = (body, { art = 'page', cls = '' } = {}) => { const [h, c2] = ART[art] ?? ART.page; return '<div class="pg ' + cls + '" data-h="' + h + '" data-c="' + c2 + '" style="--h:' + h + ';--c:' + c2 + '">' + body + '</div>'; };
+  // 3.4: a page with a picture and a line comes in two: [the picture, the answer and its buttons; the rest]. Upright they're one page as before;
+  // on its side each has a column (app.css), and the bar at its foot goes under the left one. With nothing on the right, the left one is in the middle
+  const page = (body, { art = 'page', cls = '', bar = '' } = {}) => { const [h, c2] = ART[art] ?? ART.page, two = Array.isArray(body), sp = two && onSide(); return '<div class="pg ' + cls + (sp ? ' split' + (body[1] ? '' : ' solo') : '') + '" data-h="' + h + '" data-c="' + c2 + '" style="--h:' + h + ';--c:' + c2 + '">' + (!two ? body + bar : sp ? '<div class="pgl"><div class="pgc">' + body[0] + '</div>' + bar + '</div>' + (body[1] ? '<div class="pgr">' + body[1] + '</div>' : '') : body[0] + body[1] + bar) + '</div>'; };
   // a page with only words on top: its name, and the sentence under it
   const plain = (t, body, { say = '', k = '', icons = null, l = 'left', b = '', art = 'page', top: mid = '', act: la = 'close', label = '' } = {}) => page('<div style="height:calc(var(--safe-t) + 4px)"></div>' + '<div class="top bare stay" style="margin-top:0">' + (l ? rb(l, la, null, label || (l === 'x' ? 'Close' : 'Back')) : '') + (mid ? '<div style="flex:1;align-self:center">' + mid + '</div>' : '<u></u>') + (icons ?? [help()]).filter(Boolean).join('') + '</div><div class="in" style="padding-top:64px">' + (k ? '<div class="k">' + k + '</div>' : '') + '<h1 class="' + (t.length > 44 ? 'long' : '') + '"' + (k ? ' style="margin-top:4px"' : '') + '>' + t + '</h1>' + (say ? '<p class="say" style="margin-top:9px">' + say + '</p>' : '') + '</div>' + body + (b ? bar(b) : ''), { art, cls: b ? 'barred' : '' });
   const steps = (n, at) => '<div class="steps" role="img" aria-label="Step ' + (at + 1) + ' of ' + n + '">' + Array.from({ length: n }, (_, i) => (i ? '<u class="' + (i <= at ? 'd' : '') + '"></u>' : '') + '<i class="' + (i === at ? 'o' : i < at ? 'd' : '') + '"></i>').join('') + '</div>';
@@ -86,8 +88,24 @@ const U = (() => {
   return { data, act, lab, Y, N, Z, W, B, M, c, btn, sm, gold, a, rb, top, help, bar, split, stop, line, nowStop, nap, bedtime, row, sw, rows, hd, sec, head, seg, ch, chs, pic, tn, dots, page, plain, steps, note, inp, hl, hrsl, hrs };
 })();
 
+// ---------- ON ITS SIDE (3.4): the phone turned, 998 x 448 on his. A page with a picture and a line is two columns, the left one still; the rest
+// are one column in the middle; the tabs are a column at the right edge (app.css, the same query). A tablet keeps its own wide layout ----------
+const SIDEQ = '(orientation: landscape) and (max-height: 540px) and (min-aspect-ratio: 4/3)', sideMQ = typeof matchMedia === 'function' ? matchMedia(SIDEQ) : null, onSide = () => !!sideMQ?.matches;
+// the pages that come in two (U.page([left, right])): their pictures are drawn for the left column, the others' for the one in the middle
+const SPLITS = new Set(['today', 'plan', 'plans', 'outing', 'rate', 'kid', 'her', 'you', 'invite', 'one', 'mysat', 'checkin']);
+const splitNow = () => !!(S.open || S.idea) || (S.info ? SPLITS.has(S.info) : SPLITS.has(S.tab) && !(S.tab === 'today' && WEB && !P?.paired?.()));   // her app's welcome is one column
+const sideL = () => Math.min(470, Math.round((document.documentElement.clientWidth || 998) * .48)), sideO = () => Math.min(560, (document.documentElement.clientWidth || 998) - 84);
+// a picture in the left column is short enough for the answer and its buttons to fit under it (under: about how tall they are, its bar too,
+// at the usual text size). It goes by the screen's height with the keyboard down
+let vh0 = 0; const vhNow = () => (document.body?.classList.contains('typing') && vh0 ? vh0 : (vh0 = innerHeight || 448));
+const sideH = (H, under = 250) => (onSide() && splitNow() ? Math.round(Math.max(vhNow() < 400 ? 96 : 120, Math.min(H, vhNow() - 34 - under * Math.min(1.5, Math.max(1, textZoom()))))) : H);   // big text: the words take more of it
+// the same for a ground drawn elsewhere (detail.js, pageGround): the height it's given is this one while f draws
+let gH = 0; const fitH = (H, f) => { const was = gH; gH = H; try { return f(); } finally { gH = was; } };
+// an open block (a, its <div class="in"> not closed yet) and what ends it (b, two facts): on its side b starts the right column instead; upright it's as it was
+const inCut = (a, b) => (b && onSide() ? [a + '</div>', '<div class="in">' + b + '</div>'] : [a + b + '</div>', '']);
+
 // ---------- THE GROUND: the sky over the farm (or a painting), and the day under it as a gentle hill, 7 AM to 7 PM ----------
-const G7 = 420, G19 = 1140, gW = () => Math.min(document.documentElement.clientWidth || 412, 1600), gE = () => (gW() < 400 ? 20 : 24);
+const G7 = 420, G19 = 1140, gW = () => (onSide() ? (splitNow() ? sideL() : sideO()) : Math.min(document.documentElement.clientWidth || 412, 1600)), gE = () => (gW() < 400 ? 20 : 24);
 const gX = (m, W = gW(), a = G7, b = G19) => gE() + (Math.min(b, Math.max(a, m)) - a) / (b - a) * (W - 2 * gE());
 const f1 = v => (+v).toFixed(1);
 const hillOf = (H, sag, W) => { const y1 = H - 8, yc = H - 8 - 2 * sag; return { y: x => { const t = x / W; return y1 * (1 - t) ** 2 + 2 * t * (1 - t) * yc + t * t * y1; }, clip: 'M0 0H' + W + 'V' + y1 + 'Q' + W / 2 + ' ' + yc + ' 0 ' + y1 + 'Z' }; };
@@ -96,6 +114,7 @@ let tzoom = 0; const textZoom = () => { if (!tzoom) { const e = document.createE
 // S: what the day holds, [from, to, color]: ink an outing, gh a pick not yet planned, nap, work, need, dn done. marks: [minute, words, 'c' | 'l' | 'r', color, how much it matters].
 // pts: dots on it, [minute, color]. at: now. dark: when it gets dark. inner: the painting or the moving sky. scale: another range than hours (days, minutes away)
 const ground = ({ H = 284, sag = 32, inner, S: S0 = [], marks = [], pts = [], at = null, dark = null, act = '', label = '', scale = null, veil = '', head = '', line = '', hold = null }) => {   // hold: the day it is, so its nap can be held to move it (3.1)
+  if (gH) H = gH; if (onSide() && splitNow()) sag = Math.min(sag, Math.round(H * .14));   // 3.4: a short picture in the left column, a flatter hill, so the words over it clear it
   const W = gW(), C = hillOf(H, sag, W), x = scale ? m => gX(m, W, scale[0], scale[1]) : m => gX(m, W), z = textZoom(), pw = 6.9 * z;
   const path = (p, q) => { let s = ''; for (let i = 0; i <= 24; i++) { const X0 = p + (q - p) * i / 24; s += (i ? 'L' : 'M') + f1(X0) + ' ' + f1(C.y(X0)); } return s; };
   const seg = (p, q, col, w = 3, glow = 0) => q > p ? (glow ? '<path d="' + path(p, q) + '" style="stroke:' + col + '" stroke-width="' + (w + 9) + '" opacity="' + glow + '"/>' : '') + '<path d="' + path(p, q) + '" style="stroke:' + col + '" stroke-width="' + w + '"/>' : '';
@@ -111,7 +130,7 @@ const ground = ({ H = 284, sag = 32, inner, S: S0 = [], marks = [], pts = [], at
     placed.map(o => '<span class="gm ' + o.cl + '" style="left:' + f1(o.l) + 'px;top:' + f1(o.y) + 'px">' + esc(o.t) + '</span>').join('') + (act ? '<button class="hit"' + act + ' aria-label="' + esc(label) + '"></button>' : '') + zones + head + '</div>';
 };
 // a painting behind the ground's hill: whole, its subject standing on the line
-const sceneOf = (k, H, photo = '', at = null) => { const W = gW(), [, , , y = 60] = ART[k] ?? ART.family, w = Math.max(W, H * 1.3176), h = w / 1.3176, top = -(h - H) * (at ?? Math.max(.3, Math.min(.9, (y - 20) / 60))); return '<img src="art/' + k + '.webp" alt="" style="left:' + f1(-(w - W) / 2) + 'px;top:' + f1(top) + 'px;width:' + f1(w) + 'px;height:' + f1(h) + 'px">' + (photo ? '<img class="ph" src="' + esc(photo) + '" alt="" referrerpolicy="no-referrer">' : ''); };
+const sceneOf = (k, H, photo = '', at = null) => { if (gH) H = gH; const W = gW(), [, , , y = 60] = ART[k] ?? ART.family, w = Math.max(W, H * 1.3176), h = w / 1.3176, top = -(h - H) * (at ?? Math.max(.3, Math.min(.9, (y - 20) / 60))); return '<img src="art/' + k + '.webp" alt="" style="left:' + f1(-(w - W) / 2) + 'px;top:' + f1(top) + 'px;width:' + f1(w) + 'px;height:' + f1(h) + 'px">' + (photo ? '<img class="ph" src="' + esc(photo) + '" alt="" referrerpolicy="no-referrer">' : ''); };
 
 // ---------- THE DAY AS A DIAL: the ground line closed into a circle, 7 AM to 7 PM, open at the bottom ----------
 const dial = ({ inner, at, S: S0 = [], big, small, dark }) => {
@@ -136,15 +155,15 @@ const paintPnl = (fresh = false) => {
 const openPnl = (k, o = {}) => { S.pnl = { k, ...o }; paintPnl(true); deep(); }, closePnl = () => { if (!S.pnl) return false; S.pnl = null; paintPnl(); deep(); return true; };
 // a choice in a panel: words, what it means, its icon on the right
 const choice = (h, p, a, d, i = 'right', cl = '') => '<button class="row"' + U.act(a, d) + '><div><h3 class="' + cl + '">' + h + '</h3>' + (p ? '<p>' + p + '</p>' : '') + '</div>' + (i ? ic(i) : '') + '</button>';
-// drag a panel down by its top edge and it goes
-if (!BG) { let y0 = null, sh = null; addEventListener('touchstart', e => { sh = e.target.closest?.('#pnl .sheet'); y0 = sh && sh.scrollTop <= 0 && e.touches[0].clientY - sh.getBoundingClientRect().top < 64 ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchmove', e => { if (y0 == null) return; sh.style.transform = 'translateY(' + Math.max(0, e.touches[0].clientY - y0) + 'px)'; }, { passive: true }); addEventListener('touchend', e => { if (y0 == null) return; const d = e.changedTouches[0].clientY - y0; y0 = null; if (d > 90) closePnl(); else if (sh) sh.style.transform = ''; }, { passive: true }); }
+// drag a panel down by its top edge and it goes (3.4: on its side the panel is at the right, so it's dragged right, by its left edge)
+if (!BG) { let y0 = null, sh = null, sx = false, v0 = 0; const at = t => (sx ? t.clientX : t.clientY); addEventListener('touchstart', e => { sh = e.target.closest?.('#pnl .sheet'); sx = onSide(); const r = sh?.getBoundingClientRect(), t = e.touches[0]; v0 = t.clientY; y0 = sh && (sx ? t.clientX - r.left < 64 : sh.scrollTop <= 0 && t.clientY - r.top < 64) ? at(t) : null; }, { passive: true }); addEventListener('touchmove', e => { if (y0 == null) return; const t = e.touches[0], d = at(t) - y0; if (sx && Math.abs(t.clientY - v0) > Math.max(12, d)) { y0 = null; sh.style.transform = ''; return; } sh.style.transform = (sx ? 'translateX(' : 'translateY(') + Math.max(0, d) + 'px)'; }, { passive: true }); addEventListener('touchend', e => { if (y0 == null) return; const d = at(e.changedTouches[0]) - y0; y0 = null; if (d > 90) closePnl(); else if (sh) sh.style.transform = ''; }, { passive: true }); }
 // a word like "drive-in" stays in one piece at the end of a line: its hyphen becomes the kind that doesn't break
 const keepWhole = root => { for (const e of root.querySelectorAll('h1, h2, h3, h4, .big, .say')) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (t.data.includes('-')) { const n = t.data.replace(/([A-Za-z]{2,12})-(?=[A-Za-z]{2,8}\b)/g, '$1\u2011'); if (n !== t.data) t.data = n; } }
   for (const e of root.querySelectorAll('.st p, .para')) if (/\bI-\d/.test(e.textContent)) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (/\bI-\d/.test(t.data)) t.data = t.data.replace(/\bI-(?=\d)/g, 'I\u2011'); } };   // a highway's name stays whole, too
 // 3.2.1: a page with a bar at its foot keeps room for it as tall as it really is (two rows, big text, the phone's own gesture bar): --barh, in app.css
-const barFit = b => { const h = b.offsetHeight; if (h) b.parentElement?.style.setProperty('--barh', h + 'px'); }, barOn = new Map();
+const barFit = b => { const h = b.offsetHeight; if (h) b.closest('.pg')?.style.setProperty('--barh', h + 'px'); }, barOn = new Map();
 const barRO = typeof ResizeObserver === 'function' ? new ResizeObserver(L => { for (const x of L) barFit(x.target); }) : null;
 // the page's hue, on the tabs, the clock's backing and the panels too; and the room its bar needs
 const tint = root => { keepWhole(root === SHEET ? PANEL : VIEW); const p = (root === SHEET ? PANEL : VIEW).querySelector('.pg'); if (!p) return; root.style.setProperty('--h', p.dataset.h); root.style.setProperty('--c', p.dataset.c);
-  const b = p.querySelector(':scope > .bar'), was = barOn.get(root); if (was && was !== b) barRO?.unobserve(was); barOn.set(root, b);
+  const b = p.querySelector(':scope > .bar, :scope > .pgl > .bar'), was = barOn.get(root); if (was && was !== b) barRO?.unobserve(was); barOn.set(root, b);
   if (b) { if (!p.classList.contains('tshow')) p.classList.add('barred'); barFit(b); if (b !== was) barRO?.observe(b, { box: 'border-box' }); } };   // barred: also a page that made its bar by hand (the dial's)

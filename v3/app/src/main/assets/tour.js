@@ -62,6 +62,7 @@ const TIPS = [
   { id: 'c-step', s: 'checkin', q: '#panel .steps, #panel .dds', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
   { id: 'o-say', s: 'outing', q: '#panel .in .say', t: 'Leave on time', x: 'It counts down to leaving, and moves along with you: drive, park, in, home.' },
   { id: 'o-pack', s: 'outing', q: '#panel [data-act=opack]', w: 'his', t: 'Check things off', x: 'For your little one’s age and the weather. Tap what’s in the bag.' },
+  { id: 'o-leave', s: 'outing', q: '#panel [data-act=oleave]', w: 'his', t: 'Leave at another time', x: 'Tap the time to leave earlier or later.' },
   { id: 'o-late3', s: 'outing', q: '#panel [data-act=olate]', w: 'his', t: 'Running late?', x: 'One tap moves everything 10 minutes.' },
   { id: 'f-days3', s: 'offdays', q: '#panel [data-act=oplan]', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” finds one outing. “Keep it free” says it’s open on purpose, and the reminder goes.' },
   { id: 'r-ten3', s: 'rate', q: '#panel .slide', w: 'his', t: 'One drag, 1 to 10', x: 'Then a few quick taps for next time. What you liked comes up more, and busier or quieter moves the guess.' },

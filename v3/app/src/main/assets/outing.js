@@ -55,6 +55,23 @@ const traditions = () => {
 // (rule 4: the app remembers), "10 min late" moves it all, and We're leaving opens directions. Packing, tickets, notes and How was it stay
 const goesTo = pl => { const o = srcOf(pl); return o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; };   // where Directions goes: '' for something with no place yet
 const leaveAt = pl => { const lv = leaveOf(pl); return lv == null ? null : lv + (pl.late ?? 0); };
+// 3.5: leave at another time. An event keeps its start, so leaving earlier or later only moves when you get there (pl.late, in minutes, now
+// also below 0: 2.13.2 reads it the same way); a place moves with its plan, as "10 min late" always did. All that reads leaveAt follows
+const setLeave = (pl, m) => {
+  const was = leaveAt(pl); m = Math.round(m / 5) * 5; if (was == null || pl.gone || m === was || m < 0 || m > 1435) return 0; const d = m - was;
+  if (pl.src === 'idea') { const e = endOf(pl); pl.start += d; pl.end = e + d; } else { pl.late = (pl.late ?? 0) + d; if (!pl.late) delete pl.late; }
+  reCal(pl); savePlans(); return d;
+};
+const lvKeep = pl => ({ start: pl.start, end: pl.end, late: pl.late });
+const lvBack = (pl, o) => { pl.start = o.start; pl.end = o.end; if (o.late) pl.late = o.late; else delete pl.late; reCal(pl); savePlans(); paint(); };
+const lvCommit = (pl, m) => { const o = lvKeep(pl); if (!setLeave(pl, m)) return; paint(); toast('Leave at ' + D.hm(leaveAt(pl)), 'Undo', () => lvBack(pl, o)); };
+// what leaving at m means: for an event, when you get there against its start; for a place, the visit it moves, against the nap and bed
+const lvSay = (pl, m) => {
+  const dr = driveOf(pl), d = m - leaveAt(pl);
+  if (pl.src !== 'idea') { const at = m + dr, gap = pl.start - at; return 'There at ' + hmB(at) + ', ' + (gap >= 10 ? durSay(gap) + ' before it starts.' : gap >= 0 ? 'right before it starts.' : durSay(-gap) + ' after it starts.'); }
+  const s = pl.start + d, e = endOf(pl) + d, home = e + dr, kid = little(), [n0, n1] = kid ? NAP(pl.day) : [0, 0];
+  return 'There ' + span0(s, e) + (!kid ? '.' : home <= n0 ? ', home before the nap.' : s >= n1 && home <= BED() ? ', after the nap.' : home > BED() ? '. Home after bedtime.' : '. It runs into the nap.');
+};
 const thereBy = pl => pl.start + (pl.src === 'idea' ? 0 : pl.late ?? 0);   // a place moves with its plan; an event's start stays, so it's when you get there
 const openOuting = id => { const pl = S.plans[id]; if (!pl) return; S.out = { id }; openPage('outing'); };
 const coldFor = pl => { const w = IDS.dayWeather(S.wx, pl.day, today(), clock()); return !!w?.x && w.x.hi <= 7; };
@@ -113,7 +130,7 @@ const outingView = () => {
   else if (phase === 'before') {
     h = !isT ? (lv != null ? 'Leave at ' + hmS(lv) : 'Any time') : lv == null ? 'Any time today' : live ? leaveHead(D.msOf(t, lv)) : 'Time to leave';
     const p1 = !left ? U.Y('Everything’s packed.') : got ? 'You’ve packed ' + nw(got) + ' of ' + nw(pack.length) + ' things.' : U.N(cap(plur(left, 'thing'))) + ' to pack.', nx = isT && lv != null ? (dressAt > c && !pl.steps?.dress ? U.B((cold ? 'Coats are' : 'Shoes are') + ' next,') + ' at ' + hm0(dressAt) + '.' : c < lv ? 'Then out the door.' : 'You’d be there by ' + U.B(hmS(Math.max(by, c + dr))) + '.') : isT ? 'Go when it suits the nap.' : esc(dayAtSay(pl.day) + (to ? ', ' + (dr >= 55 ? durNum(dr) : dr + ' minutes') + ' away.' : '.'));
-    say = (isT ? p1 + ' ' + nx : nx + ' ' + p1) + (pl.late ? ' Moved ' + pl.late + ' minutes.' : '');
+    say = (isT ? p1 + ' ' + nx : nx + ' ' + p1) + (pl.late > 0 ? ' Moved ' + pl.late + ' minutes.' : pl.late < 0 ? ' Moved ' + -pl.late + ' minutes earlier.' : '');
   } else if (phase === 'drive') { const lm = pl.gone ? D.clockOf(pl.gone) - lv : 0; h = 'There by ' + hmS(Math.max(c + 1, D.clockOf(pl.gone) + dr)); say = (lm <= 5 ? U.Y('You left on time.') : 'You left ' + durSay(lm) + ' late, and that’s fine.') + (lot.x ? ' Park at ' + esc(lotName(lot.x)) + ', ' + esc(walkWords(lot.x.m)) + ' from the door.' : pl.lot ? ' Park at ' + esc(pl.lot.n) + '.' : ''); }
   else if (phase === 'parked') { const m = by - c; h = m > 1 ? 'Starts in ' + (m < 20 ? m + ' minutes' : durSay(m)) : 'It’s starting now'; say = (m > 1 ? U.Y('You’re early.') : 'Walk in when you’re ready.') + (lot.x ? ' It’s ' + esc(walkWords(lot.x.m)) + (lot.x.fee === 'free' ? ', and it’s free to park.' : '.') : tx.length ? ' Your tickets are ready.' : ' Take your time.'); }
   else { h = hm != null ? 'Home by ' + hmS(hm) : 'You’re out'; say = 'It ends at ' + hmS(end) + '. ' + U.B('Leaving early is fine,') + ' and a short trip still counts.'; }
@@ -128,7 +145,7 @@ const outingView = () => {
     if (lv != null) {
       if (ap) put(lv - 15, { t: hm0(lv - 15), i: 'phone', h: 'Open your tickets', p: 'In ' + esc(ap.n || 'their app') + ', once, so they load while you have signal.', r: tick(pl.steps?.tixapp, 'ostep', { k: 'tixapp' }, 'Opened your tickets'), c: pl.steps?.tixapp ? 'past' : '' });
       put(dressAt, { t: hm0(dressAt), i: 'smile', h: dress, p: car && kid ? 'Pajamas are fine.' : isT && dressAt > c ? esc(inMin(dressAt - c)) : '', r: tick(pl.steps?.dress, 'ostep', { k: 'dress' }, dress), c: pl.steps?.dress ? 'past' : '' });
-      put(lv, { t: hm0(lv), i: 'car', h: 'Leave home', hold: ['home'], p: !to ? 'That allows ' + dr + ' minutes. ' + (pl.src === 'invite' ? U.a('Add where it is', 'invedit', { p: pid }) : '') : esc(cap((dr >= 55 ? durNum(dr) : dr + ' minutes') + '’ drive.').replace(/min’ drive/, 'min drive').replace(/h’ drive/, 'h drive')) + (kid && dr >= 40 && Math.abs(lv - n0) <= 20 ? ' ' + U.Z('The nap is the drive.') + ' Keep the car quiet.' : kid && pl.start >= 0 && !car && napClash(pl.start, end, pl.day) ? ' If the nap runs late, leave anyway. ' + esc(cap(nm)) + ' can finish it in the car.' : '') });
+      put(lv, { t: '<u class="lvu">' + hm0(lv) + '</u>', open: ['oleave', { p: pid }], label: 'Leave at ' + D.hm(lv) + '. Change it', i: 'car', h: 'Leave home', hold: ['home'], p: !to ? 'That allows ' + dr + ' minutes. ' + (pl.src === 'invite' ? U.a('Add where it is', 'invedit', { p: pid }) : '') : esc(cap((dr >= 55 ? durNum(dr) : dr + ' minutes') + '’ drive.').replace(/min’ drive/, 'min drive').replace(/h’ drive/, 'h drive')) + (kid && dr >= 40 && Math.abs(lv - n0) <= 20 ? ' ' + U.Z('The nap is the drive.') + ' Keep the car quiet.' : kid && pl.start >= 0 && !car && napClash(pl.start, end, pl.day) ? ' If the nap runs late, leave anyway. ' + esc(cap(nm)) + ' can finish it in the car.' : '') });
       if (!car && !WEB && to) put(lv + dr, { t: hm0(lv + dr), i: 'parking', h: pl.lot ? 'Park at ' + esc(pl.lot.n) : 'Park', p: lot.x ? esc(lotSay(lot.x)) + '. ' + (lot.L.length > 1 ? U.a(cap(plur(lot.L.length - 1, 'other')) + ' close by', 'lots', { p: pid }) : '') : lot.first ? 'Closest: ' + esc(lotSay(lot.first).toLowerCase()) + '. ' + U.a('Pick where', 'lots', { p: pid }) : lot.L ? 'No public lots close by. ' + U.a('More on parking', 'lots', { p: pid }) : lot.st === 'busy' || !lot.st ? 'Finding parking near it…' : U.a('More on parking', 'lots', { p: pid }) });
     }
   } else {
@@ -152,9 +169,9 @@ const outingView = () => {
   const late = U.btn('10 min late', 'olate', { p: pid }, { i: 'clock' }), go1 = (w, a, i) => U.gold(w, a, { p: pid }, { i }), dir = to || pl.lot?.at ? U.btn('Directions', 'odir', { p: pid }, { i: 'go' }) : '';
   const bar = phase === 'done' ? (pl.src === 'invite' ? go1('Done', 'odone', 'check') : pl.score != null ? U.btn('Our year', 'year', null, { i: 'star', c: 'w1' }) : U.btn('Not now', 'ratex', { p: pid }) + go1('How was it?', 'rateit', 'star')) : phase === 'before' ? (isT && lv != null ? late + go1('We’re leaving', 'ogo', 'car') : to ? U.btn('Directions', 'odir', { p: pid }, { i: 'go', em: minsShort(dr), c: 'w1' }) : '') : phase === 'drive' ? dir + go1('We’ve parked', 'opark', 'parking') : phase === 'parked' ? (tx.length ? U.btn(tx.length > 1 ? 'Tickets' : 'Ticket', 'tixin', { p: pid }, { i: 'ticket' }) : dir) + go1('We’re in', 'oin', 'check') : (tx.length ? U.btn(tx.length > 1 ? 'Tickets' : 'Ticket', 'tixin', { p: pid }, { i: 'ticket' }) : '') + go1('Heading home', 'ohome', 'home');
   const g = groundOf(pl.day), outS = lv == null ? [] : [[phase === 'before' ? lv : Math.min(lv, D.clockOf(pl.gone ?? D.msOf(pl.day, lv))), hm, phase === 'done' ? 'dn' : 'ink']], outW = lv == null ? '' : phase === 'before' ? (isT ? 'Out until ' + hmN(hm) : 'Out ' + hmN(lv) + ' to ' + hmN(hm)) : phase === 'drive' ? 'There by ' + hmN(Math.max(c + 1, D.clockOf(pl.gone) + dr)) : phase === 'done' ? 'Out for ' + durSay(hm - lv) : 'Home by ' + hmN(hm);
-  return U.page(ground({ H: 232, sag: 28, hold: pl.day, inner: sceneOf(art, 232), S: [...g.S.filter(x => x[2] !== 'ink'), ...outS], marks: [...(outW ? [[(lv + hm) / 2, outW, 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help(), o.r ? U.rb('share', 'share', { id: o.r.id }, 'Share it') : ''], { l: 'x' }) }) +
-    '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'gift') + '<span>' + esc(pl.title + (where ? ' at ' + where : '')) + '</span></div><h1 style="margin-top:5px"' + (live ? ' data-leave="' + D.msOf(t, lv) + '"' : '') + '>' + esc(h) + '</h1><p class="say" style="margin-top:9px">' + say + '</p></div>' + U.line(L, 'margin-top:32px') +
-    (tips && phase !== 'done' ? '<div class="in" style="margin-top:28px"><p class="para">' + tips + '</p></div>' : '') + '<div class="in" style="margin-top:36px">' + U.rows(rows) + '</div>' + U.bar(bar), { art, cls: 'barred' });
+  const H = sideH(232, 220); return U.page([ground({ H, sag: 28, hold: pl.day, inner: sceneOf(art, H), S: [...g.S.filter(x => x[2] !== 'ink'), ...outS], marks: [...(outW ? [[(lv + hm) / 2, outW, 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help(), o.r ? U.rb('share', 'share', { id: o.r.id }, 'Share it') : ''], { l: 'x' }) }) +
+    '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'gift') + '<span>' + esc(pl.title + (where ? ' at ' + where : '')) + '</span></div><h1 style="margin-top:5px"' + (live ? ' data-leave="' + D.msOf(t, lv) + '"' : '') + '>' + esc(h) + '</h1><p class="say" style="margin-top:9px">' + say + '</p></div>', U.line(L, 'margin-top:32px') +
+    (tips && phase !== 'done' ? '<div class="in" style="margin-top:28px"><p class="para">' + tips + '</p></div>' : '') + '<div class="in" style="margin-top:36px">' + U.rows(rows) + '</div>'], { art, cls: 'barred', bar: U.bar(bar) });
 };
 // the page keeps up with the clock while it's open (not while a panel is, or something's being typed)
 let outMin = -1; if (!BG) setInterval(() => { if (document.visibilityState !== 'visible' || S.info !== 'outing' || S.pnl) return; const m = clock(); if (m !== outMin) { outMin = m; paintSheet(); } }, 10000);
@@ -162,7 +179,37 @@ PANELS.lots = ({ p }) => { const pl = S.plans[p]; return pl ? U.hd('Where to par
 PANELS.spot = ({ p }) => { const pl = S.plans[p]; return pl ? U.hd('Where did you park?') + '<label class="fld">' + ic('parking') + '<input id="ospot" type="text" maxlength="80" value="' + esc(pl.spot ?? '') + '" placeholder="Third row, by the big sign" autocomplete="off" enterkeyhint="done"></label><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Keep it', 'ospot', null, { i: 'check' }) + '</div>' : ''; };
 PANELS.outnote = ({ p }) => { const pl = S.plans[p], k = pl && rateKey(pl); return k ? U.hd('For next time') + '<p class="s" style="margin-top:-10px">It comes back on its page, before you go again.</p><textarea id="onote" rows="3" maxlength="500" placeholder="Parking, the best spot, what to bring" style="margin-top:12px">' + esc(S.notes[k] ?? '') + '</textarea><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Keep it', 'onote', null, { i: 'check' }) + '</div>' : ''; };
 PANELS.packadd = () => U.hd('What else is coming?') + '<label class="fld">' + ic('bag') + '<input id="packx" type="text" maxlength="40" placeholder="The blue blanket" autocomplete="off" enterkeyhint="done"></label><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Add it', 'packsave', null, { i: 'check' }) + '</div>';
+// the Leave at panel: one handle, the car, on the morning's line; the drive drawn after it, the start as a mark, the nap as a band
+const lvPct = (lo, hi, m) => (m - lo) / (hi - lo);
+const leaveSlide = (pl, lv, lo, hi) => {
+  const ev = pl.src !== 'idea', dr = driveOf(pl), kid = little(), [n0, n1] = kid ? NAP(pl.day) : [0, 0], pc = m => (lvPct(lo, hi, m) * 100).toFixed(2) + '%';
+  const band = (a, b, c) => { a = Math.max(a, lo); b = Math.min(b, hi); return b > a ? '<i class="' + c + '" style="left:' + pc(a) + ';width:' + ((b - a) / (hi - lo) * 100).toFixed(2) + '%"></i>' : ''; };
+  return '<div class="lvs" data-p="' + esc(pl.id) + '" data-lo="' + lo + '" data-hi="' + hi + '"><div class="big" aria-live="polite">Leave at ' + esc(hmS(lv)) + '</div><p class="s lvw">' + esc(lvSay(pl, lv)) + '</p>' +
+    '<div class="slide one"><div class="hl">' + (kid ? band(n0, n1, 'sg-nap') : '') + band(lv, lv + dr, 'sg-ink lvd') + (ev && pl.start > lo && pl.start < hi ? '<b class="lvt" style="left:' + pc(pl.start) + '"></b>' : '') + '</div>' +
+    '<input type="range" id="lvr" min="' + lo + '" max="' + hi + '" step="5" value="' + lv + '" aria-label="Leave at" aria-valuetext="' + esc(D.hm(lv)) + '"><em style="left:calc(7px + (100% - 14px) * ' + lvPct(lo, hi, lv).toFixed(4) + ')">' + ic('car') + '</em></div>' +
+    '<div class="winh" aria-hidden="true"><span>' + esc(hmS(lo)) + '</span><span>' + esc(hmS(hi)) + '</span></div></div>';
+};
+PANELS.leave = ({ p }) => {
+  const pl = S.plans[p], lv = pl && !pl.gone ? leaveAt(pl) : null; if (lv == null) return '';
+  const ev = pl.src !== 'idea', base = ev ? leaveOf(pl) : lv, lo = Math.max(0, Math.min(base - 90, lv)), hi = Math.min(1435, Math.max(base + 90, lv));
+  return U.hd('Leave at', ev && pl.late ? '<button' + U.act('lvusual', { p }) + '>Reset</button>' : '') + '<p class="s" style="margin-top:-10px">' + esc(pl.title + (ev && pl.start >= 0 ? ' starts at ' + hmB(pl.start) : '') + '. ' + cap(durSay(driveOf(pl))) + ' in the car.') + '</p>' +
+    leaveSlide(pl, lv, lo, hi) + '<p class="s lvo"><span class="tm"><u>Another time</u><input type="time" data-lvt="' + esc(p) + '" value="' + hhmm(lv) + '" aria-label="Leave at another time"></span></p><div class="foot">' + U.btn('Done', 'pnlx') + '</div>';
+};
+if (!BG) {
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'lvr') return; const box = e.target.closest('.lvs'), pl = box && S.plans[box.dataset.p]; if (!pl) return;
+    const m = +e.target.value, lo = +box.dataset.lo, hi = +box.dataset.hi, f = lvPct(lo, hi, m), d = box.querySelector('.lvd');
+    box.querySelector('.big').textContent = 'Leave at ' + hmS(m); box.querySelector('.lvw').textContent = lvSay(pl, m); e.target.setAttribute('aria-valuetext', D.hm(m));
+    box.querySelector('em').style.left = 'calc(7px + (100% - 14px) * ' + f.toFixed(4) + ')'; if (d) { d.style.left = (f * 100).toFixed(2) + '%'; d.style.width = (Math.max(0, Math.min(driveOf(pl), hi - m)) / (hi - lo) * 100).toFixed(2) + '%'; }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target, pl = t.id === 'lvr' ? S.plans[t.closest('.lvs')?.dataset.p] : t.dataset?.lvt ? S.plans[t.dataset.lvt] : null; if (!pl) return;
+    const m = t.id === 'lvr' ? +t.value : hhmmOf(t.value); if (m == null) return; lvCommit(pl, m);
+  });
+}
 const OUT_ACTS = {
+  oleave: b => { const pl = S.plans[b.dataset.p]; if (pl && !pl.gone && leaveAt(pl) != null) openPnl('leave', { p: pl.id }); },
+  lvusual: b => { const pl = S.plans[b.dataset.p]; if (pl) lvCommit(pl, leaveOf(pl)); },
   lots: b => openPnl('lots', { p: b.dataset.p }), spotset: b => { openPnl('spot', { p: b.dataset.p }); setTimeout(() => $('#ospot')?.focus(), 260); }, outnote: b => openPnl('outnote', { p: b.dataset.p }),
   packadd: () => { openPnl('packadd'); setTimeout(() => $('#packx')?.focus(), 260); }, packclear: () => { const pl = S.plans[S.out?.id]; if (!pl) return; delete pl.packX; pl.st = { ...pl.st, packed: packOf(pl).every(i => (pl.pack ?? []).includes(i.k)) }; savePlans(); paintSheet(); },
   packsave: () => { const pl = S.plans[S.out?.id], w = ($('#packx')?.value ?? '').trim().slice(0, 40); if (!pl || !w) { $('#packx')?.focus(); return; } pl.packX = [...(pl.packX ?? []), { k: 'x' + (now() % 1e8), t: cap(w) }].slice(-8); pl.st = { ...pl.st, packed: false }; savePlans(); closePnl(); paintSheet(); },
