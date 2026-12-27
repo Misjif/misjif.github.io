@@ -151,6 +151,7 @@ final class Designs {
     private static boolean has(List<EventsWidget.Line> L, int order) { for (EventsWidget.Line l : L) if (l.order == order) return true; return false; }
 
     private String skyNow() { return m.optBoolean("sky", true) ? EventsWidget.skyFile(m) : null; }
+    private boolean picking() { return EventsWidget.prefs(c).getBoolean("pick." + id, false); }   // 3.3: a tall one's filters are open: the rows over them make way
     private JSONObject ground() { return lead == null ? null : lead.optJSONObject("l"); }
     private int nowAt() { return lead != null && lead.optLong("d", today) != today ? -1 : clock; }   // the dot that says now, when the line is today's
 
@@ -186,8 +187,10 @@ final class Designs {
         return r;
     }
 
-    private float mailRow() { return Math.max(30, lh(15, false) + 11); }
-    private float openH(int n, boolean foot) { return 13 + 4 + Math.max(1, n) * mailRow() + (foot ? 38 : 8); }
+    private float mailRow() { return Math.max(30, lh(15, false) + 11); }   // the least an email's row needs
+    private float openH(int n, boolean foot) { return 13 + 4 + Math.max(1, n) * mailRow() + (foot ? 48 : 8); }   // 3.3: the foot is a finger tall (48), to touch
+    /** 3.3: what the emails' rows can have more of what's spare, up to a finger tall (48) each, so none is hard to touch where there's room. */
+    private float roomier(int n, float spare) { return Math.min(Math.max(0, spare), Math.max(1, n) * Math.max(0, 48 - mailRow())); }
     /** Whether there's room under them for when they shut: only once all of his emails fit (without it, the eye is by the first one). */
     private boolean footIn(float room) { return openH(mail.count, true) <= room || openH(fitOf(room, false), true) <= room && fitOf(room, false) >= mail.count; }
     /** As many of the emails as `room` holds (at least one), up to his pick. */
@@ -252,13 +255,14 @@ final class Designs {
             else if (op) { if (openH(Math.min(2, mail.count), false) + gap > room) { aside = true; room += leadH - 2; } foot = footIn(room - gap); n = fitOf(room - gap, foot); mailH = gap + openH(n, foot); }
             else mailH = gap + shut;
         } else if (rnd && op) { aside = true; room += leadH - 2; n = fitOf(room - 2, false); mailH = Math.min(room, 2 + openH(n, false)); }
-        int most = full ? (h >= 680 ? 3 : 2) : big ? 3 : mid ? 2 : low ? 0 : h < 250 ? 0 : 3; if (mail == null && wide && !low) most++;
+        int most = full ? (h >= 680 ? 3 : 2) : big ? 3 : mid ? 2 : low ? 0 : h < 250 ? 0 : 3; if (mail == null && wide && !low) most++; if (full && picking()) most = 0;
         float list = full ? 44 + 3 * 56 : 0; int fit = Math.max(0, Math.min(most, (int) Math.floor((room - mailH - list + 2) / rowH))), got = full ? rows(R.id.wrowsb, fit, rowH) : rows(R.id.wrows, fit, rowH); if (gold) show(R.id.offchip, false);
         if (off != null && wide && !gold) {   // the gold words beside the date only where both fit whole
             String gw = "Plan " + off.optString("w", "her") + " day off", dt = null; LocalDate ld = LocalDate.ofEpochDay(today); for (String t : new String[]{ld.format(TITLE), ld.format(SHORT)}) if (wd(t, da, true) + wd(gw, 14, true) + 28 <= left) { dt = t; break; }
             if (chipOn) { if (dt == null) show(R.id.offchip, false); else v.setTextViewText(R.id.title, dt); }
         }
         float spare = Math.max(0, room - mailH - list - got * rowH);
+        if (op && mailH > 0) { float more = roomier(n, spare); mailH += more; spare -= more; }
         // THE EMAILS
         if (slide) slide(leadH + Math.max(0, room), in); else { show(R.id.wleadrow, !aside); mailAt(mailH, low ? 2 : gap, w - 36, n, foot); }
         show(R.id.wround, rnd && !op); if (rnd && !op) { v.removeAllViews(R.id.wround); v.addView(R.id.wround, round(58)); }
@@ -297,7 +301,8 @@ final class Designs {
         if (most == 0) { S = new ArrayList<>(); used = 0; } L = S;
         v.removeAllViews(R.id.wstops); for (int i = 0; i < L.size(); i++) v.addView(R.id.wstops, stop(L.get(i), i, L.size(), stopH, last, brief && i == L.size() - 1, small && i == L.size() - 1 && mail != null && !op)); show(R.id.wstops, !L.isEmpty()); v.setViewVisibility(R.id.wdotl, L.isEmpty() ? View.INVISIBLE : View.VISIBLE); v.setInt(R.id.wdotl, "setColorFilter", 0x4DFFFFFF);
         float spare = have - used; int got = 0;
-        if (!small) { int fit = Math.max(0, Math.min(3, (int) Math.floor((spare - 4) / rowH))); got = rows(full ? R.id.wrowsb : R.id.wrows, fit, rowH); spare = Math.max(0, spare - got * rowH); show(R.id.wrows, !full); }
+        if (!small) { int fit = full && picking() ? 0 : Math.max(0, Math.min(3, (int) Math.floor((spare - 4) / rowH))); got = rows(full ? R.id.wrowsb : R.id.wrows, fit, rowH); spare = Math.max(0, spare - got * rowH); show(R.id.wrows, !full); }
+        if (op && !small && mailH > 0) { float more = roomier(n, spare); mailH += more; spare -= more; }
         float air = small ? 0 : Math.min(spare, 44); if (!small) v.setViewPadding(R.id.whead, 0, 0, 0, px(air));   // what's left shows more of the painting
         if (small) { show(R.id.mslot, op); v.removeAllViews(R.id.mslot); if (op) v.addView(R.id.mslot, emails(in, room, n, foot, false)); show(R.id.wround, mail != null && !op); v.removeAllViews(R.id.wround); if (mail != null && !op) v.addView(R.id.wround, round(50)); }
         else mailAt(mailH, gap, in, n, foot);
@@ -365,15 +370,15 @@ final class Designs {
         // UNDER IT: two rows (or the emails), then the five buttons
         float room = h - box - 6 - pad, rowH = 34 * Math.max(1, fs * .92f), list = full ? 44 + 3 * 56 : 0; boolean five = !strip; int n = 0; boolean foot = false; float mailH = 0;
         if (op && !strip) { float have = room - fiveH - list; five = have >= gap + openH(Math.max(1, mail.count), true); float r1 = five ? have : room - list; foot = footIn(r1 - gap); n = fitOf(r1 - gap, foot); mailH = gap + openH(n, foot); }
-        int fit = strip ? 0 : Math.max(0, Math.min(full ? 2 : 3, (int) Math.floor((room - (five ? fiveH : 0) - mailH - list + 2) / rowH))); rows(full ? R.id.wrowsb : R.id.wrows, fit, rowH); show(R.id.wrows, !full); if (strip) show(R.id.offchip, false);
+        int fit = strip ? 0 : Math.max(0, Math.min(full ? (picking() ? 0 : 2) : 3, (int) Math.floor((room - (five ? fiveH : 0) - mailH - list + 2) / rowH))), got = rows(full ? R.id.wrowsb : R.id.wrows, fit, rowH); show(R.id.wrows, !full); if (strip) show(R.id.offchip, false);
         if (op && strip) { show(R.id.wbody, false); return dialEmails(box, rc); }
-        show(R.id.mlist, false); show(R.id.mslot, false); v.removeAllViews(R.id.mslot); if (op && !strip) { show(R.id.mslot, true); v.setViewPadding(R.id.mslot, 0, px(gap), 0, px(five ? gap : 0)); v.addView(R.id.mslot, emails(w - 36, mailH - gap, n, foot, false)); }
+        show(R.id.mlist, false); show(R.id.mslot, false); v.removeAllViews(R.id.mslot); if (op && !strip) { mailH += roomier(n, room - (five ? fiveH : 0) - mailH - list - got * rowH); show(R.id.mslot, true); v.setViewPadding(R.id.mslot, 0, px(gap), 0, px(five ? gap : 0)); v.addView(R.id.mslot, emails(w - 36, mailH - gap, n, foot, false)); }
         show(R.id.fslot, five); v.setViewPadding(R.id.fslot, 0, 0, 0, px(full ? 8 : 0)); v.removeAllViews(R.id.fslot); if (five) v.addView(R.id.fslot, five(fl)); show(R.id.wbody, !strip); tallList(full);
         return v;
     }
     /** A short dial, opened: the emails take the place of the weather and what comes first, beside the clock. */
     private RemoteViews dialEmails(float box, float rc) {
-        show(R.id.wx, false); show(R.id.wlead, false); show(R.id.wround, true); v.removeAllViews(R.id.wround); float hh = Math.min(box - 14, openH(Math.max(1, mail.count), true)); boolean foot = footIn(box - 14); v.addView(R.id.wround, emails(rc, hh, fitOf(box - 14, foot), foot, false));
+        show(R.id.wx, false); show(R.id.wlead, false); show(R.id.wround, true); v.removeAllViews(R.id.wround); boolean foot = footIn(box - 14); int n = fitOf(box - 14, foot); float hh = Math.min(box - 14, openH(n, foot) + roomier(n, box - 14 - openH(n, foot))); v.addView(R.id.wround, emails(rc, hh, n, foot, false));
         return v;
     }
     private RemoteViews goButton() {
@@ -426,7 +431,8 @@ final class Designs {
         if (op) { boolean foot = footIn(hh); v.addView(R.id.sqopen, emails(in, hh, fitOf(hh, foot), foot, false)); return v; }
         boolean on = mail != null && mail.access, lit = on && mail.fresh > 0, corner = on && "corner".equals(mail.how);
         v.setImageViewBitmap(R.id.sqpic, cover(in, hh, 18, lit)); v.setInt(R.id.sqi, "setColorFilter", lit ? GOLD : INK);
-        v.setTextViewText(R.id.sqt, mail == null ? "Emails are off" : count()); size(R.id.sqt, ls); show(R.id.sqo, !corner); show(R.id.sqe, corner);
+        String words = mail == null ? "Emails are off" : count(); float room = in - 66, tw = wd(words, ls, true);   // on one line where it can be: a little smaller first
+        v.setTextViewText(R.id.sqt, words); size(R.id.sqt, tw > room ? Math.max(13, ls * room / tw) : ls); show(R.id.sqo, !corner); show(R.id.sqe, corner);
         v.setTextViewText(R.id.sqo, on ? "Open" : mail != null && mail.gneed ? "Sign in" : "Turn them on"); size(R.id.sqo, ls); v.setTextColor(R.id.sqo, on ? SOFT : GOLD);
         if (!on) { v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.openPage(c, "mail")); v.setContentDescription(R.id.sqshut, mail == null ? "Emails are off. Opens the app to turn them on." : mailSay()); }
         else if (corner) { v.setOnClickPendingIntent(R.id.sqe, EventsWidget.mailCover(c, true)); v.setContentDescription(R.id.sqe, "Show the emails"); v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.mailCover(c, null)); v.setContentDescription(R.id.sqshut, mailSay() + "The corner button shows them."); }

@@ -64,6 +64,7 @@ public class EventsWidget extends AppWidgetProvider {
     private static final String[] FKEY = {"all", "free", "tots", "saved", "away", "weekend", "k0", "k1", "k2", "k3", "k4", "k5"};
     private static final String[] FLAB = {"All", "Free", "Ages 0–3", "Saved", "Day trips", "Weekend", "Storytime", "Shows", "Holiday", "Make & learn", "Get moving", "Family fun"};
     private static final int[] PICKS = {R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5, R.id.p6, R.id.p7, R.id.p8, R.id.p9, R.id.p10, R.id.p11};
+    private static final int[] PICKF = {R.id.pf0, R.id.pf1, R.id.pf2, R.id.pf3, R.id.pf4, R.id.pf5, R.id.pf6, R.id.pf7, R.id.pf8, R.id.pf9, R.id.pf10, R.id.pf11};   // 3.3: each one's frame, a finger tall, takes the tap
     private static final String[] ACT = {"", "low", "medium", "high"};
     static int fIndex(String f) { for (int k = 0; k < FKEY.length; k++) if (FKEY[k].equals(f)) return k; return 0; }
     static boolean fits(JSONObject e, String f) {
@@ -735,7 +736,7 @@ public class EventsWidget extends AppWidgetProvider {
         int fi = fIndex(filt); boolean on = fi > 0 || picking;
         v.setTextViewText(R.id.listt, fi > 0 ? "The next three weeks" : "Also today");
         v.setTextViewText(R.id.filtt, FLAB[fi]);
-        v.setInt(R.id.filt, "setBackgroundResource", on ? R.drawable.w_chip_on : R.drawable.w_chip);
+        v.setInt(R.id.filtc, "setBackgroundResource", on ? R.drawable.w_chip_on : R.drawable.w_chip);   // 3.3: the chip itself; its frame (filt) takes the tap
         v.setTextColor(R.id.filtt, on ? ON : INK); v.setInt(R.id.filti, "setColorFilter", on ? ON : INK);
         v.setContentDescription(R.id.filt, "Showing " + (fi == 0 ? "all events" : FLAB[fi]) + ". Change the filter");
         v.setOnClickPendingIntent(R.id.filt, mine(c, PICK, id, 0));
@@ -743,7 +744,7 @@ public class EventsWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.picker, mine(c, PICK, id, 1));   // a tap between the filters closes the list
             for (int k = 0; k < PICKS.length; k++) {
                 v.setTextViewText(PICKS[k], FLAB[k]); v.setInt(PICKS[k], "setBackgroundResource", k == fi ? R.drawable.w_chip_on : R.drawable.w_chip);
-                v.setTextColor(PICKS[k], k == fi ? ON : INK); v.setContentDescription(PICKS[k], "Filter: " + FLAB[k] + (k == fi ? ", on" : "")); v.setOnClickPendingIntent(PICKS[k], mine(c, FILTER, id, k));
+                v.setTextColor(PICKS[k], k == fi ? ON : INK); v.setContentDescription(PICKF[k], "Filter: " + FLAB[k] + (k == fi ? ", on" : "")); v.setOnClickPendingIntent(PICKF[k], mine(c, FILTER, id, k));
             }
         }
         List<RemoteViews> rows = new ArrayList<>(); List<Tap> taps = new ArrayList<>(); List<Long> keys = new ArrayList<>();

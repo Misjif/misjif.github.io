@@ -29,7 +29,7 @@
     <!-- where there's no room under them: the eye that covers them again -->
     <ImageView
         android:id="@+id/meye"
-        android:layout_width="44dp"
+        android:layout_width="48dp"
         android:layout_height="match_parent"
         android:contentDescription="@string/w_cover"
         android:paddingStart="16dp"

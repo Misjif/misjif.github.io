@@ -91,7 +91,7 @@ const ideaSheet = id => {
     L.push(...calStopsOf(v, p.n), ...napStopsOf(v)); put(leaveStopOf(v, { out, planned: going, note: plan?.lot ? 'Park at ' + esc(plan.lot.n) + '.' : '' }));
     put({ at: v.lv + v.dr + .1, t: hm0(Math.max(v.lv + v.dr, v.s - 10)), i: 'pin', h: esc(where.where || street.split(',')[0] || p.area), p: [esc(where.where ? dotted(street) : dotted(street.split(',').slice(1).join(',').trim() || p.area.split(/,\s*/).filter(x => !street.toLowerCase().includes(x.toLowerCase())).join(', ').replace(/^((?:South|North)?(?:east|west)|North|South|East|West)$/i, m => 'The ' + m.toLowerCase() + ' side of town'))), p.park ? esc(dotted(p.park)) : '', take(['go'])].filter(Boolean).join(' ') });
     if (v.set > v.lv && v.set < v.hm && !inside) put({ at: v.set, t: hm0(v.set), i: 'sunset', h: 'Dark', p: '' }); put(homeStopOf(v));
-    put({ at: v.s, t: hm0(v.s), t2: 'to ' + (v.e === 720 ? 'noon' : hmB(v.e)), i: p.cat.icon, big: esc(dotted(what1 || p.what)), p: who + (crowdy ? ' ' + crowdy : ''), p2: [what1 ? esc(what2) : '', take(['wear', 'rules', 'kids'])].filter(Boolean).join(' '), x: hrs, c: 'on' });
+    put({ at: v.s, t: hm0(v.s), t2: 'to ' + hmN(v.e), i: p.cat.icon, big: esc(dotted(what1 || p.what)), p: who + (crowdy ? ' ' + crowdy : ''), p2: [what1 ? esc(what2) : '', take(['wear', 'rules', 'kids'])].filter(Boolean).join(' '), x: hrs, c: 'on' });
     L.sort((x, y) => x.at - y.at); oneNow(L); const z = L[L.length - 1]; if (!/end/.test(z.c ?? '')) z.c = (z.c ?? '') + ' end'; for (const s of L.slice(0, -1)) s.c = (s.c ?? '').replace(/\bend\b/, '');
     h += U.line(L, 'margin-top:36px');
   } else {

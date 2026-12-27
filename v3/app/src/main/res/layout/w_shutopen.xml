@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 3.2: the shutter, open: its slats folded at the top, the newest one to three emails, and when it covers them again (the eye does it now) -->
+<!-- 3.2: the shutter, open: what covers them gathered at the top (Shutter.fold), the newest one to three emails, and when it covers them again
+     (the eye does it now). 3.3: the foot is a finger tall (48), and the rows get as tall where there's room -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mopen"
     android:layout_width="match_parent"
@@ -25,7 +26,7 @@
     <LinearLayout
         android:id="@+id/mfoot"
         android:layout_width="match_parent"
-        android:layout_height="38dp"
+        android:layout_height="48dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="14dp"
