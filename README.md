@@ -8,7 +8,7 @@ What there is to do with kids in Lexington, Kentucky, as a real Android app: Lex
 
 **What's coming:** [v3/plan](v3/plan/README.md) has every part planned step by step, with its pictures: the options menu, the widget, the icon, the lock screen, and the rest.
 
-**For whoever continues:** [PLAN.md](PLAN.md) has the history, the status, and how to build, sign and release. [v3/DESIGN.md](v3/DESIGN.md) has the rules of how 3.0 looks.
+**For whoever continues:** start with [getting up to speed](v3/plan/README.md#before-you-start-getting-up-to-speed-without-reading-everything): what to read first, and what not to. [PLAN.md](PLAN.md) has the history, the status, and how to build, sign and release. [v3/DESIGN.md](v3/DESIGN.md) has the rules of how 3.0 looks.
 
 ## What is where
 

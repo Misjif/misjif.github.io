@@ -6,7 +6,23 @@ The owner asked for this on 25 December 2026, 22:19: "Save all of this, every ta
 
 <img src="pictures/screens/settings-front.jpg" width="175" alt="The options menu"> <img src="pictures/screens/widget-dial.jpg" width="175" alt="The dial widget"> <img src="pictures/screens/lock-screen-morning.jpg" width="175" alt="The lock screen"> <img src="pictures/screens/icon-held.jpg" width="175" alt="Holding the icon">
 
-**Contents:** [The parts](#the-parts) · [The order](#the-order) · [What waits on the owner](#what-waits-on-the-owner) · [What he asked for](#what-he-asked-for) · [How to build a part](#how-to-build-a-part) · [The rules](#the-rules) · [What's in this folder](#whats-in-this-folder)
+**Contents:** [Getting up to speed](#before-you-start-getting-up-to-speed-without-reading-everything) · [The parts](#the-parts) · [The order](#the-order) · [What waits on the owner](#what-waits-on-the-owner) · [What he asked for](#what-he-asked-for) · [How to build a part](#how-to-build-a-part) · [The rules](#the-rules) · [What's in this folder](#whats-in-this-folder)
+
+## Before you start: getting up to speed without reading everything
+
+The app is about 1.4 MB of its own code, roughly three novels, and this plan and its history add most of another. Reading all of it costs millions of tokens and still doesn't fit in one mind: what's read first gets pushed out. (On 26 Dec 2026 nine helpers read every line at once: about 3 million tokens, for what the steps below give for a few percent of that.) A contractor taking over a house reads the blueprints and the punch list in full, and opens a wall only right before working on it. Do the same:
+
+1. **Read these in full, in this order** (about 100,000 tokens): the handoff page you were given (`START-HERE.md`, outside the repo), PLAN.md's Status table and Next, this page, the part of the plan you're about to build, and [`../DESIGN.md`](../DESIGN.md). PLAN.md's older history only when a question sends you there.
+2. **Check where things stand, without reading code:**
+   - `gh api 'repos/Misjif/misjif.github.io/releases?per_page=3' --jq '.[].tag_name'`: the newest release.
+   - `git log --oneline -5` on `family-events-android`: the branch should be that release, plus notes.
+   - `git fetch --depth 1 origin family-events-android-3-out && git show FETCH_HEAD:phone/test.txt | tail -1`: the last phone test ("… passed, 0 failed").
+3. **Map the code instead of reading it:** `node v3/tools/index.mjs` lists every top-level name in each file, with its line, in the order the page loads them (about 8,000 tokens). Each file's first lines say what it's for.
+4. **Read code only for the step at hand,** in full, right before changing it. To find something, search for its name first.
+5. **Let scripts check what scripts can.** The handoff's tools: `dup.sh` (a name defined twice), `scan.py` (private words), the stand-in phone (`t.sh 'step name'`), the widget drawn in seconds (`w.sh`). The phone test runs on GitHub. They cost nothing to run; read only their last lines.
+6. **Don't rediscover what's known.** The newest version's entry in PLAN.md says what was fixed and what's still open. Add to it.
+7. **Helpers only for separate, narrow jobs,** each given the exact files and the exact question, never "read everything".
+8. **Before the chat ends:** tick the boxes here, update PLAN.md's Status and Next and the handoff page, so the next chat starts from there.
 
 ## The parts
 
