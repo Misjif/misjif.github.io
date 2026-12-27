@@ -18,8 +18,9 @@
     <!-- 2.4: app icon shortcuts -->
     <string name="sc_pick">Pick for me</string>
     <string name="sc_pick_long">Pick something for the next open stretch</string>
-    <string name="sc_leave">Leave now</string>
-    <string name="sc_leave_long">Today’s outing: when to leave</string>
+    <!-- 3.3: today's plan, first when the icon is held (EventsWidget.shortcut): the time to leave, then the plan -->
+    <string name="sc_leave_at">Leave at %1$s</string>
+    <string name="sc_leave_for">Leave at %1$s for %2$s</string>
     <string name="sc_week">Plan the week</string>
     <string name="sc_week_long">Plan the week ahead</string>
     <string name="sc_link">Add from a link</string>

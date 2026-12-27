@@ -2,9 +2,10 @@
 // The page a shared event opens. 3.0: the app's own look: its painting, the answer in a sentence, how you get in and how you get there, and
 // the visit as a line. It reads the event from the link (after the #): when, where, the cost, when they're leaving (an invite). Add to your
 // calendar makes a calendar file here, in the browser.
-// Nothing is fetched and nothing is kept. Every value goes in as text, never as markup
+// Nothing is fetched and nothing is kept. Every value goes in as text, never as markup.
+// 3.5: the same script for e/ and each painting's page under it (e/party/): its pictures are found beside this script, inside e/
 (() => {
-  const ZONE = 'America/New_York', $ = document.getElementById('page');
+  const ZONE = 'America/New_York', $ = document.getElementById('page'), HERE = new URL('.', document.currentScript?.src || location.href);
   const ICON = {
     car: '<path d="M4.5 16.5v-4l1.9-4.6A2 2 0 0 1 8.3 6.6h7.4a2 2 0 0 1 1.9 1.3l1.9 4.6v4a1 1 0 0 1-1 1h-1.6v-1.5H7.1v1.5H5.5a1 1 0 0 1-1-1zM4.8 12.4h14.4M7.6 14.6h1M15.4 14.6h1"/>',
     go: '<path d="M20.5 3.5 3.8 10.2l7 3 3 7z"/>', web: '<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4z"/>',
@@ -40,7 +41,7 @@
   const sky = hour < 8 ? 'dawn-cloudy' : hour < 16 ? 'day-cloudy' : hour < 18 ? 'dusk-cloudy' : 'night-cloudy', [hh, cc] = HUE[art || (hour < 8 || (hour >= 16 && hour < 18) ? 'eve' : hour < 16 ? 'sky' : 'dark')];
   document.documentElement.style.setProperty('--h', hh); document.documentElement.style.setProperty('--c', cc);
   // THE PAGE
-  const top = el('div', 'top' + (art ? ' a-' + art : '')), img = el('img'); img.src = art ? '../art/' + art + '.webp' : '../sky/' + sky + '.webp'; img.alt = ''; img.decoding = 'async'; top.append(img, el('i', 'fade'));
+  const top = el('div', 'top' + (art ? ' a-' + art : '')), img = el('img'); img.src = new URL((art ? 'art/' + art : 'sky/' + sky) + '.webp', HERE).href; img.alt = ''; img.decoding = 'async'; top.append(img, el('i', 'fade'));
   const body = el('div', 'body'), k = el('p', 'k'); k.append(icon(inv ? 'mail' : 'share'), document.createTextNode(inv ? 'You’re invited' : 'Shared with you')); body.append(k, el('h1', null, T));
   const say = el('p', 'say');
   if (b != null) say.append(el('b', null, [rel(b), fmt(b, { weekday: 'long', month: 'long', day: 'numeric' }) + (allDay ? '' : ', ' + (f != null ? span(b, f).replace(' – ', ' to ') : hm(b)))].filter(Boolean).join(', ') + '.'));

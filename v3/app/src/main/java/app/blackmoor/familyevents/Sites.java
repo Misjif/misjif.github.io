@@ -235,7 +235,7 @@ final class Sites {
             while (c != null && c.moveToNext() && out.length() < 3000) {
                 if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED || c.getInt(6) == CalendarContract.Events.STATUS_CANCELED || ours.contains(String.valueOf(c.getLong(7)))) continue;
                 // also the app's own entries it no longer has the ids of (a new install, Clear everything): its name on them, or its line first
-                if (me.equals(c.getString(8)) || (!c.isNull(9) && c.getString(9).startsWith(CalWrite.MARK))) continue;
+                if (me.equals(c.getString(8)) || (!c.isNull(9) && CalWrite.marked(c.getString(9)))) continue;
                 JSONObject o = new JSONObject();
                 o.put("begin", c.getLong(0));
                 o.put("end", c.isNull(1) ? 0 : c.getLong(1));

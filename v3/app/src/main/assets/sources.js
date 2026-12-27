@@ -83,6 +83,21 @@ const FAILS = {
   net: ['The page didn’t answer', 'Check the link, or try again in a moment.'],
   full: ['That’s ' + MAXSRC + ' sources', 'Remove one to add another.'],
 };
+// CALENDARS NEAR YOU TO TRY, under the link: a tap on one does what pasting its link and reading it does (the same screens, the same
+// Add). One he has added (a source of his on the same site, at its address or above or below it) isn't listed. They weren't read from
+// here, only by the phone, so one may find nothing: it says so as a pasted link does, and offers its page in the browser.
+// [name, link, what it's good for, the page to open when the link is a calendar file]
+const SRCNEAR = [
+  ['Yodel Lexington community', 'https://events.yodel.today/lexington-ky/community', 'Library, museum and community events'],
+  ['LexArts calendar', 'https://www.lexarts.org/discover/eventscalendar', 'Kids’ theater and arts'],
+  ['Infinite Industries', 'https://infinite.industries/', 'Arts and culture, some for kids'],
+  ['Visit Berea', 'https://www.visitberea.com/events-calendar/', 'Berea’s events, some for families'],
+  ['Visit Woodford', 'https://www.visitwoodford.com/events/', 'Versailles and Midway'],
+  ['Visit Richmond', 'https://www.visitrichmondky.com/events/', 'Richmond and EKU family nights'],
+  ['Paris and Bourbon County', 'https://pariskytourism.com/events/list/?ical=1', 'Paris’s calendar', 'https://pariskytourism.com/events/list/'],
+];
+const srcSame = (a, b) => { try { const x = new URL(a), y = new URL(b), p = u => u.pathname.replace(/\/+$/, '') + '/'; return x.hostname.replace(/^www\./, '') === y.hostname.replace(/^www\./, '') && (p(x).startsWith(p(y)) || p(y).startsWith(p(x))); } catch { return false; } };
+const srcNear = () => SRCNEAR.filter(([, u]) => !S.srcs.some(x => [x.page, x.feed].some(v => v && srcSame(v, u))));
 const srcAddView = () => {
   const a = S.sa ?? { state: 'enter', url: '' }, box = x => '<div class="in" style="margin-top:22px">' + x + '</div>';
   if (a.state === 'reading') return U.plain('Looking for its events', box('<label class="fld">' + ic('web') + '<input type="url" value="' + esc(a.url) + '" disabled aria-label="The link"></label>') + '<div class="in" style="margin-top:28px"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div>', { say: 'It can take half a minute.' });
@@ -93,8 +108,10 @@ const srcAddView = () => {
       '<div class="in" style="margin-top:32px">' + (a.rk.length < a.ra.length ? kidsSw(!!a.kids, 'sakids', '', cap(nw(a.rk.length)) + ' of its ' + nw(a.ra.length) + ' say they’re for kids') + '<div style="height:14px"></div>' : '') + U.inp('Its name', '<input id="sa-name" type="text" maxlength="60" value="' + esc(a.name ?? f.name) + '" autocomplete="off">') + '<div style="margin-top:22px">' + U.note('Read with every refresh from now on. Your phone asks only for the page.', 'lock') + '</div></div>',
       { k: esc(cap(plur(n, 'event')) + ' in the next six weeks'), say: (own ? 'It has its own calendar, so it stays up to date.' : 'Its events page says when and where, so the app can read it.') + (dup ? ' ' + (dup >= n ? 'All of them are here already.' : cap(nw(dup)) + (dup === 1 ? ' is' : ' are') + ' here already.') : ''), art: n ? artOf(rows[0]) : 'page', b: U.btn('Another link', 'saback') + U.gold('Add this source', 'sasave', null, { i: 'check' }) });
   }
-  const bad = a.state === 'fail' ? FAILS[a.why] ?? FAILS.none : null;
-  return U.plain('Add a source', box(srcField(a.url)) + '<div class="in">' + SRCWORKS + srcSafe() + '</div>', { say: bad ? U.N(bad[0] + '.') + ' ' + esc(bad[1]) : 'A place whose events you’d like to see here.', b: U.btn('Paste', 'sapaste', null, { i: 'copy' }) + U.gold('Find its events', 'saread', null, { i: 'search' }) });
+  const bad = a.state === 'fail' ? FAILS[a.why] ?? FAILS.none : null, near = srcNear(), tried = bad && ['none', 'net'].includes(a.why) ? SRCNEAR.find(s => D.linkOf(s[1]) === a.url) : null, see = tried ? tried[3] ?? tried[1] : '';
+  return U.plain('Add a source', box(srcField(a.url)) + (see ? box(U.rows([U.row('Try its page in your browser', esc(D.hostOf(see)), { act: 'url', d: { url: see }, r: 'web' })])) : '') +
+    (near.length ? U.sec('Calendars near you to try', U.rows(near.map(([n, u, w]) => U.row(esc(n), esc(w), { act: 'sanear', d: { url: u } }))) + '<p class="s" style="margin-top:18px">Some calendars don’t allow apps to read them, so they aren’t here.</p>') : '') +
+    '<div class="in"' + (near.length ? ' style="margin-top:24px"' : '') + '>' + SRCWORKS + srcSafe() + '</div>', { say: bad ? U.N(bad[0] + '.') + ' ' + esc(bad[1]) : 'A place whose events you’d like to see here.', b: U.btn('Paste', 'sapaste', null, { i: 'copy' }) + U.gold('Find its events', 'saread', null, { i: 'search' }) });
 };
 // how many of a source's events the app already has (from another source): the ones that would show once
 const twinsOf = rows => { const g = D.twins([...S.events, ...rows], twinInfo, srcPri), mine = new Set(rows.map(r => r.id)), out = new Set(); for (const [id, x] of g) if (mine.has(id) !== mine.has(x.keep.id)) out.add(mine.has(id) ? id : x.keep.id); return out; };
@@ -129,6 +146,7 @@ const SRC_ACTS = {
   srcadd: () => { if (S.srcs.length >= MAXSRC) { toast('That’s ' + MAXSRC + ' sources: remove one first'); return; } S.sa = { state: 'enter', url: '' }; openPage('srcadd'); setTimeout(() => $('#sa-url')?.focus(), 300); },
   sapaste: async () => { let u = ''; try { u = String(A?.paste?.() ?? '').trim(); } catch { } if (!u) try { u = (await navigator.clipboard.readText()).trim(); } catch { } const l = D.linkOf(u); if (!l) { toast('No link to paste'); return; } const e = $('#sa-url'); if (e) e.value = l; },
   saread: () => { const e = $('#sa-url'); e?.blur(); srcRead(e?.value ?? S.sa?.url ?? ''); },
+  sanear: b => { const e = $('#sa-url'), u = b.dataset.url; if (e) { e.value = u; e.blur(); } srcRead(u); },   // a calendar near you: as if its link were pasted and read
   sakids: () => { if (!S.sa?.found) return; saName(); S.sa.kids = !S.sa.kids; paintSheet(); },
   saback: () => { S.sa = { state: 'enter', url: '' }; paintSheet(); setTimeout(() => $('#sa-url')?.focus(), 300); },
   sasave: () => srcSave(),

@@ -32,7 +32,7 @@ const widgetLeads = () => {
     const pls = plansOn(d).filter(p => !p.maybe && (d > t || p.start < 0 || endOf(p) > c)), when = w1(d);
     for (const p of pls) {
       const v = visitOf({ pl: p }), lv = p.start >= 0 ? leaveAt(p) : null, at = p.start < 0 ? '' : d === t ? hmB(p.start) : hmS(p.start), pl0 = p.place ? shortPlace(p.place) : '', own = !pl0 || p.src === 'idea' || saysPlace(p.title, pl0), nm = nameShort(p.title) + (own ? '' : ' at ' + pl0);
-      out.push({ k: 'plan', d, u: ms(d, p.start < 0 ? 1200 : endOf(p) + 10), lv: lv == null ? 0 : ms(d, lv), st: p.start >= 0 ? ms(d, p.start) : 0, hm: ms(d, v.hm), h: lv == null ? p.title : 'Leave at ' + hmS(lv), h2: 'Home by ' + hmS(v.hm), t: p.title, p: nm + (at ? (/\bat\b/i.test(nm) ? ', ' : '') + ' at ' + at : '').replace(/^, +/, ', '), ...shorter(p.title), w: when, pg: p.id, a: artFor(artOfPlan(p)), l: line(d, null) });
+      out.push({ k: 'plan', d, u: ms(d, p.start < 0 ? 1200 : endOf(p) + 10), lv: lv == null ? 0 : ms(d, lv), st: p.start >= 0 ? ms(d, p.start) : 0, hm: ms(d, v.hm), h: lv == null ? p.title : 'Leave at ' + hmS(lv), h2: 'Home by ' + hmS(v.hm), t: p.title, p: nm + (at ? (/\bat\b/i.test(nm) ? ', ' : '') + ' at ' + at : '').replace(/^, +/, ', '), ...shorter(p.title), ...(lv != null && d === t ? { nm } : {}), w: when, pg: p.id, a: artFor(artOfPlan(p)), l: line(d, null) });   // 3.3 nm: its name for holding the app's icon, "Storytime at Joseph-Beth"
     }
     if (pls.length) continue;
     if (keptFree(d)) { if (d === t && c < 1140) out.push({ k: 'rest', d, u: ms(d, 1140), h: 'Kept free', p: 'On purpose. Nothing to pack.', w: when, s: [{ t: ms(d, 0), u: ms(d, 1140), i: 'leaf', h: 'Kept free', p: 'On purpose. Nothing to pack.', any: 1 }], l: line(d, null) }); continue; }
@@ -111,8 +111,16 @@ const widgetModel = () => {
   const wp = weekPicks(), pk = o => ({ ...(o.u ? { u: o.u } : {}), w: pickDay(o.d), k: o.key, t: o.r ? o.r.title : o.p.n, ...shorter(o.r ? o.r.title : o.p.n), m: o.when ?? pickDay(o.d) + ' · ' + (o.p.area || ''), r: o.r ? '' : pickNote(o.p), ...(o.r ? { o: o.r.id } : { p: o.p.id }), d: o.d });
   const lead = widgetLeads(), week = { k: wkState().k, slots: WSLOTS.map(([slot, label]) => ({ s: slot, l: label ?? kidLabel(), c: wp[slot].map(pk) })) };
   return { v: 2, week, at: now(), data: S.at, unit: S.prefs.unit, clk: clockMode(), cal: !!S.cal, now: S.wx?.now ? { t: S.wx.now.t, g: D.skyOf(S.wx.now.code), light: S.wx.now.light, at: S.wxAt ?? 0 } : null, days, up, tips: widgetTips(), out: outingModel(), next: nextModel(), sky: S.prefs.wsky !== false, off: (L => L ? { n: L.length, w: hers(), d: L[0], t: !knownWork() ? 'The weekend’s open' : (herName() || 'She') + '’s off ' + (L[0] === t ? 'today' : L[0] === t + 1 ? 'tomorrow' : L[0] < t + 7 ? wdLong(L[0]) : monDay(L[0])) } : null)(S.prefs.woff === false ? null : offNudge()),
-    lead, pls: widgetPlans(), wks: widgetWeek(), opn: S.prefs.wopen === false ? [] : widgetOpen(), stops: Object.fromEntries([...new Set(lead.map(l => l.d).concat(t))].map(d => [d, widgetStops(d)])), dirs: widgetDirs(), alarm: S.prefs.walarm !== false, shut: wshutOf() };
+    lead, pls: widgetPlans(), wks: widgetWeek(), opn: S.prefs.wopen === false ? [] : widgetOpen(), stops: Object.fromEntries([...new Set(lead.map(l => l.d).concat(t))].map(d => [d, widgetStops(d)])), dirs: widgetDirs(), alarm: S.prefs.walarm !== false, shut: wshutOf(),
+    fence: S.prefs.wfence !== false, fenceHome: S.prefs.wfenceHome === true, bed: BED(), day: fenceDays(), dream: S.prefs.dream === true };
 };
+// 3.3: YOUR DAY ON THE FARM'S FENCE, for the moving wallpaper (SkyWallpaper, Fence.java), today's and tomorrow's (for a night the app isn't
+// opened): the hill's own stretches (groundOf), out and the nap, when it gets dark, and bed. Never a name, a title or a place: it's for the lock screen
+const fenceDays = () => [today(), today() + 1].map(d => {
+  const g = groundOf(d), [n0, n1] = NAP(d), kid = little(), S0 = [];
+  for (const [a, b, k] of g.S) { const nap = k === 'nap' || (k === 'dn' && kid && a === n0 && b === n1); if (nap || k === 'ink' || k === 'gh' || k === 'dn') S0.push([Math.round(a), Math.round(b), nap ? 'nap' : 'out']); }   // her shift (work) isn't on it
+  return { d, S: S0, dark: Math.round(g.dark ?? 0), bed: BED() };
+});
 // 3.3: the shutter's look, his pick (Settings, The widget): frost unless he picked another (Shutter.java draws them)
 const wshutOf = () => (['plain', 'curtain', 'night', 'slats'].includes(S.prefs.wshut) ? S.prefs.wshut : 'frost');
 // handed to the phone a moment after things settle; `wait` 0: now (the widget's picture in Settings is drawn from what the phone has)

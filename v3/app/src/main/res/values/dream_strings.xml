@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.4: On the counter, the screen saver (DayDream.java) -->
+<resources>
+    <!-- its name in Android's Screen saver settings, where he picks it -->
+    <string name="dream_name">Family Events</string>
+    <!-- TalkBack, after what's next says itself -->
+    <string name="dream_open">Opens it once the phone is unlocked.</string>
+</resources>

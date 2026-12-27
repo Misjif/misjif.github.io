@@ -41,6 +41,7 @@ const tixAdd = (pid, t) => {
   e.t = pl.title; e.d = pl.day; e.L.push({ at: now(), w: 'ticket', who: '', ...t });
   if (!tixSave()) { e.L.pop(); if (!e.L.length) delete S.tix[pid]; return false; }
   if (!pl.st?.booked) { pl.st = { ...pl.st, booked: true }; savePlans(); }   // saving one marks it booked (Plans, Your plan)
+  if (pl.cal) reCal(pl);   // 3.5: its calendar entry says the tickets are in the app (never what they are)
   return true;
 };
 const tixRemove = (pid, i) => {
@@ -49,6 +50,7 @@ const tixRemove = (pid, i) => {
   if (t.id) try { A.tixDrop(t.id); } catch { }
   if (!L.length) delete S.tix[pid];
   tixSave();
+  if (S.plans[pid]?.cal) reCal(S.plans[pid]);   // 3.5: the last one gone: its calendar entry stops saying so
 };
 // a plan that moved or was swapped (another day of it, Plan B): its tickets go with it
 const tixMove = (from, to) => {
@@ -56,6 +58,7 @@ const tixMove = (from, to) => {
   const e = S.tix[from], p = S.plans[to];
   S.tix[to] = { t: p?.title ?? e.t, d: p?.day ?? e.d, L: [...(S.tix[to]?.L ?? []), ...e.L] };
   delete S.tix[from]; tixSave();
+  if (p?.cal) reCal(p);   // 3.5: the plan they moved to says so in its calendar entry
 };
 // two months after their day, tickets go (their pictures too)
 const tixTidy = () => {

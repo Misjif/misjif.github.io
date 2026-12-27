@@ -1,8 +1,9 @@
-/* The page a shared event opens. 3.0: the app's own look: the painting, the page in its color, and the visit on a line */
-@font-face { font-family: In; src: url("../fonts/inter-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: In; src: url("../fonts/inter-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: In; src: url("../fonts/inter-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: InD; src: url("../fonts/display-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+/* The page a shared event opens. 3.0: the app's own look: the painting, the page in its color, and the visit on a line.
+   3.5: its own fonts, inside e/ (web/build.mjs copies them), so e/ can be updated without her app around it */
+@font-face { font-family: In; src: url("fonts/inter-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: In; src: url("fonts/inter-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: In; src: url("fonts/inter-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: InD; src: url("fonts/display-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 :root { --h: 240; --c: .042; --ink: #F5F6FB; --soft: #B4BACE; --ln: rgba(255, 255, 255, .22); --fill: linear-gradient(180deg, rgba(255, 255, 255, .135), rgba(255, 255, 255, .082)); color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: #14182B; background: oklch(.172 .03 var(--h)); }

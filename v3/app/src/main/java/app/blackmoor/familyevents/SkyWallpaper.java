@@ -1,5 +1,11 @@
 package app.blackmoor.familyevents;
 
+import android.app.KeyguardManager;
+import android.app.WallpaperManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -10,6 +16,7 @@ import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Rect;
 import android.graphics.Shader;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -34,6 +41,8 @@ import java.time.ZoneId;
  * moon cross the sky where they really are, in the moon's real phase (2.8, the formulas Now's sky uses), setting behind the far ridge;
  * rain and snow fall, as on Now. Light on the battery: about 12 frames a second (24 in rain or snow), nothing while it can't be seen,
  * and one frame a minute when Battery Saver is on or the phone asks for less motion. The lock screen's own clock sits over the sky.
+ * 3.3: your day on the farm's fence (Fence.java): a lantern for now, light for when you're out, violet for the nap, and no words. On the lock
+ * screen only, unless he says Home too (Android 14 and later can tell them apart; before that it's both or neither).
  */
 public class SkyWallpaper extends WallpaperService {
     private static final ZoneId LEX = ZoneId.of("America/New_York");
@@ -68,8 +77,19 @@ public class SkyWallpaper extends WallpaperService {
         private long picked;
         private String key = "", kind = "partly", phase = "day";
         private Bitmap scene, drift, driftFar, moon, rainNear, rainFar, snowNear, snowFar;
-        private float k = 1, driftAlpha = .5f, farAlpha = .36f, hy, litK = -1, coverS = 1, coverY0;
+        private float k = 1, driftAlpha = .5f, farAlpha = .36f, hy, litK = -1, coverS = 1, coverX0, coverY0;
         private boolean showSun, veiled, showMoon, pale, overcast;
+        // 3.3: THE FENCE, from the widget's model like the sky (the wallpaper can't read the page's own storage). It's drawn into a copy of the
+        // strip of the scene it lights (band, at bandY), in the once-a-minute look and only when that minute moved it; each frame lays the
+        // strip over the scene, so the 12 frames a second cost what they did
+        private Bitmap band;
+        private int bandY, fenceDark, fenceBed = Fence.B;
+        private JSONArray fenceS;   // today's stretches; null: the fence is off, or nothing's known about today, and it's only a fence
+        private boolean fenceHome, here = true;   // here: the screen this is drawn on may show it
+        private String fenceKey = "";
+        private final BroadcastReceiver unlocked = new BroadcastReceiver() {   // Android 14 and later: unlocked onto Home, where it may not show
+            @Override public void onReceive(Context c, Intent i) { if (fenceS == null) return; boolean was = here; here = where(); if (here != was && visible) frame(); }
+        };
         private RadialGradient sunGlow;
         private final Paint sunPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path lit = new Path();
@@ -82,11 +102,29 @@ public class SkyWallpaper extends WallpaperService {
         }
         private float r(int i, int n) { double v = Math.sin((i + 1) * 12.9898 * n) * 43758.5453; return (float) (v - Math.floor(v)); }
 
-        @Override public void onCreate(SurfaceHolder s) { super.onCreate(s); setOffsetNotificationsEnabled(false); }
+        @Override public void onCreate(SurfaceHolder s) {
+            super.onCreate(s); setOffsetNotificationsEnabled(false);
+            if (Build.VERSION.SDK_INT >= 34) try { registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_PRESENT), Context.RECEIVER_EXPORTED); } catch (RuntimeException ignored) { }   // the system's, sent from its lock screen
+        }
         @Override public void onSurfaceChanged(SurfaceHolder s, int f, int width, int height) { super.onSurfaceChanged(s, f, width, height); w = width; ht = height; key = ""; frame(); }
-        @Override public void onVisibilityChanged(boolean v) { visible = v; h.removeCallbacks(tick); if (v) { calmAt = 0; frame(); } }   // each showing looks at Battery Saver afresh
+        @Override public void onVisibilityChanged(boolean v) { visible = v; h.removeCallbacks(tick); if (v) { calmAt = 0; here = fenceS == null || where(); frame(); } }   // each showing looks at Battery Saver (and which screen it's on) afresh
         @Override public void onSurfaceDestroyed(SurfaceHolder s) { visible = false; h.removeCallbacks(tick); super.onSurfaceDestroyed(s); }
-        @Override public void onDestroy() { h.removeCallbacks(tick); free(); super.onDestroy(); }
+        @Override public void onDestroy() {
+            h.removeCallbacks(tick); free();
+            if (Build.VERSION.SDK_INT >= 34) try { unregisterReceiver(unlocked); } catch (RuntimeException ignored) { }
+            super.onDestroy();
+        }
+
+        /** 3.3: whether the fence may show on the screen this is drawn for: the lock screen, or Home too if he said so. Android 14 and later
+         *  say which screens this one is for; when it's both, it's the lock screen while that's up. Before 14 it's both or neither */
+        private boolean where() {
+            if (Build.VERSION.SDK_INT < 34 || fenceHome || isPreview()) return true;
+            int f = getWallpaperFlags() & (WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK);
+            if (f == WallpaperManager.FLAG_SYSTEM) return false;   // Home only
+            if (f == WallpaperManager.FLAG_LOCK) return true;   // the lock screen only
+            KeyguardManager km = getSystemService(KeyguardManager.class);
+            return km == null || km.isKeyguardLocked();
+        }
 
         // Battery Saver, or the phone asking for less motion: looked up once a minute (and at each showing), not at every frame
         private boolean calmNow, soft;   // soft: this phone's wallpaper surface won't take the GPU's canvas, so frames are drawn in software
@@ -129,6 +167,7 @@ public class SkyWallpaper extends WallpaperService {
             LocalTime now = LocalTime.now(LEX);   // Lexington's hour, like its sunrise and sunset
             int min = now.getHour() * 60 + now.getMinute(), rise = 455, set = 1035;
             String g = "partly";
+            fenceS = null; fenceHome = false;
             try {
                 String j = EventsWidget.prefs(SkyWallpaper.this).getString("model", null);
                 if (j != null) {
@@ -140,8 +179,15 @@ public class SkyWallpaper extends WallpaperService {
                         if (d != null && d.optLong("d") == d0 && x != null) { rise = x.optInt("rise", rise) > 0 ? x.optInt("rise", rise) : rise; set = x.optInt("set", set) > 0 ? x.optInt("set", set) : set; g = x.optString("g", g); }
                     }
                     if (n != null && Math.abs(picked - n.optLong("at")) < 3 * 3_600_000L && !n.optString("g").isEmpty()) g = n.optString("g");
+                    // 3.3: the day for the fence, today's (the model has tomorrow's too, for a night the app isn't opened); none: only a fence
+                    JSONArray fd = m.optBoolean("fence") ? m.optJSONArray("day") : null; fenceHome = m.optBoolean("fenceHome");
+                    for (int i = 0; fd != null && i < fd.length(); i++) {
+                        JSONObject d = fd.optJSONObject(i);
+                        if (d != null && d.optLong("d") == d0) { fenceS = d.optJSONArray("S"); fenceDark = d.optInt("dark"); fenceBed = d.optInt("bed", Fence.B); }
+                    }
                 }
             } catch (JSONException ignored) { }
+            here = fenceS == null || where();
             phase = min < rise - 40 || min > set + 40 ? "night" : min < rise + 50 ? "dawn" : min > set - 70 ? "dusk" : "day";
             kind = g;
             boolean night = "night".equals(phase), wet = "rain".equals(g) || "drizzle".equals(g) || "storm".equals(g);
@@ -150,7 +196,7 @@ public class SkyWallpaper extends WallpaperService {
             // 2.8: the sun by day (a glow through cloud), the moon in an open sky (pale by day); where they are is worked out each frame
             boolean open = "clear".equals(g) || "partly".equals(g);
             showSun = !night; veiled = !open; showMoon = open; pale = !night; overcast = wet || "cloud".equals(g);
-            if (next.equals(key)) return;
+            if (next.equals(key)) { fenceUp(min); return; }
             free(); key = next;
             k = w / 412f;   // Now's sizes are in its own pixels, 412 across
             scene = cover(load("wall/" + file + ".webp"));
@@ -167,10 +213,27 @@ public class SkyWallpaper extends WallpaperService {
             if (wet) { if (!"drizzle".equals(g)) rainNear = tile("sky/rain.webp", 320); rainFar = tile("sky/rain.webp", 180); }
             if ("snow".equals(g)) { snowNear = tile("sky/snow.webp", 320); snowFar = tile("sky/snow.webp", 170); }
             shade.setShader(new LinearGradient(0, 0, 0, ht * .34f, 0x66080C20, 0x00080C20, Shader.TileMode.CLAMP));
+            fenceUp(min);
+        }
+
+        /** 3.3: the fence's strip, drawn again only when what it shows has moved: a minute moves the lantern a pixel or so, and this is only
+         *  called from pick, once a minute. The strip is a copy of the scene's rows with the day drawn on them (Fence.TOP to BOTTOM, as cut) */
+        private void fenceUp(int min) {
+            int y0 = Math.max(0, (int) Math.floor((Fence.TOP - coverY0) * coverS)), y1 = Math.min(ht, (int) Math.ceil((Fence.BOTTOM - coverY0) * coverS));
+            float strong = "day".equals(phase) && !"snow".equals(kind) ? .5f : 1f;   // by day the glow is halved; in snow, at dawn and dusk, and at night, full
+            String next = scene == null || fenceS == null || min >= fenceBed || y1 <= y0 ? ""
+                : key + "|" + Math.round(Fence.at(min) * coverS) + "|" + (min >= Fence.A && min <= Fence.B) + "|" + (fenceDark > Math.max(min, Fence.A)) + "|" + fenceDark + "|" + strong + "|" + fenceS;
+            if (next.equals(fenceKey)) return;
+            fenceKey = next;
+            if (next.isEmpty()) { if (band != null) band.recycle(); band = null; return; }
+            if (band == null || band.getWidth() != w || band.getHeight() != y1 - y0) { if (band != null) band.recycle(); band = Bitmap.createBitmap(w, y1 - y0, Bitmap.Config.ARGB_8888); }
+            bandY = y0;
+            Canvas bc = new Canvas(band); bc.translate(0, -y0); bc.drawBitmap(scene, 0, 0, null);
+            Fence.draw(bc, fenceS, fenceDark, min, fenceBed, strong, coverS, coverX0, coverY0);
         }
 
         private void draw(Canvas c, long t) {
-            if (scene != null) c.drawBitmap(scene, 0, 0, paint); else c.drawColor(0xFF0D122A);
+            if (scene != null) { c.drawBitmap(scene, 0, 0, paint); if (band != null && here) c.drawBitmap(band, 0, bandY, paint); } else c.drawColor(0xFF0D122A);   // 3.3: the fence, before the weather falls in front of it
             if (showMoon && !pale) {   // stars, on an open night
                 for (float[] s : stars) {
                     float sx = (.04f + s[0] * .92f) * w, sy = (.03f + s[1] * .45f) * ht, size = (1.4f + s[2] * 1.8f) * k, d = 2200 + s[3] * 3500;
@@ -239,15 +302,15 @@ public class SkyWallpaper extends WallpaperService {
             if (b == null) return null;
             float s = Math.max(w / (float) b.getWidth(), ht / (float) b.getHeight());
             int sw = Math.round(w / s), sh = Math.round(ht / s), x = (b.getWidth() - sw) / 2, y = (b.getHeight() - sh) / 2;
-            coverS = s; coverY0 = y;
+            coverS = s; coverX0 = x; coverY0 = y;
             Bitmap out = Bitmap.createBitmap(w, ht, Bitmap.Config.ARGB_8888);
             new Canvas(out).drawBitmap(b, new Rect(x, y, x + sw, y + sh), new Rect(0, 0, w, ht), paint);
             b.recycle();
             return out;
         }
         private void free() {
-            for (Bitmap b : new Bitmap[]{scene, drift, driftFar, moon, rainNear, rainFar, snowNear, snowFar}) if (b != null && !b.isRecycled()) b.recycle();
-            scene = drift = driftFar = moon = rainNear = rainFar = snowNear = snowFar = null;
+            for (Bitmap b : new Bitmap[]{scene, band, drift, driftFar, moon, rainNear, rainFar, snowNear, snowFar}) if (b != null && !b.isRecycled()) b.recycle();
+            scene = band = drift = driftFar = moon = rainNear = rainFar = snowNear = snowFar = null; fenceKey = "";
         }
     }
 }

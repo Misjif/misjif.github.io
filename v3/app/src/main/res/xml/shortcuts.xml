@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2.4: long-press the app icon (idea 10). Each opens the app at that spot (MainActivity.targetOf → FEnative.go({page})). -->
+<!-- 2.4: long-press the app icon (idea 10). Each opens the app at that spot (MainActivity.targetOf → FEnative.go({page})).
+     3.3: "Leave now" became the day's plan, "Leave at 10", set by EventsWidget.shortcut while there's one today (id "leavenow"). -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="pick" android:enabled="true" android:icon="@drawable/sc_pick" android:shortcutShortLabel="@string/sc_pick" android:shortcutLongLabel="@string/sc_pick_long">
         <intent android:action="app.blackmoor.familyevents.SHORTCUT" android:targetPackage="app.blackmoor.familyevents" android:targetClass="app.blackmoor.familyevents.MainActivity">
             <extra android:name="page" android:value="pick" />
-        </intent>
-    </shortcut>
-    <shortcut android:shortcutId="leave" android:enabled="true" android:icon="@drawable/sc_leave" android:shortcutShortLabel="@string/sc_leave" android:shortcutLongLabel="@string/sc_leave_long">
-        <intent android:action="app.blackmoor.familyevents.SHORTCUT" android:targetPackage="app.blackmoor.familyevents" android:targetClass="app.blackmoor.familyevents.MainActivity">
-            <extra android:name="page" android:value="outing" />
         </intent>
     </shortcut>
     <shortcut android:shortcutId="week" android:enabled="true" android:icon="@drawable/sc_week" android:shortcutShortLabel="@string/sc_week" android:shortcutLongLabel="@string/sc_week_long">

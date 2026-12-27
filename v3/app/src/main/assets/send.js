@@ -6,8 +6,9 @@
 // (family-events/e/), and the event rides inside the link after the #: a browser never sends that part to the server, so nothing is
 // stored and GitHub never sees it. The words are his to change, but the link and the calendar file carry their own copy of the details
 // (the link: the address, price, ages, its painting, and with leaving on, when they leave and get there), and the page says so. Nothing
-// from either calendar goes
-const DETAILS = 'https://misjif.github.io/family-events/e/#';
+// from either calendar goes. 3.5: the link goes to its painting's own copy of the page (e/party/#…), whose picture and "Come with us" a
+// message shows before it's opened; the event itself is still only after the #
+const DETAILS = 'https://misjif.github.io/family-events/e/';
 const b64u = s => { let b = ''; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 // the thing being sent, the same shape for an event and a place: day null when a place has no plan yet
 const sendThing = s => {
@@ -42,7 +43,32 @@ const sendLink = (o, opt) => {
   const d = { v: 1, m: opt.inv ? 'i' : 's', t: o.title, k: o.kind || undefined, w: o.where || undefined, n: o.at || undefined, d: o.addr || undefined, c: o.cost || undefined, g: o.ages || undefined, u: o.url || undefined, x: o.tip || undefined, r: o.drive ? 1 : undefined, p: o.art || undefined };   // 3.0: p, its painting
   if (o.day != null) { if (o.start >= 0) { d.b = D.msOf(o.day, o.start); d.f = D.msOf(o.day, o.end); } else { d.b = D.msOf(o.day, 0); d.a = 1; } if (opt.leave) { d.l = D.msOf(o.day, o.lv); d.y = D.msOf(o.day, o.by); } }
   if (clock24()) d.h = 1;
-  return DETAILS + b64u(JSON.stringify(d));
+  return DETAILS + (/^[a-z]+$/.test(o.art ?? '') && ART[o.art]?.length > 2 ? o.art + '/' : '') + '#' + b64u(JSON.stringify(d));   // 3.5: a painting with a page of its own (web/build.mjs makes one for each)
+};
+// 3.5: A FAMILY EVENTS LINK OPENED ON HIS PHONE. The app answers its own links (MainActivity, …/family-events/e/), and reads the event
+// out of the link as the page there would. One of the app's own events or places opens its page; anything else opens the way a link
+// shared to the app does (Add from a link), already filled in, to add or keep for someday. Nothing is fetched: it's all in the link
+const sendRead = url => {
+  try {
+    const h = String(url ?? '').split('#')[1] ?? ''; if (!/^[\w-]{4,8000}$/.test(h)) return null;
+    const b = atob(h.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((h.length + 3) % 4)), d = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
+    return d && typeof d === 'object' && typeof d.t === 'string' && d.t.trim() ? d : null;
+  } catch { return null; }
+};
+const sendIn = url => {
+  if (BG || WEB) return;
+  const d = sendRead(url); H.length = 0; if (S.pnl) closePnl(); if (S.open || S.info || S.idea) closeSheet();
+  if (!d) { toast('That link is missing its details'); return; }
+  const str = v => (typeof v === 'string' ? v.trim().slice(0, 300) : ''), num = v => (typeof v === 'number' && isFinite(v) ? v : null), key = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const title = str(d.t).slice(0, 140), b = num(d.b), f = num(d.f), all = d.a === 1, day = b == null ? null : D.dayOf(b), start = b == null || all ? -1 : D.clockOf(b), end = f == null || all ? -1 : D.clockOf(f), u = /^https:\/\/[^\s"<>]+$/.test(str(d.u)) ? str(d.u) : '';
+  // the app's own: the same name (or its page) on that day at that time
+  const same = r => !!r && day != null && r.day === day && (all ? r.start < 0 : r.start === start) && (key(r.title ?? '') === key(title) || (!!u && r.url === u));
+  const r = S.events.find(same) ?? Object.values(S.saved ?? {}).find(same);
+  if (r) { window.FEnative.go({ open: r.id }); return; }
+  const p = IDS.LIST.find(q => key(q.n ?? '') === key(title));   // a place: its name is the title
+  if (p) { window.FEnative.go({ idea: p.id, ...(day != null && day >= today() ? { day } : {}) }); return; }
+  S.lk = { url: u || String(url).slice(0, 2000), hint: title, state: 'read', got: { title, times: day != null ? [{ day, start, end: end > start ? end : -1 }] : [], place: str(d.w).slice(0, 100), addr: str(d.d).slice(0, 160), cost: str(d.c).slice(0, 40), ages: str(d.g).slice(0, 60), text: str(d.x), from: 'the link' }, pick: 0, v: {}, why: '', info: null, many: 0 };
+  openPage('link');
 };
 // THE CALENDAR FILE (iCalendar): times in UTC, so every calendar shows them in its own zone
 const icsEsc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');

@@ -10,7 +10,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -41,6 +44,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -147,11 +151,35 @@ public class EventsWidget extends AppWidgetProvider {
             at = leave > now ? step(leave, now) : start > now ? start : step(out.optLong("end"), now);   // 3.2: out, the minutes to heading back
         }
         if (at > now) am.set(AlarmManager.RTC, at, pi); else am.cancel(pi);
+        shortcut(c, m);   // 3.3: and the first line when the app's icon is held
     }
 
 
     /** The next time its minutes change: every 5 until an hour before, then each one. */
     private static long step(long to, long now) { long left = to - now, k = (left + MIN - 1) / MIN, by = left > HOUR ? 5 : 1; return to - Math.max(0, k - by) * MIN; }
+
+    /** 3.3: HOLDING THE APP'S ICON: the day's plan first, "Leave at 10" (the time, never "in 50 minutes": Android limits how often a shortcut
+     *  may change, and a wrong number is worse than none), while today's plan hasn't begun; its long name has the plan, and it opens Get ready.
+     *  Changed only when the plan or its time does (what was set is kept in the prefs, "sc"); when Android is holding the app back, the next
+     *  update tries again. Its own id: one Android had from shortcuts.xml ("leave", up to 3.2) can't be used again. */
+    static void shortcut(Context c, JSONObject m) {
+        ShortcutManager sm = c.getSystemService(ShortcutManager.class); if (sm == null) return;
+        long now = System.currentTimeMillis(), today = LocalDate.now(ZONE).toEpochDay(); JSONObject p = null; JSONArray L = m == null ? null : m.optJSONArray("lead");
+        for (int i = 0; L != null && p == null && i < L.length(); i++) { JSONObject o = L.optJSONObject(i); if (o != null && "plan".equals(o.optString("k")) && o.optLong("d") == today && o.optLong("lv") > 0 && now < Math.max(o.optLong("st"), o.optLong("lv"))) p = o; }
+        String at = p == null ? "" : hm(m, c, java.time.Instant.ofEpochMilli(p.optLong("lv")).atZone(ZONE).toLocalTime().toSecondOfDay() / 60), name = p == null ? "" : p.optString("nm", p.optString("ts", p.optString("t")));
+        String want = p == null ? "" : p.optString("pg") + "|" + at + "|" + name; SharedPreferences pr = prefs(c);
+        if (want.equals(pr.getString("sc", ""))) return;
+        try {
+            if (p == null) sm.removeDynamicShortcuts(Collections.singletonList("leavenow"));
+            else {
+                if (sm.isRateLimitingActive()) return;
+                Intent go = new Intent("app.blackmoor.familyevents.SHORTCUT").setClass(c, MainActivity.class).putExtra("page", "outing").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ShortcutInfo s = new ShortcutInfo.Builder(c, "leavenow").setShortLabel(c.getString(R.string.sc_leave_at, at)).setLongLabel(name.isEmpty() ? c.getString(R.string.sc_leave_at, at) : c.getString(R.string.sc_leave_for, at, name)).setIcon(Icon.createWithResource(c, R.drawable.sc_leave)).setIntent(go).setRank(0).build();
+                if (!sm.setDynamicShortcuts(Collections.singletonList(s))) return;
+            }
+            pr.edit().putString("sc", want).apply();
+        } catch (RuntimeException e) { Log.w(TAG, "shortcut: " + e); }
+    }
 
     /** 1.16: the date opens Nori (his family calendar app); without it, the Google Calendar app; without that, this app. */
     static PendingIntent nori(Context c) {

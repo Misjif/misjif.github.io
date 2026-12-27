@@ -11,8 +11,29 @@ for (const f of OWN) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive
 // and the folders the style sheet and the sky use: the fonts, the painted sky's pictures, the paintings, and the three looks (3.1)
 const SKY = ['fonts', 'sky', 'art', 'looks'].filter(d => fs.existsSync(path.join(A, d))).flatMap(d => fs.readdirSync(path.join(A, d)).filter(f => !/\.txt$/.test(f)).map(f => d + '/' + f));
 for (const f of SKY) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.copyFileSync(path.join(A, f), path.join(OUT, f)); }
-// 2.1: the page a shared event opens (e/): its own three files; it uses the display font and the sky's pictures from above
-fs.mkdirSync(path.join(OUT, 'e'), { recursive: true }); for (const f of ['index.html', 'e.js', 'e.css']) fs.copyFileSync(path.join(W, 'e', f), path.join(OUT, 'e', f));
+// 2.1: the page a shared event opens (e/): its own three files. 3.5: and everything it uses, inside e/ (its fonts, the paintings and the
+// four skies), so e/ alone can go to main on a signed release while her app stays as it is (the workflow's e/ step); the pictures a
+// text message shows (e/pics/, made by tools/paint/previews.py); and a copy of the page for each painting (e/party/ and so on), with
+// that picture and "Come with us". Those copies ask for e.js and e.css one folder up. Links already sent (e/#…) keep their page
+const SITE = 'https://misjif.github.io/family-events/', E = path.join(OUT, 'e');
+const put = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };
+for (const f of ['index.html', 'e.js', 'e.css']) put(path.join(W, 'e', f), path.join(E, f));
+for (const f of ['inter-400', 'inter-500', 'inter-600', 'display-700']) put(path.join(A, 'fonts', f + '.woff2'), path.join(E, 'fonts', f + '.woff2'));
+for (const f of ['dawn', 'day', 'dusk', 'night']) put(path.join(A, 'sky', f + '-cloudy.webp'), path.join(E, 'sky', f + '-cloudy.webp'));
+const eTmpl = fs.readFileSync(path.join(W, 'e', 'index.html'), 'utf8'), KINDS = fs.readdirSync(path.join(A, 'art')).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort();
+for (const k of KINDS) {
+  const pic = path.join(W, 'e', 'pics', k + '.jpg');
+  if (!fs.existsSync(pic)) throw new Error('e/pics/' + k + '.jpg is missing: python3 tools/paint/previews.py makes the picture for each painting');
+  put(path.join(A, 'art', k + '.webp'), path.join(E, 'art', k + '.webp')); put(pic, path.join(E, 'pics', k + '.jpg'));
+  let p = eTmpl; const sw = (a, b) => { if (!p.includes(a)) throw new Error('e/index.html changed: ' + a); p = p.replace(a, b); };
+  sw('<title>An event, from Family Events</title>', '<title>Come with us</title>');
+  sw('<meta property="og:title" content="An event, from Family Events">', '<meta property="og:title" content="Come with us">');
+  sw('<meta property="og:description" content="The details, directions and a way to add it to your calendar. No app needed.">', '<meta property="og:description" content="An outing in Lexington">');
+  sw('<meta property="og:image" content="' + SITE + 'e/pics/family.jpg">', '<meta property="og:image" content="' + SITE + 'e/pics/' + k + '.jpg">');
+  sw('<link rel="stylesheet" href="e.css">', '<link rel="stylesheet" href="../e.css">'); sw('<script src="e.js"></script>', '<script src="../e.js"></script>');
+  fs.mkdirSync(path.join(E, k), { recursive: true }); fs.writeFileSync(path.join(E, k, 'index.html'), p);
+}
+if (!KINDS.includes('family')) throw new Error('e/index.html shows the family painting, and there is none');
 for (const f of ['web.js', 'web.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) fs.copyFileSync(path.join(W, f), path.join(OUT, f));
 fs.writeFileSync(path.join(OUT, 'sw.js'), fs.readFileSync(path.join(W, 'sw.js'), 'utf8').replace('fe-web-VERSION', 'fe-web-' + version).replace("'FILES'", OWN.concat(SKY, ['web.css', 'web.js', 'fe-config.js']).map(f => JSON.stringify(f)).join(', ')));
 fs.writeFileSync(path.join(OUT, 'fe-config.js'), execFileSync(process.execPath, [path.join(W, 'config.mjs')], { encoding: 'utf8' }));

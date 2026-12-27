@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.4: On the counter, the screen saver (DayDream.java). Its settings are the app's (Look, "Say what's next on it"); it has its own clock
+     and weather, so Android leaves its own off (Android 13 and later); the farm sky is its picture in Android's list -->
+<dream xmlns:android="http://schemas.android.com/apk/res/android"
+    android:previewImage="@drawable/wall_thumb"
+    android:settingsActivity="app.blackmoor.familyevents/.MainActivity"
+    android:showClockAndComplications="false" />

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3.4: ON THE COUNTER, Android's screen saver while the phone charges (DayDream.java). By day: the hour's sky and the day on the hill
+     (Hill.java), the time large with the day and date under it, what's next and the weather; on its side the time at the left and the rest
+     at the right, upright all stacked. At night: the clock alone, dim and warm. DayDream sizes and places each part for the screen, and
+     moves it all a few points each minute so nothing burns in. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dream"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/w_panel">
+
+    <!-- BY DAY: it all moves together -->
+    <FrameLayout
+        android:id="@+id/dday"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- the sky and the hill, a little larger than the screen all round so a move never shows its edge -->
+        <ImageView
+            android:id="@+id/dpic"
+            android:layout_width="match_parent"
+            android:layout_height="356dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+
+        <LinearLayout
+            android:id="@+id/dcols"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <!-- the time and the day and date -->
+            <LinearLayout
+                android:id="@+id/dtime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextClock
+                    android:id="@+id/dclock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="H:mm"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.025"
+                    android:maxLines="1"
+                    android:shadowColor="#66081428"
+                    android:shadowDy="2"
+                    android:shadowRadius="16"
+                    android:textColor="@color/w_ink"
+                    android:textFontWeight="600"
+                    android:textSize="150sp" />
+                <TextClock
+                    android:id="@+id/ddate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:format12Hour="EEEE, MMMM d"
+                    android:format24Hour="EEEE, MMMM d"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:shadowColor="#8C081428"
+                    android:shadowDy="1"
+                    android:shadowRadius="8"
+                    android:textColor="@color/w_ink"
+                    android:textSize="23sp" />
+            </LinearLayout>
+
+            <!-- what's next (a tap opens it, once he unlocks), then the weather -->
+            <LinearLayout
+                android:id="@+id/dside"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:id="@+id/dnext"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:id="@+id/dbig"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif"
+                        android:includeFontPadding="false"
+                        android:maxLines="2"
+                        android:shadowColor="#73081428"
+                        android:shadowDy="1"
+                        android:shadowRadius="10"
+                        android:textColor="@color/w_ink"
+                        android:textFontWeight="600"
+                        android:textSize="36sp" />
+                    <TextView
+                        android:id="@+id/dsub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif"
+                        android:includeFontPadding="false"
+                        android:maxLines="2"
+                        android:shadowColor="#8C081428"
+                        android:shadowDy="1"
+                        android:shadowRadius="8"
+                        android:textColor="@color/w_ink"
+                        android:textSize="20sp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/dwx"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <ImageView
+                        android:id="@+id/dwxi"
+                        android:layout_width="27dp"
+                        android:layout_height="27dp"
+                        android:importantForAccessibility="no" />
+                    <TextView
+                        android:id="@+id/dwxt"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:shadowColor="#8C081428"
+                        android:shadowDy="1"
+                        android:shadowRadius="8"
+                        android:textColor="@color/w_ink"
+                        android:textSize="20sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- AT NIGHT: the clock alone, dim, in a warm gray -->
+    <TextClock
+        android:id="@+id/dnight"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:fontFamily="sans-serif"
+        android:format12Hour="h:mm"
+        android:format24Hour="H:mm"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.025"
+        android:maxLines="1"
+        android:textColor="#7A7066"
+        android:textFontWeight="600"
+        android:textSize="150sp"
+        android:visibility="gone" />
+</FrameLayout>

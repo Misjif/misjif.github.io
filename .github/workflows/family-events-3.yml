@@ -153,6 +153,19 @@ jobs:
               && git push -q origin main && cd "$GITHUB_WORKSPACE/v3" && echo "web app on main" | tee -a out/phone/web.txt && exit 0
             cd "$GITHUB_WORKSPACE/v3"; sleep 20; done; exit 1
 
+      - name: 3.5, the pages a shared event opens (family-events/e/ on main, with their pictures), on every signed release. Only e/ - the rest of her app stays as it is ([her phone] above already brings e/ along)
+        if: ${{ hashFiles('v3/dist/family-events.apk') != '' && contains(github.event.head_commit.message, '[sign]') && !contains(github.event.head_commit.message, '[her phone]') && !contains(github.event.head_commit.message, '[build only]') }}
+        run: |
+          grep -q '^posted' out/phone/posted.txt
+          node web/build.mjs /tmp/web-e | tee out/phone/e.txt
+          for i in 1 2 3; do   # another app's build may push to main at the same time: fetch again and retry
+            rm -rf /tmp/site && git clone -q --depth 1 -b main "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" /tmp/site \
+              && mkdir -p /tmp/site/family-events && rm -rf /tmp/site/family-events/e && cp -r /tmp/web-e/e /tmp/site/family-events/e && cd /tmp/site \
+              && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+              && git add -A family-events/e && { git diff --cached --quiet || git commit -q -m "Family Events: the pages a shared event opens, from $(cat /tmp/web-e/version.txt)"; } \
+              && git push -q origin main && cd "$GITHUB_WORKSPACE/v3" && echo "e/ on main" | tee -a out/phone/e.txt && exit 0
+            cd "$GITHUB_WORKSPACE/v3"; sleep 20; done; exit 1
+
       - name: Phone results to the branch family-events-android-3-out
         if: always()
         run: |

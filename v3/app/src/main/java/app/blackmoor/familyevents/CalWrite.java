@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.provider.CalendarContract;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
+import android.provider.CalendarContract.Reminders;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -43,13 +44,18 @@ final class CalWrite {
     /** The entries the app put in his calendar (event ids). */
     static Set<String> ours(Context c) { return prefs(c).getStringSet("ids", Collections.emptySet()); }
 
-    /** The line each of its own entries starts with (Sites.read also skips by it): a calendar that won't take the app's own fields leaves only this */
+    /** The line on each of its own entries (Sites.read also skips by it): a calendar that won't take the app's own fields leaves only this.
+     *  First until 3.5; since then under "Leave at 10:45." (valuesOf) */
     static final String MARK = "Planned in Lexington Family Events";
 
-    /** Whether a row is really one of its own: the app's name on it, or its line first. A kept id alone isn't enough: ids are given out again
+    /** 3.5: whether an entry's notes have the app's line: first (before 3.5), or under "Leave at …" (and kept if a calendar turns the
+     *  notes into HTML). Sites.read should skip by this too, not by the line being first */
+    static boolean marked(String notes) { return notes != null && notes.contains(MARK); }
+
+    /** Whether a row is really one of its own: the app's name on it, or its line. A kept id alone isn't enough: ids are given out again
      *  once Calendar Storage is cleared, and one could then be an entry of his own, which the app must never change or delete. */
     private static boolean mine(Context c, Cursor k, int pkg, int about) {
-        return c.getPackageName().equals(k.getString(pkg)) || (!k.isNull(about) && k.getString(about).startsWith(MARK));
+        return c.getPackageName().equals(k.getString(pkg)) || (!k.isNull(about) && marked(k.getString(about)));
     }
 
     /** An id that isn't one of its own entries any more: forgotten, and its row left as it is. */
@@ -125,7 +131,8 @@ final class CalWrite {
         return "";
     }
 
-    /** Adds a plan: {title, where, url, day (the app's day number), start and end (ms, or 0 for all day), plan (its id)}. The new entry's id, or -1. */
+    /** Adds a plan: {title, where, url, day (the app's day number), start and end (ms, or 0 for all day), plan (its id); 3.5: leave (ms, or 0),
+     *  lw (that time in words, "10:45"), tix (1: tickets are saved in the app), rem (1: the calendar reminds him, at leave)}. The new entry's id, or -1. */
     static long add(Context c, JSONObject p) {
         if (!allowed(c)) return -1;
         long cal = target(c); if (cal < 0) return -1;
@@ -144,6 +151,7 @@ final class CalWrite {
         long id = ContentUris.parseId(u);
         Set<String> s = new HashSet<>(ours(c)); s.add(String.valueOf(id));
         prefs(c).edit().putStringSet("ids", s).apply();
+        remind(c, id, p);
         sendSoon(c, cal);
         return id;
     }
@@ -170,17 +178,48 @@ final class CalWrite {
         } catch (RuntimeException e) {
             try { n = c.getContentResolver().update(one, v, null, null); } catch (RuntimeException f) { Log.w(TAG, "not changed: " + f); return false; }
         }
-        if (n > 0) sendSoon(c, cal);
+        if (n > 0) { remind(c, id, p); sendSoon(c, cal); }
         return n > 0;
     }
 
-    /** What goes into an entry: the title, the place, a line about the app and the event's page, and its times (or all day) */
+    /** 3.5: the entry's one reminder, at the time to leave (minutes before its start), only when the page says the calendar should remind
+     *  him (rem: the app's own Time to leave is off, or can't come); otherwise none, so his phone never rings twice. Replaced, never added
+     *  to; left alone when it's already right, so nothing new goes to Google. Only on its own entries (add, and update after mine). */
+    private static void remind(Context c, long id, JSONObject p) {
+        long start = p.optLong("start"), leave = p.optLong("leave");
+        int want = p.optInt("rem") == 1 && start > 0 && leave > 0 ? (int) Math.max(0, Math.min(24 * 60, Math.round((start - leave) / 60000.0))) : -1;
+        ContentResolver r = c.getContentResolver();
+        String[] arg = {String.valueOf(id)};
+        try {
+            int n = 0; boolean right = false;
+            try (Cursor k = Reminders.query(r, id, new String[]{Reminders.MINUTES, Reminders.METHOD})) {
+                while (k != null && k.moveToNext()) { n++; right = k.getInt(0) == want && k.getInt(1) == Reminders.METHOD_ALERT; }
+            }
+            if (want < 0 ? n == 0 : n == 1 && right) return;
+            if (n > 0) r.delete(Reminders.CONTENT_URI, Reminders.EVENT_ID + "=?", arg);
+            if (want < 0) return;
+            ContentValues v = new ContentValues();
+            v.put(Reminders.EVENT_ID, id); v.put(Reminders.MINUTES, want); v.put(Reminders.METHOD, Reminders.METHOD_ALERT);
+            r.insert(Reminders.CONTENT_URI, v);
+        } catch (RuntimeException e) { Log.w(TAG, "reminder: " + e); }
+    }
+
+    /** 3.5: the words before the app's line: "Leave at 10:45." and, when tickets are saved, "The tickets are in Family Events." Written
+     *  here from a time and a yes or no, never from the tickets: the entry can be in a calendar someone else sees */
+    private static String lead(JSONObject p) {
+        String lw = p.optString("lw"), at = p.optLong("leave") > 0 && p.optLong("start") > 0 && lw.matches("noon|\\d{1,2}(:\\d{2})?") ? "Leave at " + lw + "." : "";
+        String tix = p.optInt("tix") == 1 ? "The tickets are in Family Events." : "";
+        return at.isEmpty() || tix.isEmpty() ? at + tix : at + " " + tix;
+    }
+
+    /** What goes into an entry: the title, the place, when to leave and where the tickets are (3.5), a line about the app and the event's
+     *  page, and its times (or all day) */
     private static ContentValues valuesOf(JSONObject p) {
         ContentValues v = new ContentValues();
         v.put(Events.TITLE, p.optString("title"));
-        String where = p.optString("where"), url = p.optString("url");
+        String where = p.optString("where"), url = p.optString("url"), lead = lead(p);
         if (!where.isEmpty()) v.put(Events.EVENT_LOCATION, where);
-        v.put(Events.DESCRIPTION, MARK + (url.startsWith("https://") ? "\n" + url : ""));
+        v.put(Events.DESCRIPTION, (lead.isEmpty() ? "" : lead + "\n") + MARK + (url.startsWith("https://") ? "\n" + url : ""));
         long start = p.optLong("start"), end = p.optLong("end"), day = p.optLong("day");
         if (start > 0) { v.put(Events.DTSTART, start); v.put(Events.DTEND, Math.max(end, start + 30 * 60_000L)); v.put(Events.EVENT_TIMEZONE, "America/New_York"); }
         else { long u = day * 86_400_000L; v.put(Events.ALL_DAY, 1); v.put(Events.DTSTART, u); v.put(Events.DTEND, u + 86_400_000L); v.put(Events.EVENT_TIMEZONE, "UTC"); }
@@ -249,6 +288,23 @@ final class CalWrite {
             return new Shown(new Intent(Intent.ACTION_VIEW, one).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
                     .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end).putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, allDay), "event");
         } catch (RuntimeException e) { Log.w(TAG, "can't look: " + e); return new Shown(new Intent(Intent.ACTION_VIEW, one), "event"); }
+    }
+
+    /** 3.5: the plan's id from the address its entry carries ("fe-plan://" + Uri.encode(id), from add and update), for "Open in Family
+     *  Events" in a calendar app. "" if it's anything else. */
+    static String planIn(String uri) {
+        if (uri == null || !uri.startsWith("fe-plan://") || uri.length() > 1000) return "";
+        String id = Uri.decode(uri.substring("fe-plan://".length()));
+        return id.matches("[\\w|: .'’&-]{1,200}") ? id : "";
+    }
+
+    /** 3.5: the same, read from the entry itself, for a calendar app that sends only the entry. Only one of its own entries. */
+    static String planOf(Context c, long id) {
+        if (id <= 0 || !allowed(c) || !ours(c).contains(String.valueOf(id))) return "";
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Events.CONTENT_URI, id), new String[]{Events.CUSTOM_APP_URI, Events.CUSTOM_APP_PACKAGE, Events.DESCRIPTION}, null, null, null)) {
+            if (k == null || !k.moveToFirst() || !mine(c, k, 1, 2) || k.isNull(0)) return "";
+            return planIn(k.getString(0));
+        } catch (RuntimeException e) { Log.w(TAG, "which plan: " + e); return ""; }
     }
 
     /** An all-day entry is kept at midnight UTC of its date: that same date at noon, here. */

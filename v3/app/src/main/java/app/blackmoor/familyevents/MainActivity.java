@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
         if (test && getIntent() != null && getIntent().hasExtra("testBase")) { Sites.testBase = getIntent().getStringExtra("testBase"); prefs.edit().putString("testBase", Sites.testBase).apply(); }
         if (saved == null) target = targetOf(getIntent());
         if (saved == null) sharedTicket(getIntent());   // 2.12: a ticket shared to the app while it was closed
+        if (saved == null) pageIn(getIntent());   // 3.5: a Family Events link, or "Open in Family Events" from his calendar
         GmailSync.listener = s -> js("window.FEnative&&FEnative.gmail&&FEnative.gmail(" + s + ")");   // 2.13: Gmail's sign-in and checks, heard by the page
         if (saved == null) Sites.NET.execute(() -> Sites.pruneTiles(getApplicationContext()));   // 2.3: the map's old pictures out
         if (saved != null) { tab = saved.getString("tab", "today"); photoFor = saved.getString("photoFor"); tixFor = saved.getString("tixFor"); }   // a picker open when Android let the app go: its answer still finds its plan
@@ -237,6 +238,43 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** 3.5: what only the page can answer, once it's ready: a Family Events link opened on this phone (…/family-events/e/…, the event after
+     *  the #: one of the app's own opens its page, anything else is ready to add; sendIn in send.js), and "Open in Family Events" in his
+     *  calendar app (the plan its entry was made for, from the address the entry carries; calIn in after.js says so if it's gone) */
+    private void pageIn(Intent i) {
+        if (i == null) return;
+        Uri u = i.getData();
+        if (Intent.ACTION_VIEW.equals(i.getAction()) && ownLink(u)) {
+            String s = u.toString();
+            whenReady("typeof sendIn==='function'&&sendIn(" + JSONObject.quote(s.length() <= 8200 ? s : "") + ")");
+            return;
+        }
+        if (!CalendarContract.ACTION_HANDLE_CUSTOM_EVENT.equals(i.getAction())) return;
+        String plan = CalWrite.planIn(i.getStringExtra(CalendarContract.EXTRA_CUSTOM_APP_URI));
+        if (plan.isEmpty() && u != null) { try { plan = CalWrite.planOf(getApplicationContext(), android.content.ContentUris.parseId(u)); } catch (RuntimeException e) { plan = ""; } }   // a calendar that sends only the entry
+        if (!plan.isEmpty()) whenReady("typeof calIn==='function'&&calIn(" + JSONObject.quote(plan) + ")");
+    }
+
+    /** 3.5: the app's own links, which it answers (the intent filter with autoVerify; the site's assetlinks.json names this app):
+     *  https://misjif.github.io/family-events/e/ and each painting's copy of that page under it (e/party/) */
+    static boolean ownLink(Uri u) {
+        if (u == null || !"https".equals(u.getScheme()) || !"misjif.github.io".equalsIgnoreCase(u.getHost()) || u.getPort() != -1) return false;
+        String p = u.getPath();
+        return p != null && p.matches("/family-events/e/([a-z]{2,20}/)?(index\\.html)?");
+    }
+
+    /** A web page, in the browser. 3.5: the app answers its own e/ links, so one opened from inside the app goes to the browser by name (or
+     *  to a choice without this app), else Android would hand it straight back to the app */
+    @SuppressWarnings("deprecation")
+    private Intent browse(Uri u) {
+        Intent i = new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE);
+        if (!ownLink(u)) return i;
+        android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_DEFAULT_ONLY);
+        String pkg = r == null || r.activityInfo == null ? null : r.activityInfo.packageName;
+        if (pkg != null && !"android".equals(pkg) && !getPackageName().equals(pkg)) return i.setPackage(pkg);
+        return Intent.createChooser(i, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(this, MainActivity.class)});
+    }
+
     /** Only what another app hands over through Android (content://): never a file:// path, which could point at the app's own private files */
     private static Uri content(Uri u) { return u != null && android.content.ContentResolver.SCHEME_CONTENT.equals(u.getScheme()) ? u : null; }
 
@@ -250,6 +288,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         setIntent(i);
         sharedTicket(i);
+        pageIn(i);   // 3.5
         String to = targetOf(i);
         if (to.isEmpty()) return;
         if (ready) js("window.FEnative&&FEnative.go(" + to + ")"); else target = to;
@@ -348,7 +387,7 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             if (HOST.equals(r.getUrl().getHost())) return false;
             Uri u = r.getUrl();
-            if ("https".equals(u.getScheme())) go(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
+            if ("https".equals(u.getScheme())) go(browse(u));   // 3.5: its own e/ links too, in the browser
             return true;
         }
 
@@ -698,7 +737,7 @@ public class MainActivity extends Activity {
         public void open(String url) {
             runOnUiThread(() -> {
                 Uri u = Uri.parse(url);
-                if ("https".equals(u.getScheme())) go(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
+                if ("https".equals(u.getScheme())) go(browse(u));   // 3.5: its own e/ links too, in the browser (never back into the app)
             });
         }
 
@@ -747,8 +786,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void system(String which) {
             runOnUiThread(() -> {
-                try { startActivity("wallpaper".equals(which) ? new Intent(Intent.ACTION_SET_WALLPAPER) : new Intent(Settings.ACTION_DATE_SETTINGS)); }
-                catch (RuntimeException e) { try { startActivity(new Intent(Settings.ACTION_DATE_SETTINGS)); } catch (RuntimeException ignored) { } }
+                boolean dream = "dream".equals(which);   // 3.4: Look's "On the counter": Android's Screen saver settings, where he picks Family Events
+                try { startActivity("wallpaper".equals(which) ? new Intent(Intent.ACTION_SET_WALLPAPER) : dream ? new Intent(Settings.ACTION_DREAM_SETTINGS) : new Intent(Settings.ACTION_DATE_SETTINGS)); }
+                catch (RuntimeException e) { try { startActivity(new Intent(dream ? Settings.ACTION_DISPLAY_SETTINGS : Settings.ACTION_DATE_SETTINGS)); } catch (RuntimeException ignored) { } }
             });
         }
 

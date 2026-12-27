@@ -71,6 +71,12 @@
         </intent>
         <package android:name="com.waze" />
         <package android:name="com.google.android.gm" />
+        <!-- 3.5: his browser, by name, for the app's own e/ links opened from inside it (the app answers those links itself) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <!-- nothing of the app's goes into Android's backup to Google or onto a new phone: the widget's saved news has the little one's and
@@ -120,6 +126,23 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
                 <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <!-- 3.5: a Family Events link (an invitation, a shared event) opens here instead of the browser: the event is in the link, after the #.
+                 Android checks the site's /.well-known/assetlinks.json names this app; he can turn it off in the app's own Android settings
+                 (Open by default). Only the shared-event pages: her app on the same site still opens in the browser -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="misjif.github.io" />
+                <data android:pathPrefix="/family-events/e/" />
+            </intent-filter>
+            <!-- 3.5: "Open in Family Events" on a plan's entry in his calendar app: the plan's own page (the entry carries fe-plan://its id) -->
+            <intent-filter>
+                <action android:name="android.provider.calendar.action.HANDLE_CUSTOM_EVENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.item/event" />
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />   <!-- 2.4: long-press the app icon -->
         </activity>
@@ -204,6 +227,21 @@
             <meta-data
                 android:name="android.service.wallpaper"
                 android:resource="@xml/sky_wallpaper" />
+        </service>
+        <!-- 3.4: On the counter: Android's screen saver while the phone charges or stands in a dock (DayDream.java): the time large, the day
+             on the hill, what's next and the weather; at night the clock alone, dim. He picks it in Android's own Screen saver settings -->
+        <service
+            android:name=".DayDream"
+            android:exported="true"
+            android:label="@string/dream_name"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.dream"
+                android:resource="@xml/dream_info" />
         </service>
         <receiver
             android:name=".EventsWidget"

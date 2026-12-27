@@ -10,20 +10,51 @@ const askCalWrite = () => { if (askedWrite || WEB || BG || !A?.askCalWrite || A.
 // tapped; what lagged was the phone sending it on to Google (and so to Google Calendar and Nori). Every change now asks the phone to
 // send it at once (CalWrite.sendSoon), removals too; a moved plan changes its own entry instead of a removal and a new one; and Your
 // plan says where the entry is: in Google, or on the phone on its way
-const calJson = p => { const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || ''); return JSON.stringify({ title: p.title, where, url: o.r?.url || o.p?.url || '', day: p.day, start: p.start >= 0 ? D.msOf(p.day, p.start) : 0, end: p.start >= 0 ? D.msOf(p.day, endOf(p)) : 0, plan: p.id }); };
+// 3.5: the entry also says when to leave and, when there are tickets, that they're in the app (never the tickets themselves: a calendar
+// can be shared), and it reminds him at the time to leave, but only when the app's own Time to leave won't: off, or notifications off in
+// Android. One reminder, never two. CalWrite writes the words itself from lw (the time) and tix (yes or no)
+let remAt = 0, remWas = false;
+const calRemind = () => { if (now() - remAt < 3000) return remWas; remAt = now(); let off = false; try { const n = A?.notifyState?.(); off = (n != null && n !== 'granted') || chanOff('leave'); } catch { } return (remWas = !nOn('leave') || off); };
+const calTix = id => { try { return TIXON && tixOf(id).some(t => t.w !== 'park'); } catch { return false; } };   // a ticket or a booking; a parking pass alone isn't "the tickets"
+const calJson = (p, rem = calRemind()) => { const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || ''), lv = p.start >= 0 ? leaveAt(p) : null; return JSON.stringify({ title: p.title, where, url: o.r?.url || o.p?.url || '', day: p.day, start: p.start >= 0 ? D.msOf(p.day, p.start) : 0, end: p.start >= 0 ? D.msOf(p.day, endOf(p)) : 0, plan: p.id, leave: lv == null ? 0 : D.msOf(p.day, lv), lw: lv == null ? '' : hmN(lv), tix: calTix(p.id) ? 1 : 0, rem: rem && lv != null ? 1 : 0 }); };
+// what was written, kept on the plan: a short sign of it (calw), and whether the calendar reminds (calr, for its page's line)
+const calKept = (p, j) => { p.calw = hashOf(j); if (JSON.parse(j).rem) p.calr = 1; else delete p.calr; };
 const toCal = p => {
   if (!p || p.cal || p.maybe || WEB || BG || !A?.calAdd || S.prefs.calput === false || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes
   if (!calWrite()) { askCalWrite(); return; }
-  try { const id = A.calAdd(calJson(p)); if (id) { p.cal = id; store.set('plans', S.plans); calWatch(p); } } catch (e) { console.log('cal: ' + e.message); }
+  try { const j = calJson(p), id = A.calAdd(j); if (id) { p.cal = id; calKept(p, j); store.set('plans', S.plans); calWatch(p); } } catch (e) { console.log('cal: ' + e.message); }
 };
 const fromCal = p => { if (!p?.cal || WEB || !A?.calDrop) return; try { A.calDrop(String(p.cal)); } catch (e) { console.log('cal: ' + e.message); } CALST.delete(String(p.cal)); p.cal = null; };
 // 2.12: a plan that moved keeps its entry, changed in place (one change to send; Nori never shows both). Gone from the calendar: a new one
 const reCal = p => {
   if (!p || WEB || BG || p.maybe) return;
   if (!p.cal) { toCal(p); return; }
-  let ok = false; try { ok = A?.calSet?.(String(p.cal), calJson(p)) === true; } catch (e) { console.log('cal: ' + e.message); }
-  if (ok) { CALST.delete(String(p.cal)); calWatch(p); store.set('plans', S.plans); return; }
+  const j = calJson(p); if (p.calw != null && p.calw === hashOf(j)) return;   // 3.5: it already says just this (a second ticket saved, say)
+  let ok = false; try { ok = A?.calSet?.(String(p.cal), j) === true; } catch (e) { console.log('cal: ' + e.message); }
+  if (ok) { calKept(p, j); CALST.delete(String(p.cal)); calWatch(p); store.set('plans', S.plans); return; }
   p.cal = null; toCal(p);
+};
+// 3.5: an entry is written again whenever what it says changes, whatever changed it: Running late, tickets saved or gone, the app's own
+// Time to leave turned off or on. Entries from before 3.5 have no sign yet: theirs is what they were written with (no reminder), so they
+// change the next time something does, not all at once; the one exception is the reminder, when nothing else would remind him
+const calFresh = () => {
+  if (!calWrite()) return; const t = today(); let kept = false;
+  for (const p of Object.values(S.plans)) {
+    if (!p.cal || p.maybe || p.day < t) continue;
+    const j = calJson(p); if (p.calw == null) { p.calw = hashOf(calJson(p, false)); kept = true; }
+    if (p.calw !== hashOf(j)) reCal(p);
+  }
+  if (kept) store.set('plans', S.plans);
+};
+// 3.5: "Open in Family Events" in his calendar app (MainActivity hands over the plan its entry was made for): the plan's own page. One
+// that's gone says so, on Our week, at its day when that's this week
+const calIn = id => {
+  if (BG || WEB || typeof id !== 'string') return;
+  if (S.plans[id]) { window.FEnative.go({ plan: id }); return; }
+  H.length = 0; if (S.pnl) closePnl(); if (S.open || S.info || S.idea) closeSheet();
+  const t = today(), d = +id.split('|').pop(); if (S.tab !== 'plan') go('plan'); else paint();
+  toast('That plan isn’t here any more');
+  if (Number.isInteger(d) && d >= t && d < t + 7) setTimeout(() => document.querySelectorAll('#view .wd')[d - t]?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
 };
 // where each entry is: 'sent' (Google has it), 'waiting' (on the phone, on its way), 'gone' (taken out of the calendar), checked again
 // a few times after a change, so Your plan turns from "on its way" to "in your Google Calendar" by itself
@@ -56,7 +87,7 @@ const swapPlan = (pl, np, extra = {}) => {
   return n;
 };
 const calTried = new Set();   // 1.18: a plan the calendar didn't take is tried once a session, and again when writing is allowed; not at every paint
-const calSync = () => { if (WEB || BG || !A?.calAdd || S.prefs.calput === false || !S.events.length) return; const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
+const calSync = () => { if (WEB || BG || !A?.calAdd || S.prefs.calput === false || !S.events.length) return; calFresh(); const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
 const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });
 
 // 1.16: HER DAYS OFF, the next 10 days. When none of them has a plan or is kept free on purpose, a nudge (a bar on Today, and beside

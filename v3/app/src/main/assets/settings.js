@@ -65,6 +65,7 @@ const SET_ACTS = {
   look: b => { S.prefs.look = b.dataset.k; store.set('prefs', S.prefs); applyLook(); paint(); toWidget(); },
   clock: b => { S.prefs.clock = b.dataset.k; store.set('prefs', S.prefs); applyClock(); crowds.clear(); paint(); toWidget(); toNudges(); },
   lockclock: () => { try { A?.system?.('wallpaper'); } catch {} },
+  dreamset: () => { try { A?.system?.('dream'); } catch {} },   // 3.4: Android's Screen saver settings (MainActivity.system)
   wallset: () => { try { A?.setWallpaper ? A.setWallpaper() : A?.system?.('wallpaper'); } catch {} },   // 2.2: Android's own preview, with Set wallpaper
   learn: () => openPage('learn'), about: () => openPage('about'), locp: () => openPnl('loc'),
   lresume: () => { const p = PARTS.find(x => partTips(x).some(t => !S.tips.seen[t.id])); if (p) goPart(p[0]); else toast('You’ve seen every tip'); },
