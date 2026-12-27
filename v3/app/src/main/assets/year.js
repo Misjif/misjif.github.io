@@ -2,7 +2,7 @@
 // Lexington Family Events 3.0: OUR YEAR, his phone: each outing you rated, newest first by month, with its score, how it
 // went for your little one, your note, and photos of your own. The photos stay on this phone, in the folder Android never backs
 // up (Photos.java); the originals stay in your Photos app.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 S.photos = store.get('photos', {});   // an outing's key (rateKey) → [photo ids]
 const yearList = () => Object.entries(S.history ?? {}).filter(([, h]) => h?.at != null && h.title).map(([k, h]) => ({ k, ...h })).sort((a, b) => b.at - a.at);
 const KIDWORD = Object.fromEntries(RKID);
@@ -17,8 +17,8 @@ const yearView = () => {
   const say = U.B(cap(plur(n, 'outing')) + (ty.length ? ' in ' + Y : '') + ',') + ' ' + (more ? 'and you’ve been back to ' + esc(more.title) + ' ' + (more.n === 2 ? 'twice' : nw(more.n) + ' times') + '.' : avg != null ? 'and ' + avg.toFixed(1).replace(/\.0$/, '') + ' of 10 on average.' : 'and each one counts.');
   const by = Array.from({ length: 12 }, (_, i) => ty.filter(x => D.partsOf(x.at).month === i + 1).length), hi = Math.max(1, ...by), bars = ty.length >= 3 ? '<div class="hrs yrb" style="--n:12" role="img" aria-label="' + esc(by.map((v, i) => D.sayDay(D.dayOf(Date.UTC(Y, i, 15, 17)), { month: 'long' }) + ' ' + v).filter(x => !/ 0$/.test(x)).join(', ')) + '">' + by.map((v, i) => '<div class="' + (i + 1 === P0.month ? 'me' : '') + '"><i style="height:' + Math.max(3, Math.round(v / hi * 56)) + 'px"></i>' + 'JFMAMJJASOND'[i] + '</div>').join('') + '</div>' : '';
   let h = top + '<div class="in" style="padding-top:240px"><h1>Our year</h1><p class="say" style="margin-top:9px">' + say + '</p>' + bars + '</div>', G = new Map(); for (const x of L) { const m = D.sayDay(x.at, D.partsOf(x.at).year === Y ? { month: 'long' } : { month: 'long', year: 'numeric' }); if (!G.has(m)) G.set(m, []); G.get(m).push(x); }
-  for (const [m, g] of G) {
-    const ph = g.flatMap(x => (S.photos[x.k] ?? []).map(id => ({ id, k: x.k, t: x.title }))), pics = ph.length ? ph.slice(0, 6).map(o => '<button' + U.act('yrbig', { id: o.id, k: o.k }) + ' aria-label="' + esc('A photo of ' + o.t + ', larger') + '"><img src="photo/' + esc(o.id) + '.jpg" alt="" loading="lazy"></button>') : [...new Set(g.map(yearArt))].slice(0, 3).map(k => '<span>' + U.pic(k) + '</span>');
+  for (const [m, g] of G) {   // every photo of the month, outing by outing (six an outing), so each one can be seen and removed
+    const ph = g.flatMap(x => (S.photos[x.k] ?? []).map(id => ({ id, k: x.k, t: x.title }))), pics = ph.length ? ph.map(o => '<button' + U.act('yrbig', { id: o.id, k: o.k }) + ' aria-label="' + esc('A photo of ' + o.t + ', larger') + '"><img src="photo/' + esc(o.id) + '.jpg" alt="" loading="lazy"></button>') : [...new Set(g.map(yearArt))].slice(0, 3).map(k => '<span>' + U.pic(k) + '</span>');
     h += U.sec(esc(m), '<div class="phs">' + pics.join('') + '</div>', String(g.length)) + U.line(endLast(g.map(x => ({ t: '<span class="sc">' + (x.score ?? '') + '</span>' + (x.score == null ? ic(x.liked === false ? 'x' : 'check') : ''), t2: esc(D.sayDay(x.at, { month: 'short', day: 'numeric' })), i: yearIcon(x), h: esc(x.title), p: yearSay(x) + (A?.pickPhoto && (S.photos[x.k] ?? []).length < 6 ? ' ' + U.a((S.photos[x.k] ?? []).length ? 'Add another photo' : 'Add a photo', 'yrphoto', { k: x.k }) : ''), open: null }))), 'margin-top:24px');
   }
   if (loved.length >= 2) h += '<div class="in sec"><p class="para">' + U.B((kn ? esc(kn) + '’s' : 'Your') + ' favorites:') + ' ' + esc(andList([...new Set(loved.map(x => x.title))].slice(0, 3))) + '.</p></div>';

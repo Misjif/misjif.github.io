@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: outing day. One line from packing to the nap, with the step you're on lit, and the way there, in and home on it.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // OUTING DAY (1.13): a plan's day, one step at a time: pack, get ready, go, there, and after (two taps)
 // Drive minutes from Lexington for an event in another town (a place has its own). Leave by = start − drive − 10 (a little one into the car)
 const TOWNMIN = { Georgetown: 25, Versailles: 25, Nicholasville: 25, Winchester: 25, Midway: 25, Paris: 30, Wilmore: 30, Frankfort: 35, Richmond: 35, Lawrenceburg: 35, 'Mount Sterling': 40, Cynthiana: 40, Berea: 45, Danville: 45, Harrodsburg: 45, Shelbyville: 50, Louisville: 80, Cincinnati: 90 };
@@ -9,10 +9,9 @@ const srcOf = pl => pl.src === 'ev' ? { r: find(pl.ref) } : pl.src === 'idea' ? 
 const driveOf = pl => { const o = srcOf(pl); return o.p ? minsToPl(o.p) : o.r ? minsToEv(o.r) : 20; };   // 3.0: the same minutes before and after it's planned
 const leaveOf = pl => pl.start >= 0 ? Math.floor((pl.start - driveOf(pl) - 10) / 5) * 5 : null;
 const endOf = pl => pl.end > pl.start ? pl.end : pl.start >= 0 ? pl.start + 90 : 1080;
-const inWords = m => m < 1 ? 'now' : 'in ' + (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
 const outingNow = () => { const t = today(), c = clock(); return plansOn(t).find(p => !p.maybe && !p.st?.done && !p.left && endOf(p) > c) ?? null; };   // 2.0: a penciled-in maybe isn't an outing yet   // 1.17: once he has left, it's over for him
 const rateKey = pl => { const o = srcOf(pl); return o.p ? 'i|' + o.p.id : o.r ? D.seriesOf(o.r) : pl.src === 'ev' ? 'p|' + D.keyOf(pl.title) : null; };
-// after an outing (today once it's over, or the two days before): how was it? Invitations aren't asked about
+// after an outing (today once it's over, or the three days before): how was it? Invitations aren't asked about
 const toRate = () => Object.values(S.plans).filter(p => p.left && p.score == null && !p.st?.done && p.src !== 'invite' && p.day >= today() - 3).sort((a, b) => b.left - a.left)[0] ?? null;   // 1.17: only once he has left it
 const outdoorPlan = pl => { const o = srcOf(pl); return o.p ? o.p.io === 'out' || ['park', 'nature', 'horse'].includes(o.p.c) : o.r ? D.isOutdoor(o.r, aboutOf(o.r)) : false; };
 const rainLikely = pl => { const w = IDS.dayWeather(S.wx, pl.day, today(), clock()); return !!w && (w.wet || (w.x?.p ?? 0) >= 50); };
@@ -39,8 +38,8 @@ const packOf = pl => {
 };
 const rate = (pl, liked) => { const k = rateKey(pl); if (k) { S.history[k] = { ...(S.history[k] ?? {}), liked, at: pl.day, title: pl.title }; store.set('history', S.history); } pl.rated = liked ? 1 : 0; if (!liked) pl.st = { ...pl.st, done: true }; savePlans(); };
 const again = (pl, yes) => { const k = rateKey(pl); if (k && S.history[k]) { S.history[k].again = yes; store.set('history', S.history); } pl.again = yes; pl.st = { ...pl.st, done: true }; savePlans(); };
-// a "Liked it" or "Not really" tapped on the evening's notification, with the app closed
-const takeRates = () => { try { const q = JSON.parse(A?.takeRates?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p]; if (!pl || pl.rated != null) continue; rate(pl, x.v >= 1); const k = rateKey(pl); if (k) { S.history[k] = { ...S.history[k], kid: ['not', 'fine', 'loved'][x.v] ?? 'fine', score: [4, 7, 9][x.v] ?? 7 }; store.set('history', S.history); } } } catch (e) { console.log('rates: ' + e.message); } };
+// a Loved it, Fine or Not yet tapped on How was it?'s notification, with the app closed: answered, so it isn't asked again
+const takeRates = () => { try { const q = JSON.parse(A?.takeRates?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p]; if (!pl || pl.rated != null) continue; const sc = [4, 7, 9][x.v] ?? 7; pl.score = sc; pl.st = { ...pl.st, done: true }; rate(pl, x.v >= 1); const k = rateKey(pl); if (k) { S.history[k] = { ...S.history[k], kid: ['not', 'fine', 'loved'][x.v] ?? 'fine', score: sc }; store.set('history', S.history); } } } catch (e) { console.log('rates: ' + e.message); } };
 // last year's liked outings, back as traditions in the check-in
 const traditions = () => {
   const t = today(), out = [];
@@ -52,8 +51,8 @@ const traditions = () => {
   return out.slice(0, 2);
 };
 
-// 2.0 (batch 2): the outing on one screen, as drawn. A ring counts down to leaving, the steps have their times and their if-thens
-// (rule 4: the app remembers), "Running late" moves it all, and We're leaving opens directions. Packing, tickets, notes and How was it stay
+// 2.0 (batch 2): the outing on one screen. The heading counts down to leaving, the steps have their times and their if-thens
+// (rule 4: the app remembers), "10 min late" moves it all, and We're leaving opens directions. Packing, tickets, notes and How was it stay
 const goesTo = pl => { const o = srcOf(pl); return o.r ? whereTo(o.r) : o.p ? IDS.whereOf(o.p, pl.day)?.a || '' : pl.place || ''; };   // where Directions goes: '' for something with no place yet
 const leaveAt = pl => { const lv = leaveOf(pl); return lv == null ? null : lv + (pl.late ?? 0); };
 const thereBy = pl => pl.start + (pl.src === 'idea' ? 0 : pl.late ?? 0);   // a place moves with its plan; an event's start stays, so it's when you get there
@@ -104,8 +103,8 @@ const planWhere = pl => (pl.place && pl.src !== 'idea' && !pl.title.includes(sho
 const spotSay = pl => (pl.spot ? '“' + esc(pl.spot) + '”' : '');
 const outingView = () => {
   const pl = S.out && S.plans[S.out.id]; if (!pl) return U.plain('Outing', '', { say: 'This outing isn’t planned any more.', l: 'x' });
-  const t = today(), isT = pl.day === t, c = clock(), lv = leaveAt(pl), by = pl.start >= 0 ? thereBy(pl) : null, end = endOf(pl), o = srcOf(pl), dr = driveOf(pl), car = !!(o.r && (o.r.drive || D.driveThru(o.r))), kid = little(), nm = kidName() || 'the little one', v = visitOf({ pl }), art = artOfPlan(pl), pid = pl.id, where = isT ? planWhere(pl) : '';
-  const phase = isT && c >= end || pl.left ? 'done' : !isT || !pl.gone ? 'before' : car ? 'in' : !pl.parked ? 'drive' : !pl.inside ? 'parked' : 'in', pack = packOf(pl), got = pack.filter(i => (pl.pack ?? []).includes(i.k)).length, left = pack.length - got, tx = TIXON ? tixOf(pid) : [], need = TIXON && !tx.length && tixNeed(pl) && !pl.tixNo, ap = tx.find(x => x.k === 'app'), dressAt = lv == null ? -1 : lv - 10, cold = coldFor(pl), lot = !WEB && !car && lv != null ? lotOf(pl) : {}, hm = pl.start < 0 ? null : Math.ceil((end + dr) / 5) * 5, [n0, n1] = NAP(), to = goesTo(pl);
+  const t = today(), isT = pl.day === t, c = clock(), lv = leaveAt(pl), by = pl.start >= 0 ? thereBy(pl) : null, end = endOf(pl), o = srcOf(pl), dr = driveOf(pl), car = !!(o.r && (o.r.drive || D.driveThru(o.r))), kid = little(), nm = kidName() || 'the little one', art = artOfPlan(pl), pid = pl.id, where = isT ? planWhere(pl) : '';
+  const phase = isT && c >= end || pl.left ? 'done' : !isT || !pl.gone ? 'before' : car ? 'in' : !pl.parked ? 'drive' : !pl.inside ? 'parked' : 'in', pack = packOf(pl), got = pack.filter(i => (pl.pack ?? []).includes(i.k)).length, left = pack.length - got, tx = TIXON ? tixOf(pid) : [], need = TIXON && !tx.length && tixNeed(pl) && !pl.tixNo, ap = tx.find(x => x.k === 'app'), dressAt = lv == null ? -1 : lv - 10, cold = coldFor(pl), lot = !WEB && !car && lv != null ? lotOf(pl) : {}, hm = pl.start < 0 ? null : Math.ceil((end + dr) / 5) * 5, [n0] = NAP(pl.day), to = goesTo(pl);
   if (!WEB && TIXON && !car && lv != null && !lot.L && !lot.st && phase !== 'done') parkLoad(pl);
   const dress = cold ? 'Coats, hats and shoes' : kid ? 'Shoes on, a fresh diaper' : 'Shoes on', inMin = m => 'In ' + (m < 20 ? plur(m, 'minute') : durSay(m)) + '.', live = phase === 'before' && isT && lv != null && c < lv + 1;
   // what it says at the top
@@ -116,10 +115,10 @@ const outingView = () => {
     const p1 = !left ? U.Y('Everything’s packed.') : got ? 'You’ve packed ' + nw(got) + ' of ' + nw(pack.length) + ' things.' : U.N(cap(plur(left, 'thing'))) + ' to pack.', nx = isT && lv != null ? (dressAt > c && !pl.steps?.dress ? U.B((cold ? 'Coats are' : 'Shoes are') + ' next,') + ' at ' + hm0(dressAt) + '.' : c < lv ? 'Then out the door.' : 'You’d be there by ' + U.B(hmS(Math.max(by, c + dr))) + '.') : isT ? 'Go when it suits the nap.' : esc(dayAtSay(pl.day) + (to ? ', ' + (dr >= 55 ? durNum(dr) : dr + ' minutes') + ' away.' : '.'));
     say = (isT ? p1 + ' ' + nx : nx + ' ' + p1) + (pl.late ? ' Moved ' + pl.late + ' minutes.' : '');
   } else if (phase === 'drive') { const lm = pl.gone ? D.clockOf(pl.gone) - lv : 0; h = 'There by ' + hmS(Math.max(c + 1, D.clockOf(pl.gone) + dr)); say = (lm <= 5 ? U.Y('You left on time.') : 'You left ' + durSay(lm) + ' late, and that’s fine.') + (lot.x ? ' Park at ' + esc(lotName(lot.x)) + ', ' + esc(walkWords(lot.x.m)) + ' from the door.' : pl.lot ? ' Park at ' + esc(pl.lot.n) + '.' : ''); }
-  else if (phase === 'parked') { const m = by - c; h = m > 1 ? 'Starts in ' + (m < 20 ? m + ' minutes' : durSay(m)) : 'It’s starting now'; say = (m > 1 ? U.Y('You’re early.') : 'Walk in when you’re ready.') + (lot.x ? ' It’s ' + esc(walkWords(lot.x.m).replace(/^a minute/, 'a minute')) + (lot.x.fee === 'free' ? ', and it’s free to park.' : '.') : tx.length ? ' Your tickets are ready.' : ' Take your time.'); }
+  else if (phase === 'parked') { const m = by - c; h = m > 1 ? 'Starts in ' + (m < 20 ? m + ' minutes' : durSay(m)) : 'It’s starting now'; say = (m > 1 ? U.Y('You’re early.') : 'Walk in when you’re ready.') + (lot.x ? ' It’s ' + esc(walkWords(lot.x.m)) + (lot.x.fee === 'free' ? ', and it’s free to park.' : '.') : tx.length ? ' Your tickets are ready.' : ' Take your time.'); }
   else { h = hm != null ? 'Home by ' + hmS(hm) : 'You’re out'; say = 'It ends at ' + hmS(end) + '. ' + U.B('Leaving early is fine,') + ' and a short trip still counts.'; }
   // the line
-  const L = [], put = (at, s) => L.push({ at, ...s }), mark = hm0(c), tixP = tx.length ? U.a(cap(plur(tx.length, 'ticket')) + ',', 'tixin', { p: pid }) + (phase === 'before' ? ' saved here.' : ' ready to show.') : need ? U.a('No tickets saved yet', 'tix', { p: pid }) + '.' : '';
+  const L = [], put = (at, s) => L.push({ at, ...s }), tixP = tx.length ? U.a(cap(plur(tx.length, 'ticket')) + ',', 'tixin', { p: pid }) + (phase === 'before' ? ' saved here.' : ' ready to show.') : need ? U.a('No tickets saved yet', 'tix', { p: pid }) + '.' : '';
   const crowdW = o.r ? CROWDSAY[crowd(o.r).level] : o.p && pl.start >= 0 ? CROWDSAY[IDS.crowdOf(o.p, pl.day, pl.start, S.wx).level] : '', actW = o.r ? ACTSAY[D.actOf(o.r, aboutOf(o.r)).n] : o.p?.act ? ACTSAY[o.p.act[0]] : '', facts = [actW, crowdW].filter(Boolean).join(', ');
   const B = WEB ? null : planB(pl), wet = pl.rain && outdoorPlan(pl) && rainLikely(pl);
   if (phase === 'before' && (wet || B?.swaps?.length)) put(-20, { t: U.N('Plan B'), i: B?.k === 'cold' ? 'snow' : 'umbrella', h: U.N(esc(B?.why ?? 'Rain is likely')), p: 'Indoors, at the same time. Nothing lost.', c: 'far', x: '<div class="lots">' + [...(pl.rain ? ['<div><div><h3>' + esc(pl.rain.title) + '</h3><p>Your backup</p></div>' + U.sm('Switch', 'oswitch', { p: pid }) + '</div>'] : []), ...(B?.swaps ?? []).filter(x => x.title !== pl.rain?.title).slice(0, 2).map(x => '<div><div><h3>' + esc(x.title) + '</h3><p>' + esc(x.k === 'ev' ? cap(hmS(x.at)) : cap(span0(B.a, B.e))) + '</p></div>' + U.sm('Switch', 'bswap', { p: pid, k: x.k, id: x.id }, { label: 'Switch to ' + x.title }) + '</div>')].join('') + '</div>' });
@@ -129,7 +128,7 @@ const outingView = () => {
     if (lv != null) {
       if (ap) put(lv - 15, { t: hm0(lv - 15), i: 'phone', h: 'Open your tickets', p: 'In ' + esc(ap.n || 'their app') + ', once, so they load while you have signal.', r: tick(pl.steps?.tixapp, 'ostep', { k: 'tixapp' }, 'Opened your tickets'), c: pl.steps?.tixapp ? 'past' : '' });
       put(dressAt, { t: hm0(dressAt), i: 'smile', h: dress, p: car && kid ? 'Pajamas are fine.' : isT && dressAt > c ? esc(inMin(dressAt - c)) : '', r: tick(pl.steps?.dress, 'ostep', { k: 'dress' }, dress), c: pl.steps?.dress ? 'past' : '' });
-      put(lv, { t: hm0(lv), i: 'car', h: 'Leave home', hold: ['home'], p: !to ? 'That allows ' + dr + ' minutes. ' + (pl.src === 'invite' ? U.a('Add where it is', 'invedit', { p: pid }) : '') : esc(cap((dr >= 55 ? durNum(dr) : dr + ' minutes') + '’ drive.').replace(/min’ drive/, 'min drive').replace(/h’ drive/, 'h drive')) + (kid && dr >= 40 && Math.abs(lv - n0) <= 20 ? ' ' + U.Z('The nap is the drive.') + ' Keep the car quiet.' : kid && pl.start >= 0 && !car && napClash(pl.start, end) ? ' If the nap runs late, leave anyway. ' + esc(cap(nm)) + ' can finish it in the car.' : '') });
+      put(lv, { t: hm0(lv), i: 'car', h: 'Leave home', hold: ['home'], p: !to ? 'That allows ' + dr + ' minutes. ' + (pl.src === 'invite' ? U.a('Add where it is', 'invedit', { p: pid }) : '') : esc(cap((dr >= 55 ? durNum(dr) : dr + ' minutes') + '’ drive.').replace(/min’ drive/, 'min drive').replace(/h’ drive/, 'h drive')) + (kid && dr >= 40 && Math.abs(lv - n0) <= 20 ? ' ' + U.Z('The nap is the drive.') + ' Keep the car quiet.' : kid && pl.start >= 0 && !car && napClash(pl.start, end, pl.day) ? ' If the nap runs late, leave anyway. ' + esc(cap(nm)) + ' can finish it in the car.' : '') });
       if (!car && !WEB && to) put(lv + dr, { t: hm0(lv + dr), i: 'parking', h: pl.lot ? 'Park at ' + esc(pl.lot.n) : 'Park', p: lot.x ? esc(lotSay(lot.x)) + '. ' + (lot.L.length > 1 ? U.a(cap(plur(lot.L.length - 1, 'other')) + ' close by', 'lots', { p: pid }) : '') : lot.first ? 'Closest: ' + esc(lotSay(lot.first).toLowerCase()) + '. ' + U.a('Pick where', 'lots', { p: pid }) : lot.L ? 'No public lots close by. ' + U.a('More on parking', 'lots', { p: pid }) : lot.st === 'busy' || !lot.st ? 'Finding parking near it…' : U.a('More on parking', 'lots', { p: pid }) });
     }
   } else {
@@ -147,7 +146,7 @@ const outingView = () => {
   const k = rateKey(pl), url = o.r?.url || o.p?.url || '', nm2 = askName() || herName(), mineIt = pl.own && mine(pl), tips = o.p?.tips?.length ? placeKnow(o.p).slice(0, 2).map(x => esc(dotted(x.s))).join(' ') : '';
   const rows = [phase !== 'done' ? U.row(pl.own ? esc(mineIt ? 'You’ve got this one' : (pl.own.name || nm2 || 'She') + '’s got this one') : 'Who’s got this one?', pl.own ? (mineIt ? 'So ' + esc(nm2 || 'the other of you') + ' can let it go' : 'You can let it go') : 'So the other can let it go', { r: pl.own && !mineIt ? '' : U.sm(pl.own ? 'Hand it back' : 'I’ve got it', 'claim', { p: pid }) }) : '',
     TIXON && phase === 'before' ? U.row(tx.length ? 'Your tickets' : 'Tickets or a booking', tx.length ? esc(cap(tixCount(tx).replace(/\d+/g, q => nw(+q)))) + ' saved' : need ? 'None saved yet. A photo of them works' : 'Nothing needed. You can save one anyway', { act: 'tix', d: { p: pid } }) : '',
-    k && A?.pickPhoto && (phase === 'in' || phase === 'done') ? U.row('Add a photo', 'It goes in Our year, and stays on this phone', { act: 'yrphoto', d: { k }, r: 'camera' }) : '',
+    k && A?.pickPhoto && (phase === 'in' || phase === 'done') && (S.photos[k] ?? []).length < 6 ? U.row('Add a photo', 'It goes in Our year, and stays on this phone', { act: 'yrphoto', d: { k }, r: 'camera' }) : '',
     k ? U.row('Notes for next time', S.notes[k] ? '“' + esc(S.notes[k].length > 90 ? S.notes[k].slice(0, 90) + '…' : S.notes[k]) + '”' : 'Parking, the best spot, what to bring', { act: 'outnote', d: { p: pid }, r: 'note' }) : '',
     url ? U.row('Its own page', esc(D.hostOf(url) || ''), { act: 'url', d: { url }, r: 'web' }) : '', locAsk()];
   const late = U.btn('10 min late', 'olate', { p: pid }, { i: 'clock' }), go1 = (w, a, i) => U.gold(w, a, { p: pid }, { i }), dir = to || pl.lot?.at ? U.btn('Directions', 'odir', { p: pid }, { i: 'go' }) : '';
@@ -165,7 +164,7 @@ PANELS.outnote = ({ p }) => { const pl = S.plans[p], k = pl && rateKey(pl); retu
 PANELS.packadd = () => U.hd('What else is coming?') + '<label class="fld">' + ic('bag') + '<input id="packx" type="text" maxlength="40" placeholder="The blue blanket" autocomplete="off" enterkeyhint="done"></label><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Add it', 'packsave', null, { i: 'check' }) + '</div>';
 const OUT_ACTS = {
   lots: b => openPnl('lots', { p: b.dataset.p }), spotset: b => { openPnl('spot', { p: b.dataset.p }); setTimeout(() => $('#ospot')?.focus(), 260); }, outnote: b => openPnl('outnote', { p: b.dataset.p }),
-  packadd: () => { openPnl('packadd'); setTimeout(() => $('#packx')?.focus(), 260); }, packclear: () => { const pl = S.plans[S.out?.id]; if (!pl) return; delete pl.packX; savePlans(); paintSheet(); },
+  packadd: () => { openPnl('packadd'); setTimeout(() => $('#packx')?.focus(), 260); }, packclear: () => { const pl = S.plans[S.out?.id]; if (!pl) return; delete pl.packX; pl.st = { ...pl.st, packed: packOf(pl).every(i => (pl.pack ?? []).includes(i.k)) }; savePlans(); paintSheet(); },
   packsave: () => { const pl = S.plans[S.out?.id], w = ($('#packx')?.value ?? '').trim().slice(0, 40); if (!pl || !w) { $('#packx')?.focus(); return; } pl.packX = [...(pl.packX ?? []), { k: 'x' + (now() % 1e8), t: cap(w) }].slice(-8); pl.st = { ...pl.st, packed: false }; savePlans(); closePnl(); paintSheet(); },
   ohome: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.left = now(); savePlans(); toast('Safe drive home'); if (pl.src === 'invite') { ACTS.odone(b); return; } paint(); },
 };
@@ -204,8 +203,9 @@ const countdownOf = () => {
 };
 let cdSent = '';
 const toCountdown = () => { if (WEB || !A?.countdown) return; try { const j = JSON.stringify(countdownOf()); if (j !== cdSent) { cdSent = j; A.countdown(j); } } catch (e) { console.log('countdown: ' + e.message); } };
-// "10 min late" tapped on the countdown with the app closed: the plan moves here too
-const takeLate = () => { try { const q = JSON.parse(A?.takeLate?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p], m = Math.max(0, Math.min(120, +x?.m || 0)); if (!pl || !m) continue; if (pl.src === 'idea') { pl.start += m; pl.end = (pl.end > 0 ? pl.end : pl.start + 80) + m; reCal(pl); } else pl.late = (pl.late ?? 0) + m; } savePlans(); } catch (e) { console.log('late: ' + e.message); } };
+// "10 min late" tapped on the countdown with the app closed (m: all the taps, added up): the plan moves here too. A place with no end
+// keeps its hour and a half
+const takeLate = () => { try { const q = JSON.parse(A?.takeLate?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p], m = Math.max(0, Math.min(120, +x?.m || 0)); if (!pl || !m) continue; if (pl.src === 'idea') { pl.end = (pl.end > 0 ? pl.end : pl.start + 90) + m; pl.start += m; reCal(pl); } else pl.late = (pl.late ?? 0) + m; } savePlans(); } catch (e) { console.log('late: ' + e.message); } };
 const outingModel = () => { const pl = outingNow(); if (!pl) return null; const t = today(), lv = leaveAt(pl); return { t: pl.title, leave: lv == null ? 0 : D.msOf(t, lv), start: pl.start >= 0 ? D.msOf(t, pl.start) : 0, end: D.msOf(t, endOf(pl)) }; };
 
 // "I'VE GOT THIS" (1.14): a plan has an owner, him or her. Her app sees his plans and how far along each is, and can take one
@@ -215,11 +215,9 @@ const ownWord = pl => !pl.own ? '' : mine(pl) ? 'You’ve got this' : (pl.own.na
 const needsBook = pl => { const o = srcOf(pl); return !!(o.r && D.bookOf(o.r, aboutOf(o.r), o.r.src === 'L' ? S.reg[o.r.lid] : null, today(), now())); };
 const bookedOf = pl => { const o = srcOf(pl); return !!(pl.st?.booked || (o.r && bookedOfEv(o.r))); };   // 3.0.1: kept by series (S.book), as the event's page and Book ahead mark it
 const progOf = pl => { const L = [['Planned', true]]; if (pl.need ?? needsBook(pl)) L.push(['Booked', bookedOf(pl)]); L.push(['Packed', !!pl.st?.packed], ['Done', !!pl.st?.done]); return L; };
-const progLine = pl => '<span class="prog" aria-label="' + esc(progOf(pl).map(([w, on]) => w + (on ? ' yes' : ' not yet')).join(', ')) + '">' + progOf(pl).map(([w, on]) => '<em' + (on ? ' class="on"' : '') + '>' + (on ? ic('check') : '') + w + '</em>').join('') + '</span>';
 // small wins: outings this month (done, or their day has passed)
 const outingsThisMonth = () => { const t = today(), P0 = D.partsOf(t); return Object.values(S.plans).filter(p => p.src !== 'invite' && (p.st?.done || p.day < t) && D.partsOf(p.day).month === P0.month && D.partsOf(p.day).year === P0.year).length; };
 const restThisMonth = () => { const t = today(), P0 = D.partsOf(t), m = d => { const p = D.partsOf(d); return p.month === P0.month && p.year === P0.year; }; return Object.keys(S.rest).map(Number).filter(m).length + Object.keys(S.off).map(Number).filter(d => m(d) && D.partsOf(d).weekday !== 0 && D.partsOf(d).weekday !== 6).length; };   // 2.2: rest kept on purpose is a win (rule 7)
-const winsLine = () => { const n = outingsThisMonth(), r = restThisMonth(), k = weeksPlanned(), L = []; if (n) L.push(n + (n === 1 ? ' outing' : ' outings') + ' this month'); if (r) L.push(r + (r === 1 ? ' rest day' : ' rest days') + ', on purpose'); if (k > 1) L.push(k + ' weeks planned'); return L.join(' · '); };
 
 // his phone: the plans to her app, one node each (title, day, time, place, who has it, how far along). No calendar entries go
 let planT = 0, sentPlans = {}, plansOff = null;

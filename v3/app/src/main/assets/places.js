@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: Ideas: places to go any day, and each place's page, built like an event's: the painting on that day's line,
 // the answer in a sentence, and the visit step by step. Hours, the weather, a guess at the crowd; the road from home is the line in Ideas.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 const ideaById = id => IDS.LIST.find(p => p.id === id) ?? null;
 // from 5:30 PM most places have closed, so it starts on tomorrow (today is still a tap away)
@@ -69,7 +69,7 @@ const ideaSheet = id => {
   let say;
   if (plan) say = '<b class="wrap">' + esc((day === t ? 'Today' : day === t + 1 ? 'Tomorrow' : D.sayDay(day, { weekday: 'long' })) + ' at ' + hmS(plan.start) + '.') + '</b> ' + (plan.maybe ? 'A maybe, until you both say yes.' : goingSay(plan, !bookedOf(plan) && e.st === 'book' ? 'book it' : ''));
   else if (sw.k === 'shut') say = U.N((sw.st.k === 'shut' && !sw.st.holiday ? 'It’s closed on ' + WDN[wdOf(day)] + 's' : sw.st.k === 'season' ? sw.t : 'It’s ' + sw.t.charAt(0).toLowerCase() + sw.t.slice(1)) + '.').replace('class="n"', 'class="n wrap"') + ' ' + bw;
-  else if (hard) say = '<b class="wrap">' + esc(openLine(p, day, sw)) + '</b> ' + U.N(/^for /.test(hard) ? 'Not yet for ' + kn + ':' : 'It’s too much for ' + kn + ':') + ' ' + esc(dotted((/^for /.test(hard) ? 'it’s ' : '') + hard));
+  else if (hard) say = '<b class="wrap">' + esc(openLine(p, day, sw)) + '</b> ' + U.N(/^for younger/.test(hard) ? cap(kn) + ' may be past it:' : /^for /.test(hard) ? 'Not yet for ' + kn + ':' : 'It’s too much for ' + kn + ':') + ' ' + esc(dotted((/^for /.test(hard) ? 'it’s ' : '') + hard));   // 3.2: for younger ones, he's past it, not too young
   else if (!v) say = '<b class="wrap">' + esc(openLine(p, day, sw)) + '</b> ' + esc(day === t ? 'There’s not enough of today left.' : 'It’s hard to fit around the nap.') + ' ' + bw;
   else if (q.k !== 'y') say = '<b class="wrap">' + esc(openLine(p, day, sw)) + '</b> ' + answerHtml(q) + (better ? ' ' + bw : '');
   else if (v.trip) say = '<b class="wrap">' + esc(openLine(p, day, sw)) + '</b> ' + U.Y('Let ' + kn + ' nap in the car,') + (v.trip.length > 1 ? ' on the way there or the way home.' : v.tk === 'home' ? ' on the way home.' : ' on the way there.');
@@ -123,7 +123,7 @@ const placeBar = (p, day, { plan, v, q, sw, better, hard }) => {
 };
 
 // ---------- IDEAS: the road from home. Best for the day, near, quiet, open late, or by kind ----------
-const IFLAGS = [['free', 'Free', 'tag'], ['inside', 'Indoors', 'house'], ['outside', 'Outdoors', 'tree'], ['tots', 'Good for little ones', 'smile'], ['kept', 'Ones you kept', 'star'], ['open', 'Open then', 'clock']];
+const IFLAGS = [['free', 'Free', 'tag'], ['inside', 'Indoors', 'house'], ['outside', 'Outdoors', 'tree'], ['tots', 'Good for little ones', 'smile'], ['kept', 'Ones you kept', 'star']];
 S.isort ??= 'best'; S.imore = false; S.ishut = false;
 const kindWord = k => ({ park: 'Parks', nature: 'Trails and gardens', play: 'Indoor play', museum: 'Museums', library: 'Libraries', horse: 'Horse farms', shop: 'Shops', trip: 'Day trips' })[k] ?? 'Anywhere';
 const ideaList = day => {
@@ -135,7 +135,7 @@ const ideaList = day => {
 const whyOf = (o, w, day) => { const k = o.sc?.why?.[0]; return k === 'wet' ? 'Dry inside' : k === 'cold' ? 'Warm inside' : k === 'hot' ? 'Cool inside' : k === 'nice' ? 'A good day to be outside' : o.c?.level === 0 ? (day === today() && o.sw.k === 'open' ? 'Quiet now' : 'Likely quiet') : ''; };
 const ideaLine = (o, day, w, mode) => {
   const { p, sw, c } = o, why = mode === 'best' || mode === 'near' ? whyOf(o, w, day) : '', price = p.cost === 0 ? 'Free' : '', st = sw.st, till = sw.k === 'open' && st.b && !st.dusk ? 'until ' + hmB(st.b) : sw.k === 'open' && st.dusk ? 'until dark' : '', trip = little() && tripSlots(p, day);
-  const say = o.hard ? U.N('Too much for ' + kidWord() + ' yet.') : sw.k === 'shut' ? esc(sw.t + (sw.nx ? ', ' + sw.nx : '') + '.') : trip ? U.Z(cap(kidWord()) + ' could nap on the way.') : (why ? U.Y(why + '.') + ' ' : '') + esc(cap([price, day === today() || sw.k !== 'open' ? (sw.k === 'later' ? 'opens at ' + hmB(st.a) : sw.k === 'unk' ? 'check its hours' : till) : st.a != null && !st.dusk ? hmB(st.a) + ' to ' + hmB(st.b) : till].filter(Boolean).join(', '))) + '.' + (p.cost ? ' ' + esc(priceOfP(p)) : '');
+  const say = o.hard ? U.N(/^for younger/.test(hardP(p)) ? cap(kidWord()) + ' may be past it.' : 'Too much for ' + kidWord() + ' yet.') : sw.k === 'shut' ? esc(sw.t + (sw.nx ? ', ' + sw.nx : '') + '.') : trip ? U.Z(cap(kidWord()) + ' could nap on the way.') : (why ? U.Y(why + '.') + ' ' : '') + esc(cap([price, day === today() || sw.k !== 'open' ? (sw.k === 'later' ? 'opens at ' + hmB(st.a) : sw.k === 'unk' ? 'check its hours' : till) : st.a != null && !st.dusk ? hmB(st.a) + ' to ' + hmB(st.b) : till].filter(Boolean).join(', '))) + '.' + (p.cost ? ' ' + esc(priceOfP(p)) : '');
   return say.replace(/ \.$/, '').replace(/^\.$/, '');
 };
 const ideaStop = (o, day, w, mode, last) => {
@@ -144,11 +144,15 @@ const ideaStop = (o, day, w, mode, last) => {
   const say = mode === 'quiet' ? esc([lv === 0 ? '' : cap(CROWDSAY[lv]) + '.', p.cost === 0 ? 'Free,' : priceOfP(p) + ',', awaySay(m) + '.'].filter(Boolean).join(' ').replace(/^(\w)/, x => x.toUpperCase())) : mode === 'late' ? esc(cap([p.cost === 0 ? 'free' : '', awaySay(m)].filter(Boolean).join(', ')) + '.') : ideaLine(o, day, w, mode);
   return { t: esc(t), i: mode === 'quiet' ? bars : 'ring', h: esc(p.n), p: say, r: U.tn(artOfP(p), '', p.id), c: 'dy rd' + (last ? ' end' : ''), open: ['idea', { id: p.id }], label: p.n + ', ' + sw.t };
 };
+// the sentence's words, on its map too (map.js): where, free, and when
+const isayOf = day => { const F = S.iflags, t = today(), c = clock(), w = S.icat !== 'all' ? kindWord(S.icat) : F.has('kept') ? 'Places you kept' : F.has('inside') ? 'Anywhere indoors' : F.has('outside') ? 'Anywhere outside' : F.has('free') ? 'Anywhere free' : 'Anywhere'; return [w, F.has('free') && w !== 'Anywhere free' ? ', free,' : '', day === t ? (c < 660 ? 'this morning' : c < 1020 ? 'this afternoon' : 'tonight') : day === t + 1 ? 'tomorrow' : D.sayDay(day, { weekday: 'long' })]; };
 const ideasView = () => {
+  if (S.imap) mapClose();   // 3.2: back on Ideas, its map (map.js) is closed, whichever way he came back
   const t = today(), day = ideaDay(), c = clock(), w = IDS.dayWeather(S.wx, day, t, c), F = S.iflags, all = ideaList(day), ok = all.filter(o => o.sw.k !== 'shut' && !o.hard), shut = all.filter(o => o.sw.k === 'shut'), hard = all.filter(o => o.sw.k !== 'shut' && o.hard), mode = S.isort;
+  const young = hard.filter(o => /^for younger/.test(hardP(o.p))), older = hard.filter(o => !young.includes(o));   // 3.2: what he's past isn't "when he's older"
   const sky = skyNow(day), H = 250, quietN = ok.filter(o => o.c?.level === 0 && (day !== t || o.sw.k === 'open')).length;
   // the sentence: where, when and for whom, each a tap
-  const whereW = S.icat !== 'all' ? kindWord(S.icat) : F.has('kept') ? 'Places you kept' : F.has('inside') ? 'Anywhere indoors' : F.has('outside') ? 'Anywhere outside' : F.has('free') ? 'Anywhere free' : 'Anywhere', freeW = F.has('free') && whereW !== 'Anywhere free' ? ', free,' : '', whenW = day === t ? (c < 660 ? 'this morning' : c < 1020 ? 'this afternoon' : 'tonight') : day === t + 1 ? 'tomorrow' : D.sayDay(day, { weekday: 'long' });
+  const [whereW, freeW, whenW] = isayOf(day);
   const head = '<div class="hh"><h1>Ideas</h1><p class="isay">' + U.a(esc(whereW), 'iwhere') + freeW + ' open ' + U.a(esc(whenW), 'iwhen') + ' for ' + U.a(F.has('tots') ? 'little ones' : allSay(), 'iflag', { k: 'tots' }, '', 'Only the ones that are good for little ones: ' + (F.has('tots') ? 'on' : 'off')) + '</p></div>', btns = U.top([U.help(), WEB ? '' : U.rb('map', 'ideamap', null, 'These on a map')]);
   const kid = little(), [n0, n1] = NAP(day), LM = m => Math.log(Math.max(5, Math.min(75, m)) / 5) / Math.log(15) * 100;
   let G;
@@ -168,13 +172,13 @@ const ideasView = () => {
     h += (lead1 ? '<p class="s" style="margin-top:18px">' + lead1 + '</p>' : '') + '</div>';
     if (!L.length) h += '<div class="in" style="margin-top:36px"><h2>Nothing fits all of that</h2><p class="s" style="margin-top:6px">' + (shut.length ? cap(plur(shut.length, 'place')) + (shut.length === 1 ? ' is' : ' are') + ' closed ' + esc(whenW) + '.' : 'Try anywhere, or another day.') + '</p><div class="acts" style="margin-top:18px">' + U.sm('Start over', 'ireset') + '</div></div>';
     else { const V = LL.slice(0, max); h += '<div style="margin-top:22px">' + U.line(V.map((o, i) => ideaStop(o, day, w, mode, i === V.length - 1))) + '</div>'; }
-    const chipsL = [LL.length > max ? U.ch(LL.length - max + ' more', 'imore') : '', hard.length ? U.ch('When ' + esc(kidName() || 'they') + '’' + (kidName() ? 's' : 're') + ' older', 'ihard', null, { n: hard.length, on: !!S.ihard }) : '', shut.length ? U.ch('Closed ' + esc(day === t ? 'now' : 'then'), 'ishut', null, { n: shut.length, on: S.ishut }) : ''];
+    const chipsL = [LL.length > max ? U.ch(LL.length - max + ' more', 'imore') : '', older.length ? U.ch('When ' + esc(kidName() || 'they') + '’' + (kidName() ? 's' : 're') + ' older', 'ihard', null, { n: older.length, on: !!S.ihard }) : '', young.length ? U.ch('For younger ones', 'iyoung', null, { n: young.length, on: !!S.iyoung }) : '', shut.length ? U.ch('Closed ' + esc(day === t ? 'now' : 'then'), 'ishut', null, { n: shut.length, on: S.ishut }) : ''];
     if (chipsL.some(Boolean)) h += '<div class="in" style="margin-top:28px">' + U.chs(chipsL) + '</div>';
-    const under = [...(S.ihard ? hard : []), ...(S.ishut ? shut : [])]; if (under.length) h += '<div style="margin-top:28px">' + U.line(under.map((o, i) => ideaStop(o, day, w, 'near', i === under.length - 1))) + '</div>';
+    const under = [...(S.ihard ? older : []), ...(S.iyoung ? young : []), ...(S.ishut ? shut : [])]; if (under.length) h += '<div style="margin-top:28px">' + U.line(under.map((o, i) => ideaStop(o, day, w, 'near', i === under.length - 1))) + '</div>';
   }
   return U.page(h, { art: 'day' });
 };
-PANELS.iwhere = () => { const F = S.iflags, n = k => placesOn().filter(p => p.c === k && !(k !== 'trip' && farP(p))).length; return U.hd('Where to?', S.icat !== 'all' || F.size ? '<button' + U.act('ireset') + '>Clear</button>' : '') + U.chs([U.ch('Anywhere', 'icat', { k: 'all' }, { on: S.icat === 'all' }), ...IDS.CATS.map(k => U.ch(esc(kindWord(k.k)), 'icat', { k: k.k }, { on: S.icat === k.k, n: n(k.k) }))]) + '<p class="lab">And only</p>' + U.chs(IFLAGS.filter(([k]) => k !== 'open' && !(k === 'kept' && !Object.keys(S.ideas).length)).map(([k, l, i]) => U.ch(l, 'iflag', { k }, { on: F.has(k), i }))) + '<div class="foot">' + U.gold('Show ' + plur(ideaList(ideaDay()).filter(o => o.sw.k !== 'shut' && !o.hard).length, 'place'), 'pnlx') + '</div>'; };
+PANELS.iwhere = () => { const F = S.iflags, n = k => placesOn().filter(p => p.c === k && !(k !== 'trip' && farP(p))).length; return U.hd('Where to?', S.icat !== 'all' || F.size ? '<button' + U.act('ireset') + '>Clear</button>' : '') + U.chs([U.ch('Anywhere', 'icat', { k: 'all' }, { on: S.icat === 'all' }), ...IDS.CATS.map(k => U.ch(esc(kindWord(k.k)), 'icat', { k: k.k }, { on: S.icat === k.k, n: n(k.k) }))]) + '<p class="lab">And only</p>' + U.chs(IFLAGS.filter(([k]) => !(k === 'kept' && !Object.keys(S.ideas).length)).map(([k, l, i]) => U.ch(l, 'iflag', { k }, { on: F.has(k), i }))) + '<div class="foot">' + U.gold('Show ' + plur(ideaList(ideaDay()).filter(o => o.sw.k !== 'shut' && !o.hard).length, 'place'), 'pnlx') + '</div>'; };
 PANELS.iwhen = () => { const t = today(), day = ideaDay(); return U.hd('Which day?') + U.rows(Array.from({ length: 8 }, (_, i) => t + i).map(d => { const x = D.wxDay(S.wx, d), g = x ? D.dayStory(S.wx, d, t, clock())?.glyph ?? D.skyOf(x.code) : ''; return '<button class="row" style="min-height:44px"' + U.act('iday', { d }) + ' aria-pressed="' + (d === day) + '">' + (g ? I.sky(g) : ic('calendar')) + '<div><h3>' + esc(d === t ? 'Today' : d === t + 1 ? 'Tomorrow' : longDay(d)) + '</h3></div><div class="v">' + esc([isWork(d) && !WEB ? herOr('She') + ' works' : '', x ? deg(x.hi) : ''].filter(Boolean).join(', ')) + '</div>' + (d === day ? ic('check') : '<span style="width:20px"></span>') + '</button>'; }), 'tight'); };
 // where home is: an area of town, never an address, so "minutes away" starts from there. It stays on the phone
 PANELS.homeset = () => U.hd('Where’s home?', S.prefs.home ? '<button' + U.act('homepick', { k: '' }) + '>Clear</button>' : '') + '<p class="s" style="margin-top:-10px">Just the part of town. It’s for the minutes to everything, and it never leaves the phone.</p><div style="margin-top:18px">' + U.chs(HOMES.map(([k, n]) => U.ch(esc(n), 'homepick', { k }, { on: S.prefs.home === k }))) + '</div>' + closeRow();
@@ -184,8 +188,8 @@ const PLACE_ACTS = {
   isort: b => { S.isort = b.dataset.k; S.imore = false; paint(); }, ikind: b => { S.icat = b.dataset.k; S.isort = 'best'; S.imore = false; paint(); scrollTo(0, 0); },
   icat: b => { S.icat = b.dataset.k; S.imore = false; paint(); }, iflag: b => { const k = b.dataset.k; S.iflags.has(k) ? S.iflags.delete(k) : S.iflags.add(k); if (k === 'inside') S.iflags.delete('outside'); if (k === 'outside') S.iflags.delete('inside'); paint(); }, ireset: () => { S.icat = 'all'; S.iflags.clear(); paint(); },
   iday: b => { S.iday = +b.dataset.d; closePnl(); paint(); },
-  iwhere: () => openPnl('iwhere'), iwhen: () => openPnl('iwhen'), imore: () => { S.imore = true; paint(); }, ihard: () => { S.ihard = !S.ihard; paint(); }, ishut: () => { S.ishut = !S.ishut; paint(); },
-  homeset: () => openPnl('homeset'), homepick: b => { if (b.dataset.k) S.prefs.home = b.dataset.k; else delete S.prefs.home; store.set('prefs', S.prefs); icrowds.clear(); closePnl(); toast(b.dataset.k ? 'Minutes are from ' + homeName() + ' now' : 'Minutes are from downtown again'); paint(); },
+  iwhere: () => openPnl('iwhere'), iwhen: () => openPnl('iwhen'), imore: () => { S.imore = true; paint(); }, ihard: () => { S.ihard = !S.ihard; paint(); }, iyoung: () => { S.iyoung = !S.iyoung; paint(); }, ishut: () => { S.ishut = !S.ishut; paint(); },
+  homeset: () => openPnl('homeset'), homepick: b => { if (b.dataset.k) S.prefs.home = b.dataset.k; else delete S.prefs.home; closePnl(); toast(b.dataset.k ? 'Minutes are from ' + homeName() + ' now' : 'Minutes are from downtown again'); optKept('home'); },   // 3.2: kept like any option: in "You changed these last", and everything new
   isave: b => { const id = b.dataset.id, was = S.ideas[id]; if (was) delete S.ideas[id]; else S.ideas[id] = now(); store.set('ideas', S.ideas); if (was) toast('Removed from Saved', 'Undo', () => { S.ideas[id] = was; store.set('ideas', S.ideas); paint(); }); else toast('Saved. It’s in Our week'); paint(); },
   idea: b => { remember(); openIdea(b.dataset.id); }, idir: b => { const p = ideaById(b.dataset.id); if (!p) return; navTo(IDS.whereOf(p, ideaDay()).a); },
   iev: b => { remember(); const from = S.idea; openSheet(b.dataset.id); S.fromIdea = from; },

@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: plans into his calendar, her days off, and How was it?
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // 1.16: COMMITTED PLANS GO INTO HIS CALENDAR (his Google account's main one), and come off again with "Not going after all".
 // Plans made before 1.16, or while the calendar couldn't be written to, go in once it can
 let askedWrite = false;
@@ -63,7 +63,10 @@ const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.
 // the widget's picks) stays until he plans one or keeps time free. Her work days come from his calendar; without them, weekends and holidays
 const OFFWIN = 10;
 const knownWork = () => !!S.prefs.shift && !!S.cal;
-const offDays = () => { const t = today(), L = []; for (let d = t; d < t + OFFWIN; d++) { const wd = D.partsOf(d).weekday, off = knownWork() ? !isWork(d) : wd === 0 || wd === 6 || !!D.holidayOn(d); if (off && !(d === t && clock() >= 1080)) L.push(d); } return L; };
+// the holidays most workplaces close (not the likes of Halloween or Christmas Eve), and the Friday or Monday kept for one on a weekend
+const WORKOFF = { x: ['01-01', 'memorial', '07-04', 'labor', 'thx', 'thx+1', '12-25'] }, WORKOFF1 = { x: ['01-01', '07-04', '12-25'] };
+const workOff = d => { const wd = D.partsOf(d).weekday; return IDS.closedOn(WORKOFF, d) || (wd === 5 && IDS.closedOn(WORKOFF1, d + 1)) || (wd === 1 && IDS.closedOn(WORKOFF1, d - 1)); };
+const offDays = () => { const t = today(), L = []; for (let d = t; d < t + OFFWIN; d++) { const wd = D.partsOf(d).weekday, off = knownWork() ? !isWork(d) : wd === 0 || wd === 6 || workOff(d); if (off && !(d === t && clock() >= 1080)) L.push(d); } return L; };
 const keptFree = d => !!S.off[d] || !!S.rest[d] || (D.partsOf(d).weekday === 0 && !!S.rest[d - 1]);
 const offNudge = () => { if (WEB || S.prefs.offNudge === false) return null;   // 2.0: Settings' "Nothing planned nudge" switch (on by default)
   const L = offDays(); return L.length && !L.some(d => plansOn(d).length || keptFree(d)) ? L : null; };
@@ -97,7 +100,6 @@ const toLeave = () => { if (WEB || BG || !A?.leave) return; try { const j = JSON
 const takeLeft = () => { try { const q = JSON.parse(A?.takeLeft?.() ?? 'null'); if (!Array.isArray(q) || !q.length) return; for (const x of q) { const pl = S.plans[x?.p]; if (pl && !pl.left) pl.left = x.at || now(); } store.set('plans', S.plans); } catch (e) { console.log('left: ' + e.message); } };
 const locState = () => { try { return A?.locState?.() ?? 'none'; } catch { return 'none'; } };   // granted (all the time), fg (only while open), ask, blocked
 const locAsk = () => { const s = locState(); if (s === 'granted' || s === 'none' || S.prefs.locNo) return ''; return U.row('Ask how it went once you’ve left?', (s === 'fg' ? 'One more step: choose “Allow all the time”. ' : '') + 'It looks where you are only during an outing, and only for that. It never leaves the phone.', { r: '', x: '<div class="acts">' + U.sm(s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location', 'locon') + U.sm('Not now', 'locno') + '</div>' }); };
-const locBox = () => WEB ? '' : '<div class="box"><h3>Location</h3><p style="margin-top:0">' + (locState() === 'granted' ? 'On. Used only during a planned outing, to ask how it went once you’ve left. It never leaves the phone.' : 'Off. With location “all the time”, the app asks how an outing went once you’ve left it, and only then.') + '</p>' + (locState() === 'granted' || locState() === 'none' ? '' : '<button class="btn glass sm" data-act="locon">' + ic('pin') + (locState() === 'blocked' ? 'Open settings' : locState() === 'fg' ? 'Allow all the time' : 'Allow location') + '</button>') + '</div>';
 
 // HOW WAS IT? One drag, 1 to 10, then three quick questions, all on one page
 const RKID = [['loved', 'Loved it'], ['fine', 'Fine'], ['not', 'Not yet']], RBUSY = [['less', 'Quieter'], ['same', 'As it said'], ['more', 'Busier']], RAGAIN = [['no', 'No'], ['maybe', 'Maybe'], ['yes', 'Yes']];
@@ -106,7 +108,7 @@ const TAPQ = [['st', 'stroller', 'Stroller', 'Easy with a stroller', 'Hard with 
 const openRate = id => { const pl = S.plans[id]; if (!pl) return; const k = rateKey(pl); S.rate = { id, score: S.hrate?.id === id ? S.hrate.n : 8, kid: null, busy: null, again: null, taps: { ...(k ? S.taps[k] ?? {} : {}) }, note: k ? S.notes[k] ?? '' : '' }; openPage('rate'); };
 const rateView = () => {
   const pl = S.rate && S.plans[S.rate.id]; if (!pl) return U.plain('How was it?', '', { say: 'This outing isn’t planned any more.', l: 'x' });
-  const o = srcOf(pl), art = artOfPlan(pl), v = visitOf({ pl }), g = groundOf(pl.day), sc = S.rate.score, where = planWhere(pl), out = pl.start >= 0 ? [[leaveAt(pl), Math.ceil((endOf(pl) + driveOf(pl)) / 5) * 5, 'dn']] : [], q = (t, L, k) => '<h3 style="margin:28px 0 12px">' + esc(t) + '</h3>' + U.seg(L, S.rate[k], 'rpick', { label: t, d: { k } });
+  const o = srcOf(pl), art = artOfPlan(pl), g = groundOf(pl.day), sc = S.rate.score, where = planWhere(pl), out = pl.start >= 0 ? [[leaveAt(pl), Math.ceil((endOf(pl) + driveOf(pl)) / 5) * 5, 'dn']] : [], q = (t, L, k) => '<h3 style="margin:28px 0 12px">' + esc(t) + '</h3>' + U.seg(L, S.rate[k], 'rpick', { label: t, d: { k } });
   return U.page(ground({ H: 232, sag: 28, inner: sceneOf(art, 232), S: [...g.S.filter(x => x[2] === 'nap'), ...out], marks: [...(out.length ? [[(out[0][0] + out[0][1]) / 2, 'Out for ' + durSay(out[0][1] - out[0][0]), 'c', '', 6]] : []), ...g.marks.filter(m => /Nap/.test(m[1]))], at: g.at, veil: 'ev', head: U.top([U.help()], { l: 'x' }) }) +
     '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'star') + esc(pl.title + (where ? ' at ' + where : '')) + '</div><h1 style="margin-top:5px">How was it?</h1><p class="say" style="margin-top:9px">Four quick answers, so the app knows what to suggest.</p>' +
     slideOne('rr', sc, 1, 10, pl.id) + '<div class="hrow s" style="justify-content:space-between"><span>Not good</span><b id="rrw">' + sc + ', ' + SCORESAY[sc].toLowerCase() + '</b><span>Loved it</span></div>' +

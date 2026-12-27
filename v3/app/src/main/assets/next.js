@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: the picks: the best few things for what's left of today (else tomorrow), and the low-energy day.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 S.low = store.get('low', 0);
 const lowOn = () => S.low === today();   // the low-energy day: one switch, off again by itself tomorrow
@@ -11,8 +11,8 @@ const nextList = () => {
   for (const d of [t, t + 1]) { out.push(...picksFor(d, 3 - out.length)); if (out.length) break; }
   return out;
 };
-// what everything worked out depends on: when it changes, the sums are done again
-const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.cal?.at ?? 0, Object.keys(S.plans).length, S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length, optKey()].join('|');
+// what everything worked out depends on: when it changes, the sums are done again (each plan's day and time, the stars and the ratings too)
+const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.cal?.at ?? 0, Object.values(S.plans).map(p => p.id + '@' + p.start).join(), Object.keys(S.saved).join(), Object.values(S.history ?? {}).map(h => [h.score, h.liked, h.again, h.kid].join(':')).join(), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length, optKey()].join('|');
 let pfMemo = { k: '', v: new Map() };   // worked out once per change: every place and event against the day is a lot of sums
 const picksFor = (day, n = 3, skip = []) => {
   const k = worldKey();

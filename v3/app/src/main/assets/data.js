@@ -7,7 +7,6 @@ const ZONE = 'America/New_York', DAY = 86400000, BUF = 30, AHEAD = 42;   // minu
 const SITE = 'https://lexfun4kids.com/', LIST = SITE + 'local-events/', PAGE = SITE + 'events/', LIB = 'https://lexpublib.libnet.info/', BLOCK = 4;
 const WX = 'https://api.open-meteo.com/v1/forecast?latitude=38.04&longitude=-84.5&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=America%2FNew_York&forecast_days=16';
 const WIKI = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages%7Cextracts&exintro=1&explaintext=1&exsentences=3&exlimit=20&piprop=thumbnail&pithumbsize=800&pilimit=50&titles=';
-const HOSTS = ['lexfun4kids.com', 'lexpublib.libnet.info', 'api.open-meteo.com', 'en.wikipedia.org'];
 
 // DATES: a day is a whole number (days since 1970-01-01), a time of day is minutes after midnight, both in Lexington
 const pad = n => String(n).padStart(2, '0');
@@ -34,7 +33,8 @@ const span = (a, b) => { const x = hm(a), y = hm(Math.min(b, 1439)); if (H24) re
 
 // TEXT
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…', eacute: 'é' };
-const plain = s => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&(\w+);/g, (a, n) => NAMED[n] ?? a).replace(/\s+/g, ' ').trim();
+const charOf = n => (n <= 0x10FFFF ? String.fromCodePoint(n) : '');   // a number past Unicode's last character ("&#99999999;") is dropped: it would stop the whole source
+const plain = s => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&#x([0-9a-f]+);/gi, (_, n) => charOf(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => charOf(+n)).replace(/&(\w+);/g, (a, n) => NAMED[n] ?? a).replace(/\s+/g, ' ').trim();
 const paras = html => String(html ?? '').replace(/<(br|\/p|\/li|\/h\d)\b[^>]*>/gi, '\n').split(/\n+/).map(plain).filter(Boolean).join('\n');
 
 // KINDS: the widget's six, with its colors
@@ -61,7 +61,8 @@ const tableOf = html => {
     if (!dates.length) continue;
     const d = dates[0], to = Math.min(Math.max(...dates), d + 60); last = Math.max(last, d);
     if (/lexington public library events/i.test(t)) continue;
-    const deal = /click (here )?for|^kids eat free/i.test(t); t = t.replace(/^click here for (today.s )?/i, '').replace(/[\s*–-]*click (here )?for.*$/i, '').replace(/\s*\*\s*/g, ' · ').replace(/(\w)\/(\w)/g, '$1 and $2');
+    const deal = /click (here )?for|^kids eat free/i.test(t); t = t.replace(/^click (here )?for (today.s )?/i, '').replace(/[\s*–-]*click (here )?for.*$/i, '').replace(/\s*\*\s*/g, ' · ').replace(/(\w)\/(\w)/g, '$1 and $2');
+    if (!/[\p{L}\p{N}]/u.test(t)) continue;   // a link that says only "Click for …" or "Click here for" has no name left to show
     const h = /(\d\d?):(\d\d) ?([ap])m(?: ?[-–] ?(\d\d?):(\d\d) ?([ap])m)?/i.exec(words.slice(words.lastIndexOf('/'))), place = plain(html.slice(from, from + 600).split(/<\/(?:t[dr]|li|article)>|\d\d?\/\d\d?\/\d{4}/i)[0]), at = /^(.*?),?\s*([A-Z][\w .']*?),?\s+K[Yy]\.?$/.exec(place), far = at && !/^lexin/i.test(at[2]) ? at[2].trim() : '';
     const title = t[0].toUpperCase() + t.slice(1), where = (at?.[1] || place).slice(0, 80);
     for (let day = d; day <= to; day++) rows.push({ id: 'K:' + m[1] + ':' + day, src: 'K', slug: m[1], title, kind: kind(far || !at ? t : t.replace(at[1], ''), place), free: !deal && /categories\/free|1f193|\u{1F193}/iu.test(cell), tots: TOTS.test(t) || /story ?time/i.test(t), deal, day, start: h ? minutesOf(h[1], h[2], h[3]) : -1, end: h?.[4] ? minutesOf(h[4], h[5], h[6]) : -1, place: where, town: far, url: PAGE + m[1] + '/', many: to > d });
@@ -269,7 +270,10 @@ const urgencyOf = (r, a, reg, today, now, hist = null, busy = 1) => {
   for (const [re, l, q, w] of LEADS) if (re.test(r.title)) { lead = Math.max(lead, l); p = Math.max(p, q); why.unshift(w); break; }
   const text = r.title + '\n' + (a?.text ?? '');
   if (SCARCE.test(text)) { p = Math.max(p, .95); lead = Math.max(lead, r.day - today); why.unshift('It says spots go fast or are limited'); }
-  if (h?.lead) { lead = Math.max(lead, h.lead + 2); p = Math.max(p, .9); why.unshift('Sold out ' + (h.lead >= 14 ? Math.round(h.lead / 7) + ' weeks' : h.lead + ' days') + ' ahead ' + (h.y && h.y < partsOf(r.day).year ? 'last year' : 'before')); }
+  if (Number.isFinite(h?.lead)) {   // lead 0: it sold out on its own day, which counts too
+    const ago = h.y && h.y < partsOf(r.day).year ? 'last year' : 'before'; lead = Math.max(lead, h.lead + 2); p = Math.max(p, .9);
+    why.unshift(!h.lead ? (ago === 'before' ? 'Has sold out on the day' : 'Sold out on the day last year') : 'Sold out ' + (h.lead >= 14 ? Math.round(h.lead / 7) + ' weeks' : h.lead === 1 ? '1 day' : h.lead + ' days') + ' ahead ' + ago);
+  }
   else if ((h?.open ?? 0) >= 2) { p = Math.min(p, .25); why.unshift('It didn’t sell out before'); }
   lead = Math.round(lead * (.5 + .5 * p) * (1 + .12 * (busy - 1)) * (wk === 0 || wk === 6 ? 1.15 : 1));   // less sure, less lead; busier days and weekends run out sooner
   if (p < .35) return { ...b, band: 'blue', left: Infinity, lead, p, by: r.day, score: .2 * p, why: ['Rarely sells out', ...why.filter(x => !/can sell out|fill in/.test(x))] };
@@ -544,7 +548,7 @@ const finder = (query, today) => {
     count(h) { let n = 0; for (const t of terms) if (hit(t, h)) n++; return n; } };
 };
 
-root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, HOSTS, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
+root.D = { ZONE, DAY, AHEAD, BLOCK, LIST, PAGE, LIB, WX, KINDS, LEVELS, SKYWORD, WET, FCPS, BANDS, urgencyOf, learnBook, histOf,
   dayAt, dayOf, partsOf, sayDay, isoOf, clockOf, msOf, hm, span, setClock, plain, paras, keyOf, kind, kindOf, tableOf, icalOf, costOf, siteOf, ownWords, noSignOf, libUrl, libraryRow, PLACES, placeOf, wikiOf, wikiUrls,
   skyOf, wetOf, wetAt, weatherOf, wxDay, wxHour, dayStory, busyOf, WIN, shiftKey, shiftTest, shiftGuess, shiftDays, fitOf, regOf, bookOf, driveThru, isDrive, holidayLights, GUIDE, knownOf, closedOn, hayOf, finder, whenOf, isOutdoor, riskOf, actOf, babyHard, weatherAt, schoolOn, backToSchool, holidayOn, holidaysOf, crowdOf, pool, lexfun, library, tidy, merge, seriesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

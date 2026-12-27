@@ -1,6 +1,8 @@
 'use strict';
 // IDEAS: places a family can go most days, not only on an event's date. Hours, seasons and prices were checked against each
-// place's own site (or the city's) in December 2026. They change, so each place links to its own page and says "check before you go".
+// place's own site (or the city's) in December 2026. They change, so each place says to check before you go, with a link where it
+// has one: most to their own site, some to the city's or the state's page or to a listing (Visit Lex, Macaroni Kid). Tiny Tots,
+// Champs, Fayette Mall and Hamburg Pavilion have no link.
 (function (root) {
 const D = root.D;
 
@@ -101,7 +103,7 @@ const LIST = [
     tips: ['April to October it’s downtown under the pavilion at Tandy Park, 8 AM – 2 PM.', 'In winter it moves indoors to Greyline Station on Loudon Avenue, 9 AM – 1 PM. Check the market’s site for the exact switch dates.'], match: 'farmers.? market' },
   // DAY TRIPS
   { id: 'newport', n: 'Newport Aquarium', c: 'trip', act: [2, 'Walking through the exhibits'], what: 'Sharks, penguins, jellies and a rope bridge right over a shark tank, on the river across from Cincinnati.', area: 'Newport, KY', drive: 'About 1 hr 20 min', addr: '1 Aquarium Way, Newport, KY 41071', url: 'https://www.newportaquarium.com/', wiki: 'Newport Aquarium', cost: 2, costNote: 'Prices change by day, and busy days sell out. Cashless.', io: 'in', ages: 'All ages', tots: true, time: '2–3 hr', crowd: 'aqua',
-    h: [{ w: '*', note: 'Open every day of the year; hours vary by season' }], sp: [{ f: '11-27', t: '12-24', n: 8, why: 'Scuba Santa season' }],
+    h: [{ w: '*', note: 'Open every day of the year; hours vary by season' }], x: [], sp: [{ f: '11-27', t: '12-24', n: 8, why: 'Scuba Santa season' }],   // x: no closed days, so a holiday isn't in doubt
     tips: ['Open every day of the year; hours change by season.', 'Scuba Santa swims with the sharks from November 27 to December 24.', 'Buy ahead: tickets cost less in advance, and busy days sell out.'], match: 'newport aquarium' },
   { id: 'louzoo', n: 'Louisville Zoo', c: 'trip', act: [3, 'Lots of walking, on stroller-friendly paths'], what: 'Kentucky’s state zoo, open all year, with cozy indoor animal spaces for cold days.', area: 'Louisville', drive: 'About 1 hr 15 min', addr: '1100 Trevilian Way, Louisville, KY 40213', url: 'https://louisvillezoo.org/', wiki: 'Louisville Zoo', cost: 2, costNote: 'Winter prices change with demand: adults about $11–17, kids 3–11 about $8–14, 2 and under free.', io: 'both', ages: 'All ages', tots: true, time: '3–4 hr', crowd: 'zoo',
     h: [{ f: '09-20', t: '03-19', w: 'Su-Sa 10-16', note: 'Exit by 5 PM' }, { w: 'Su-Sa 10-17', note: 'Exit by 6 PM' }], x: ['thx', '12-25', '01-01'], sp: [{ f: '11-01', t: '02-28', n: -10, why: 'Winter is the zoo’s quiet season' }],
@@ -152,12 +154,14 @@ const daylight = (wx, day) => { const x = D.wxDay(wx, day); return [x?.rise > 0 
 // season (closed for the season), daily (open every day, hours vary) or unknown. a/b: the day's hours in minutes. early: closing early that day.
 // 3.0: Christmas Day and Thanksgiving, for a place that doesn't list its closings: not known, so it's never a pick then (a park is always open)
 const holUnknown = (p, day) => { const P = D.partsOf(day); return !p.x && ((P.month === 12 && P.n === 25) || day === thanksgiving(P.year)); };
+// a place whose hours aren't known is never a pick from 5 PM on, or from the closing its note gives ("9 AM – 5 PM", "about 6 to 10 AM")
+const lateOf = note => { const m = /(?:–|-|\bto)\s*(\d\d?)(?::(\d\d))?\s*([AP])M\b/i.exec(note ?? ''); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + (+m[2] || 0) : 1020; };
 const statusOf = (p, day, min, wx) => {
   if (closedOn(p, day)) return { k: 'shut', holiday: true };
   const s = seasonOf(p, day), note = s?.note ?? '';
+  if (s?.w === 'shut') return { k: 'season', note };   // closed for the season, holiday or not
   if (holUnknown(p, day) && s?.w !== 'daylight') return { k: 'unknown', note: 'Likely closed for the holiday: call first', hol: true };
   if (!s || s.w == null) return { k: 'unknown', note };
-  if (s.w === 'shut') return { k: 'season', note };
   if (s.w === '*') return { k: 'daily', note };
   const [a, b0] = s.w === 'daylight' ? daylight(wx, day) : weekOf(s.w)[D.partsOf(day).weekday] ?? [];
   if (a == null) return { k: 'shut', note };
@@ -252,8 +256,10 @@ const scoreOf = (p, day, min, wx, w, win, any = false, no = false) => {   // any
   if (no) return null;   // too much for the little one, or left out in Settings (hardP, options.js)
   const st = statusOf(p, day, min, wx);
   if (['shut', 'season', 'done'].includes(st.k) || st.hol) return null;
-  // her work day: only a place open for an hour of the family window (from 3:00 to 5:30 PM, or as he moved it), and no day trips
-  if (win && (p.c === 'trip' || (st.k === 'open' && st.b - min < 60) || (st.k === 'later' && st.a > win[1] - 60))) return null;
+  if (st.k === 'unknown' && min >= lateOf(st.note)) return null;
+  // her work day: only a place open for an hour of the family window (from 3:00 to 5:30 PM, or as he moved it), counted from the
+  // window's start, or from the time asked or its opening if later; and no day trips
+  if (win && (p.c === 'trip' || (st.k === 'open' && st.b - Math.max(min, win[0]) < 60) || (st.k === 'later' && (st.a > win[1] - 60 || st.b - Math.max(st.a, win[0]) < 60)))) return null;
   const P = D.partsOf(day), off = P.weekday === 0 || P.weekday === 6 || (D.schoolOn(day).known && D.schoolOn(day).out), why = [];
   let s = 50;
   if (st.k === 'unknown') s -= 12;
@@ -271,11 +277,6 @@ const scoreOf = (p, day, min, wx, w, win, any = false, no = false) => {   // any
   if (p.c === 'library' && p.id !== 'lib-central') s -= 6;   // one library is enough for a list of three
   return { p, s, st, c, why };
 };
-const picks = (day, min, wx, today, clock, n = 3, win = null, little = false) => {
-  const w = dayWeather(wx, day, today, clock), all = LIST.map(p => scoreOf(p, day, min, wx, w, win, false, little && !!p.hard)).filter(Boolean).sort((a, b) => b.s - a.s), out = [], seen = new Set();
-  for (const o of all) { if (seen.has(o.p.c)) continue; seen.add(o.p.c); out.push(o); if (out.length === n) break; }
-  return { list: out, w };
-};
 
-root.IDEAS = { CATS, CAT, LIST, statusOf, nextOpen, weekText, crowdOf, slotsOf, weekCrowd, picks, scoreOf, dayWeather, whereOf, closedOn, seasonOf, inRange, thanksgiving };
+root.IDEAS = { CATS, CAT, LIST, statusOf, nextOpen, weekText, crowdOf, slotsOf, weekCrowd, scoreOf, dayWeather, whereOf, closedOn, seasonOf, inRange, thanksgiving };
 })(typeof window !== 'undefined' ? window : globalThis);

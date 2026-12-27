@@ -46,6 +46,11 @@ const nearGroups = (G, Q) => {
   for (const p of placeHits(Q)) put(geoOf(IDS.whereOf(p, today())?.a || p.addr), p.n, p.n, minsToPl(p)).pls.push(p);
   const L = [...M.values()].sort((a, b) => a.m - b.m || !a.at - !b.at); let n = 0; for (const g of L) if (g.at && near(g.at) && n < 12) g.pin = ++n; S.fnear = L; return L;
 };
+// 3.2: "These on a map", from Ideas: the places its list shows (its kind, its filters, its day), numbered from home out the same way
+const ideaGroups = () => {
+  const M = new Map(); for (const o of ideaList(ideaDay())) { if (o.sw.k === 'shut' || o.hard) continue; const p = o.p, at = geoOf(IDS.whereOf(p, today())?.a || p.addr), k = at ? at[0].toFixed(3) + ',' + at[1].toFixed(3) : 'x:' + p.id; (M.get(k) ?? M.set(k, { k, at, name: p.n, m: minsToPl(p), gs: [], pls: [] }).get(k)).pls.push(p); }
+  const L = [...M.values()].sort((a, b) => a.m - b.m || !a.at - !b.at); let n = 0; for (const g of L) if (g.at && near(g.at) && n < 12) g.pin = ++n; return L;
+};
 
 // ---------- LEAFLET ----------
 let FM = null, FMN = null, FML = null;
@@ -75,33 +80,34 @@ const nearMap = () => {
   const host = $('#fnear'); if (!host) return; if (FMN) host.append(FMN.el);
   leaflet().then(LF => {
     if (!host.isConnected) return; if (!FMN) { const el = document.createElement('div'); el.className = 'mapc'; host.append(el); FMN = newMap(LF, el, false); } FMN.map.invalidateSize({ pan: false });
-    const L = (S.fnear ?? []).filter(g => g.pin && g.pin <= 9); pinsOn(FMN, L); fitTo(FMN, [homeAt(), ...L.filter(g => g.m < 40).map(g => g.at)], { padding: [34, 34], maxZoom: 13 });
+    const L = (S.fnear ?? []).filter(g => g.pin); pinsOn(FMN, L); fitTo(FMN, [homeAt(), ...L.filter(g => g.m < 40).map(g => g.at)], { padding: [34, 34], maxZoom: 13 });
   }).catch(() => { if (host.isConnected) host.remove(); }); geoIdle();
 };
-// THE BIG ONE: the whole screen, a card for the pin you tapped. What's listed is what the sentence says
+// THE BIG ONE: the whole screen, a card for the pin you tapped. What's listed is what the sentence says (from Ideas, S.imap: its places)
 const bigMap = () => {
-  const Q = readQ(), groups = nearGroups(onceEach(exploreList(Q)), Q), M0 = new Map(groups.filter(g => g.at).map(g => [g.k, g]));
-  const plain = !Q.words.length && !seasonPack(), dots = []; if (plain) for (const p of placesOn()) { if (hardP(p) || (p.c !== 'trip' && farP(p))) continue; const at = geoOf(IDS.whereOf(p, today())?.a || p.addr); if (!at || !near(at)) continue; const k = at[0].toFixed(3) + ',' + at[1].toFixed(3), g = M0.get(k); if (g) { if (!g.pls.includes(p)) g.pls.push(p); } else { const g2 = { k, at, name: p.n, m: minsToPl(p), gs: [], pls: [p] }; M0.set(k, g2); dots.push(g2); } }
-  if (!$('#fmap')) { VIEW.innerHTML = '<div class="pg bmap" data-h="255" data-c=".045" style="--h:255;--c:.045"><div id="fmap" role="region" aria-label="Map of what’s on"></div>' + U.top([U.rb('adjust', 'fwho', null, 'Who’s going, and what to leave out')], { l: 'x', act: 'fmap', label: 'Back to the list' }) + '<div id="fmsay"></div><div id="fmcard"></div></div>'; document.documentElement.classList.add('mapon'); FM = null; }
-  const el = $('#fmap'); $('#fmsay').innerHTML = '<p>' + findSay(Q) + '</p>';
+  const Q = readQ(), IG = S.imap ? ideaGroups() : null, groups = IG ? IG.filter(g => g.pin) : nearGroups(onceEach(exploreList(Q)), Q), M0 = new Map(groups.filter(g => g.at).map(g => [g.k, g]));
+  const plain = !IG && !Q.words.length && !seasonPack(), dots = IG ? IG.filter(g => !g.pin && g.at && near(g.at)) : []; if (plain) for (const p of placesOn()) { if (hardP(p) || (p.c !== 'trip' && farP(p))) continue; const at = geoOf(IDS.whereOf(p, today())?.a || p.addr); if (!at || !near(at)) continue; const k = at[0].toFixed(3) + ',' + at[1].toFixed(3), g = M0.get(k); if (g) { if (!g.pls.includes(p)) g.pls.push(p); } else { const g2 = { k, at, name: p.n, m: minsToPl(p), gs: [], pls: [p] }; M0.set(k, g2); dots.push(g2); } }
+  if (!$('#fmap')) { VIEW.innerHTML = '<div class="pg bmap" data-h="255" data-c=".045" style="--h:255;--c:.045"><div id="fmap" role="region" aria-label="Map of what’s on"></div>' + U.top([IG ? U.rb('adjust', 'iwhere', null, 'Which places') : U.rb('adjust', 'fwho', null, 'Who’s going, and what to leave out')], { l: 'x', act: 'fmap', label: IG ? 'Back to Ideas' : 'Back to the list' }) + '<div id="fmsay"></div><div id="fmcard"></div></div>'; document.documentElement.classList.add('mapon'); FM = null; }
+  const el = $('#fmap'), iw = IG ? isayOf(ideaDay()) : null; $('#fmsay').innerHTML = '<p>' + (iw ? U.a(esc(iw[0]), 'iwhere') + iw[1] + ' open ' + U.a(esc(iw[2]), 'iwhen') : findSay(Q)) + '</p>';
   leaflet().then(LF => {
     if (!el.isConnected) return;
     if (FM?.el !== el) { FM = { ...newMap(LF, el, true), pick: null, sig: '' }; FM.map.on('click', () => mapPick(null)); }
     FM.groups = [...groups, ...dots]; FM.dots = dots; FM.gs = groups; const sig = groups.map(g => g.k).join('|'); FM.map.invalidateSize({ pan: false });
     if (FM.pick && !FM.groups.some(g => g.k === FM.pick)) FM.pick = null;
-    if (sig !== FM.sig) { FM.sig = sig; if (!FM.pick) FM.pick = groups.find(g => g.pin)?.k ?? null; const pts = groups.filter(g => g.pin && (S.flags.has('trips') || g.m < 40)).map(g => g.at); fitTo(FM, [homeAt(), ...pts], { paddingTopLeft: [40, 120], paddingBottomRight: [40, 260] }); }
+    if (sig !== FM.sig) { FM.sig = sig; if (!FM.pick) FM.pick = groups.find(g => g.pin)?.k ?? null; const pts = groups.filter(g => g.pin && (IG || S.flags.has('trips') || g.m < 40)).map(g => g.at); fitTo(FM, [homeAt(), ...pts], { paddingTopLeft: [40, 120], paddingBottomRight: [40, 260] }); }
     mapRefresh();
   }).catch(() => { if (el.isConnected) el.innerHTML = '<div class="in" style="padding-top:40vh;text-align:center"><h2>The map didn’t open</h2><p class="s" style="margin-top:6px">The list still has everything.</p></div>'; }); geoIdle();
 };
 const mapRefresh = () => { if (!FM) return; pinsOn(FM, FM.gs, { pick: FM.pick, dots: FM.dots, tap: mapPick }); mapCard(); };
 const mapPick = k => { if (!FM) return; FM.pick = k; mapRefresh(); const g = k && FM.groups.find(x => x.k === k), c = $('#fmcard'); if (g && c) FM.map.panInside(g.at, { paddingTopLeft: [40, 130], paddingBottomRight: [40, c.offsetHeight + 60], animate: !still() }); };
 const mapCard = () => {
-  const c = $('#fmcard'), g = FM?.groups.find(x => x.k === FM.pick); if (!c) return; if (!g) { const n = FM?.gs.filter(x => x.pin).length ?? 0, w = geoWant().length; c.innerHTML = '<div class="mcard"><p class="s">' + (geoBusy && w ? 'Finding ' + nw(w) + ' more on the map.' : n ? 'Tap a number, or a dot for a place to go any day.' : 'Nothing listed for these days.') + '</p></div>'; return; }
+  const c = $('#fmcard'), g = FM?.groups.find(x => x.k === FM.pick); if (!c) return; if (!g) { const n = FM?.gs.filter(x => x.pin).length ?? 0, w = geoWant().length; c.innerHTML = '<div class="mcard"><p class="s">' + (geoBusy && w ? 'Finding ' + nw(w) + ' more on the map.' : n ? (S.imap ? 'Tap a number, or a dot.' : 'Tap a number, or a dot for a place to go any day.') : S.imap ? 'Nothing fits all of that.' : 'Nothing listed for these days.') + '</p></div>'; return; }
   const q = g.gs[0], p = g.pls[0], sw = p ? statusWords(p, ideaDay()) : null, more = g.gs.length + g.pls.length - 1, h = q ? q.r.title : p.n, sub = q ? (q.r.place && !q.r.title.includes(shortPlace(q.r.place)) ? esc(shortPlace(q.r.place)) + '. ' : '') + (q.ok ? '<span class="y">' + esc(whenG(q)) + '</span> ' : U.c(q.q.k, q.q.sh + '.') + ' ') + esc(priceR(q.r)) : esc(sw.t + '. ' + priceOfP(p));
   const nx = FM.gs.filter(x => x.pin), at = nx.findIndex(x => x.k === g.k), next = nx[at + 1] ?? nx[0];
   c.innerHTML = '<div class="mcard"><button class="row"' + (q ? U.act('open', { id: q.r.id }) : U.act('wplace', { id: p.id, d: ideaDay() })) + '><div class="pc">' + U.pic(q ? artOf(q.r) : artOfP(p)) + '</div><div><h3>' + esc(h) + '</h3><p>' + sub + '</p></div>' + ic('right') + '</button>' + (more > 0 ? '<p class="s" style="margin-top:12px">' + U.a('And ' + plur(more, 'more thing') + ' here', 'fhere', { k: g.k }) + '</p>' : '') + '<div class="hrow" style="margin-top:18px">' + U.btn('Directions', q ? 'dir' : 'idir', { id: q ? q.r.id : p.id }, { i: 'go', em: minsShort(g.m), c: 'w1' }) + (next && next.k !== g.k ? U.btn('Next nearest', 'fmnext', { k: next.k }) : '') + '</div></div>';
 };
+const mapClose = () => { S.fmap = false; S.imap = false; try { FM?.map.remove(); } catch { } FM = null; };   // also when Ideas is drawn again: its map is left behind
 const MAP_ACTS = {
-  fmap: () => { S.fmap = !S.fmap; if (!S.fmap) { try { FM?.map.remove(); } catch { } FM = null; } VIEW.innerHTML = ''; paint(); scrollTo(0, 0); },
-  fmnext: b => mapPick(b.dataset.k), ideamap: () => { resetFind(); S.when = 'week'; S.fmap = true; VIEW.innerHTML = ''; go2('explore'); },
+  fmap: () => { const back = S.fmap && S.imap; if (S.fmap) mapClose(); else { S.fmap = true; S.imap = false; } VIEW.innerHTML = ''; if (back) { if (H.at(-1)?.tab === 'ideas') restore(H.pop()); else go('ideas'); return; } paint(); scrollTo(0, 0); },
+  fmnext: b => mapPick(b.dataset.k), ideamap: () => { S.imap = true; S.fmap = true; VIEW.innerHTML = ''; go2('explore'); },   // 3.2: the Ideas list's places, and Find's sentence is left as it was
 };

@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: an event, in full. The painting on that day's line; what it is; the answer, in a sentence; how you get in and
 // how to get there; then going, step by step, on the line. Sharing and calendars are here too.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 const KINDSAY = ['Storytime', 'Show', 'Holiday', 'Make and learn', 'Get moving', 'Family fun'];
 // GOOD TO KNOW, by what each tip is about: when, getting there, what to wear, little ones, the rest. The crowd, the weather and booking are
@@ -13,13 +13,14 @@ const evKnow = (r, a, risk, out, kn) => {
   if (car && !kn) t.push({ g: 'more', s: 'The line is longest right after dark on weekends' });
   return t;
 };
-// a day it's closed for, said only while that day is still ahead in its run
-const shutAhead = (r, kn) => { if (!kn?.closed?.length) return false; const last = Math.max(r.day, ...othersOf(r).map(x => x.day)); for (let d = today(); d <= last; d++) { const p = D.partsOf(d); if (kn.closed.some(([m, n]) => m === p.month && n === p.n)) return true; } return false; };
+// a day it's closed for, said only while that day is still ahead in its run: the first such day, or 0. shutSay: that day, in words
+const shutAhead = (r, kn) => { if (!kn?.closed?.length) return 0; const last = Math.max(r.day, ...othersOf(r).map(x => x.day)); for (let d = today(); d <= last; d++) { const p = D.partsOf(d); if (kn.closed.some(([m, n]) => m === p.month && n === p.n)) return d; } return 0; };
+const shutSay = d => { if (!d) return ''; const p = D.partsOf(d), hol = { '12-24': 'Christmas Eve', '12-25': 'Christmas Day', '12-31': 'New Year’s Eve', '1-1': 'New Year’s Day' }[p.month + '-' + p.n]; return 'Closed on ' + (hol ?? D.sayDay(d, { weekday: 'long', month: 'long', day: 'numeric' })) + '.'; };
 // the days it runs, in words: "Every day but Monday, through February 7."
 const runSay = L => {
   const n = L.length; if (n < 3) return ''; const span = L[n - 1] - L[0] + 1, wds = [...new Set(L.map(d => D.partsOf(d).weekday))], thru = ' through ' + D.sayDay(L[n - 1], { month: 'long', day: 'numeric' }) + '.', wdn = w => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w];
   if (n >= span * .94) return 'Every day' + thru; if (wds.length === 1) return 'Every ' + wdn(wds[0]) + thru;
-  if (wds.length === 6 && span >= 13 && n >= span * .7) return 'Every day but ' + wdn([0, 1, 2, 3, 4, 5, 6].find(w => !wds.includes(w))) + ',' + thru; if (wds.length === 2 && n >= span / 7 * 1.4) return cap(wds.sort().map(w => wdn(w) + 's').join(' and ')) + thru;
+  if (wds.length === 6 && span >= 13 && n >= span * .7) return 'Every day but ' + wdn([0, 1, 2, 3, 4, 5, 6].find(w => !wds.includes(w))) + ',' + thru; if (wds.length === 2 && n >= span / 7 * 1.4) return cap(wds.sort((a, b) => (a + 6) % 7 - (b + 6) % 7).map(w => wdn(w) + 's').join(' and ')) + thru;   // Monday first: Saturdays and Sundays
   return cap(nw(n)) + ' days' + thru;
 };
 const othersOf = r => S.events.filter(x => D.seriesOf(x) === D.seriesOf(r) && x.id !== r.id && x.day >= today()).sort(byTime);
@@ -33,7 +34,7 @@ const likeIt = (r, n = 2) => { const had = new Set([D.seriesOf(r)]), L = []; for
 // THE SENTENCE. Asked about, going, a maybe, or the answer
 const goSay = v => { const lit = LIGHTWORDS.test(v.r?.title ?? '') && v.s >= v.set + 15; return [v.s <= v.open[0] + 5 ? 'Go when it opens:' : 'Go around ' + hmS(v.s) + ':', (lit ? 'it’s fully dark by then, and ' : '') + homeSay(v).replace(/^You/, 'you').replace(/^The/, 'the')]; };
 const eventSay = (r, v, q, plan, ask, need, dc) => {
-  if (ask) return '<b class="wrap">' + esc((ask.name || askName() || 'They') + '’s asking about ' + dayAtSay(r.day, r.start).toLowerCase().replace(/^(mon|tues|wednes|thurs|fri|satur|sun)/, m => cap(m))) + '.</b> ' + answerHtml(q);
+  if (ask) return '<b class="wrap">' + esc((ask.name || askName() || 'They') + '’s asking about ' + dayAtSay(r.day, r.start).replace(/^(Today|Tonight|Tomorrow|This)\b/, m => m.toLowerCase())) + '.</b> ' + answerHtml(q);
   const w = '<b class="wrap">' + esc(whenSay(r)) + '</b> ';
   if (dc?.ok === false) return w + U.N('Look before you go:') + ' ' + (plan && !plan.maybe ? 'their page changed this morning.' : 'their page changed.');
   if (v.over) return w + (plan?.score != null ? 'You gave it ' + plan.score + ' of 10.' : esc(q.a));
@@ -58,7 +59,7 @@ const dateChip = (o, r, plan) => { const f = D.fitOf(o, S.cal), x = D.wxDay(S.wx
 const datesOf = (r, others, plan, kn, out) => {
   if (!others.length) return ''; const L = plan ? others.filter(o => o.day !== plan.day && !plansOn(o.day).length) : others; if (!L.length) return '';
   const lit = LIGHTWORDS.test(r.title), days = [...new Set([r, ...others].map(x => x.day))].sort((a, b) => a - b), here = D.wxDay(S.wx, r.day), best = (lit || out) && here && D.skyOf(here.code) !== 'clear' ? L.map(o => [o, D.wxDay(S.wx, o.day)]).filter(([o, x]) => x && ['clear', 'partly'].includes(D.skyOf(x.code)) && x.p < 20 && !['out', 'clash'].includes(D.fitOf(o, S.cal).s)).sort((a, b) => a[1].p - b[1].p || (D.skyOf(a[1].code) === 'clear' ? -1 : 1))[0] : null;
-  const say = plan ? 'The plan moves, with its calendar entry.' : [runSay(days), shutAhead(r, kn) ? 'Closed on Christmas Day.' : '', best ? D.sayDay(best[0].day, { weekday: 'long' }) + ' looks ' + (D.skyOf(best[1].code) === 'clear' ? 'clearest.' : 'driest.') : ''].filter(Boolean).join(' ');
+  const say = plan ? 'The plan moves, with its calendar entry.' : [runSay(days), shutSay(shutAhead(r, kn)), best ? D.sayDay(best[0].day, { weekday: 'long' }) + ' looks ' + (D.skyOf(best[1].code) === 'clear' ? 'clearest.' : 'driest.') : ''].filter(Boolean).join(' ');
   return U.sec(plan ? 'Can’t make it? Move it' : r.start >= 1020 ? 'Another night' : 'Another day', (say ? '<p class="s" style="margin-top:-12px">' + esc(say) + '</p>' : '') + '<div class="dts">' + L.slice(0, 14).map(o => dateChip(o, r, plan)).join('') + '</div>');
 };
 // where it's listed: its source, the others that list it too, and whether it's still on this morning
@@ -114,11 +115,11 @@ const sheetView = id => {
   const long = r.start >= 0 && (v.flex || (v.s > r.start && r.end - r.start >= LONGDAY)), s0 = long && !v.allday && !v.over ? v.s : r.start, evs = { at: r.start < 0 ? 600 : s0, t: r.start < 0 ? 'Any' : hm0(s0), t2: r.start < 0 ? 'time' : r.end > r.start ? (long ? 'until ' : 'to ') + (r.end === 720 ? 'noon' : hmB(r.end)) : '', i: icOf(r), c: 'on' };
   if (r.stops?.length) { if (big) h += '<div class="in"><p class="para" style="margin-top:24px">' + esc(big) + '</p></div>'; } else if (waiting) put({ ...evs, h: '', x: '<div class="sk" style="height:22px;border-radius:8px"></div><div class="sk" style="height:22px;border-radius:8px;width:70%;margin-top:8px"></div><p style="margin-top:12px">' + who + '</p>' });
   else put({ ...evs, big: big ? esc(big) : fail ? 'The details didn’t load.' : esc(v.over ? 'It was here.' : r.start < 0 ? 'Open all day.' : 'It starts at ' + hmS(r.start) + '.'), p: (fail ? U.a('Try again', 'retry', { id: r.id }) + '. ' : '') + who, p2: [longCost, tips('more')].filter(Boolean).join(' ') });
-  L.sort((x, y) => x.at - y.at); oneNow(L); if (v.nap === 'cuts' && !v.over) { const i = L.findIndex(x => x.h === 'Home'); if (i >= 0) L[i].c = 'end'; }
+  L.sort((x, y) => x.at - y.at); oneNow(L);
   if (L.length) { const z = L[L.length - 1]; if (!/end/.test(z.c ?? '')) z.c = (z.c ?? '') + ' end'; for (const s of L.slice(0, -1)) s.c = (s.c ?? '').replace(/\bend\b/, ''); }
   const like = ahead && !v.over && !plan && !better && !ask && q.k === 'n' ? likeIt(r) : [];
   h += U.line(L, 'margin-top:36px');
-  if (like.length) h += U.sec(hard ? 'Better for ' + esc(kn0) : 'Like it, and it works', U.line(like.map(({ r: x, v: y }, i) => { const s = evStop(x, { v: y, day: true }); return { ...s, t: esc(dayTag(x.day).split(' ')[0]), t2: esc(D.hm(Math.max(0, x.start))), p: esc((x.place ? shortPlace(x.place) + '. ' : '') + cap(homeSay(y))), c: i === like.length - 1 ? 'end' : '' }; }), 'margin-left:0;margin-right:0'));
+  if (like.length) h += U.sec(hard ? 'Better for ' + esc(kn0) : 'Like it, and it works', U.line(like.map(({ r: x, v: y }, i) => { const s = evStop(x, { v: y, day: true }); return { ...s, t: esc(dayTag(x.day).split(' ')[0]), t2: x.start < 0 ? 'All day' : esc(D.hm(x.start)), p: esc((x.place ? shortPlace(x.place) + '. ' : '') + cap(homeSay(y))), c: i === like.length - 1 ? 'end' : '' }; }), 'margin-left:0;margin-right:0'));
   // ---------- under it ----------
   if (going && mineP && !v.over) h += planRowsOf(mineP);
   if (v.over && !WEB) { const pl = mineP; if (pl && pl.score == null && !pl.st?.done) h += U.sec('', U.rows([U.row('How was it?', 'A number, and what to remember next time', { act: 'rateit', d: { p: pl.id }, r: 'star' })])); }
@@ -140,12 +141,12 @@ const evBar = (r, { plan, mineP, v, q, e, ask, better, hard, ahead }) => {
   if (mineP?.maybe) return U.btn('Take it off', 'unplan', { p: mineP.id }) + U.gold('Make it a yes', 'mkyes', { p: mineP.id }, { i: 'check' });
   if (mineP) return inv() + U.gold(mineP.gone ? 'The outing' : 'Get ready', 'outing', { p: mineP.id }, { i: 'bag' });
   if (better) return anyway() + U.gold('See ' + D.sayDay(better[0].day, better[0].day - today() < 7 ? { weekday: 'long' } : { month: 'long', day: 'numeric' }), 'open', { id: better[0].id }, { i: 'calendar' });
-  if (hard) return anyway() + (S.saved[id] ? U.gold('Something for ' + (kidName() || 'little ones'), 'findlike', { k: r.kind }, { i: 'search' }) : U.gold('Save it for later', 'save', { id }, { i: 'star' }));
+  if (hard) return anyway() + (S.saved[id] ? U.gold('Something for ' + esc(kidName() || 'little ones'), 'findlike', { k: r.kind }, { i: 'search' }) : U.gold('Save it for later', 'save', { id }, { i: 'star' }));
   if (q.k === 'n') return anyway() + U.gold('More like it', 'findlike', { k: r.kind }, { i: 'search' });
   if (e.st === 'soon') return quiet('Plan it', 'calplus') + U.gold('Remind me', 'remind', { id }, { i: 'bell' });
   return inv() + U.split('Plan it', 'plan', { id }, 'planhow', more);
 };
-// MOVE IT, NOT CANCEL (idea 3): the dates under a plan move it (shell.js, move). Its other days, good ones first, for the Plans tab
+// MOVE IT, NOT CANCEL (idea 3): the dates under a plan move it (shell.js, move). Its other days that fit, soonest first, for the Plans tab
 const moveDays = plan => { const r = plan.src === 'ev' ? find(plan.ref) : null; return r ? othersOf(r).filter(o => o.day !== plan.day && !o.deal && !plansOn(o.day).length && ['open', 'iffy'].includes(D.fitOf(o, S.cal).s)).slice(0, 6) : []; };
 
 // SHARING AND CALENDARS on the phone, or in her app's browser (the system share sheet; Google Calendar, filled in)

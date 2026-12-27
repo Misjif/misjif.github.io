@@ -1,12 +1,14 @@
 'use strict';
 // Lexington Family Events 3.0: What his phone hands her app, and her app's side.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // HIS PHONE, PAIRED: it hands the events and what fits the family to her app. No calendar entries go: only each event's fit and her work days.
 let shareT = 0, sharedJ = '';
+// her work days as they go to her app: each day and its hours ({ s, e }, or {} for all day), never the words of the calendar's entry
+const workHours = w => Object.fromEntries(Object.entries(w ?? {}).map(([d, x]) => [d, x?.s != null ? { s: x.s, e: x.e } : {}]));
 const feedOf = () => {
   const t = today(), fit = {};
   for (const r of S.events) if (r.day >= t && !r.deal) { const f = D.fitOf(r, S.cal); if (f.s === 'iffy' || f.s === 'out' || f.s === 'clash') fit[r.id] = { s: f.s, ...(f.w ? { w: f.w } : {}), ...(f.why ? { why: f.why } : {}) }; }
-  return { v: 1, at: S.at, name: P.name(), events: S.events.filter(r => r.day >= t), week: S.week ?? null, about: S.about, reg: S.reg, places: S.places, wins: S.prefs.win ? { ...Object.fromEntries(Object.keys(S.cal?.work ?? {}).map(d => [d, winOf(+d)])), ...S.wins } : S.wins ?? null, hist: S.hist, fit, cal: S.cal ? { from: S.cal.from, to: S.cal.to, at: S.cal.at, work: S.cal.work } : null };
+  return { v: 1, at: S.at, name: P.name(), events: S.events.filter(r => r.day >= t), week: S.week ?? null, about: S.about, reg: S.reg, places: S.places, wins: S.prefs.win ? { ...Object.fromEntries(Object.keys(S.cal?.work ?? {}).map(d => [d, winOf(+d)])), ...S.wins } : S.wins ?? null, hist: S.hist, fit, cal: S.cal ? { from: S.cal.from, to: S.cal.to, at: S.cal.at, work: workHours(S.cal.work) } : null };
 };
 const shareNow = async () => { if (WEB || !P?.ready || !P.paired()) return; const f = feedOf(), j = JSON.stringify({ ...f, at: 0 }); if (j === sharedJ) return; await P.publish(f); sharedJ = j; };
 const share = () => { if (WEB || BG) return; clearTimeout(shareT); shareT = setTimeout(() => shareNow().catch(e => console.log('share: ' + e.message)), 1500); };
@@ -21,7 +23,7 @@ const applyFeed = (f, at) => {
   const t = today();
   S.events = (f.events ?? []).filter(r => r.day >= t); S.about = f.about ?? {}; S.reg = f.reg ?? {}; if (f.places) S.places = f.places;
   if (f.wins) S.wins = f.wins; S.feedFit = f.fit ?? {}; S.week = f.week ?? null; if (f.hist) S.hist = f.hist;
-  S.cal = f.cal ? { from: f.cal.from, to: f.cal.to, at: f.cal.at, work: f.cal.work ?? {}, busy: [], win: S.wins, n: 0, guess: null } : null;
+  S.cal = f.cal ? { from: f.cal.from, to: f.cal.to, at: f.cal.at, work: workHours(f.cal.work), busy: [], win: S.wins, n: 0, guess: null } : null;
   S.calState = S.cal ? 'shared' : 'none'; S.at = f.at || now(); S.feedAt = at || now(); S.partner = f.name || S.partner || '';
   S.loading = false; S.err = '';
   for (const id in S.saved) { const r = S.events.find(x => x.id === id); if (r) S.saved[id] = r; }

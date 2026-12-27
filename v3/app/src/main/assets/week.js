@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: Our week. Under the sky, seven days on one line; below it each day lies down, 8 AM to 8 PM, with what's on it.
 // Then what needs booking, her work days, the days worth asking off, and what you kept for later. Each list has a page of its own a tap away.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 const andList = L => (L.length < 2 ? L[0] ?? '' : L.slice(0, -1).join(', ') + ' and ' + L.at(-1));
 const wdLong = d => D.sayDay(d, { weekday: 'long' }), wdShort = d => D.sayDay(d, { weekday: 'short' });
@@ -14,7 +14,7 @@ const winSay = d => {
   const w = winOf(d), had = new Set(), L = dayEvents(d).filter(r => D.fitOf(r, S.cal).s === 'iffy' && !hardFor(r)).filter(r => { const k = D.seriesOf(r); return !had.has(k) && had.add(k); }), one = L.find(r => r.start >= w[0]) ?? L[0];
   return U.B(cap(span0(w[0], w[1])) + '.') + ' ' + (L.length ? U.Y(cap(plur(L.length, 'thing')) + (L.length === 1 ? ' fits' : ' fit') + ' then') + (one ? esc(', like ' + one.title + (one.start >= 0 ? ' at ' + hmB(one.start) : '') + '.') : '.') : 'Nothing listed fits then.');
 };
-const winBar = d => { const w = winOf(d), pc = m => (at01(m) * 100).toFixed(2) + '%', [n0, n1] = NAP(d), seg = (a, b, k) => at01(b) > at01(a) ? '<i class="sg-' + k + '" style="left:' + pc(a) + ';width:calc(' + pc(b) + ' - ' + pc(a) + ')"></i>' : ''; return seg(LO, w[0], 'work') + (little() && n0 < w[0] ? seg(n0, Math.min(n1, w[0]), 'nap') : '') + seg(w[0], w[1], 'yes'); };
+const winBar = d => { const w = winOf(d), pc = m => (at01(m) * 100).toFixed(2) + '%', [n0, n1] = NAP(d), seg = (a, b, k) => at01(b) > at01(a) ? '<i class="sg-' + k + '" style="left:' + pc(a) + ';width:calc(' + pc(b) + ' - ' + pc(a) + ')"></i>' : ''; return seg(...shiftOf(d), 'work') + (little() && n0 < w[0] ? seg(n0, Math.min(n1, w[0]), 'nap') : '') + seg(w[0], w[1], 'yes'); };
 const winSlide = d => { const w = winOf(d), x = m => 'calc(7px + (100% - 14px) * ' + at01(m).toFixed(4) + ')', inp = (c, m, l) => '<input type="range" class="' + c + '" min="' + LO + '" max="' + HI + '" step="15" value="' + m + '" aria-label="' + esc(l + ', ' + shortDay(d)) + '" aria-valuetext="' + D.hm(m) + '"' + (c === 'ra' && m > (LO + HI) / 2 ? ' style="z-index:3"' : '') + '><em class="' + (c === 'ra' ? 'ea' : 'eb') + '" style="left:' + x(m) + '"></em>';
   return '<div class="win" data-d="' + d + '"><div class="slide"><div class="hl">' + winBar(d) + '</div>' + inp('ra', w[0], 'Family time starts') + inp('rb', w[1], 'Family time ends') + '</div><div class="winh" aria-hidden="true"><span>' + D.hm(LO).replace(':00', '') + '</span><span>' + D.hm(900).replace(':00', '') + '</span><span>' + D.hm(HI).replace(':00', '') + '</span></div><p class="s winsay" aria-live="polite">' + winSay(d) + '</p></div>'; };
 if (!BG) {
@@ -104,7 +104,7 @@ const bookAllView = () => {
 const busyOf = d => (WEB ? [] : S.cal?.busy?.[d] ?? []).filter(([, e, ti]) => !(d === today() && e <= clock()) && !plansOn(d).some(p => p.title === ti || String(ti).startsWith(p.title.slice(0, 18))));
 // what's open that day, in a few words
 const openSay = d => {
-  const L = openOf(d), t = today(), [n0, n1] = NAP(d), kid = little(); if (!L.length) return '';
+  const t = today(), kid = little(), [n0, n1] = kid ? NAP(d) : [720, 720], L = openOf(d).flatMap(([a, b]) => kid || a >= 720 || b <= 720 ? [[a, b]] : [[a, 720], [720, b]]); if (!L.length) return '';   // without a nap, the morning and the afternoon meet at noon
   const am = L.filter(([, b]) => b <= n0 + 1), pm = L.filter(([a]) => a >= n1 - 1), amAll = am.length === 1 && (d === t || am[0][0] <= 570) && am[0][1] >= n0 - 30, pmAll = pm.length === 1 && pm[0][0] <= n1 + 45 && pm[0][1] >= 1050, part = ([a, b]) => (b >= 1050 ? (a >= 990 ? 'Open in the evening' : 'Open from ' + hmN(a)) : 'Open ' + hmN(a) + ' to ' + hmN(b));
   const cutIn = busyOf(d).some(([s, e]) => s > 480 && e < 1140); if (amAll && pmAll && !cutIn) return d === t ? 'Open the rest of today' : 'Open all day'; if (am.length && pm.length) return amAll && pmAll ? 'Mostly open' : amAll ? 'Open all morning' : pmAll ? 'Mostly open' : 'Partly open';
   if (am.length) return amAll ? (d === t ? 'Open this morning' : 'Open all morning') : part(am[0]); if (pm.length) return pmAll ? (kid ? 'Open after the nap' : 'Open all afternoon') : part(pm[0]);
@@ -112,11 +112,11 @@ const openSay = d => {
 };
 const plansOf7 = d => (WEB ? (S.rplans ?? []).filter(p => p.day === d).sort((a, b) => a.start - b.start) : plansOn(d));
 const dayInfo = (d, { ideas = true } = {}) => {
-  const t = today(), PL = plansOf7(d), work = isWork(d), w = winOf(d), from = S.cal?.work?.[d]?.s ?? 420, nm = theirNm(), [n0, n1] = NAP(d), hol = D.holidayOn(d), busy = busyOf(d), care = WEB ? null : S.prefs.kid?.care, cd = !!care?.days?.includes(D.partsOf(d).weekday) && care.from != null, op = WEB ? [] : openOf(d), S0 = [];
-  if (work) S0.push([from, w[0], 'work']); if (cd) S0.push([care.from, care.to, 'soft']); for (const [a, b] of busy) if (a > 0 || b < 1440) S0.push([a, b, 'soft']);
+  const t = today(), PL = plansOf7(d), work = isWork(d), w = winOf(d), [from, to] = shiftOf(d), nm = theirNm(), [n0, n1] = NAP(d), hol = D.holidayOn(d), busy = busyOf(d), care = WEB ? null : S.prefs.kid?.care, cd = !!care?.days?.includes(D.partsOf(d).weekday) && care.from != null, op = WEB ? [] : openOf(d), S0 = [];
+  if (work) S0.push([from, to, 'work']); if (cd) S0.push([care.from, care.to, 'soft']); for (const [a, b] of busy) if (a > 0 || b < 1440) S0.push([a, b, 'soft']);
   if (little() && !(cd && care.from <= n0 && care.to >= n1)) S0.push([n0, n1, 'nap']);
   for (const q of PL) if (q.start >= 0) S0.push([WEB ? q.start : leaveAt(q) ?? q.start, WEB ? endOf(q) : Math.ceil((endOf(q) + driveOf(q)) / 5) * 5, q.maybe ? 'maybe' : 'ink']);
-  const works = work ? nm + (WEB ? ' work ' : ' works ') + span0(from, w[0]) + '.' : '', dayc = cd ? 'Daycare ' + span0(care.from, care.to) + '.' : '', bz = busy[0], bzw = bz ? (bz[0] <= 0 && bz[1] >= 1440 ? bz[2] : bz[2] + (bz[0] >= 0 ? ' from ' + hmN(bz[0]) + ' to ' + hmN(bz[1]) : '')) + (busy.length > 1 ? ', and ' + nw(busy.length - 1) + ' more' : '') + '.' : '';
+  const works = work ? nm + (WEB ? ' work ' : ' works ') + span0(from, to) + '.' : '', dayc = cd ? 'Daycare ' + span0(care.from, care.to) + '.' : '', bz = busy[0], bzw = bz ? (bz[0] <= 0 && bz[1] >= 1440 ? bz[2] : bz[2] + (bz[0] >= 0 ? ' from ' + hmN(bz[0]) + ' to ' + hmN(bz[1]) : '')) + (busy.length > 1 ? ', and ' + nw(busy.length - 1) + ' more' : '') + '.' : '';
   const main = PL.find(q => !q.maybe) ?? PL[0], more = PL.length - 1; let h, p = '', open = ['wday', { d }], k = 'none';
   if (main) {
     const s = WEB ? {} : srcOf(main), over = d === t && main.start >= 0 && endOf(main) < clock(), lv = WEB || main.start < 0 ? null : leaveAt(main); k = main.maybe ? 'maybe' : 'plan'; h = esc(main.title) + (more > 0 ? '<span class="s">, and ' + nw(more) + ' more</span>' : '');
@@ -126,7 +126,7 @@ const dayInfo = (d, { ideas = true } = {}) => {
   } else {
     const two = ideas && op.length ? ' ' + U.a(work ? 'Two ideas for after' : 'Two ideas', 'decide', { d, a: op[0][0], e: op[0][1] }, '', 'Two ideas for ' + longDay(d)) : '', say = !work && !WEB ? openSay(d) : '';
     if (keptFree(d)) { k = 'free'; h = '<span class="s">Kept free, on purpose</span>'; p = esc(hol ? hol + '.' : ''); }
-    else if (work) { k = 'work'; h = '<span class="s">' + esc(WEB ? 'You work' : cd ? nm + ' works' : youTwo() + ' until ' + hmB(w[0])) + '</span>'; p = esc((WEB || cd ? cap(span0(from, w[0])) + '.' : works) + (dayc ? ' ' + dayc : '') + (hol ? ' ' + hol + '.' : '')) + two; }
+    else if (work) { k = 'work'; h = '<span class="s">' + esc(WEB ? 'You work' : cd ? nm + ' works' : youTwo() + ' until ' + hmB(w[0])) + '</span>'; p = esc((WEB || cd ? cap(span0(from, to)) + '.' : works) + (dayc ? ' ' + dayc : '') + (hol ? ' ' + hol + '.' : '')) + two; }
     else if (say) { k = 'open'; h = U.Y(say); p = esc([hol ? hol + '.' : '', bzw, dayc].filter(Boolean).join(' ')) + two; }
     else { h = '<span class="s">' + (WEB ? 'Nothing planned' : 'Nothing open') + '</span>'; p = esc([hol ? hol + '.' : '', bzw, dayc].filter(Boolean).join(' ')); }
   }
@@ -154,7 +154,7 @@ const schedNote = () => {
   return { h: esc(cap(hers()) + ' new shifts are in'), p: esc('Through ' + shortDay(ns.to) + '. ' + (nb ? cap(plur(nb, 'thing')) + ' to book on her days off' : 'Nothing new to book on her days off') + (bad ? ', and ' : '.')) + (bad ? U.N(plur(bad, 'thing') + ' you booked ' + (bad === 1 ? 'is' : 'are') + ' now on a work day.') : ''), x: (S.tab === 'plan' ? (bad ? U.sm('See what moved', 'undo') : '') : U.sm('See Our week', 'tab', { tab: 'plan' })) + U.sm('OK', 'schedok') };
 };
 const workDays = () => Object.keys(S.cal?.work ?? {}).map(Number).filter(d => d >= today() && isWork(d)).sort((a, b) => a - b);
-const workRow = d => { const w = winOf(d), a = S.cal?.work?.[d]?.s ?? 420; return U.row(esc(d === today() ? 'Today' : d < today() + 7 ? wdLong(d) : shortDay(d)), esc((WEB ? 'You work ' : 'Works ') + span0(a, w[0])), WEB ? { r: '', v: esc('Family time ' + span0(w[0], w[1])) } : { act: 'whours', d: { d }, v: esc(span0(w[0], w[1])), label: longDay(d) + ', family time ' + D.span(w[0], w[1]) + '. Change it' }); };
+const workRow = d => { const w = winOf(d); return U.row(esc(d === today() ? 'Today' : d < today() + 7 ? wdLong(d) : shortDay(d)), esc((WEB ? 'You work ' : 'Works ') + span0(...shiftOf(d))), WEB ? { r: '', v: esc('Family time ' + span0(w[0], w[1])) } : { act: 'whours', d: { d }, v: esc(span0(w[0], w[1])), label: longDay(d) + ', family time ' + D.span(w[0], w[1]) + '. Change it' }); };
 const workPart = () => {
   const t = today(), nm = cap(hers()), L = workDays(), wk = L.filter(d => d < t + 7).length;
   if (WEB) return L.length ? U.sec('Your work days', '<p class="s" style="margin-top:-12px;margin-bottom:18px">From ' + esc(theirs()) + ' phone, where the family time is set.</p>' + U.rows(L.slice(0, 6).map(workRow))) : '';
@@ -162,11 +162,10 @@ const workPart = () => {
   if (!S.prefs.shift) return U.sec(nm + ' work days', '<p class="para">The app can find her shifts in your calendar, and plan around them.</p><div class="acts">' + U.sm('Look for her shifts', 'shiftfind', null, { i: 'brief' }) + '</div>');
   if (!L.length) return U.sec(esc(nm) + ' work days', '<p class="para">None in the next six weeks of your calendar.</p>');
   const d = L[0], w = winOf(d), rest = L.slice(1).filter(x => x < t + 7);
-  return U.sec(esc(nm) + ' work days', '<h3>' + esc((d === t ? 'Today' : d === t + 1 ? 'Tomorrow' : d < t + 7 ? wdLong(d) : shortDay(d)) + ', ' + span0(S.cal?.work?.[d]?.s ?? 420, w[0])) + '</h3><p class="s" style="margin-top:2px">Drag the ends to when all of you could go out.' + (S.wins[d] ? ' ' + U.a('Reset', 'wreset', { d }) : '') + '</p>' + winSlide(d) + (rest.length ? '<div style="margin-top:28px">' + U.rows(rest.map(workRow)) + '</div>' : '') + (L.length > 1 + rest.length ? '<div style="margin-top:22px">' + U.chs([U.ch('All ' + nw(L.length) + ' work days', 'works')]) + '</div>' : ''), wk ? cap(nw(wk)) + ' this week' : '');
+  return U.sec(esc(nm) + ' work days', '<h3>' + esc((d === t ? 'Today' : d === t + 1 ? 'Tomorrow' : d < t + 7 ? wdLong(d) : shortDay(d)) + ', ' + span0(...shiftOf(d))) + '</h3><p class="s" style="margin-top:2px">Drag the ends to when all of you could go out.' + (S.wins[d] ? ' ' + U.a('Reset', 'wreset', { d }) : '') + '</p>' + winSlide(d) + (rest.length ? '<div style="margin-top:28px">' + U.rows(rest.map(workRow)) + '</div>' : '') + (L.length > 1 + rest.length ? '<div style="margin-top:22px">' + U.chs([U.ch('All ' + nw(L.length) + ' work days', 'works')]) + '</div>' : ''), wk ? cap(nw(wk)) + ' this week' : '');
 };
 const worksView = () => { const L = workDays(), by = new Map(); for (const d of L) { const m = D.sayDay(d, { month: 'long' }); if (!by.has(m)) by.set(m, []); by.get(m).push(d); } return U.plain(esc(cap(hers())) + ' work days', [...by].map(([m, G]) => U.sec(esc(m), U.rows(G.map(workRow)), String(G.length))).join(''), { say: 'On the right, when all of you could go out. Tap a day to change it.' }); };
 const offPart = () => { const L = askOff(); if (!L.length) return ''; return U.sec('Good days to ask off', '<p class="s" style="margin-top:-12px">Each has something that needs booking soon, and ' + esc(hers()) + ' schedule isn’t out yet. ' + U.a('Send ' + (herName() ? esc(herName()) : 'her') + ' the list', 'askoff') + '</p><div class="dts">' + L.slice(0, 10).map(o => '<button class="dt"' + U.act('open', { id: o.r.id }) + '>' + esc(shortDay(o.r.day)) + '<small>' + esc(o.r.title.length > 22 ? o.r.title.slice(0, 22).replace(/\s+\S*$/, '') : o.r.title) + '</small></button>').join('') + '</div>'); };
-const keptN = () => Object.values(S.saved).filter(r => r.day >= today()).length + IDS.LIST.filter(p => S.ideas[p.id]).length + Object.keys(S.someday ?? {}).length;
 const keptPart = () => {
   const t = today(), T = [...Object.values(S.saved).filter(r => r.day >= t).sort(byTime).map(r => r.title), ...Object.values(S.someday ?? {}).map(s => s.title), ...IDS.LIST.filter(p => S.ideas[p.id]).map(p => p.n)], n = T.length, ny = WEB ? 0 : yearList().length;
   return '<div class="in sec">' + U.rows([U.row('Saved for later', esc(n ? andList(n > 2 ? [T[0], T[1], nw(n - 2) + ' more'] : T) : 'Tap the star on anything to keep it here'), { act: 'saved', v: n || '' }), WEB ? '' : U.row('Our year', ny ? 'Outings, scores and photos' : 'Your outings, scores and photos land here', { act: 'year', v: ny || '' }), undoList().length ? U.row('Changed your mind?', 'Everything here can be taken back', { act: 'undo' }) : '']) + '</div>';
@@ -209,5 +208,5 @@ const WEEK_ACTS = {
   bsortp: () => openPnl('bsort'), bsort: b => { S.prefs.bsort = b.dataset.v; store.set('prefs', S.prefs); closePnl(); paint(); },
   bookall: () => openPage('bookall'), works: () => openPage('works'), saved: () => openPage('saved'), undo: () => openPage('undo'),
   unrest: b => { delete S.rest[+b.dataset.d]; delete S.off[+b.dataset.d]; delete S.off[+b.dataset.d + 1]; saveOff(); savePlans(); paint(); },
-  mineoff: b => { const id = b.dataset.id, r = S.mine[id]; if (!r) return; delete S.mine[id]; saveMine(); S.events = S.events.filter(e => e.id !== id); delete S.saved[id]; store.set('saved', S.saved); fresh(); toast('Taken out', 'Undo', () => { S.mine[id] = r; saveMine(); addMine(); fresh(); paint(); }); paint(); },
+  mineoff: b => { const id = b.dataset.id, r = S.mine[id], star = S.saved[id]; if (!r) return; delete S.mine[id]; saveMine(); S.events = S.events.filter(e => e.id !== id); delete S.saved[id]; store.set('saved', S.saved); fresh(); toast('Taken out', 'Undo', () => { S.mine[id] = r; saveMine(); addMine(); if (star) { S.saved[id] = star; store.set('saved', S.saved); } fresh(); paint(); }); paint(); },   // Undo brings its star back, too
 };

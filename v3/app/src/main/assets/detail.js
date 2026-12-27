@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: what an event's page and a place's page share: how you get in and how to get there, who it's for, the stops
 // on their line (leaving, the weather, your calendar, the nap, home), booking tied to planning, and the panels one tap away.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 // ENTRY: how you get in, always left of Directions. Tickets or a sign-up open the page where you book, at once (the organizer's own
 // page when the listing gives it); nothing to book says so, in the same place, and isn't a button
@@ -75,7 +75,7 @@ const forWho = ({ ages = '', tots = false, hard = '', act: [n, why] = [0, ''], m
   else if (kid && sp && y != null && y < sp[0] - 2.8) lead = U.N('Not yet for ' + (kn || 'your little one') + '.');
   else if (kid && sp && y != null && y < sp[0] - .3) lead = U.B((kn || 'Your little one') + (kn ? '’s a little young.' : ' is a little young.'));
   else if (kid && sp && (y != null ? y <= sp[1] + 1 : sp[0] <= 2)) lead = U.B('Good for ' + who + '.');
-  const hw = hard ? (/^for (ages|older|younger)/.test(hard) ? '' : 'It’s ' + (/^an? /.test(hard) ? '' : '') + hard) : '', ag = /^for ages/.test(hard) ? hard.replace(/^for /, '') : agesSay(sp);
+  const hw = hard ? (/^for (ages|older|younger)/.test(hard) ? '' : 'It’s ' + hard) : '', ag = /^for ages/.test(hard) ? hard.replace(/^for /, '') : agesSay(sp);
   return [lead, hw ? esc(dotted(hw)) : '', esc(dotted(cap([ag || (hard ? '' : 'no ages listed'), act].filter(Boolean).join(', '))))].filter(Boolean).join(' ');
 };
 
@@ -108,7 +108,7 @@ const homeStopOf = v => {
 const napStopsOf = v => {
   if (!little() || v.allday) return []; const { n0, n1, nap } = v, one = (at, o) => [{ at, t: hm0(at), i: 'moon', h: 'Nap', c: 'nap', hold: WEB ? null : ['nap', { d: v.day }], ...o }];
   if (nap === 'before') return n0 - v.hm <= 200 ? one(n0, { c: 'nap end' }) : [];
-  if (nap === 'cuts') return v.lv > n0 && v.lv < n1 ? one(n0, { p: esc('Only ' + durSay(v.lv - n0) + ' of it.') }) : one(n0, { at: n0 + .2, p: v.dr >= 25 ? 'In the car, if it works out.' : 'It would have to wait.' });
+  if (nap === 'cuts') return v.lv > n0 && v.lv < n1 ? one(n0, { p: esc('Only ' + durSay(v.lv - n0) + ' of it.') }) : one(n0, { at: n0 + .2, p: v.dr >= 25 && carNap() ? 'In the car, if it works out.' : 'It would have to wait.' });
   if (nap === 'car') return Math.abs(v.e - n0) <= 30 ? one(v.e, { at: v.e + .1, h: 'Nap in the car', p: 'All ' + v.dr + ' minutes of the drive home.' }) : one(v.lv, { at: v.lv + .1, h: 'Nap in the car', p: 'All ' + v.dr + ' minutes of the drive there.' });
   return (nap === 'after' || nap === 'wake') && v.lv - n1 <= 100 ? one(n0, { h: 'Nap until ' + hm0(n1), p: v.lv - n1 < 15 ? 'Then straight out the door.' : '' }) : [];
 };
@@ -208,10 +208,11 @@ const calSay = p => {
   return 'It’s on Now, and in Our week.';
 };
 const planStopsOf = (plan, k, id, e) => {
-  const L = [], booked = bookedOf(plan), days = plan.day - today(), n = packLeft(plan), all = packOf(plan), lv = leaveAt(plan);
+  const L = [], booked = bookedOf(plan), days = plan.day - today(), n = packLeft(plan), all = packOf(plan);
   L.push({ at: -8, t: 'Done', i: 'check', h: booked ? 'Planned and booked' : 'Planned', p: calSay(plan), c: 'past' });
   if (!booked || e.st === 'soon') { const b = bookStopOf(k, id, e, plan); if (b) L.push(b); }
-  if (days <= 7 && !plan.gone) { const eve = days <= 0 || lv == null ? null : plan.day - 1, need = all.filter(i => !(plan.pack ?? []).includes(i.k)); L.push({ at: -3, t: days <= 0 ? (n ? U.N('Now') : 'Done') : eve === today() ? 'Tonight' : esc(D.sayDay(eve ?? plan.day, { weekday: 'short' })), t2: days <= 0 || eve === today() ? '' : 'evening', i: days <= 0 && n ? 'dot' : 'bag', h: n ? (days <= 0 ? U.N('Pack ' + plur(n, 'thing')) : 'Pack') : 'Packed', p: n ? esc(dotted(cap(need.slice(0, 3).map((i, j) => (j ? i.t.charAt(0).toLowerCase() + i.t.slice(1) : i.t)).join(', ') + (need.length > 3 ? ', and ' + nw(need.length - 3) + ' more' : '')))) : 'Everything’s in the bag.', c: n ? 'far' : 'past', open: ['outing', { p: plan.id }], label: 'Pack for it' }); }
+  // packing: the evening before, for an all-day one too (3.2: with no leave time, start -1, it said that day's own evening)
+  if (days <= 7 && !plan.gone) { const eve = days <= 0 ? null : plan.day - 1, need = all.filter(i => !(plan.pack ?? []).includes(i.k)); L.push({ at: -3, t: days <= 0 ? (n ? U.N('Now') : 'Done') : eve === today() ? 'Tonight' : esc(D.sayDay(eve ?? plan.day, { weekday: 'short' })), t2: days <= 0 || eve === today() ? '' : 'evening', i: days <= 0 && n ? 'dot' : 'bag', h: n ? (days <= 0 ? U.N('Pack ' + plur(n, 'thing')) : 'Pack') : 'Packed', p: n ? esc(dotted(cap(need.slice(0, 3).map((i, j) => (j ? i.t.charAt(0).toLowerCase() + i.t.slice(1) : i.t)).join(', ') + (need.length > 3 ? ', and ' + nw(need.length - 3) + ' more' : '')))) : 'Everything’s in the bag.', c: n ? 'far' : 'past', open: ['outing', { p: plan.id }], label: 'Pack for it' }); }
   return L;
 };
 // and under the line: whose it is, its tickets, and not going after all

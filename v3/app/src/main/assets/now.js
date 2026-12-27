@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: what a day holds (what fits, what doesn't and why), the week's picks, and the two of you. Home's pages are in home.js.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // TODAY
 const dayModel = day => {
   const all = live(), rows = all.filter(r => r.day === day && (r.town || r.deal || !farEv(r))).sort(byTime);
@@ -15,7 +15,7 @@ const dayModel = day => {
     else { const risk = D.riskOf(r, S.wx, aboutOf(r)); (risk ? risky : fit.s === 'iffy' ? iffy : open).push({ r, risk, fit }); }
   }
   const shown = new Set(evs.map(D.seriesOf)), seen = new Set(), later = [];
-  for (const r of all.filter(r => r.day > day && r.day <= day + 14 && !r.deal && !r.town).sort(byTime)) { const k = D.seriesOf(r); if (shown.has(k) || seen.has(k)) continue; seen.add(k); const s = D.fitOf(r, S.cal).s; if (s !== 'clash' && s !== 'out' && !hardFor(r)) later.push(r); }
+  for (const r of all.filter(r => r.day > day && r.day <= day + 14 && !r.deal && !r.town && !farEv(r)).sort(byTime)) { const k = D.seriesOf(r); if (shown.has(k) || seen.has(k)) continue; seen.add(k); const s = D.fitOf(r, S.cal).s; if (s !== 'clash' && s !== 'out' && !hardFor(r)) later.push(r); }
   const coming = [...later.filter(r => seriesCount(r) <= 3), ...later.filter(r => seriesCount(r) > 3)].slice(0, 6).sort(byTime);
   return { deals, open, iffy, risky, clash, out, trips, big, coming, n: evs.length, work: S.cal?.work?.[day] ?? null };
 };
@@ -37,7 +37,7 @@ const tidbits = (day, m) => {
   return out.slice(0, 4);
 };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-// THIS WEEK: three picks for the next seven days, always first on Today and on the widget. Something for the family to book ahead
+// THIS WEEK: three picks for the next seven days, for the widget. Something for the family to book ahead
 // (her days off first), a day trip for him and the little one (not on a daycare day), and a place from Ideas on one of her days off.
 // Each refreshes on its own; what he turned down is kept until the week changes (weeks start on Monday)
 const weekKey = () => { const t = today(); return t - ((D.partsOf(t).weekday + 6) % 7); };
@@ -73,21 +73,20 @@ const kidLabel = () => (kidName() ? kidName() + ' & me' : 'You & your little one
 const monthsOld = d => { const b = S.prefs.kid?.born; if (!/^\d{4}-\d{2}$/.test(b ?? '')) return null; const P = D.partsOf(d); return (P.year - +b.slice(0, 4)) * 12 + P.month - +b.slice(5, 7); };
 // A LITTLE ONE IN THE FAMILY (unless the birth month on the phone says 4 or older): hikes, sports and older kids' programs aren't suggested
 const little = () => { const m = monthsOld(today()); return m == null || m < 48; };
-const bigTitle = () => kidName() ? 'Better when ' + kidName() + '’s older' : 'Better for older kids';
-const ACTWORD = ['', 'Low activity', 'Medium activity', 'High activity'];
+const bigTitle = () => (agesSet() || actSet() ? 'Not a fit for ' + (kidName() || 'your little one') : kidName() ? 'Better when ' + kidName() + '’s older' : 'Better for older kids');   // with his own ages or activity set, the list holds what's for younger ones, or too active, as well
 const BANDS = [['baby', /\bbab(y|ies)\b|infant|lapsit|\b0 ?(-|to|–) ?18 ?m/i], ['toddler', /toddler|\b18 ?(-|to|–) ?36/i], ['older', /preschool|pre-?k\b|\b3 ?(-|to|–) ?5 ?y|elementary|school.?age|\b6 ?(-|to|–) ?11/i]];
 const kidFit = r => {
   const ab = aboutOf(r); if (r.deal || !(r.tots || r.drive || /bab|toddler|infant/i.test(ab?.ages ?? '')) || hardFor(r)) return null;   // a hike tagged for toddlers too is still a hike; 1.19: lights from the car suit them too
   const words = [ab?.agesLong ?? ab?.ages ?? '', r.title].join(' '), bands = BANDS.filter(([, re]) => re.test(words)).map(([k]) => k), m = monthsOld(r.day), mine = m == null ? null : m < 18 ? 'baby' : m < 36 ? 'toddler' : 'older';
   if (mine && bands.length && !bands.includes(mine) && !bands.includes('baby') && !bands.includes('toddler')) return null;   // only for older children
   const near = mine && bands.length && !bands.includes(mine) ? (bands.includes('toddler') ? 'For toddlers, 18 to 36 months' : 'For babies, up to 18 months') : '';
-  const a = r.start < 0 ? 540 : r.start, e = r.start < 0 ? 1200 : r.end > r.start ? r.end : r.start + 60, c = S.prefs.kid?.care;
-  if (r.start >= (r.drive ? 1140 : 1050)) return { s: 'bed', near };   // 1.19: a drive-through can start up to 7, in pajamas
+  const a = r.start < 0 ? 540 : r.start, e = r.start < 0 ? 1200 : r.end > r.start ? r.end : r.start + 60, c = S.prefs.kid?.care, bed = BED();
+  if (r.start >= (r.drive ? bed : bed - 90)) return { s: 'bed', near };   // 1.19: a drive-through can start up to bedtime, in pajamas; anything else an hour and a half before it
   if (c?.days?.includes(D.partsOf(r.day).weekday) && r.start >= 0 && a < c.to && e > c.from) return { s: 'care', near };
   const f = S.cal ? D.fitOf(r, { ...S.cal, work: {} }) : { s: '?' };
-  return f.s === 'clash' ? { s: 'clash', by: f.by, near } : { s: 'ok', near, car: !!r.drive && a >= 1050 };
+  return f.s === 'clash' ? { s: 'clash', by: f.by, near } : { s: 'ok', near, car: !!r.drive && a >= bed - 90 };
 };
 // on her work day, before the family window, Today opens on his and the little one's side; a tap switches
 const modeOf = sel => (WEB ? 'family' : (S.mode?.d === sel ? S.mode.m : null) ?? (S.prefs.duo !== false && isWork(sel) && (sel !== today() || clock() < winOf(sel)[0]) ? 'kid' : 'family'));
 // the events for the two of you that day: ones made for little ones, that miss daycare, bedtime and your own plans
-const kidDay = day => { const out = { ok: [], care: [], bed: [], clash: [] }; for (const r of live().filter(r => r.day === day && !r.deal).sort(byTime)) { const k = kidFit(r); if (k) out[k.s === 'ok' ? 'ok' : k.s === 'care' ? 'care' : k.s === 'bed' ? 'bed' : 'clash'].push({ r, k }); } return out; };
+const kidDay = day => { const out = { ok: [], care: [], bed: [], clash: [] }; for (const r of live().filter(r => r.day === day && !r.deal && !farEv(r)).sort(byTime)) { const k = kidFit(r); if (k) out[k.s === 'ok' ? 'ok' : k.s === 'care' ? 'care' : k.s === 'bed' ? 'bed' : 'clash'].push({ r, k }); } return out; };

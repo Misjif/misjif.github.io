@@ -4,7 +4,7 @@
 // page, the phone reads it and finds its events (feeds.js), the app shows what it found and how many are new, and he adds it. From
 // then on it's read on every refresh (here and in the widget's own refresh), six weeks ahead, and an event that two sources list
 // shows once (dedupe, core.js). The phone asks each site for its page and sends nothing else.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 const MAXSRC = 12, KINDWORD = { ics: 'Calendar feed', ld: 'Events page', tec: 'WordPress events', sqs: 'Squarespace events', localist: 'Localist calendar' };
 const getSrc = url => (A?.readSource ? call(id => A.readSource(id, url), 40000) : Promise.reject(new Error('offline')));
 const saveSrcs = () => store.set('srcs', S.srcs);
@@ -13,7 +13,7 @@ const srcById = id => S.srcs.find(x => x.id === id) ?? null;
 // once a day, with the app on the screen. 2.7: on a time budget, so a slow site can't hold up the refresh: each source gets 25 seconds
 // in the background job (which Android gives 100 in all) and 60 with the app open, and none starts after 45 or 120. One that ran out
 // of time keeps its events and isn't marked as a problem; it's read again next time
-const SRCTIME = () => S.srcTime ?? (BG ? [25000, 45000] : [60000, 120000]);
+const SRCTIME = () => (BG ? [25000, 45000] : [60000, 120000]);
 const readMine = async t => {
   if (WEB || !S.srcs.length) return { rows: [], res: {} };
   const L = S.srcs.filter(x => x.feed && D.READ[x.kind]), [each, all] = SRCTIME(), t0 = now(), late = () => Object.assign(new Error('later'), { later: true });
@@ -58,7 +58,7 @@ const agoT = ms => { const m = Math.round((now() - (ms || 0)) / 60000); return !
 const srcsView = () => {
   const full = S.srcs.length >= MAXSRC, keys = srcKeys(), bad = keys.filter(k => S.health[k]), n = srcCount(r => !r.deal), next = (S.at || now()) + 4 * HOUR, nm = Math.round(D.clockOf(next) / 60) * 60;
   const L = keys.map(k => { const x = ownSrc(k), b = S.health[k], c = srcCount(srcHas(k)), [t, t2] = agoT(b ? b.bad : srcAtOf(k)); return { t, t2, i: b ? 'alert' : 'check', h: esc(srcLabel(k)), p: b ? U.N(b.why === 'form' ? 'Its page changed.' : 'It isn’t answering.') + ' You’re seeing what it had then.' : esc(cap(plur(c, 'event'))) + (x ? '. You added this one.' : k === 'L' ? ', for kids and families.' : '.'), c: b ? 'needy' : '', open: ['srcone', { k }], r: ic('right'), label: srcLabel(k) + ', ' + c + ' events' }; });
-  const own = srcCount(r => !r.deal && !['K', 'L', 'H'].includes(r.src)); if (own) L.push({ t: 'Always', i: 'check', h: 'Built into the app', p: esc(cap(plur(own, 'event'))) + ', like the holiday lights.' });
+  const own = srcCount(r => !r.deal && !['K', 'L', 'H', 'U'].includes(r.src)); if (own) L.push({ t: 'Always', i: 'check', h: 'Built into the app', p: esc(cap(plur(own, 'event'))) + ', like the holiday lights.' });   // not his own links' events (U, links.js)
   L.push({ t: 'Next', i: 'refresh', h: S.loading ? 'Right now' : next > now() + 10 * 60000 ? 'Around ' + hmS(nm % 1440).replace('12 AM', 'midnight') : 'When you open the app', p: 'Every few hours, and when you open the app.', c: 'end' });
   return U.plain('Where events come from', '<div class="opt" data-opt="srcs">' + U.line(L, 'margin-top:32px') + '</div>' + U.sec('What to leave out', optRows(['hidden', 'far'])) + (full ? '<div class="in" style="margin-top:32px"><p class="s">That’s ' + nw(MAXSRC) + ' of your own, the most it keeps. Remove one to add another.</p></div>' : ''),
     { say: U.B(n + ' events,') + ' six weeks ahead. ' + (bad.length ? U.N(cap(nw(bad.length)) + ' of ' + nw(keys.length) + (bad.length === 1 ? ' isn’t' : ' aren’t') + ' answering.') : 'All ' + nw(keys.length) + ' are working.'), icons: [U.help(), U.rb('refresh', 'refresh', null, 'Get the newest events', S.loading ? 'busy' : '')], b: full ? '' : U.gold('Add another', 'srcadd', null, { i: 'add' }) });

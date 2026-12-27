@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: events from links, routes, and what waits for a date (Someday).
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 // EVENTS FROM LINKS. Family Events is in the phone's Share menu: a link shared to it opens "Add from a link". The phone reads the page
 // itself (only that page, only when he shares it): what the page says about the event (schema.org's Event, which most event sites
@@ -22,25 +22,27 @@ const ldEvents = html => {
   return out.slice(0, 40);
 };
 const metaOf = (html, k) => { const a = new RegExp('<meta[^>]+(?:property|name)=["\']' + k + '["\'][^>]*content=["\']([^"\']*)["\']', 'i').exec(html) ?? new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' + k + '["\']', 'i').exec(html); return a ? D.plain(a[1]).trim() : ''; };
-// a date and time as the page gave it ("2026-12-26T10:00:00-05:00", "2026-12-26"): the day, and the minute in Lexington's time (-1: all day)
+// a date and time as the page gave it ("2026-12-26T10:00:00-05:00", "2026-12-26"): the day, and the minute in Lexington's time (-1: all day).
+// A time with no zone is Lexington's own clock, summer time too (3.2: it was read as winter time all year, so an hour late March to November)
 const whenOfIso = s => {
   s = String(s ?? '').trim(); if (!s) return null;
   if (/^\d{4}-\d\d-\d\d$/.test(s)) { const [y, m, d] = s.split('-').map(Number); return { day: D.dayOf(Date.UTC(y, m - 1, d, 17)), min: -1 }; }
-  const t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + '-05:00'); if (!isFinite(t)) return null;
+  const lx = /[zZ]|[+-]\d\d:?\d\d$/.test(s) ? null : /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(s);
+  const t = lx ? D.msOf(D.dayAt(+lx[1], +lx[2], +lx[3]), +lx[4] * 60 + +lx[5]) : Date.parse(s); if (!isFinite(t)) return null;
   return { day: D.dayOf(t), min: D.clockOf(t) };
 };
 const placeOfLd = l => { l = Array.isArray(l) ? l[0] : l; if (!l) return { place: '', addr: '' }; if (typeof l === 'string') return { place: D.plain(l), addr: '' }; const a = l.address; const addr = typeof a === 'string' ? a : a ? [a.streetAddress, a.addressLocality, [a.addressRegion, a.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ') : ''; return { place: D.plain(l.name ?? '').trim(), addr: D.plain(addr).trim() }; };
 const costOfLd = (e, text) => {
   if (e.isAccessibleForFree === true || /^true$/i.test(e.isAccessibleForFree)) return 'Free';
-  const o = [].concat(e.offers ?? [])[0];
-  if (o) { const p = Number(o.price ?? o.lowPrice); if (o.price === 0 || p === 0) return 'Free'; if (isFinite(p) && p > 0) return '$' + (p % 1 ? p.toFixed(2) : p) + (o.highPrice && Number(o.highPrice) > p ? '–' + o.highPrice : ''); }
+  const o = [].concat(e.offers ?? [])[0], num = x => (typeof x === 'number' || (typeof x === 'string' && x.trim()) ? Number(x) : NaN);   // 3.2: an empty price ("") is unknown, not free
+  if (o) { const p = [o.price, o.lowPrice].map(num).find(Number.isFinite); if (p === 0) return 'Free'; if (p > 0) return '$' + (p % 1 ? p.toFixed(2) : p) + (num(o.highPrice) > p ? '–' + o.highPrice : ''); }
   return /\bfree\b/i.test(text ?? '') && !/\$\d/.test(text ?? '') ? 'Free' : '';
 };
 // the dates and times in a page's own words, when it publishes nothing else: "Saturday, December 26", "Dec 26, 2026", "10 am – 11:30 am"
 const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const textTimes = (text, t) => {
   const out = [], y0 = D.partsOf(t).year;
-  for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(20\d\d))?([^.\n]{0,60})/gi)) {
+  for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:,?\s+(20\d\d))?([^.\n]{0,60})/gi)) {
     const mo = MON.indexOf(m[1].slice(0, 3).toLowerCase()), dd = +m[2]; if (mo < 0 || dd < 1 || dd > 31) continue;
     let y = m[3] ? +m[3] : y0, day = D.dayOf(Date.UTC(y, mo, dd, 17)); if (!m[3] && day < t - 30) day = D.dayOf(Date.UTC(y + 1, mo, dd, 17));
     const tm = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\.?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\.?)?/i.exec(m[4] ?? ''), h = (a, mi, p) => ((+a % 12) + (/p/i.test(p) ? 12 : 0)) * 60 + (+mi || 0);
@@ -55,9 +57,9 @@ const readPage = (html, url) => {
     const e = L[0], pl = placeOfLd(e.location), text = D.plain(String(e.description ?? ogD ?? '')).trim();
     const times = L.filter(x => D.keyOf(x.name ?? '') === D.keyOf(e.name ?? '')).map(x => { const a = whenOfIso(x.startDate), b = whenOfIso(x.endDate); return a ? { day: a.day, start: a.min, end: b && b.day === a.day ? b.min : -1 } : null; }).filter(x => x && x.day >= t);   // 2.6: its own show times, not a list page's other events
     const seen = new Set();
-    return { title: D.plain(String(e.name ?? ogT ?? title0)).trim().slice(0, 140), times: times.filter(x => !seen.has(x.day + '|' + x.start) && seen.add(x.day + '|' + x.start)).sort((a, b) => a.day - b.day || a.start - b.start).slice(0, 12), place: pl.place, addr: pl.addr, cost: costOfLd(e, text), ages: D.plain(String(e.typicalAgeRange ?? '')).trim(), text: text.slice(0, 1200), img: [].concat(e.image ?? metaOf(html, 'og:image') ?? [])[0]?.url ?? [].concat(e.image ?? [])[0] ?? '', from: 'its event details' };
+    return { title: D.plain(String(e.name ?? ogT ?? title0)).trim().slice(0, 140), times: times.filter(x => !seen.has(x.day + '|' + x.start) && seen.add(x.day + '|' + x.start)).sort((a, b) => a.day - b.day || a.start - b.start).slice(0, 12), place: pl.place, addr: pl.addr, cost: costOfLd(e, text), ages: D.plain(String(e.typicalAgeRange ?? '')).trim(), text: text.slice(0, 1200), from: 'its event details' };
   }
-  return { title: (ogT || title0).replace(/\s*[|–-]\s*[^|–-]{2,40}$/, '').slice(0, 140), times: textTimes(body, t), place: '', addr: '', cost: /\bfree\b/i.test(body) && !/\$\d/.test(body) ? 'Free' : (/\$\s?(\d+(?:\.\d\d)?)/.exec(body) ? '$' + /\$\s?(\d+(?:\.\d\d)?)/.exec(body)[1] : ''), ages: '', text: ogD.slice(0, 1200), img: metaOf(html, 'og:image'), from: 'its words' };
+  return { title: (ogT || title0).replace(/\s*[|–-]\s*[^|–-]{2,40}$/, '').slice(0, 140), times: textTimes(body, t), place: '', addr: '', cost: /\bfree\b/i.test(body) && !/\$\d/.test(body) ? 'Free' : (/\$\s?(\d+(?:\.\d\d)?)/.exec(body) ? '$' + /\$\s?(\d+(?:\.\d\d)?)/.exec(body)[1] : ''), ages: '', text: ogD.slice(0, 1200), from: 'its words' };
 };
 // 2.6: a page that lists many events (or links its calendar) is better as a source: its events keep coming
 const manyOf = (html, url) => { const t = today(), L = D.ldItems(html, url).filter(x => x.starts.some(s => s.last >= t)), n = new Set(L.map(x => D.keyOf(x.title))).size; return n >= 3 ? n : D.feedLinks(html, url).some(c => c.score >= 5) ? 1 : 0; };
@@ -124,7 +126,7 @@ const routeOf = url => {
 const lkRoute = (url, rt) => {
   if (S.lk?.url !== url) return;
   const f = rt.stops[0];
-  S.lk.got = { title: S.lk.hint || 'A drive with ' + rt.stops.length + ' stops', times: [], place: f.n, addr: f.a && f.a !== f.n ? f.a : '', cost: '', ages: '', text: 'A drive with ' + rt.stops.length + ' stops' + (rt.loop ? ', ending where it starts' : '') + ': ' + rt.stops.map(s => s.n).join(', ') + '.', img: '', from: 'the route', stops: rt.stops, loop: rt.loop, route: url };
+  S.lk.got = { title: S.lk.hint || 'A drive with ' + rt.stops.length + ' stops', times: [], place: f.n, addr: f.a && f.a !== f.n ? f.a : '', cost: '', ages: '', text: 'A drive with ' + rt.stops.length + ' stops' + (rt.loop ? ', ending where it starts' : '') + ': ' + rt.stops.map(s => s.n).join(', ') + '.', from: 'the route', stops: rt.stops, loop: rt.loop, route: url };
   S.lk.state = 'read'; if (S.info === 'link') paintSheet();
 };
 const lkKeep = () => {
@@ -183,12 +185,12 @@ const lkSave = someday => {
   if (someday || day == null) { const id = 'S:' + hashOf(k.url); S.someday[id] = { id, url: k.url, title, place, addr, cost, ages, text: g.text ?? '', at: now(), ...tour }; saveMine(); return { someday: true, id }; }
   if (day < today()) { toast('That date has passed'); return null; }
   const r = { id: 'U:' + hashOf(k.url + '|' + day + '|' + start), src: 'U', title, day, start, end: end > start ? end : -1, place, town: '', url: k.url, kind: D.kind(title + ' ' + (g.text ?? ''), place), free: /^free$/i.test(cost), cost: /^free$/i.test(cost) ? '' : cost, tots: /bab|toddler|infant|0\s*[-–]\s*3|under 3/i.test(ages + ' ' + title), ...tour };
-  S.mine[r.id] = r; S.about[D.seriesOf(r)] = { text: g.text ?? '', ages, cost, addr, img: typeof g.img === 'string' ? g.img : '', at: now() }; store.set('about', S.about);
+  S.mine[r.id] = r; S.about[D.seriesOf(r)] = { text: g.text ?? '', ages, cost, addr, img: '', at: now() }; store.set('about', S.about);   // 3.2: no picture from the page (the app's rules wouldn't show it): its painting stands in
   for (const [sid, s] of Object.entries(S.someday)) if (s.url === k.url) delete S.someday[sid];
   saveMine(); addMine(); return r;
 };
 // 2.13: a route kept in Someday opens again as it was saved (the names he gave its stops), with no reading
-const openSaved = s => { S.lk = { url: s.url, hint: '', state: 'read', got: { title: s.title, times: [], place: s.place, addr: s.addr, cost: s.cost, ages: s.ages, text: s.text, img: '', from: 'your saved route', stops: stopsOf(s), loop: !!s.loop, route: s.route || '' }, pick: 0, v: {}, why: '', info: null }; openPage('link'); };
+const openSaved = s => { S.lk = { url: s.url, hint: '', state: 'read', got: { title: s.title, times: [], place: s.place, addr: s.addr, cost: s.cost, ages: s.ages, text: s.text, from: 'your saved route', stops: stopsOf(s), loop: !!s.loop, route: s.route || '' }, pick: 0, v: {}, why: '', info: null }; openPage('link'); };
 // THE ROUTE ON THE EVENT PAGE: the whole route in Google Maps with one tap (the route's own link when it came from one, else one made
 // from the stops: up to ten points, the way Google Maps' app takes them), and stop by stop in his directions app (Waze for him: one
 // stop a link is all Waze takes). His place on the route is kept (the next stop), and any stop can be opened
@@ -198,7 +200,6 @@ const tourMaps = r => {
   const L = r.stops.map(s => s.ll ? s.ll[0] + ',' + s.ll[1] : s.a || s.n), all = r.loop ? [...L, L[0]] : L;
   return 'https://www.google.com/maps/dir/' + all.slice(0, 10).map(x => encodeURIComponent(x).replace(/%20/g, '+').replace(/%2C/gi, ',')).join('/');
 };
-const gpsName = () => { try { const w = wtapWord(wtapsNow(), 'gps'); return w === 'The usual' || w === 'This app' ? 'Maps' : w; } catch { return 'Maps'; } };
 const LINK_ACTS = {
   lkopen: b => { const s = Object.values(S.someday).find(x => x.url === b.dataset.url); if (s?.stops?.length) openSaved(s); else openLink(b.dataset.url); },
   lkpaste: () => openEnter(),   // the Find tab's Add from a link (2.13: the box first, nothing read until he says so)

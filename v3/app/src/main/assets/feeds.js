@@ -55,6 +55,7 @@ const freeOf = (cost, title, text) => /^\s*(free|\$?0(\.00)?)\s*$/i.test(cost ??
 const spanOf = (a, b) => {
   if (!a) return null;
   if (a.min < 0 || (a.min === 0 && (!b || b.min <= 0 || b.min >= 1435))) return { day: a.day, start: -1, end: -1, last: Math.max(a.day, !b ? a.day : b.min === 0 && b.day > a.day ? b.day - 1 : b.day) };   // midnight to midnight is all day
+  if (b && b.min < 0 && b.day > a.day) return { day: a.day, start: a.min, end: -1, last: b.day };   // a start time and an end date alone (a festival): its days, no end time
   if (!b || !(b.ms > a.ms)) return { day: a.day, start: a.min, end: -1, last: a.day };
   if (b.day === a.day) return { day: a.day, start: a.min, end: b.min, last: a.day };
   if (b.ms - a.ms < 20 * 3600000) return { day: a.day, start: a.min, end: -1, last: a.day };
@@ -207,7 +208,8 @@ const ldPlace = loc => {
 const ldCost = e => {
   if (e.isAccessibleForFree === true || /^true$/i.test(e.isAccessibleForFree ?? '')) return 'Free';
   const o = [].concat(e.offers ?? [])[0]; if (!o || typeof o !== 'object') return '';
-  const p = Number(o.price ?? o.lowPrice); if (o.price === 0 || p === 0) return 'Free';
+  const num = v => (typeof v === 'number' || /\d/.test(v ?? '') ? Number(v) : NaN), p = isFinite(num(o.price)) ? num(o.price) : num(o.lowPrice);   // "" or words: not known (Number('') is 0, which said Free)
+  if (p === 0) return 'Free';
   return isFinite(p) && p > 0 ? '$' + (p % 1 ? p.toFixed(2) : p) + (Number(o.highPrice) > p ? '–' + Number(o.highPrice) : '') : '';
 };
 const ldTix = (e, base) => { const o = [].concat(e.offers ?? [])[0], u = o && typeof o === 'object' ? https(o.url, base) : ''; return u && u !== https(e.url, base) ? u : ''; };   // 2.9: where its tickets are
@@ -395,7 +397,7 @@ const TSTOP = new Set('the and for with from your our you kids kid family famili
 const titleWords = t => { const w = D.keyOf(String(t ?? '').replace(/\b(19|20)\d\d\b/g, '')).split(' ').filter(Boolean), set = new Set();
   for (let i = 0; i < w.length; i++) { const a = w[i]; if (a.length > 2 && !TSTOP.has(a)) { set.add(a); set.add(a.replace(/(e?s)$/, '')); } if (i + 1 < w.length && (a + w[i + 1]).length > 5) set.add(a + w[i + 1]); }
   return set; };
-const titleSim = (a, b) => { const A = titleWords(a), B = titleWords(b); if (!A.size || !B.size) return 0.01; let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.min(A.size, B.size); };
+const titleSim = (a, b) => { const A = titleWords(a), B = titleWords(b); if (!A.size || !B.size) return 0; let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.min(A.size, B.size); };
 const twins = (rows, infoOf, pri) => {
   const groups = new Map(), gone = new Map(), srcKey = r => (r.src === 'H' ? 'H:' + r.sid : r.src);
   for (const r of rows) { if (r.deal) continue; const k = r.day + '|' + (r.start < 0 ? -1 : r.start); (groups.get(k) ?? groups.set(k, []).get(k)).push(r); }

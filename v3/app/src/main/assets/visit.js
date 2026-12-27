@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: what going would look like. When to leave, be there and be home again, against the nap, the dark, bedtime,
 // her shift, the weather and what's already on the calendar; and the answer, in a sentence. Home, Find, every event and every place use it.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 const BED = () => S.prefs.bed ?? 1140;   // bedtime, 7 PM unless set
 // when the sun sets: the forecast's own, or worked out (sky.js knows where the sun is)
@@ -61,7 +61,7 @@ const answerOf = v => {
   if (v.over) return A1('m', v.day < today() ? 'This one has been.' : 'It’s over for today.', '', 'Over');
   if (v.r && v.book?.state === 'full' && !v.booked) return A1('n', 'It’s full.', /wait-?list/i.test(v.about?.text ?? '') ? 'There’s a waitlist.' : 'Its page says if there’s a waitlist.', 'Full');
   if (v.r && v.book?.state === 'closed' && !v.booked) return A1('n', 'Sign-up has closed.', 'Its page has more.', 'Sign-up closed');
-  if (v.fit.s === 'clash') { const b = v.fit.by; return A1('n', b?.title && b.title !== 'Busy' ? 'It clashes with ' + b.title + (b.s <= 0 && b.e >= 1440 ? ',' : ',') : 'You’re busy then,', b ? (b.s <= 0 && b.e >= 1440 ? 'which is all day.' : 'from ' + hmS(b.s) + ' to ' + hmS(b.e) + '.') : '', b?.title && b.title !== 'Busy' ? 'Clashes with ' + b.title : 'You’re busy then'); }
+  if (v.fit.s === 'clash') { const b = v.fit.by; return A1('n', b?.title && b.title !== 'Busy' ? 'It clashes with ' + b.title + ',' : 'You’re busy then,', b ? (b.s <= 0 && b.e >= 1440 ? 'which is all day.' : 'from ' + hmS(b.s) + ' to ' + hmS(b.e) + '.') : '', b?.title && b.title !== 'Busy' ? 'Clashes with ' + b.title : 'You’re busy then'); }
   const two = v.who === 'kid';   // just him and the little one: her shift doesn't matter, daycare does
   if (two && v.kidfit?.s === 'care') { const c = S.prefs.kid?.care; return A1('n', cap(kn) + '’s at daycare then,', c?.to ? 'until ' + hmS(c.to) + '.' : 'so it’s one for another day.', 'At daycare then'); }
   if (/^for younger/.test(v.hard)) return A1('n', cap(kn) + ' may be past it:', 'it’s ' + v.hard + '.', 'For younger ones'); if (v.hard) return /^for /.test(v.hard) ? A1('n', 'Not yet for ' + kn + ':', 'it’s ' + v.hard + '.', 'Not yet for ' + kn) : A1('n', 'It’s too much for ' + kn + ':', (/^(an?|the) /.test(v.hard) ? 'it’s ' : 'there’s ') + v.hard + '.', 'Too much for ' + kn);
@@ -80,18 +80,23 @@ const partOf = m => (m < 720 ? 'morning' : m < 1020 ? 'afternoon' : 'evening');
 const dayAtSay = (d, m = null) => { const t = today(); return d === t ? (m == null ? 'Today' : m >= 1020 ? 'Tonight' : m < 720 && clock() < 720 ? 'This morning' : m >= 720 ? 'This afternoon' : 'Today') : d === t + 1 ? 'Tomorrow' : d > t && d < t + 7 ? D.sayDay(d, { weekday: 'long' }) : D.sayDay(d, { month: 'long', day: 'numeric' }); };
 const whenSay = r => (r.start < 0 ? dayAtSay(r.day) + ', any time.' : r.end - r.start >= LONGDAY ? (r.start >= 1020 ? dayAtSay(r.day, r.start) + ' from ' + (r.day === today() ? hmB(r.start) : hmS(r.start)) + '.' : dayAtSay(r.day) + ', ' + hmS(r.start) + ' to ' + hmS(r.end) + '.') : dayAtSay(r.day, r.start) + ' at ' + hmS(r.start) + '.');
 // WHEN TO LEAVE, and what that means for the rest of the day (Home's picks)
-const homeSay = v => v.nap === 'before' ? (v.gap >= 50 ? 'You’re home ' + durSay(v.gap) + ' before the nap.' : v.gap >= 15 ? 'You’re home before the nap.' : 'You’re home just in time for the nap.') : v.nap === 'late' ? 'You’re home a little into the nap.' : v.nap === 'car' ? 'The drive could be the nap.' : v.nap === 'cuts' ? 'It cuts into the nap.' : v.s >= 1020 || v.hm > v.bed - 45 ? 'You’re home by bedtime.' : v.outd && v.hm <= v.set ? 'You’re home before dark.' : 'You’re home by ' + hmS(v.hm) + '.';
+const homeSay = v => v.nap === 'before' ? (v.gap >= 50 ? 'You’re home ' + durSay(v.gap) + ' before the nap.' : v.gap >= 15 ? 'You’re home before the nap.' : 'You’re home just in time for the nap.') : v.nap === 'late' ? 'You’re home a little into the nap.' : v.nap === 'car' ? 'The drive could be the nap.' : v.nap === 'cuts' ? 'It cuts into the nap.' : v.s >= 1020 || v.hm > v.bed - 45 ? (v.hm <= v.bed + 5 ? 'You’re home by bedtime.' : v.late ? 'You’re home around ' + hmS(v.hm) + ', past bedtime.' : 'You’re home right around bedtime.') : v.outd && v.hm <= v.set ? 'You’re home before dark.' : 'You’re home by ' + hmS(v.hm) + '.';
 const leaveSay = v => { const m = v.day === today() ? v.lv - clock() : null; return m == null ? ['y', 'Leave at ' + hmS(v.lv) + '.'] : m > 90 ? ['y', 'Leave at ' + hmS(v.lv) + '.'] : m > 1 ? ['y', 'Leave in ' + durSay(m) + '.'] : v.flex || v.p ? ['y', 'Leave whenever you’re ready.'] : m > -v.dr ? ['n', 'Leave now.'] : ['n', 'It has started.']; };
 // THE FACTS after it: "At 10:30, free, 20 minutes away. Usually quiet."
-const factsOf = v => { const r = v.r, L = [], price = r ? priceOf(r) : v.p?.free || v.p?.cost === 0 ? 'Free' : v.p?.cost ? '$'.repeat(Math.min(3, v.p.cost)) : ''; if (r && !v.flex && r.start >= 0) L.push('at ' + (r.start === 720 ? 'noon' : hmB(r.start))); else if (r && v.flex && !v.allday) L.push(span0(v.open[0], v.open[1])); if (price) L.push(price === 'Free' ? 'free' : price); L.push(awaySay(v.dr)); const cr = r ? CROWDSAY[crowd(r).level] : ''; return cap(L.join(', ')) + '.' + (cr ? ' ' + cap(cr) + '.' : ''); };
+const factsOf = v => { const r = v.r, L = [], price = r ? priceOf(r) : v.p?.free || v.p?.cost === 0 ? 'Free' : v.p?.cost ? '$'.repeat(Math.min(3, v.p.cost)) : ''; if (r && !v.flex && r.start >= 0) L.push('at ' + hmN(r.start)); else if (r && v.flex && !v.allday) L.push(span0(v.open[0], v.open[1])); if (price) L.push(price === 'Free' ? 'free' : price); L.push(awaySay(v.dr)); const cr = r ? CROWDSAY[crowd(r).level] : ''; return cap(L.join(', ')) + '.' + (cr ? ' ' + cap(cr) + '.' : ''); };
 // what's worth saying about an event in a few words, on a line: where, and one thing to know
 const lineOf = (r, v = null) => { const pl0 = r.place ? shortPlace(r.place) : r.town || ''; const q = v ? answerOf(v) : null; return (pl0 ? esc(pl0) + (r.town ? ', ' + esc(r.town) : '') + '. ' : '') + (q && q.k !== 'y' && q.k !== 'm' ? U.c(q.k, q.sh + '.') : esc(cap(ACTSAY[D.actOf(r, aboutOf(r)).n]) + (crowd(r).level === 0 ? ', usually quiet' : crowd(r).level === 3 ? ', very busy' : '') + '.')); };
-const shortPlace = s => String(s).replace(/^The /, '').replace(/^Lexington (Public Library )/, '$1').replace(/^Lexington Public Library\s*[-–·]?\s*/, '').split(' · ')[0].split(/,\s/)[0].trim();
+const shortPlace = s => String(s).replace(/^The /, '').replace(/^Lexington (Public Library )/, '$1').split(' · ')[0].split(/,\s/)[0].trim();
 
+// her shift that day, [from, to]: its own hours from the calendar; for an all-day entry, 7 until the family time starts
+const shiftOf = d => { const w = S.cal?.work?.[d], a = w?.s ?? 420; return [a, w?.e > a ? w.e : Math.max(a, winOf(d)[0])]; };
 // THE DAY'S LINE on the ground: the nap, her shift, what's planned (or the pick), from what the day holds
 const groundOf = (day, { pick = null, marks = [], done = false, own = '' } = {}) => {   // own: the plan the page is about; its words come first
-  const kid = little(), [n0, n1] = NAP(day), S0 = [], M0 = [], set = sunSet(day), w = isWork(day) ? winOf(day) : null, t = today(), c = day === t ? clock() : null, sh = S.cal?.work?.[day];
-  if (w && !WEB) { const a = sh?.s ?? 420; S0.push([a, w[0], 'work']); M0.push([(Math.max(420, a) + Math.min(n0, w[0])) / 2, (herName() || 'She') + ' works', 'c', 'w', 3], [w[0], 'Home at ' + hmB(w[0]), 'c', 'w', 2]); }
+  const kid = little(), [n0, n1] = NAP(day), S0 = [], M0 = [], set = sunSet(day), w = isWork(day) ? winOf(day) : null, t = today(), c = day === t ? clock() : null;
+  if (w && !WEB) {   // her words over the part of the shift on the line (before the nap, when it starts before it); home once it's over and the family time has begun
+    const [a, b] = shiftOf(day), home = Math.max(w[0], b); S0.push([a, b, 'work']);
+    if (Math.min(b, G19) > Math.max(a, G7)) M0.push([(Math.max(G7, a) + Math.min(a < n0 ? n0 : G19, b)) / 2, (herName() || 'She') + ' works', 'c', 'w', 3]); if (home < G19) M0.push([home, 'Home at ' + hmB(home), 'c', 'w', 2]);
+  }
   for (const p of WEB ? (S.rplans ?? []).filter(p => p.day === day) : plansOn(day)) { if (p.start < 0) continue; const lv = WEB ? p.start - 30 : leaveAt(p), back = Math.ceil(((WEB ? p.end : endOf(p)) + (WEB ? 20 : driveOf(p))) / 5) * 5, v = Math.min(G19, back), past = done || (c != null && v < c); S0.push([lv, v, past ? 'dn' : p.maybe ? 'gh' : 'ink']); M0.push([(lv + v) / 2, past ? p.title.slice(0, 18) : (lv > 1020 ? hmB(lv) + ' to ' + hmB(back) : 'Out until ' + hmB(back)), 'c', '', p.id === own ? 7 : 4]); }
   if (pick && !S0.some(([a, b, k]) => (k === 'ink' || k === 'gh') && a < pick[1] && b > pick[0])) S0.push([pick[0], pick[1], pick[2] ?? 'gh']);
   if (kid) { const past = c != null && c > n1; S0.push([n0, n1, past ? 'dn' : 'nap']); M0.push([(n0 + n1) / 2, c != null && c >= n0 && c < n1 ? 'Nap until ' + hm0(n1) : 'Nap', 'c', past ? '' : 'z', 5]); M0.push([BED(), 'Bed ' + hmB(BED()), 'r', '', 1]); }

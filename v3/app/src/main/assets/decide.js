@@ -1,10 +1,10 @@
 'use strict';
 // Lexington Family Events 3.0: Decide (this one or that one), and what's open in a day.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 // DECIDE (rule 3: two good options beat twenty): an open stretch of a day gets two picks, each with why, Pick it, Pick for me,
 // Ask her (paired) and Pencil it in. "Two more" skips to the next two. The full list is a tap away in Find
-const SLOTWORD = (a, e) => a < 720 ? 'morning' : a < 1020 ? 'afternoon' : 'evening';
+const SLOTWORD = (a, e) => a < 720 ? (e >= 900 ? 'day' : 'morning') : a < 1020 ? 'afternoon' : 'evening';   // from the morning to past 3 is the whole day (no nap to split it)
 // the options for a stretch [a, e] of a day: events that start in it and fit, places open then; best first
 const optionsFor = (day, a, e, skip = []) => {
   const t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), energy = lowOn() && day === t ? 'low' : S.ci?.energy ?? 'ok', limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, out = [];
@@ -31,7 +31,7 @@ const optionsFor = (day, a, e, skip = []) => {
   return out.sort((x, y) => y.s - x.s);
 };
 const openDecide = (day, a, e) => { S.dec = { day, a, e, skip: [] }; openPage('decide'); };
-const decKind = o => (o.r ? 'e' + o.r.kind : o.p ? o.p.c : 's'), decTwo = () => { const d = S.dec; if (!d) return []; const L = optionsFor(d.day, d.a, d.e, d.skip), a = L[0], b = a && (L.find(o => o !== a && decKind(o) !== decKind(a) && decArt(o) !== decArt(a) && o.s > a.s - 30) ?? L.find(o => o !== a && decKind(o) !== decKind(a)) ?? L[1]); return [a, b].filter(Boolean); };   // two of a kind isn't much of a choice
+const decKind = o => (o.r ? 'e' + o.r.kind : o.p ? o.p.c : 's'), decTwo = () => { const d = S.dec; if (!d) return []; if (d.L) return d.L; const L = optionsFor(d.day, d.a, d.e, d.skip), a = L[0], b = a && (L.find(o => o !== a && decKind(o) !== decKind(a) && decArt(o) !== decArt(a) && o.s > a.s - 30) ?? L.find(o => o !== a && decKind(o) !== decKind(a)) ?? L[1]); return (d.L = [a, b].filter(Boolean)); };   // two of a kind isn't much of a choice. Kept as the page drew them, so each button plans the one it shows
 const decName = o => (o.r ? o.r.title : o.p ? o.p.n : o.sd.title), decArt = o => (o.r ? artOf(o.r) : o.p ? artOfP(o.p) : 'family'), decOpen = o => (o.r ? U.act('open', { id: o.r.id }) : o.p ? U.act('wplace', { id: o.p.id, d: o.day }) : U.act('url', { url: o.sd.url }));
 // the two, side by side: only what's different. What's the same is said once, under them
 const decRows = o => {
@@ -42,14 +42,14 @@ const decRows = o => {
 const decSame = { When: w => w.toLowerCase(), Price: w => (w === 'Free' ? 'free' : w === 'Not listed' ? '' : w), 'How busy': w => w.toLowerCase(), 'Good to know': () => '', 'To get in': w => (w === 'Just show up' ? '' : 'by ' + w.toLowerCase()), Drive: w => w + ' away', Weather: w => (w === 'Indoors' ? 'indoors' : w === 'See its page' ? '' : 'outside') };
 const crowdLevelOf = o => (o.r ? crowd(o.r).level : o.p ? IDS.crowdOf(o.p, o.day, o.start, S.wx).level : 1);
 const decideView = () => {
-  const d = S.dec; if (!d) return U.plain('Pick one', '', {}); const L = decTwo(), t = today(), dw = d.day === t ? 'today' : d.day === t + 1 ? 'tomorrow' : 'on ' + wdLong(d.day), part = SLOTWORD(d.a, d.e), [n0, n1] = NAP(d.day), kid = little();
+  const d = S.dec; if (!d) return U.plain('Pick one', '', {}); d.L = null; const L = decTwo(), t = today(), dw = d.day === t ? 'today' : d.day === t + 1 ? 'tomorrow' : 'on ' + wdLong(d.day), part = SLOTWORD(d.a, d.e), [n0, n1] = NAP(d.day), kid = little();
   const rest = U.row('Keep it free, on purpose', 'Rest counts as a plan, too', { act: 'decrest', r: 'moon' });
   if (!L.length) return U.plain('Nothing else fits', '<div class="in" style="margin-top:32px">' + U.rows([rest, d.skip.length ? U.row('Start over', 'See the first two again', { act: 'decback', r: 'refresh' }) : '', U.row('Look in Find', 'Everything that’s on ' + (d.day === t ? 'today' : 'that day'), { act: 'allday', d: { d: d.day }, r: 'search' })]) + '</div>', { say: esc('Between ' + hmN(d.a) + ' and ' + hmN(d.e) + ' ' + dw + '.') });
   const before = L.every(o => o.end <= n0 + 15), after = L.every(o => o.start >= n1 - 15), work = isWork(d.day), say = (L.length > 1 ? 'Both are ' : 'It’s ') + dw + ', and ' + (L.length > 1 ? 'both fit ' : 'it fits ') + (work ? 'once ' + (herName() || 'she') + '’s home.' : kid && before ? 'before the nap.' : kid && after ? 'after the nap.' : 'your ' + part + '.');
   const R = L.map(decRows), keys = Object.keys(R[0]), same = k => R.length > 1 && R[0][k][0] === R[1][k][0], order = keys;
   const col = f => '<div class="vs">' + L.map(f).join('') + '</div>', paired = !!(P?.ready && P.paired()) && L.some(o => o.r);
   let h = '<div class="in" style="margin-top:24px"><div class="vs head' + (L.length === 1 ? ' solo' : '') + '">' + L.map(o => '<button' + decOpen(o) + ' aria-label="' + esc(decName(o) + ', opens its page') + '"><span class="vp">' + U.pic(decArt(o), '', { seed: L.length > 1 && decArt(L[0]) === decArt(L[1]) ? o.key : '' }) + '</span><h2>' + esc(decName(o)) + '</h2></button>').join('') + '</div>';
-  if (L.length > 1) { const both = keys.filter(same).map(k => decSame[k](R[0][k][0])).filter(Boolean); h += order.filter(k => !same(k)).map(k => col((o, i) => { const [w, c] = R[i][k]; return '<div><small>' + k + '</small><b' + (c ? ' class="' + c + '"' : '') + '>' + esc(w || 'Nothing special') + '</b></div>'; })).join('') + (both.length ? '<p class="s" style="margin-top:16px">Both are ' + esc(andList(both)) + '.</p>' : '') + '<div class="two" style="margin-top:20px">' + L.map((o, i) => U.btn('Pick this', 'decpick', { i }, { label: 'Pick ' + decName(o) })).join('') + '</div>'; }
+  if (L.length > 1) { const both = keys.filter(same).map(k => decSame[k](R[0][k][0])).filter(Boolean); h += order.filter(k => !same(k)).map(k => col((o, i) => { const [w, c] = R[i][k]; return '<div><small>' + k + '</small><b' + (c ? ' class="' + c + '"' : '') + '>' + esc(w || 'Nothing special') + '</b></div>'; })).join('') + (both.length ? '<p class="s" style="margin-top:16px">Both are ' + esc(andList(both)) + '.</p>' : '') + '<div class="vs" style="margin-top:20px">' + L.map((o, i) => U.btn('Pick this', 'decpick', { i }, { c: 'full', label: 'Pick ' + decName(o) })).join('') + '</div>'; }   // each Pick this under its own option, as wide as its picture (two columns, big text or not)
   else h += keys.map(k => U.inp(k, '<b' + (R[0][k][1] ? ' class="' + R[0][k][1] + '"' : '') + '>' + esc(R[0][k][0]) + '</b>')).join('');
   h += '</div><div class="in" style="margin-top:34px">' + U.rows([U.row('Pencil in ' + esc(L.length > 1 ? 'the first one' : 'this one') + ', for now', 'A maybe, until you both say yes', { act: 'decpencil', r: 'clock' }), paired ? U.row('Ask ' + esc(askName() || 'her'), esc('“' + decName(L.find(o => o.r)) + '?” goes to ' + hers() + ' phone'), { act: 'decask', r: 'chat' }) : '', L.length > 1 ? U.row('Show me two more', '', { act: 'decmore', r: 'refresh' }) : '', rest]) + '</div>';
   return U.plain(L.length > 1 ? 'This one or that one?' : 'One that fits', h, { say: esc(say), art: decArt(L.at(-1)), b: L.length > 1 ? U.gold('Pick for me', 'decany', null, { i: 'shuffle' }) : U.gold('Plan it', 'decpick', { i: 0 }, { i: 'calplus' }) });
@@ -66,7 +66,7 @@ const DECIDE_ACTS = {
   decback: () => { if (!S.dec) return; S.dec.skip = []; paintSheet(); },
   decask: () => { const o = decTwo().find(x => x.r); if (o) ACTS.ask({ dataset: { id: o.r.id } }); },
   decpencil: () => { const o = decTwo()[0]; if (!o) return; const np = decPlan(o, true); closeSheet(); toast('Penciled in: ' + np.title + ', a maybe'); },
-  move: b => { const pl = S.plans[b.dataset.p], r = find(b.dataset.id); if (!pl || !r) return; const np = planOfEvent(r); swapPlan(pl, np, { conf: pl.conf }); S.open = r.id; toast('Moved to ' + inDay(r.day) + (P?.ready && P.paired() ? '. ' + cap(askName() || 'her') + ' app has it' : '')); paint(); },
+  move: b => { const pl = S.plans[b.dataset.p], r = find(b.dataset.id); if (!pl || !r) return; const np = planOfEvent(r); swapPlan(pl, np, { conf: pl.conf }); S.open = r.id; toast('Moved to ' + inDay(r.day) + (P?.ready && P.paired() ? '. ' + cap(askName() ? askName() + '’s' : 'her') + ' app has it' : '')); paint(); },
   decrest: () => { const d = S.dec?.day; if (d == null) return; S.off[d] = 1; store.set('off', S.off); closeSheet(); toast('Kept free, on purpose'); },
 };
 
@@ -82,11 +82,11 @@ const tradNow = () => {
   return null;
 };
 
-// the open stretches of a day: the family window on her work days; otherwise the morning before the nap and the afternoon after it,
-// less what's planned, daycare and what's past
+// the open stretches of a day: the family window on her work days; otherwise the morning before the nap and the afternoon after it
+// (without a napping child, the whole day), less what's planned, daycare and what's past
 const openOf = d => {
   const t = today(), [n0, n1] = NAP(d), care = S.prefs.kid?.care, cd = care?.days?.includes(D.partsOf(d).weekday), pl = plansOn(d), c = d === t ? clock() : 0;
-  let L = isWork(d) ? [[...winOf(d)]] : [[540, Math.max(600, n0 - 15)], [n1 + 15, 1110]];
+  let L = isWork(d) ? [[...winOf(d)]] : little() ? [[540, Math.max(600, n0 - 15)], [n1 + 15, 1110]] : [[540, 1110]];
   const cut = (x, y) => { L = L.flatMap(([a, b]) => y <= a || x >= b ? [[a, b]] : [[a, x], [y, b]]).filter(([a, b]) => b - a >= 60); };
   if (cd && care.from != null) cut(care.from, care.to);
   for (const [s, e] of S.cal?.busy?.[d] ?? []) if (s > 0 || e < 1440) cut(s - 15, e + 15);   // 3.0: what's already on the calendar, too

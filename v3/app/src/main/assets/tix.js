@@ -1,6 +1,6 @@
 'use strict';
-// Lexington Family Events 3.0: tickets and bookings, parking, the steps after leaving, your apps and the widget's email.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// Lexington Family Events 3.0: tickets and bookings, parking, the steps after leaving, the widget's email and which calendar.
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // Asked for on 23 Dec 08:29: "save/bank/store any purchased tickets, reservations, booking information inside the app itself, tied to the
 // trip that's planned, and is part of the step by step day of action plan": leaving, driving (with parking: the closest likely open,
 // a pass, change for a meter), parked, then the walk in with every ticket popping up; viewable any time, and a little box on each
@@ -35,7 +35,6 @@ const tixSave = () => {
 const tixOf = id => S.tix[id]?.L ?? [];
 const TIXW = [['ticket', 'Ticket', 'ticket'], ['res', 'Reservation', 'calendar'], ['park', 'Parking pass', 'parking']];
 const tixWhat = t => (TIXW.find(x => x[0] === t.w) ?? TIXW[0])[1];
-const tixWho = t => t.who || 'All of us';
 const tixAdd = (pid, t) => {
   const pl = S.plans[pid]; if (!pl || !TIXON) return false;
   const e = S.tix[pid] ??= { t: pl.title, d: pl.day, L: [] };
@@ -76,7 +75,6 @@ const tixMigrate = () => {
 const tixNeed = pl => { const o = srcOf(pl); return !pl.maybe && pl.src !== 'invite' && !!(needsBook(pl) || pl.need || (o.r && !o.r.free && !o.r.deal) || (o.p && o.p.cost && !/^free/i.test(o.p.cost))); };
 const tixCount = L => { const by = {}; for (const t of L) by[t.w || 'ticket'] = (by[t.w || 'ticket'] ?? 0) + 1;
   return Object.entries(by).map(([w, n]) => n + ' ' + (w === 'res' ? (n === 1 ? 'reservation' : 'reservations') : w === 'park' ? (n === 1 ? 'parking pass' : 'parking passes') : n === 1 ? 'ticket' : 'tickets')).join(', '); };
-const inApp = L => L.filter(t => t.k === 'app');
 // THE TICKETS PAGE (S.info = 'tix', S.tixPlan): what you show at the door comes first; then adding one: what it is, whose, and where it is now
 const tixKindIcon = t => t.k === 'code' ? 'tag' : t.k === 'app' ? 'phone' : t.k === 'link' ? 'web' : t.k === 'pdf' ? 'list' : 'camera';
 const tixSub = t => t.k === 'code' ? t.c : t.k === 'app' ? 'Opens in ' + (t.n || 'its app') : t.k === 'link' ? 'Opens ' + (D.hostOf(t.url) || 'its page') : t.k === 'pdf' ? (t.p > 1 ? 'A PDF, ' + nw(t.p) + ' pages' : 'A PDF') : 'A picture';
@@ -119,11 +117,12 @@ const tixPage = ({ t, i }) => {
   return '<section class="tpage" data-i="' + i + '" data-n="' + esc(tixNext(t)) + '" aria-label="' + esc(nm) + '">' + body + '</section>';
 };
 const tixShowView = () => {
-  const s = S.tixS ?? {}, pl = S.plans[s.p], L = pl ? tixOrder(pl.id, s.only) : [], t = today(), c = clock(), m = pl && pl.day === t && pl.start >= 0 ? thereBy(pl) - c : null, sub = !pl ? '' : m == null ? shortDay(pl.day) + (pl.start >= 0 ? ', ' + D.hm(pl.start) : '') : m > 0 && m < 240 ? cap(hmS(pl.start)) + ', starts in ' + (m < 20 ? plur(m, 'minute') : durSay(m)) : hmS(pl.start);
+  const s = S.tixS ?? {}, pl = S.plans[s.p], L = pl ? tixOrder(pl.id, s.only) : [], t = today(), c = clock(), m = pl && pl.day === t && pl.start >= 0 ? pl.start - c : null, sub = !pl ? '' : m == null ? shortDay(pl.day) + (pl.start >= 0 ? ', ' + D.hm(pl.start) : '') : m > 0 && m < 240 ? cap(hmS(pl.start)) + ', starts in ' + (m < 20 ? plur(m, 'minute') : durSay(m)) : hmS(pl.start);
   const top = '<div class="tv-top">' + U.rb('x', 'close', null, 'Close') + '<div><h3>' + esc(pl ? pl.title : 'Tickets') + '</h3><p class="s tv-n" aria-live="polite">' + esc(sub) + '</p></div>' + (pl ? U.rb('adjust', 'tix', { p: pl.id }, 'Change the tickets') : '<i></i>') + '</div>';
   if (!L.length) return '<div class="pg tshow" data-h="250" data-c=".02">' + top + '<p class="s" style="text-align:center;margin-top:80px">No tickets saved for this plan.</p></div>';
   const many = L.length > 1, inn = pl.day === t && !pl.inside && !pl.left && pl.start >= 0 && c < endOf(pl);
-  return '<div class="pg tshow" data-h="250" data-c=".02">' + top + '<div class="tstrip" tabindex="0" aria-label="Tickets, swipe for the next">' + L.map(tixPage).join('') + '</div>' + (many ? '<div class="tfoot">' + U.dots(L.length, 0) + '<p class="s" id="tixnx">Swipe for ' + esc(tixNext(L[1].t)) + '.</p></div>' : '') + '<div class="bar">' + (many ? U.btn('Next one', 'tixstep', { d: 1 }, { i: 'right', c: inn ? '' : 'w1' }) : '') + (inn ? U.gold('We’re in', 'oin', { p: pl.id }, { i: 'check' }) : many ? '' : U.btn('Done', 'close', null, { c: 'w1' })) + '</div></div>';
+  const own = L.some(x => x.t.k === 'app' || x.t.k === 'link'), we = own ? U.btn('We’re in', 'oin', { p: pl.id }, { i: 'check', c: 'w1' }) : U.gold('We’re in', 'oin', { p: pl.id }, { i: 'check' });   // one gold button a screen: a ticket with its own (Open it) keeps it, and We're in is a plain one
+  return '<div class="pg tshow" data-h="250" data-c=".02">' + top + '<div class="tstrip" tabindex="0" aria-label="Tickets, swipe for the next">' + L.map(tixPage).join('') + '</div>' + (many ? '<div class="tfoot">' + U.dots(L.length, 0) + '<p class="s" id="tixnx">Swipe for ' + esc(tixNext(L[1].t)) + '.</p></div>' : '') + '<div class="bar">' + (many ? U.btn('Next one', 'tixstep', { d: 1 }, { i: 'right', c: inn ? '' : 'w1' }) : '') + (inn ? we : many ? '' : U.btn('Done', 'close', null, { c: 'w1' })) + '</div></div>';
 };
 // the screen at full brightness and kept on while the viewer is open, and back to normal after, whichever way it closes
 let brightNow = false;
@@ -382,7 +381,7 @@ const TIX_ACTS = {
   // the steps after leaving: parked (the tickets come up), then in
   opark: b => { const pl = S.plans[b.dataset.p ?? S.out?.id]; if (!pl) return; pl.parked = now(); if (!pl.gone) pl.gone = pl.parked; savePlans(); if (tixOf(pl.id).length) { paintSheet(); openTix(pl.id, 'in'); toast('Parked. Your tickets are ready'); } else { toast('Parked'); paint(); } },
   oin: b => { const pl = S.plans[b.dataset.p ?? S.out?.id]; if (!pl) return; pl.inside = now(); if (!pl.parked) pl.parked = pl.inside; if (!pl.gone) pl.gone = pl.inside; savePlans(); toast('Have fun'); paint(); },
-  // Settings: your apps, the widget's email, which calendar
+  // Settings: the widget's email, which calendar
   mailset: () => openPage('mailset'),
   mailon: () => {   // 2.12.1: turned on anywhere (the widget's page, the email app's page), it goes on to Android's OK if that's still needed
     const m = mailNow(); try { A?.mailSet?.(JSON.stringify({ on: !m.on })); } catch { }

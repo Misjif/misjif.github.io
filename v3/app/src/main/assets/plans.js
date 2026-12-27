@@ -1,6 +1,6 @@
 'use strict';
 // Lexington Family Events 3.0: Plans, Plan my day, Plan the week (the check-in), nudges.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 // PLANS AND THE WEEKLY CHECK-IN (checkpoint 12). A plan is what the family is actually going to (Saved is just interested): an event
 // or a place on a day and time, or an invitation. This weekend is planned, resting on purpose, or open. Once a week the check-in
 // walks through the week one step at a time, so the noticing happens here instead of in someone's head.
@@ -11,17 +11,17 @@ const plansOn = d => Object.values(S.plans).filter(p => p.day === d).sort((a, b)
 const planIdOf = (src, ref, day) => src + '|' + ref + '|' + day;
 const weekendOf = sat => { const pl = [...plansOn(sat), ...plansOn(sat + 1)]; return pl.length ? { s: 'planned', pl } : S.rest[sat] || (S.off[sat] && S.off[sat + 1]) ? { s: 'rest' } : { s: 'open' }; };
 const savePlans = () => { store.set('plans', S.plans); store.set('rest', S.rest); share(); };
-const addPlan = p => { S.plans[p.id] = { at: now(), st: { booked: false, packed: false, done: false }, ...S.plans[p.id], ...p }; const wd = D.partsOf(p.day).weekday; if (wd === 6) delete S.rest[p.day]; if (wd === 0) delete S.rest[p.day - 1]; delete S.off[p.day]; savePlans(); toCal(S.plans[p.id]); };
+const addPlan = p => { S.plans[p.id] = { at: now(), st: { booked: false, packed: false, done: false }, ...S.plans[p.id], ...p }; const wd = D.partsOf(p.day).weekday; if (wd === 6) delete S.rest[p.day]; if (wd === 0) delete S.rest[p.day - 1]; if (S.off[p.day]) { delete S.off[p.day]; saveOff(); } savePlans(); toCal(S.plans[p.id]); };   // a plan ends keeping that day free
 // 3.0: one that's open for hours is planned for the part you'd go (lights open 5:30 to 10 said "home by 10:20")
 const planOfEvent = r => { const v = r.start >= 0 && !r.deal && r.end - r.start >= LONGDAY ? visitOf({ r }) : null, f = v?.flex && !v.over; return { ...planOfEvent0(r), ...(f ? { start: v.s, end: v.e } : {}) }; };
 const planOfEvent0 = r => ({ id: planIdOf('ev', r.id, r.day), src: 'ev', ref: r.id, day: r.day, start: r.start, end: r.end > r.start ? r.end : r.start < 0 ? -1 : r.start + 60, title: r.title, place: placeLine(r), kind: r.kind });
 const planOfPlace = (p, day, start, end) => ({ id: planIdOf('idea', p.id, day), src: 'idea', ref: p.id, day, start, end, title: p.n, place: p.area || '', cat: p.c });
 const tidyPlans = () => { const t = today(); let n = 0; for (const [id, p] of Object.entries(S.plans)) if (p.day < t - 60) { delete S.plans[id]; n++; } for (const k of Object.keys(S.rest)) if (+k < t - 1) { delete S.rest[k]; n++; } if (n) { store.set('plans', S.plans); store.set('rest', S.rest); } };
 
-// a little one's nap (12:30 to 2:30 unless set), and the slots around it: the morning, and after the nap
+// a little one's nap (12:30 to 2:30 unless set), and the slots around it: the morning, and after the nap (without a napping child, the morning and the afternoon)
 const NAP = d => (d != null && S.napon[d]) || S.prefs.nap || [750, 870];   // 3.1: d, a day: that day's own nap when it has one (napon, options.js); without it, every day's
 const napClash = (a, e, d) => { const [n0, n1] = NAP(d); return a < n1 && e > n0; };
-const SLOTS = d => { const [n0, n1] = NAP(d); return [[570, Math.max(630, n0 - 30)], [n1 + 30, n1 + 150]]; };
+const SLOTS = d => { const [n0, n1] = NAP(d); return little() ? [[570, Math.max(630, n0 - 30)], [n1 + 30, n1 + 150]] : [[570, 720], [720, 1020]]; };
 // 3.0: when to go to a place that day: the first stretch around the nap when it's open for at least an hour (it could say 9:30 for one that
 // opens at 1), clear of what's on the calendar, with half an hour to get away (any: whatever's on the calendar, for its own page to say so)
 const slotOpen = (p, day, a, s, e) => {
@@ -42,7 +42,6 @@ const slotFor = (p, day, from = -1, any = false) => {
   return null;
 };
 // how much of a hassle: booking, a drive, crowds, the nap, the cost. 1 easy, 2 some hassle, 3 a big outing
-const HWORD = ['', 'Easy', 'Some hassle', 'Big outing'];
 const hassleOf = o => {
   let h = 0; const why = [];
   if (o.r) {
@@ -51,7 +50,7 @@ const hassleOf = o => {
     if (r.town) { h++; why.push('a drive'); }
     if (crowd(r).level >= 2) { h++; why.push('busy'); }
     if (!r.free) { h += .5; why.push('costs'); }
-    if (r.start >= 0 && napClash(r.start, r.end > r.start ? r.end : r.start + 60, r.day)) { h++; why.push('nap time'); }
+    if (little() && r.start >= 0 && napClash(r.start, r.end > r.start ? r.end : r.start + 60, r.day)) { h++; why.push('nap time'); }
   } else if (o.p?.c === 'trip') { h += 2; why.push('a long drive'); }
   return { n: h < 1 ? 1 : h < 2 ? 2 : 3, why };
 };
@@ -90,12 +89,13 @@ const planWeekend = () => {
   S.wkplan = pick ? { ...pick, sat, skip } : { none: true, sat, skip };
 };
 // 2.3: NAP-SMART DAY TRIPS (idea 5). A drive of 40 minutes or more, with a little one: time it so the nap happens in the car. Morning there and
-// the nap on the way home, or the nap on the way there. Each is a choice on the place's page, with when to leave
+// the nap on the way home, or the nap on the way there. Each is a choice on the place's page, with when to leave: never a time that's past,
+// and half an hour to get going
 const tripSlots = (p, d) => {
   const dr = minsOf(p.drive) ?? 0; if (!little() || !carNap() || dr < 40) return null;
   const [n0] = NAP(d), t = today(), c = d === t ? clock() : 0, L = [];
   const homeA = Math.max(540, Math.ceil((c + 30) / 15) * 15) + dr; if (n0 - 10 - homeA >= 75) L.push({ k: 'home', a: homeA, e: n0 - 10, w: 'The nap on the way home', x: 'Leave ' + D.hm(homeA - dr) + ', head home at ' + D.hm(n0 - 10) + ': about ' + dr + ' min asleep in the car' });
-  const thereA = n0 + dr; if (thereA > c + 30) L.push({ k: 'there', a: thereA, e: Math.min(thereA + 150, 1110), w: 'The nap on the way there', x: 'Leave at ' + D.hm(n0) + ', there at ' + D.hm(thereA) + ': about ' + dr + ' min asleep in the car' });
+  const thereA = n0 + dr; if (n0 >= c + 30) L.push({ k: 'there', a: thereA, e: Math.min(thereA + 150, 1110), w: 'The nap on the way there', x: 'Leave at ' + D.hm(n0) + ', there at ' + D.hm(thereA) + ': about ' + dr + ' min asleep in the car' });
   return L.length ? L : null;
 };
 // her app's Home: the week he sent her
@@ -115,8 +115,8 @@ const breakSay = (d, from) => { const s = D.schoolOn(d); if (!s.known || !s.out 
 const ciWeekStep = () => {
   const t = today(), L = Array.from({ length: 7 }, (_, i) => dayInfo(t + i, { ideas: false })), [a, b] = weekSay(L), tr = traditions(); let had = '';
   const rows = L.map(o => {
-    const m = o.main, s = m ? srcOf(m) : {}, brk = breakSay(o.d, t), nm = brk && brk !== had ? ' ' + esc(brk) : ''; if (brk) had = brk; const P2 = m && !m.maybe && m.start >= 0 ? esc((m.start === 720 ? 'Noon' : D.hm(m.start)) + '. ' + (leaveAt(m) != null ? 'Leave at ' + hmN(leaveAt(m)) + '.' : '')) : o.p;
-    return { t: o.d === t ? 'Today' : esc(wdShort(o.d)), t2: esc(monDay(o.d)), i: m ? (s.r ? icOf(s.r) : s.p ? s.p.cat.icon : 'gift') : o.work ? 'brief' : 'ring', h: o.work && !m ? '<span class="s">' + esc(theirNm() + ' works') + '</span>' : o.h, p: (o.work && !m ? esc(cap(span0(S.cal?.work?.[o.d]?.s ?? 420, winOf(o.d)[0])) + '.') : P2) + nm, c: m && !m.maybe ? 'on' : '', open: o.open, label: longDay(o.d) };
+    const m = o.main, s = m ? srcOf(m) : {}, brk = breakSay(o.d, t), nm = brk && brk !== had ? ' ' + esc(brk) : ''; if (brk) had = brk; const P2 = m && !m.maybe && m.start >= 0 ? esc(cap(hmS(m.start)) + '. ' + (leaveAt(m) != null ? 'Leave at ' + hmN(leaveAt(m)) + '.' : '')) : o.p;
+    return { t: o.d === t ? 'Today' : esc(wdShort(o.d)), t2: esc(monDay(o.d)), i: m ? (s.r ? icOf(s.r) : s.p ? s.p.cat.icon : 'gift') : o.work ? 'brief' : 'ring', h: o.work && !m ? '<span class="s">' + esc(theirNm() + ' works') + '</span>' : o.h, p: (o.work && !m ? esc(cap(span0(...shiftOf(o.d))) + '.') : P2) + nm, c: m && !m.maybe ? 'on' : '', open: o.open, label: longDay(o.d) };
   });
   return { h: 'Your week', say: U.B(a) + ' ' + esc(b), body: U.line(endLast(rows), 'margin-top:30px') + '<div class="in" style="margin-top:28px">' + U.sm('Add something we’re invited to', 'ciinv', null, { i: 'add' }) + '</div>' + (tr.length ? U.sec('A year ago, you liked', U.rows(tr.map(x => U.row(esc(x.title), esc(x.r ? 'It’s back, ' + shortDay(x.r.day) : 'Go again?'), { act: x.r ? 'open' : 'wplace', d: { id: x.r ? x.r.id : x.p.id, d: x.r ? x.r.day : satOf(t) } })))) : '') };
 };
@@ -186,14 +186,14 @@ PANELS.invited = ({ p } = {}) => {
 const invRead = () => { const v = id => ($('#' + id)?.value ?? '').trim(), day = dayOfInput(v('invd')), s = mins(v('invt')), e = mins(v('invt2')), w = v('invw'); if (!w || day == null) { toast('Add what it is and the day'); return null; } const r = dayOfInput(v('invr')); return { id: planIdOf('invite', w.toLowerCase().replace(/\W+/g, '-').slice(0, 40), day), src: 'invite', ref: null, day, start: s, end: s < 0 ? -1 : e > s ? e : s + 120, title: w, place: v('invp'), rsvp: r }; };
 const inviteView = () => {
   const p = S.plans[S.inv]; if (!p) return U.plain('An invitation', '', { say: 'It isn’t in your plans any more.' });
-  const t = today(), v = visitOf({ pl: p }), q = answerOf(v), due = p.rsvp != null && p.rsvp >= t, lv = p.start >= 0 ? leaveAt(p) : null, hm = p.start >= 0 ? Math.ceil((endOf(p) + driveOf(p)) / 5) * 5 : null, g = groundOf(p.day), L = [], put = (at, s) => L.push({ at, ...s }), gift = packOf(p).some(i => i.k === 'gift'), got = (p.pack ?? []).includes('gift'), [n0] = NAP(p.day);
+  const t = today(), v = visitOf({ pl: p }), q = answerOf(v), due = p.rsvp != null && p.rsvp >= t, lv = p.start >= 0 ? leaveAt(p) : null, hm = p.start >= 0 ? Math.ceil((endOf(p) + driveOf(p)) / 5) * 5 : null, g = groundOf(p.day, { own: p.id }), L = [], put = (at, s) => L.push({ at, ...s }), gift = packOf(p).some(i => i.k === 'gift'), got = (p.pack ?? []).includes('gift'), [n0] = NAP(p.day);
   if (due) put(-9, U.nowStop('Answer by ' + (p.rsvp === t ? 'tonight' : p.rsvp < t + 7 ? wdLong(p.rsvp) : monDay(p.rsvp)), p.rsvp === t ? '' : 'The morning brief reminds you the day before.', ''));
-  if (gift) put(-5, { t: got ? 'Done' : p.day - 1 <= t ? (p.day === t ? 'Today' : 'Today') : esc(wdShort(p.day - 1)), t2: got || p.day - 1 <= t ? '' : esc(monDay(p.day - 1)), i: got ? 'check' : 'gift', h: 'Get a gift', p: got ? 'Got it.' : 'It’s on the packing list.', r: tick(got, 'invgift', { p: p.id }, 'Got the gift'), c: got ? 'past' : '' });
+  if (gift) put(-5, { t: got ? 'Done' : p.day - 1 <= t ? 'Today' : esc(wdShort(p.day - 1)), t2: got || p.day - 1 <= t ? '' : esc(monDay(p.day - 1)), i: got ? 'check' : 'gift', h: 'Get a gift', p: got ? 'Got it.' : 'It’s on the packing list.', r: tick(got, 'invgift', { p: p.id }, 'Got the gift'), c: got ? 'past' : '' });
   if (lv != null) put(lv, { t: hm0(lv), t2: p.day === t ? '' : esc(dayTag(p.day)), i: 'car', h: 'Leave home', p: p.place ? esc(cap(driveOf(p) + ' minutes’ drive, about.')) : U.a('Add where it is', 'invedit', { p: p.id }) + ' for directions.' });
   put(p.start < 0 ? 600 : p.start, { t: p.start < 0 ? 'Any' : hm0(p.start), t2: p.start < 0 ? 'time' : 'to ' + hmB(endOf(p)), i: 'smile', big: esc(p.title), p: p.place ? esc(dotted(p.place)) : 'You added this one.', c: 'on' });
   if (hm != null) put(hm, { t: hm0(hm), i: 'home', h: 'Home', p: hm < n0 && little() ? 'Before the nap.' : hm > 960 && hm <= 1080 ? 'In time for dinner.' : '' });
   L.sort((a, b) => a.at - b.at); endLast(L);
-  return U.page(ground({ H: 232, sag: 28, hold: p.day, inner: sceneOf('party', 232), S: [...g.S.filter(x => x[2] !== 'ink'), ...(lv != null ? [[lv, hm, due ? 'gh' : 'ink']] : [])], marks: [...(lv != null ? [[(lv + hm) / 2, 'Out ' + hmN(lv) + ' to ' + hmN(hm), 'c', '', 6]] : []), ...g.marks.filter(m => !/^Out/.test(m[1]))], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help()], { l: 'left' }) }) +
+  return U.page(ground({ H: 232, sag: 28, hold: p.day, inner: sceneOf('party', 232), S: due ? g.S.map(x => x[2] === 'ink' && x[0] === lv ? [x[0], x[1], 'gh'] : x) : g.S, marks: g.marks, at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help()], { l: 'left' }) }) +
     '<div class="in"><div class="k">' + ic('mail') + '<span>Invitation, ' + esc(D.sayDay(p.day, { month: 'long', day: 'numeric' })) + '</span></div><h1 style="margin-top:5px">' + esc(p.title) + '</h1><p class="say" style="margin-top:11px">' + U.B(esc((p.day - t > 6 ? wdLong(p.day) : dayAtSay(p.day)) + (p.start >= 0 ? ' from ' + hmN(p.start) + ' to ' + hmN(endOf(p)) : ', any time') + '.')) + ' ' + answerHtml(q) + '</p>' + (p.place && lv != null ? '<div class="two" style="margin-top:20px">' + (due ? '<span></span>' : '') + U.btn('Directions', 'odir', { p: p.id }, { i: 'go' }) + '</div>' : '') + '</div>' + U.line(L, 'margin-top:36px') +
     '<div class="in" style="margin-top:36px">' + U.rows([U.row('Change it', 'The day, the time, the place or the name', { act: 'invedit', d: { p: p.id } }), due ? '' : U.row('Take it off', 'Off your plans' + (p.cal ? ', and your calendar' : ''), { act: 'unplan', d: { p: p.id }, r: 'calx' })]) + '</div>' + U.bar(due ? U.btn('Can’t go', 'unplan', { p: p.id }) + U.gold('Say yes', 'invyes', { p: p.id }, { i: 'check' }) : U.gold('Get ready', 'outing', { p: p.id }, { i: 'bag' })), { art: 'party', cls: 'barred' });
 };
@@ -267,8 +267,8 @@ const nextPart = p => {
   const t = today(), lv = p.start >= 0 ? leaveAt(p) : null, n = p.day - t <= 1 ? packLeft(p) : 0, isT = p.day === t, tk = TIXON ? tixOf(p.id).length : 0, live = isT && lv != null && !p.gone && clock() < lv + 1, s = srcOf(p), dr = driveOf(p), where = planWhere(p);
   const h = live ? leaveHead(D.msOf(t, lv)) : isT && lv != null && !p.gone && clock() < p.start ? 'Time to leave' : isT && p.gone && clock() < p.start ? 'You’re on your way' : isT && lv != null ? 'On now, until ' + hmS(endOf(p)) : isT ? 'Any time today' : cap(dayAtSay(p.day)) + (p.start >= 0 ? ' at ' + hmS(p.start) : '');
   const say = [p.maybe ? 'A maybe, until you say yes.' : !isT && lv != null ? U.Y('Leave at ' + hmS(lv) + '.') : '', n && !p.gone ? U.N(cap(plur(n, 'thing'))) + ' still to pack.' : p.day - t <= 1 && !p.gone && !p.maybe ? U.Y('Everything’s packed.') : '', tk ? cap(plur(tk, 'ticket')) + (tk === 1 ? ' is' : ' are') + ' saved here.' : !p.maybe && needsBook(p) && !bookedOf(p) ? U.N('It isn’t booked yet.') : ''].filter(Boolean).slice(0, 2).join(' ');
-  const out = p.start < 0 ? null : [lv, Math.ceil((endOf(p) + dr) / 5) * 5], g = groundOf(p.day, { pick: null }), art = artOfPlan(p), marks = out && !g.marks.some(m => /^Out/.test(m[1])) ? [[(out[0] + out[1]) / 2, isT ? 'Out until ' + hmN(out[1]) : 'Out ' + hmN(out[0]) + ' to ' + hmN(out[1]), 'c', '', 6]] : [];
-  return { art, ground: H => ({ inner: sceneOf(art, H), S: [...g.S.filter(x => x[2] !== 'ink'), ...(out ? [[...out, p.maybe ? 'gh' : 'ink']] : [])], marks: [...marks, ...g.marks], at: g.at, dark: g.dark }), body: '<div class="in" style="margin-top:10px"><button class="nxh"' + (planOpen(p) ? U.act(...planOpen(p)) : ' disabled') + ' aria-label="' + esc(p.title + ', opens its page') + '"><span class="k">Next, ' + esc(nameShort(p.title) + (where ? ' at ' + where : '')) + '</span><span class="big" style="display:block;margin-top:4px"' + (live ? ' data-leave="' + D.msOf(t, lv) + '"' : '') + '>' + esc(h) + '</span></button>' + (say ? '<p class="say" style="margin-top:7px">' + say + '</p>' : '') + '<div class="two" style="margin-top:18px">' + (p.maybe ? U.btn('Take it off', 'unplan', { p: p.id }) + U.gold('Say yes', 'mkyes', { p: p.id }, { i: 'check' }) : (goesTo(p) ? U.btn('Directions', 'odir', { p: p.id }, { i: 'go', em: minsShort(dr) }) : '') + U.gold(p.gone ? 'The outing' : 'Get ready', 'outing', { p: p.id }, { i: 'bag' })) + '</div>' + (S.pedit ? '<div class="acts">' + U.sm(S.pDrop === p.id ? 'Tap again' : 'Not going', 'pdrop', { p: p.id }, { c: S.pDrop === p.id ? 'n' : '' }) + '</div>' : '') + '</div>' };
+  const g = groundOf(p.day, { own: p.id }), art = artOfPlan(p);   // its day's line as it is, with the other plans on it; its own words first
+  return { art, ground: H => ({ inner: sceneOf(art, H), S: g.S, marks: g.marks, at: g.at, dark: g.dark }), body: '<div class="in" style="margin-top:10px"><button class="nxh"' + (planOpen(p) ? U.act(...planOpen(p)) : ' disabled') + ' aria-label="' + esc(p.title + ', opens its page') + '"><span class="k">Next, ' + esc(nameShort(p.title) + (where ? ' at ' + where : '')) + '</span><span class="big" style="display:block;margin-top:4px"' + (live ? ' data-leave="' + D.msOf(t, lv) + '"' : '') + '>' + esc(h) + '</span></button>' + (say ? '<p class="say" style="margin-top:7px">' + say + '</p>' : '') + '<div class="two" style="margin-top:18px">' + (p.maybe ? U.btn('Take it off', 'unplan', { p: p.id }) + U.gold('Say yes', 'mkyes', { p: p.id }, { i: 'check' }) : (goesTo(p) ? U.btn('Directions', 'odir', { p: p.id }, { i: 'go', em: minsShort(dr) }) : '') + U.gold(p.gone ? 'The outing' : 'Get ready', 'outing', { p: p.id }, { i: 'bag' })) + '</div>' + (S.pedit ? '<div class="acts">' + U.sm(S.pDrop === p.id ? 'Tap again' : 'Not going', 'pdrop', { p: p.id }, { c: S.pDrop === p.id ? 'n' : '' }) + '</div>' : '') + '</div>' };
 };
 const plansPage = () => {
   textZoom(); const t = today(), L = upPlans(), H = 250, btns = U.top([U.help(), U.rb('add', 'planadd', null, 'Add a plan')]), head = say => btns + '<div class="hh"><h1>Plans</h1><p class="isay">' + say + '</p></div>', yr = 'Our year', wl = winsSay();

@@ -1,10 +1,10 @@
 'use strict';
-// Lexington Family Events 2.0: the day-of check.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// Lexington Family Events 3.0: the day-of check.
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 // DAY-OF CHECK (idea 1, 2.0 batch 2). The morning of a plan (from 6 AM), and for Now's Next up, the app reads the event's own page again and
 // says what changed: no longer listed, cancelled or closed, sold out or full, and where to go in. Once a day for each event, at most three
-// a day; the answers are kept in S.dayof (store 'dayof') as { day, at, ok, notes }. Her app gets them through the event's own page
+// each time it runs; the answers are kept in S.dayof (store 'dayof') as { day, at, ok, notes }. Her app gets them through the event's own page
 const DAYOF_BAD = /\b(cancel+ed|postponed(?! from)|closed (today|tonight|for the day)|sold[- ]out|no more tickets|no tickets (left|available|remain(ing)?)|at capacity|rescheduled(?! from)|weather (closure|cancellation))\b/i;   // 2.13.1: "no tickets needed" isn't bad news, nor is one moved from another day to this one
 const IFWORDS = /\b(if|in case|may|might|could|can be|will be|would be|subject to|in the event|policy|refunds?|at the (door|gate)|(last|past|previous|prior) (years?|season))\b/i;   // "in case of rain, it will be cancelled" is a rule, not news; so is "sold out last year"
 const RULEWORDS = /\b(until|till|once|unless|before|when)\b[^,;:]{0,24}$/i;   // just before it: "until sold out" is a rule too ("postponed until May" is news: the word comes after)

@@ -1,10 +1,12 @@
 'use strict';
 // Lexington Family Events 3.0: Share it or Invite them, for every event and place.
-// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (core.js first, shell.js last).
+// One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 // What goes: a plain text, a calendar file, and a link to a details page that needs no app. The page is on the GitHub Pages site
 // (family-events/e/), and the event rides inside the link after the #: a browser never sends that part to the server, so nothing is
-// stored and GitHub never sees it. Only what's in the box goes: nothing from either calendar
+// stored and GitHub never sees it. The words are his to change, but the link and the calendar file carry their own copy of the details
+// (the link: the address, price, ages, its painting, and with leaving on, when they leave and get there), and the page says so. Nothing
+// from either calendar goes
 const DETAILS = 'https://misjif.github.io/family-events/e/#';
 const b64u = s => { let b = ''; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 // the thing being sent, the same shape for an event and a place: day null when a place has no plan yet
@@ -18,7 +20,7 @@ const sendThing = s => {
   }
   if (s.k === 'idea') {
     const p = ideaById(s.id); if (!p) return null;
-    const d = s.d ?? ideaDay(), pl = WEB ? null : Object.values(S.plans).find(x => x.src === 'idea' && x.ref === p.id && x.day >= today() && !x.maybe), w = IDS.whereOf(p, pl ? pl.day : d);
+    const d = s.d ?? ideaDay(), pl0 = WEB || d < today() ? null : S.plans[planIdOf('idea', p.id, d)], pl = pl0 && !pl0.maybe ? pl0 : null, w = IDS.whereOf(p, d);   // 3.2: the plan for the day its page shows, not its first one
     return { title: p.n, day: pl ? pl.day : null, start: pl ? pl.start : -1, end: pl ? endOf(pl) : -1, where: w.where || p.area || '', addr: w.a || '', at: '', cost: p.cost === 0 ? 'Free' : p.costNote || '', ages: p.ages || '',
       url: /^https:\/\//.test(p.url ?? '') ? p.url : '', drive: false, art: artOfP(p), kind: p.cat?.name ?? '', tip: '', lv: pl ? leaveAt(pl) : null, by: pl ? pl.start : -1 };
   }
@@ -59,11 +61,13 @@ const shortTitle = t => { if (t.length <= 28) return t; let s = t.split(/\s*:\s+
 const icsName = o => (shortTitle(o.title).replace(/'/g, '’').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}’ ]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Event') + '.ics';
 // THE PAGE: Share it or Invite them, the message itself (change any word), and what goes with it
 const sendText = (o, opt) => S.send.text ?? sendWords(o, opt);
+// what goes besides the words, plainly: the link carries its own copy of the details, whatever the bubble says (3.2: it said only the bubble went)
+const sendCarry = (o, opt) => { const where = o.addr ? 'the address' : o.where ? 'the place' : ''; return opt.link ? 'The link also carries ' + andList([where, o.cost ? 'the price' : '', o.ages ? 'the ages' : '', o.art ? 'its painting' : '', opt.leave ? 'when you leave and get there' : ''].filter(Boolean)) + '.' : opt.ics && (where || o.cost) ? 'The calendar file has ' + andList([where, o.cost ? 'the price' : ''].filter(Boolean)) + ' too.' : 'Only what’s in the bubble is sent.'; };
 const sendView = () => {
   const s = S.send, o = s && sendThing(s); if (!o) return U.plain('Send it', '', { say: 'It isn’t listed any more.' });
   const opt = sendOpts(o, s), row = (h, p, k, on) => U.row(h, p, { r: U.sw(on, 'sendtog', { k }, h) }), art = s.k === 'ev' ? artOf(find(s.id) ?? {}) : artOfP(ideaById(s.id));
   return U.plain(opt.inv ? 'Ask them along' : 'Send it', '<div class="in" style="margin-top:22px">' + U.seg([['share', 'Share it'], ['invite', 'Invite them']], opt.inv ? 'invite' : 'share', 'sendmode', { key: 'm', label: 'Share or invite' }) + '<div class="bub" id="sendtxt" role="textbox" aria-multiline="true" aria-label="The message. Change any word" contenteditable="plaintext-only" style="margin-top:22px">' + esc(sendText(o, opt)) + '</div></div><div class="in" style="margin-top:34px">' +
-    U.rows([opt.canLeave ? row('Say when we’re leaving', esc(hmS(o.lv)) + ', from home', 'leave', opt.leave) : '', row('Link to the details', 'A page of its own, with directions. They don’t need the app', 'link', opt.link), o.day != null ? row('Add a calendar file', 'So it goes on theirs in one tap', 'ics', opt.ics) : '']) + '<div style="margin-top:30px">' + U.note('Only what’s in the bubble is sent. Nothing from your calendars.', 'lock') + '</div></div>',
+    U.rows([opt.canLeave ? row('Say when we’re leaving', esc(hmS(o.lv)) + ', from home', 'leave', opt.leave) : '', row('Link to the details', 'A page of its own, with directions. They don’t need the app', 'link', opt.link), o.day != null ? row('Add a calendar file', 'So it goes on theirs in one tap', 'ics', opt.ics) : '']) + '<div style="margin-top:30px">' + U.note(esc(sendCarry(o, opt)) + ' Nothing from your calendars.', 'lock') + '</div></div>',
     { say: opt.inv ? 'Change any word before it goes.' : 'To anyone, in any app.', art, b: U.btn('Copy', 'sendcopy', null, { i: 'copy' }) + U.gold('Send', 'sendgo', null, { i: 'send' }) });
 };
 if (!BG) document.addEventListener('input', e => { if (e.target.id === 'sendtxt' && S.send) S.send.text = e.target.innerText; });
