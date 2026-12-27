@@ -10,7 +10,7 @@ It goes over 3.1, or straight over 2.13.2. Nothing on your phone is cleared. The
 - **The dial** puts the clock inside your day, with five buttons that say what they open: calendar, alarms, weather, email, directions.
 - **Your emails are behind a real shutter.** Light shows between its slats when something new has come, and it says how many, never who. It opens your way, shuts by itself, and can show just who they're from.
 - **Your next alarm** is beside the time.
-- **Directions** in one tap, to the next thing you've planned. On the way back, with Waze, home.
+- **Directions** in one tap, on the line and the dial, to the next thing you've planned. On the line, when it's time to head back, home too, if you use Waze.
 - **Settings shows the real widget.** Tap a part of it to change that part. You can also turn off the alarm, what's open now, or the days off.
 
 **Fixed**
