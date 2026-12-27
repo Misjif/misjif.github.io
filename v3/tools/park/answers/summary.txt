@@ -1,0 +1,17 @@
+lib-central: 38.04545,-84.4967 (Lexington Public Library - Central Branch, 140, East Main Street) HTTP 200; lots 238, entrances 31, big roads 0, rail 0
+lib-beaumont: 38.01299,-84.55754 (Beaumont Branch - Lexington Public Library, 3080, Fieldstone Way) HTTP 200; lots 22, entrances 0, big roads 8, rail 0
+lib-eastside: 38.00749,-84.43539 (Eastside Branch Public Library, 3000, Blake James Drive) HTTP 200; lots 11, entrances 0, big roads 0, rail 2
+childrens: 38.05007,-84.5 (Lexington Children's Museum, 440, West Short Street) HTTP 200; lots 164, entrances 26, big roads 0, rail 20
+lasc: 38.04875,-84.48863 (Living Arts and Science Center, 362, North Martin Luther King Boulevard) HTTP 200; lots 140, entrances 10, big roads 0, rail 0
+rupp: 38.04941,-84.50236 (Rupp Arena, 432, West Vine Street) HTTP 200; lots 144, entrances 29, big roads 0, rail 27
+opera: 38.05001,-84.49929 (Lexington Opera House, Saunier Street, Northside) HTTP 200; lots 165, entrances 26, big roads 0, rail 13
+kytheatre: 38.04424,-84.4954 (Kentucky Theatre, 214, East Main Street) HTTP 200; lots 235, entrances 26, big roads 0, rail 0
+josephbeth: 37.99411,-84.52382 (Total Wine, 161, Lexington Green Circle) HTTP 200; lots 103, entrances 2, big roads 22, rail 11
+malibu: 37.99912,-84.51797 (Malibu Jack’s, 2520, Nicholasville Road) HTTP 200; lots 33, entrances 0, big roads 18, rail 6
+arboretum: 38.0145,-84.50395 (Dorotha Smith Oatts Visitor Center, 500, Alumni Drive) HTTP 200; lots 19, entrances 6, big roads 0, rail 0
+gatton: 38.05169,-84.50728 (795, Manchester Street, Woodward Heights) HTTP 200; lots 60, entrances 10, big roads 0, rail 50
+legends: 38.06527,-84.47808 (Legends Field, 207, Legends Lane) HTTP 200; lots 40, entrances 0, big roads 48, rail 9
+hamburg: 38.02397,-84.42173 (2308, Sir Barton Way, Brighton) HTTP 200; lots 32, entrances 0, big roads 3, rail 0
+horsepark: 38.14715,-84.51717 (4089, Iron Works Parkway, Lexington) HTTP 200; lots 9, entrances 0, big roads 0, rail 0
+louzoo: 38.20558,-85.70725 (Ticket Office and Gift Shop, 1100, Trevilian Way) HTTP 200; lots 19, entrances 0, big roads 4, rail 0
+kysci: 38.25765,-85.76256 (Kentucky Science Center, 727, West Main Street) HTTP 200; lots 106, entrances 28, big roads 9, rail 0
