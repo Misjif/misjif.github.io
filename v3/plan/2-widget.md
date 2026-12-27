@@ -1,6 +1,6 @@
 # 2. The widget
 
-Release **3.2** (see [the order](README.md#the-order)). Asked for on 25 Dec 20:48: "For the widget, don't omit functionality, keep the email integration and privacy shutter, also keep the other shortcuts like calendar, alarm, weather, etc. it's ok to revamp the look and what you did looks great, but do a couple more mockups for it."
+Release **3.2**, out since 26 December 2026: [family-events-v3.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.2). [What came out differently](#as-built). Asked for on 25 Dec 20:48: "For the widget, don't omit functionality, keep the email integration and privacy shutter, also keep the other shortcuts like calendar, alarm, weather, etc. it's ok to revamp the look and what you did looks great, but do a couple more mockups for it."
 
 <img src="pictures/screens/widget-hill.jpg" width="32%" alt="The hill widget"> <img src="pictures/screens/widget-line.jpg" width="32%" alt="The line widget"> <img src="pictures/screens/widget-dial.jpg" width="32%" alt="The dial widget">
 
@@ -69,9 +69,9 @@ What it is: slats over the emails, drawn, not a gray box. It says how many, neve
 | Gmail wants him | "Sign in to Gmail again" in place of the count | `GmailSync.needsSignIn` |
 | No access | "Email is off. Turn it on" | `MailListener.allowed` false and not signed in |
 
-- [ ] **"New" is a new idea for the widget.** Today it only counts. Keep a time, `seenAt`, in the widget's email settings (`MailListener.prefs`, beside `openAt`): set to now each time the emails are opened or shut. An email is new when its `at` is later. Opening the shutter sets it, so the light goes out. With the swipe, Android never tells the widget that he opened it, so there the light goes out when he taps an email or opens the app.
-- [ ] **Hidden for real:** as now, a covered widget has no email words in it at all, not even invisible ones. The test looks for them in what the Home screen was given.
-- [ ] **Just who:** a new choice in "Behind it", for the emails when they're open: who and what about, or just who.
+- [x] **"New" is a new idea for the widget.** Today it only counts. Keep a time, `seenAt`, in the widget's email settings (`MailListener.prefs`, beside `openAt`): set to now each time the emails are opened or shut. An email is new when its `at` is later. Opening the shutter sets it, so the light goes out. With the swipe, Android never tells the widget that he opened it, so there the light goes out when he taps an email or opens the app.
+- [x] **Hidden for real:** as now, a covered widget has no email words in it at all, not even invisible ones. The test looks for them in what the Home screen was given.
+- [x] **Just who:** a new choice in "Behind it", for the emails when they're open: who and what about, or just who.
 
 ## Sizes and colors
 
@@ -97,46 +97,46 @@ For a widget 408 × 456 on his phone (4 × 5 cells or so). Everything is drawn f
 ## Steps
 
 ### W1. The pieces every design shares
-- [ ] In `EventsWidget.java`, split `draw` into parts that a design puts together: the header (time, alarm, date, weather), the answer, the rows, the emails, the tall list. Nothing looks different yet; the test passes as before.
-- [ ] `Design`: `hill`, `line`, `dial`, kept per widget in the preferences (`design:<id>`), and `hill` when there's none. When a widget is removed (`onDeleted`), its choice goes too.
-- [ ] The choice comes from the widget's page in Settings (W9), and from the widget itself when it's added: `android:configure` with `widgetFeatures="reconfigurable|configuration_optional"`, so Android offers it with press and hold too, and adding one never stops to ask ([how it works](https://developer.android.com/guide/topics/appwidgets/configuration); it's for Android 12 and later, so on Android 11 leave `configure` out: a second `res/xml` file in `xml-v31`).
+- [x] In `EventsWidget.java`, split `draw` into parts that a design puts together: the header (time, alarm, date, weather), the answer, the rows, the emails, the tall list. Nothing looks different yet; the test passes as before.
+- [x] `Design`: `hill`, `line`, `dial`, kept per widget in the preferences (`design:<id>`), and `hill` when there's none. When a widget is removed (`onDeleted`), its choice goes too.
+- [x] The choice comes from the widget's page in Settings (W9), and from the widget itself when it's added: `android:configure` with `widgetFeatures="reconfigurable|configuration_optional"`, so Android offers it with press and hold too, and adding one never stops to ask ([how it works](https://developer.android.com/guide/topics/appwidgets/configuration); it's for Android 12 and later, so on Android 11 leave `configure` out: a second `res/xml` file in `xml-v31`).
 
 ### W2. The next alarm
-- [ ] `AlarmManager.getNextAlarmClock()`: when it's within 24 hours, "6:30" beside the time, or "6:30 Mon" when it's for another day. No permission is needed.
-- [ ] A receiver for `android.app.action.NEXT_ALARM_CLOCK_CHANGED` in the manifest redraws the widgets. It's one of the messages an app may still get this way ([the list](https://developer.android.com/guide/components/broadcast-exceptions)).
-- [ ] Switch: "Next alarm, beside the time", new `S.prefs.walarm` (on).
-- [ ] Some clock apps report timers or a bedtime as alarms. If it ever says something odd, the switch is there.
+- [x] `AlarmManager.getNextAlarmClock()`: when it's within 24 hours, "6:30" beside the time, or "6:30 Mon" when it's for another day. No permission is needed.
+- [x] A receiver for `android.app.action.NEXT_ALARM_CLOCK_CHANGED` in the manifest redraws the widgets. It's one of the messages an app may still get this way ([the list](https://developer.android.com/guide/components/broadcast-exceptions)).
+- [x] Switch: "Next alarm, beside the time", new `S.prefs.walarm` (on).
+- [x] Some clock apps report timers or a bedtime as alarms. If it ever says something odd, the switch is there.
 
 ### W3. The shutter
-- [ ] `Shutter.java` draws it as a picture: slats, edge, light, at the widget's exact width (`Bitmap`, one per state, kept like `Hill`'s five). [It's written](drawings/start/Shutter.java); its picture is [here](drawings/start/tried-pictures.jpg). The words on it stay real text, in a layout over the picture, so TalkBack reads them and big text works.
-- [ ] `seenAt`, and the count of new ones (`Mail.fresh`), in `mailOf`.
-- [ ] Shut (`mailLines`' first branch) becomes the shutter row, 58 to 60 high, and 40 where there's no room for more. Open: a fold 13 high at the top, the emails, the foot.
-- [ ] The three ways to open stay as they are: a tap anywhere on it, only the eye in the corner, or a swipe (the two-page list in `mailSwipe`, whose first page is now the shutter). A tap while it's set to corner opens nothing and says so to TalkBack.
+- [x] `Shutter.java` draws it as a picture: slats, edge, light, at the widget's exact width (`Bitmap`, one per state, kept like `Hill`'s five). [It's written](drawings/start/Shutter.java); its picture is [here](drawings/start/tried-pictures.jpg). The words on it stay real text, in a layout over the picture, so TalkBack reads them and big text works.
+- [x] `seenAt`, and the count of new ones (`Mail.fresh`), in `mailOf`.
+- [x] Shut (`mailLines`' first branch) becomes the shutter row, 58 to 60 high, and 40 where there's no room for more. Open: a fold 13 high at the top, the emails, the foot.
+- [x] The three ways to open stay as they are: a tap anywhere on it, only the eye in the corner, or a swipe (the two-page list in `mailSwipe`, whose first page is now the shutter). A tap while it's set to corner opens nothing and says so to TalkBack.
 - [ ] **Turning:** try a `ViewFlipper` with three frames (shut, half turned, open) shown once when it opens. It's one of the views a widget may use. If his Home screen shows it badly, it opens at once; that's fine too.
 - [ ] **The time left:** a `Chronometer` counting down ("0:48") in the foot. A shrinking bar would need a redraw every second, which Android doesn't allow for a widget; draw the bar only at each redraw, or leave it out.
-- [ ] When it shuts itself, the alarm that redraws it stays as it is (`recoverLater`, never wakes the phone).
-- [ ] The shutter's page (part of W9): the shutter as it'll look, then Opens with, Shuts again after, How many, Behind it, Where they come from, Not working?
+- [x] When it shuts itself, the alarm that redraws it stays as it is (`recoverLater`, never wakes the phone).
+- [x] The shutter's page (part of W9): the shutter as it'll look, then Opens with, Shuts again after, How many, Behind it, Where they come from, Not working?
 
 ### W4. The hill, finished
-- [ ] 3.0's hill with the new header (alarm), three rows, and the shutter along its foot. From 176 of sky down to where it is now on a short one.
-- [ ] Where there's no email connected at all and he turned emails off, the shutter goes and a fourth row takes its place.
+- [x] 3.0's hill with the new header (alarm), three rows, and the shutter along its foot. From 176 of sky down to where it is now on a short one.
+- [x] Where there's no email connected at all and he turned emails off, the shutter goes and a fourth row takes its place.
 
 ### W5. The line
-- [ ] New in `widgetmodel.js`: each lead gets its stops, `s: [[minutes, icon, title, words, kind, go]]`, made by the same code as the event page's line (`visitOf`): Leave home, the event, Home, Nap or Bed. Once the day is done, tomorrow's, at the same moment Home changes over.
-- [ ] Layout `w_dayline.xml`: the painting at the top (310 high, fading into the widget's color), the date and the weather on it, the clock as the first stop, then up to four stops, then the shutter.
-- [ ] Each stop is a row (`w_stop.xml`): 53 for the time, 39 for the line and its icon, the words, and room for the round button. The line itself is a picture per row (solid for the event, violet for the nap, tan for her shift), so it joins up.
-- [ ] The painting is the event's own from `assets/art/*.webp`, cut to the widget's width and kept (one at a time). No plan: the sky, as on the hill.
-- [ ] Out: "Head back, in 23 minutes" first. Done for the day: tomorrow.
+- [x] New in `widgetmodel.js`: each lead gets its stops, `s: [[minutes, icon, title, words, kind, go]]`, made by the same code as the event page's line (`visitOf`): Leave home, the event, Home, Nap or Bed. Once the day is done, tomorrow's, at the same moment Home changes over.
+- [x] Layout `w_dayline.xml`: the painting at the top (310 high, fading into the widget's color), the date and the weather on it, the clock as the first stop, then up to four stops, then the shutter.
+- [x] Each stop is a row (`w_stop.xml`): 53 for the time, 39 for the line and its icon, the words, and room for the round button. The line itself is a picture per row (solid for the event, violet for the nap, tan for her shift), so it joins up.
+- [x] The painting is the event's own from `assets/art/*.webp`, cut to the widget's width and kept (one at a time). No plan: the sky, as on the hill.
+- [x] Out: "Head back, in 23 minutes" first. Done for the day: tomorrow.
 - [ ] **Within the hour,** the title of "Leave home" counts down with a `Chronometer`, as Next up does.
 
 ### W6. The dial
-- [ ] `Dial.java`: the ring and the face as one picture. [It's written](drawings/start/Dial.java). The day from 7 AM to 7 PM around 292°, open at the bottom; outing white, nap violet, her shift tan; the dot is now. The face is the painted sky, darkened behind the numbers. The time over it is a real `TextClock`, so it's never late.
-- [ ] The dot moves when the widget redraws: every 30 minutes, at each lead's own times, and whenever the app is used. Between those it can be up to half an hour behind the clock, so the dot has no number next to it.
-- [ ] Beside it: the weather, then what's next. Under it: two rows, then the five buttons (`w_five.xml`), each with its word under it. The Email button is a small round shutter, with a gold count when there's new mail.
-- [ ] Pressing Email opens the emails in place of the two rows. The buttons stay.
+- [x] `Dial.java`: the ring and the face as one picture. [It's written](drawings/start/Dial.java). The day from 7 AM to 7 PM around 292°, open at the bottom; outing white, nap violet, her shift tan; the dot is now. The face is the painted sky, darkened behind the numbers. The time over it is a real `TextClock`, so it's never late.
+- [x] The dot moves when the widget redraws: every 30 minutes, at each lead's own times, and whenever the app is used. Between those it can be up to half an hour behind the clock, so the dot has no number next to it.
+- [x] Beside it: the weather, then what's next. Under it: two rows, then the five buttons (`w_five.xml`), each with its word under it. The Email button is a small round shutter, with a gold count when there's new mail.
+- [x] Pressing Email opens the emails in place of the two rows. The buttons stay.
 
 ### W7. Every size
-- [ ] Each design is drawn for its exact size on Android 12 and later, as now. What drops out first, in this order: the third row, the second row, the high and low, the date's day name. The shutter, the time, the weather and what's next never drop.
+- [x] Each design is drawn for its exact size on Android 12 and later, as now. What drops out first, in this order: the third row, the second row, the high and low, the date's day name. The shutter, the time, the weather and what's next never drop.
 
 | Size | What it is |
 |---|---|
@@ -151,15 +151,15 @@ For a widget 408 × 456 on his phone (4 × 5 cells or so). Everything is drawn f
 - [ ] Previews in the widget list are pictures of the real thing, made on the test phone.
 
 ### W8. Light, phone colors, big text
-- [ ] The widget stays on its dark, painted ground in every look, as now. In Phone colors, gold takes the phone's accent.
-- [ ] Big text: at 130% the rows go from three to two and the shutter's "Open" goes, before anything is cut. At 200%, one row.
-- [ ] TalkBack reads: the time, the alarm, the date, the weather, what's next, each row, then "Emails, covered. Three new. Double tap to show them."
+- [x] The widget stays on its dark, painted ground in every look, as now. In Phone colors, gold takes the phone's accent.
+- [x] Big text: at 130% the rows go from three to two and the shutter's "Open" goes, before anything is cut. At 200%, one row.
+- [x] TalkBack reads: the time, the alarm, the date, the weather, what's next, each row, then "Emails, covered. Three new. Double tap to show them."
 
 ### W9. Its page: tap a part to change it
-- [ ] The page `widget` in Settings starts with **his widget, as it looks now** (from the app, `widgetPic`), and a gold ring around the part that's chosen. A tap on a part shows that part's choices under it: The time opens (Alarms, Timer, This app, Any app), The date opens, The weather opens, What's next, Emails.
-- [ ] Under it: Emails, Next alarm, her days off, Something open now, The painted sky, Which design (three pictures, half size).
-- [ ] With more than one widget on his Home screen, "Which design" shows each by its size: "The big one", "The small one".
-- [ ] No widget yet: the same page with "Put it on your Home screen" (Android's own pop-up, `requestPinAppWidget`).
+- [x] The page `widget` in Settings starts with **his widget, as it looks now** (from the app, `widgetPic`), and a gold ring around the part that's chosen. A tap on a part shows that part's choices under it: The time opens (Alarms, Timer, This app, Any app), The date opens, The weather opens, What's next, Emails.
+- [x] Under it: Emails, Next alarm, her days off, Something open now, The painted sky, Which design (three pictures, half size).
+- [x] With more than one widget on his Home screen, "Which design" shows each by its size: "The big one", "The small one".
+- [x] No widget yet: the same page with "Put it on your Home screen" (Android's own pop-up, `requestPinAppWidget`).
 
 New switches: `S.prefs.walarm` (next alarm), `S.prefs.wopen` (something open now), `S.prefs.woff` (her days off on the widget; today it follows `offNudge`). They go to the widget in the model, so it needs no other way to ask.
 
@@ -175,14 +175,14 @@ What widgets are judged by, and this one should pass: [widget quality](https://d
 
 ## Tests
 
-- [ ] *Nothing lost:* the table above, as steps, for each of the three designs. `WidgetLab.java` (the test build's own widget host) gets the designs and the new sizes.
-- [ ] *The shutter:* nothing new, new, open, shut by itself after a minute, shut early, each of the three ways to open, and that no email word is anywhere in a covered widget.
-- [ ] *New goes out:* an email arrives, light; opened and shut, no light; another arrives, light.
-- [ ] *The next alarm:* set with Android's own clock app on the test phone, shows; deleted, gone.
-- [ ] *All day:* at 9:10, 10:52, 4:41 and 9:36 PM the line shows what the drawings show.
-- [ ] *Each spot opens* the app he picked, with the stand-ins the test uses now.
-- [ ] *Memory:* the tallest size with three emails open, in each design, is drawn without Android refusing it.
-- [ ] *Updating:* a widget placed by 3.0 becomes the hill in 3.2 without being placed again.
+- [x] *Nothing lost:* the table above, as steps, for each of the three designs. `WidgetLab.java` (the test build's own widget host) gets the designs and the new sizes.
+- [x] *The shutter:* nothing new, new, open, shut by itself after a minute, shut early, each of the three ways to open, and that no email word is anywhere in a covered widget.
+- [x] *New goes out:* an email arrives, light; opened and shut, no light; another arrives, light.
+- [x] *The next alarm:* set with Android's own clock app on the test phone, shows; deleted, gone.
+- [x] *All day:* at 9:10, 10:52, 4:41 and 9:36 PM the line shows what the drawings show.
+- [x] *Each spot opens* the app he picked, with the stand-ins the test uses now.
+- [x] *Memory:* the tallest size with three emails open, in each design, is drawn without Android refusing it.
+- [x] *Updating:* a widget placed by 3.0 becomes the hill in 3.2 without being placed again.
 - [ ] Look at each design over the twelve wallpapers.
 
 ## Done when
@@ -190,3 +190,32 @@ What widgets are judged by, and this one should pass: [widget quality](https://d
 - The table under "Nothing gets lost" is ticked for all three designs, on the phone.
 - He can switch designs without taking the widget off.
 - With an email waiting, someone looking over his shoulder learns only that there is one.
+
+## As built
+
+3.2, 26 December 2026. The code: `Designs.java` (the three designs and the pieces they share), `Shutter.java`, `Dial.java`, `Hill.java` (the hill, and the line's painting), `EventsWidget.java` (what the widget says and what a tap does), `WidgetPick.java` (press and hold, then settings), `widgetmodel.js` (`widgetStops`: the day's stops; `widgetDirs`: where Directions goes), `widgettaps.js` (its page).
+
+**Different from the drawings, and why**
+
+- **The picture in Settings is the real widget.** The app draws it off screen with today in it (`EventsWidget.picture`), so what he picks is what he gets. The time, the date, the weather and the emails on it are outlined; a tap opens that part's own page. One picture and three words to switch it, not three pictures, so the page stays short.
+- **Nothing ticks.** "In 50 minutes" is redrawn as the minutes change; there's no running countdown and no shrinking bar on an open shutter, only words ("Covers itself in a minute").
+- **The shutter opens at once.** Turning slats (a `ViewFlipper`) weren't tried: it's an extra.
+- **A round shutter opens with a tap,** whatever his pick for the wide one: it's too small to swipe, and it is its own corner.
+- **Open on the dial,** the emails take the rows' place, and the buttons' too when all of them wouldn't fit otherwise. On a short dial they open beside the clock.
+- **"Open" stays on a dark shutter,** so an older email can still be found.
+- **What puts the light out:** opening the shutter, or tapping an email. With the swipe the widget can't tell he looked, so there it's only the tap. Reading an email in Gmail itself doesn't do it yet (see below).
+- **Directions** have their own button on the line and on the dial, as drawn. The hill has none: a tap on what's next opens its page, which has them.
+- **"Head back" has the gold button only with Waze,** which knows his home. The app never does.
+- **In the evening** the high and low are tomorrow's, once what's next is tomorrow.
+- **Two cells wide,** the line has too little room for its times, so it's drawn as the hill.
+
+**Left for later** (none of it is missed by the three designs)
+
+- [ ] The square shutter and the five buttons as widgets of their own, and pictures in Android's widget list. The pieces exist: `Designs.shutter`, `Designs.five`.
+- [ ] An email read in Gmail puts the light out by itself. `GmailSync.run` keeps each email's unread mark from the first time it saw it; one more list call (`messages?labelIds=INBOX&labelIds=UNREAD`) would tell what's been read since. It only matters once he signs in to Gmail in the app.
+- [ ] With the swipe: opening the app puts the light out too (`seenAt`, in `MainActivity`).
+- [ ] The slats turning as it opens.
+- [ ] Timer among the time's picks.
+- [ ] The three designs looked at over the twelve wallpapers, on the phone.
+
+**Tools:** the handoff of 26 December has a stand-in that draws the widget with this same Java in seconds, at any size and moment.

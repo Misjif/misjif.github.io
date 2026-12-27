@@ -115,3 +115,11 @@ says New for two weeks on a phone that had the app before. The rules for adding 
 
 Press and hold the nap, the weather, bedtime, "Leave home" or anything in a list to change it right there. A hold is a shortcut: each thing
 it does has another way that isn't one.
+
+## The widget (3.2)
+
+- The same dark page (`w_panel`), ink, soft and gold as the app at night, in every look. Gold is for the one thing to do: directions when it's time to go, an empty day off, signing in.
+- The slats are the page's own blue (hue 240). Warm light means new mail and nothing else.
+- Large type grows with the phone's text size only so far (`hi`): the time and the weather to 1.15, labels to 1.5. Rows go before words get cut.
+- What goes first when it's small: the third row, the second, the high and low, the day's name. Never the time, the weather, what's next, the shutter.
+- Something to press is 48 points, even where it looks smaller.
