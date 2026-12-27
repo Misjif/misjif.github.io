@@ -53,6 +53,7 @@ const TIPS = [
   { id: 'v-ask3', s: 'event', q: '#panel [data-act=ask]', t: 'Ask each other', x: 'A quick question about this one. The answer is yes, no, or a message.' },
   { id: 'v-send3', s: 'event', q: '#panel .bar [data-act=sendopen]', t: 'Invite them', x: 'A text with when you’re leaving, and a page with the details. They don’t need the app.' },
   { id: 'v-plan3', s: 'event', q: '#panel .bar .sp', w: 'his', t: 'Plan it', x: 'It goes in your plans and your calendar. The arrow has more ways.' },
+  { id: 'v-tix3', s: 'event', q: '#panel [data-act=tixin], #panel .rows [data-act=tix]', w: 'his', t: 'Your tickets, with the plan', x: 'Save a photo, a PDF or the number here once. At the door it opens bright, even with no signal.' },   // 3.5: once it's planned
   // a place
   { id: 'd-say', s: 'idea', q: '#panel .say', t: 'Is it a good day for it?', x: 'If it’s open, how busy it gets, and when to go.' },
   { id: 'd-day', s: 'idea', q: '#panel .dts', t: 'Another day?', x: 'Tap one, and the visit moves to it.' },
@@ -64,6 +65,7 @@ const TIPS = [
   { id: 'o-pack', s: 'outing', q: '#panel [data-act=opack]', w: 'his', t: 'Check things off', x: 'For your little one’s age and the weather. Tap what’s in the bag.' },
   { id: 'o-leave', s: 'outing', q: '#panel [data-act=oleave]', w: 'his', t: 'Leave at another time', x: 'Tap the time to leave earlier or later.' },
   { id: 'o-late3', s: 'outing', q: '#panel [data-act=olate]', w: 'his', t: 'Running late?', x: 'One tap moves everything 10 minutes.' },
+  { id: 'o-park3', s: 'outing', q: '#panel [data-act=spotset], #panel .bar [data-act=opark]', w: 'his', t: 'Where you parked', x: 'Tap We’ve parked once you’re there, then say where: the level, the row, a landmark. It’s here when you walk back.' },
   { id: 'f-days3', s: 'offdays', q: '#panel [data-act=oplan]', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” finds one outing. “Keep it free” says it’s open on purpose, and the reminder goes.' },
   { id: 'r-ten3', s: 'rate', q: '#panel .slide', w: 'his', t: 'One drag, 1 to 10', x: 'Then a few quick taps for next time. What you liked comes up more, and busier or quieter moves the guess.' },
   { id: 'a-fam', s: 'settings', q: '#panel .fam .fp', t: 'Sorted by who it’s about', x: WEB ? 'Tap one of you. What’s set shows right under the name.' : 'Tap one of you: the nap, her shifts, your calendar. What’s set shows right under the name.' },
@@ -78,35 +80,41 @@ const TIPS = [
   { id: 'nt-line', s: 'notif', q: '#panel ol.th', w: 'his', t: 'When each one comes', x: 'Each has a switch of its own. Two a day at most, whatever is on.' },
   { id: 'nt-pause', s: 'notif', q: '#panel [data-opt=pause]', w: 'his', t: 'A break from all of them', x: 'For today, this week, or until you say.' },
   { id: 'lk-three', s: 'look', q: '#looks', t: 'Three looks', x: 'Dark, light, or your wallpaper’s color. The app changes as you tap.' },
+  { id: 'lk-day3', s: 'look', q: '#panel [data-opt=dreamset]', w: 'his', t: 'Your day, on the counter', x: 'Stand the phone up while it charges: a clock with your day. Pick Family Events in Android’s screen saver settings.' },
   { id: 's-line', s: 'srcs', q: '#panel ol.th', w: 'his', t: 'When each one last answered', x: 'Tap one for what’s next from it, or to stop using one of yours.' },
   { id: 's-add3', s: 'srcs', q: '#panel .bar .go', w: 'his', t: 'Add your own', x: 'Paste a place’s calendar link or events page. It’s read with the rest, and nothing shows twice.' },
+  { id: 's-near3', s: 'srcadd', q: '#panel [data-act=sanear]', w: 'his', t: 'Calendars near you', x: 'Tap one to try it. You see its events before anything is added.' },
   { id: 'pv-line', s: 'knows', q: '#panel ol.th', t: 'What’s kept, and where', x: 'Each line says where it is, and if it ever leaves this phone. Clearing it is at the bottom.' },
   { id: 'y-year3', s: 'year', q: '#panel ol.th .st', w: 'his', t: 'Your outings, kept', x: 'How each one went, and your note. Photos stay on this phone only.' },
   { id: 'w-pic', s: 'wtaps', q: '#panel .wgp', w: 'his', t: 'Your widget, right now', x: 'It says what Now says. Each part opens something, and you pick the apps.' },
-  { id: 'l-parts3', s: 'learn', q: '#parts', t: 'A tour for every part', x: 'Tap one to see its tips again.' },
+  { id: 'w-shut3', s: 'wtaps', q: '#panel [data-opt=wshut]', w: 'his', t: 'A cover for your emails', x: 'Frost, Plain, Curtain, Night or Slats. A warm light comes on behind it when something new comes.' },
+  { id: 'l-parts3', s: 'learn', q: '#parts', t: 'A tour for every part', x: 'Each one plays where it is. Go on starts where you stopped.' },
+  { id: 'l-ask3', s: 'learn', q: '#panel .bar .fndb', t: 'Ask how', x: 'Type what you want to do. Show me points at the button.' },
 ];
 let tour = null, tourT = 0;
 const saveTips = () => store.set('tips', S.tips);
 // the phone had the app before 3.0: it has seen tips that aren't here any more (the three that went with 3.1 don't say that)
 const upgraded = () => Object.keys(S.tips.seen ?? {}).some(k => !TIPS.some(t => t.id === k) && !['a-look3', 'a-srcs3', 'a-widget3'].includes(k));
 const tipOK = t => (!t.w || (t.w === 'web') === WEB) && (!t.up || upgraded());
-const TIPPAGES = ['checkin', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs', 'kid', 'her', 'you', 'notif', 'look', 'knows'];
+const TIPPAGES = ['checkin', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs', 'srcadd', 'kid', 'her', 'you', 'notif', 'look', 'knows'];
 const screenNow = () => (S.info === true ? 'settings' : S.info ? (TIPPAGES.includes(S.info) ? S.info : null) : S.idea ? 'idea' : S.open ? 'event' : S.tab);
 const shown = q => { for (const e of document.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) return e; } return null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());
-let tourAll = false, tourNap = null;   // Back on a tip rests the tour for that page, so the next Back can leave the app
+let tourAll = false, tourNap = null, tourPart = null;   // Back on a tip rests the tour for that page, so the next Back can leave the app. tourPart: one of Learn the app's tours, about to play ({ k, from })
+// from one tip on: this screen's tips from it (or from the next one here), in the table's order
+const tipsFrom = (L, id) => { const n = id ? TIPS.findIndex(t => t.id === id) : -1, i = n < 0 ? -1 : L.findIndex(t => TIPS.indexOf(t) >= n); return i > 0 ? L.slice(i) : L; };
 const maybeTour = () => { if (tourNap && tourNap !== screenNow()) tourNap = null; if (!S.tips.on || tour || tourNap || S.pnl || !tipsAllowed()) return; clearTimeout(tourT); tourT = setTimeout(() => { if (tour || S.pnl || !S.tips.on || !tipsAllowed()) return; 
-  // by themselves only a page's first few come, and only once: the ? and Learn the app (tourAll) have all of them
-  const L = tipsHere(false).filter(t => tourAll || !S.tips.had?.[t.id]), all = tourAll; tourAll = false; if (!L.length) return;
-  if (!all) { S.tips.had ??= {}; for (const t of L) S.tips.had[t.id] = 1; saveTips(); } startTour(all ? L : L.slice(0, L[0].up ? 5 : 4)); }, 900); };
-const startTour = L => { tour = { L, i: 0 }; showTip(); deep(); };   // deep: Android's Back comes to the page while a tip is up
+  // by themselves only a page's first few come, and only once: the ? and Learn the app (tourAll) have all of them. One of Learn the app's tours plays all of its page's, seen or not, from where he stopped
+  const pt = tourPart; tourPart = null; const L = pt ? tipsFrom(tipsHere(true), pt.from) : tipsHere(false).filter(t => tourAll || !S.tips.had?.[t.id]), all = tourAll; tourAll = false; if (!L.length) { if (pt) toast('Nothing to point at here just now'); return; }
+  if (!all || pt) { S.tips.had ??= {}; for (const t of L) S.tips.had[t.id] = 1; saveTips(); } startTour(all ? L : L.slice(0, L[0].up ? 5 : 4), pt?.k); }, 900); };   // a tour's tips don't come again by themselves: Go on has them
+const startTour = (L, part = null) => { tour = { L, i: 0, part }; showTip(); deep(); };   // deep: Android's Back comes to the page while a tip is up
 const endTour = () => { tour = null; $('#tour')?.remove(); deep(); };
 const showTip = () => {
   if (!tour) return;
   const t = tour.L[tour.i], e = shown(t.q);
   if (!e) { tour.L.splice(tour.i, 1); if (!tour.L.length) endTour(); else { tour.i = Math.min(tour.i, tour.L.length - 1); showTip(); } return; }
-  S.tips.seen[t.id] = 1; saveTips();
+  if (!t.ask) { S.tips.seen[t.id] = 1; if (tour.part && tour.part === partHere()) S.tips.at = [tour.part, t.id]; saveTips(); }   // 3.5: where he is on Learn the app's line; Show me's ring isn't a tip of its own
   if (!e.closest('#tabs, .top, .bar')) e.scrollIntoView({ block: 'center' }); else if (e.closest('.top') && e.getBoundingClientRect().top < 24) (SHEET.hidden ? window : PANEL).scrollTo(0, 0);   // the buttons at the top went up with the page
   requestAnimationFrame(() => requestAnimationFrame(() => drawTip(t, e)));
 };
@@ -119,5 +127,5 @@ const drawTip = (t, e) => {
   let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el); }
   el.setAttribute('aria-label', 'Tip: ' + t.t); const root = SHEET.hidden ? document.documentElement : SHEET; el.style.setProperty('--h', root.style.getPropertyValue('--h') || 250);
   el.innerHTML = '<div class="tipd"' + U.act('tnext') + '></div><div class="tipr" style="left:' + f1(x) + 'px;top:' + f1(y) + 'px;width:' + f1(w) + 'px;height:' + f1(h) + 'px;border-radius:' + f1(rad) + 'px"></div><i class="tipl" style="left:' + f1(cx - 1) + 'px;top:' + f1(below ? y + h + 10 : y - 10 - len) + 'px;height:' + f1(len) + 'px"></i>' +
-    '<div class="tipw' + (below ? '' : ' up') + '" style="' + P0 + '"><h2>' + esc(t.t) + '</h2><p class="say">' + esc(t.x) + '</p><div class="hrow">' + (n > 1 ? U.btn('Skip these', 'tskip', null, { c: 'w1' }) : '') + U.gold(i < n - 1 ? 'Next' : 'Got it', 'tnext', null, { c: 'w1' }) + (n > 1 ? '<small>' + (i + 1) + ' of ' + n + '</small>' : '') + '</div><p class="links">' + (i ? U.a('Back one', 'tback') : '') + U.a('Turn off tips', 'toff') + '</p></div>';
+    '<div class="tipw' + (below ? '' : ' up') + '" style="' + P0 + '"><h2>' + esc(t.t) + '</h2><p class="say">' + esc(t.x) + '</p><div class="hrow">' + (n > 1 ? U.btn('Skip these', 'tskip', null, { c: 'w1' }) : '') + U.gold(i < n - 1 ? 'Next' : 'Got it', 'tnext', null, { c: 'w1' }) + (n > 1 ? '<small>' + (i + 1) + ' of ' + n + '</small>' : '') + '</div><p class="links">' + (i ? U.a('Back one', 'tback') : '') + (t.ask ? '' : U.a('Turn off tips', 'toff')) + '</p></div>';
 };

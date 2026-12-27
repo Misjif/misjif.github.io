@@ -94,7 +94,7 @@ const bookPart = () => {
 // the whole list, each with its own buttons: for going through them in one sitting
 const bookAllView = () => {
   const L = bookList(), m = S.prefs.bsort ?? 'urgent', n = L.filter(o => o.u?.band === 'red').length, said = new Set(); let h = '<div class="in" style="margin-top:24px">' + U.seg(BSORTS.map(([k, w]) => [k, w]), m, 'bsort', { label: 'Sort Book ahead' }) + '</div>';
-  if (!L.length) h += '<div class="in" style="margin-top:28px">' + U.note('Nothing needs a sign-up or tickets right now.', 'check') + '</div>';
+  if (!L.length) { const sk = Object.values(S.book).filter(m => m.s === 'skip').length; h += '<div class="in" style="margin-top:28px">' + U.note('Nothing needs a sign-up or tickets right now.', 'check') + '<p class="s" style="margin-top:14px">When something does, it shows here, the soonest to run out first.</p><div style="margin-top:18px">' + (sk ? U.btn(sk === 1 ? 'Bring back the one you skipped' : 'Bring back the ' + nw(sk) + ' you skipped', 'bunskip', null, { i: 'repeat' }) : U.btn('Find something', 'pfind', null, { i: 'search' })) + '</div></div>'; }
   else if (m === 'date') h += U.line(endLast(bookSorted(L, m).map((o, i) => bookStop(o, { byDay: true, acts: 'a', said, calm: i > 0 }))), 'margin-top:30px');
   else for (const band of [...(m === 'calm' ? [...UORDER].reverse() : UORDER), 'shut']) { const G = bookSorted(L, m).filter(o => bandOfB(o) === band); if (G.length) h += U.head(UBAND[band].name, '<span>' + G.length + '</span>', esc(UBAND[band].say)) + U.line(endLast(G.map((o, i) => bookStop(o, { acts: band === 'red' ? 'b' : 'a', said, calm: i > 0 })))); }
   return U.plain('Book ahead', h, { say: n ? U.N(cap(nw(n)) + (n === 1 ? ' runs out' : ' run out') + ' soon.') + ' The rest can wait a little.' : 'Nothing’s about to run out.' });
@@ -201,7 +201,7 @@ const undoList = () => {
   const sv = Object.values(S.saved).filter(r => r.day >= t).sort(byTime); for (const r of sv.slice(0, 8)) L.push({ i: 'star', h: esc(r.title), p: 'Saved for later. ' + U.a('Let it go', 'save', { id: r.id }), open: ['open', { id: r.id }], label: r.title });
   return L;
 };
-const undoView = () => { const L = undoList(); return U.plain('Changed your mind?', L.length ? U.line(endLast(L), 'margin-top:30px').replace('<ol class="th"', '<ol class="th nt"') : '<div class="in" style="margin-top:28px">' + U.note('Nothing to take back.', 'check') + '</div>', { say: 'Nothing here is final. The way back is always in the same line.' }); };
+const undoView = () => { const L = undoList(); return U.plain('Changed your mind?', L.length ? U.line(endLast(L), 'margin-top:30px').replace('<ol class="th"', '<ol class="th nt"') : '<div class="in" style="margin-top:28px">' + U.note('Nothing to take back.', 'check') + '<p class="s" style="margin-top:14px">What you plan, book, skip or keep free shows here, each with its way back.</p><div style="margin-top:18px">' + U.btn('Find something', 'pfind', null, { i: 'search' }) + '</div></div>', { say: 'Nothing here is final. The way back is always in the same line.' }); };
 
 PANELS.bsort = () => U.hd('What comes first?') + U.rows(BSORTS.map(([k, w, s]) => choice(w, s, 'bsort', { v: k }, (S.prefs.bsort ?? 'urgent') === k ? 'check' : '')), 'tight');
 const WEEK_ACTS = {

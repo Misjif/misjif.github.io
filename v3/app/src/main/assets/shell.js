@@ -43,7 +43,7 @@ if (!BG) {
     const b = was[up0]; if (turned && b && b.k === pgSig()) { scrollTo(0, b.y); if (!SHEET.hidden) PANEL.scrollTop = b.py; } turning = false; }, 90); });
 }
 // the pages over a tab, by S.info
-const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), her: () => herView(), you: () => youView(), notif: () => notifView(), look: () => lookView(), hidden: () => hiddenView(), news: () => newsView(), optfind: () => optFindView(), shiftsee: () => shiftSeeView(), srcone: () => srcOneView(), times: () => lookView(), nudges: () => notifView(), apps: () => youView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView() };
+const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), her: () => herView(), you: () => youView(), notif: () => notifView(), look: () => lookView(), hidden: () => hiddenView(), news: () => newsView(), optfind: () => optFindView(), shiftsee: () => shiftSeeView(), srcone: () => srcOneView(), times: () => lookView(), nudges: () => notifView(), apps: () => youView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView(), howto: () => howView() };
 const paintSheet = (fresh = false) => {
   if (S.info === 'pair') return; if (S.info === 'optfind' && !fresh && $('#ofres')) { $('#ofres').innerHTML = foundIn(); if (S.pnl) paintPnl(); return; }   // 3.1: what he's typing stays
   const oldSky = fresh ? null : PANEL.querySelector('.psky:not(.wgp .psky)'), y = PANEL.scrollTop, side = fresh ? [] : [...PANEL.querySelectorAll('.chs.run, .dts')].map(e => e.scrollLeft);
@@ -163,9 +163,9 @@ const ACTS = {
   odone: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, done: true }; savePlans(); closeSheet(); },
   oswitch: b => { const pl = S.plans[b.dataset.p], bk = pl?.rain; if (!bk) return; const r = bk.src === 'ev' ? find(bk.ref) : null, p = bk.src === 'idea' ? ideaById(bk.ref) : null; if (!r && !p) { toast('The backup isn’t listed anymore'); return; } const np = r ? planOfEvent(r) : planOfPlace(p, pl.day, pl.start, pl.end); swapPlan(pl, np, { own: undefined, pack: undefined }); toast('Switched to ' + np.title); paint(); },
   claim: b => { const id = b.dataset.p, pl = WEB ? S.rplans?.find(x => x.id === id) : S.plans[id]; if (!pl) return; const own = pl.own && mine(pl) ? null : meOwn(); pl.own = own; if (!WEB) store.set('plans', S.plans); if (P?.ready && P.paired()) P.claim(id, own).catch(e => toast('Couldn’t share it just now')); toast(own ? 'You’ve got this' : 'Handed back'); if (S.open || S.idea || S.info) paintSheet(); paint(); },
-  tnext: () => { if (!tour) return; if (tour.i < tour.L.length - 1) { tour.i++; showTip(); } else endTour(); },
+  tnext: () => { if (!tour) return; if (tour.i < tour.L.length - 1) { tour.i++; showTip(); } else { if (tour.part) partDone(tour.part); endTour(); } },   // 3.5: one of Learn the app's tours, to its end: on to the next
   tback: () => { if (!tour || !tour.i) return; tour.i--; showTip(); },
-  tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; saveTips(); endTour(); },
+  tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; if (tour.part) partDone(tour.part); saveTips(); endTour(); },
   toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Off. The ? at the top of a page still plays them'); if (!SHEET.hidden) paintSheet(); },
   tipq: () => { if (tour) { endTour(); return; } const L = tipsHere(true).filter(t => t.id !== 'q-help3'); if (L.length) startTour(L); else toast('No tips for this page'); },   // 2.7.2: the "?": a second tap stops them
   offdays: () => openOffdays(),
@@ -260,7 +260,7 @@ if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today())
 addLights();
 paint();
 try { A?.ready(); } catch {}
-try { const to = A?.first?.(); if (to) window.FEnative.go(JSON.parse(to)); } catch (e) { console.log('widget tap: ' + e.message); }
+try { const to = A?.first?.(); if (to) window.FEnative.go(JSON.parse(to)); else newsAuto(); } catch (e) { console.log('widget tap: ' + e.message); }   // 3.5: or What's new, once after an update
 readCalendar().then(() => { fresh(); paint(); share(); dayOfRun(); });
 if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
 S.members = {}; S.asks = {};

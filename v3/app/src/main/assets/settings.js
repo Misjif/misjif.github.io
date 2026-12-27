@@ -1,5 +1,6 @@
 'use strict';
-// Lexington Family Events 3.1: Learn the app, About, and the form the setup asks with. Settings itself is options.js.
+// Lexington Family Events 3.5: Learn the app (a line of seven tours), Ask it (How do I), Show me, About, and the form the setup asks with.
+// Settings itself is options.js.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
 
 const ago = ms => (ms ? cap(agoWords(ms)) : 'Not yet');
@@ -27,40 +28,151 @@ const appNow = k => { const w = wtapWord(wtapsNow(), k); return w === 'The usual
 const aboutView = () => U.plain('About the app', '<div class="in" style="margin-top:28px"><p class="para">Made for one family in Lexington, Kentucky.</p></div>' +
   U.sec('Where it comes from', [['Events', 'Lex Fun 4 Kids and the library' + (S.srcs.length ? ', and ' + (S.srcs.length === 1 ? 'one' : nw(S.srcs.length)) + ' you added' : '')], ['Forecast', 'Open-Meteo'], ['Places', 'Wikipedia'], ['Map', '© OpenStreetMap contributors, drawn with Leaflet'], ['Ideas', 'Each place’s own site, checked December 2026'], ['School days', 'Fayette County Public Schools, 2026–27']].map(([a, b]) => U.inp(a, '<b class="long">' + esc(b) + '</b>')).join('') + '<p class="s" style="margin-top:16px">School breaks follow the district’s published calendar. Snow days can move the end of the year.</p>') +
   U.sec('How crowds are guessed', '<p class="para">Nobody publishes how many come, so it adds up what usually moves crowds: weekends and the hour, school breaks and holidays, the weather, free entry, sign-up limits, and whether something runs once or for weeks. What you say after an outing moves it, too.</p>') +
-  U.sec('Up to date', [['Events', ago(S.at)], ...(WEB ? [] : Object.entries(SRCNAME).map(([k, n]) => { const b = S.health[k]; return [n, !b ? 'Working' : (b.why === 'form' ? 'Its page changed, ' : 'No answer, ') + agoWords(b.bad), b ? 'n' : '']; })), ['Forecast', ago(S.wxAt)], ['Version', A?.version?.() ?? 'web']].map(([a, b, c]) => U.inp(esc(a), '<b class="' + (c ?? '') + '">' + esc(b) + '</b>')).join('')), {});
+  U.sec('Up to date', [['Events', ago(S.at)], ...(WEB ? [] : Object.entries(SRCNAME).map(([k, n]) => { const b = S.health[k]; return [n, !b ? 'Working' : (b.why === 'form' ? 'Its page changed, ' : 'No answer, ') + agoWords(b.bad), b ? 'n' : '']; })), ['Forecast', ago(S.wxAt)], ['Version', A?.version?.() ?? 'web']].map(([a, b, c]) => U.inp(esc(a), '<b class="' + (c ?? '') + '">' + esc(b) + '</b>')).join('')) +
+  (m => m.length ? U.sec('Asked, with no answer yet', '<p class="s" style="margin:-10px 0 16px">From How do I. Tell Claude, and the next version can answer them.</p>' + U.rows(m.map(q => U.inp('“' + esc(q) + '”', ''))) + '<p class="links" style="margin-top:16px !important">' + U.a('Clear them', 'howforget') + '</p>') : '')(store.get('howmiss', [])), {});
 PANELS.loc = () => { const s = locState(); return U.hd('Location') + '<p class="para" style="margin-top:-6px">' + (s === 'granted' ? U.Y('It’s on.') + ' Used only during a planned outing, to ask how it went once you’ve left. It never leaves the phone.' : 'With location “all the time”, the app asks how an outing went once you’ve left it, and only then. It never leaves the phone.') + '</p><div class="foot">' + (s === 'granted' ? U.btn('Close', 'pnlx', null, { c: 'full' }) : U.btn('Not now', 'pnlx') + U.gold(s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location', 'locon')) + '</div>'; };
 
-// LEARN THE APP: the tour in parts, each with how many of its tips have been seen. Resume plays the first part with unseen tips; a part's
-// row plays just that part (its tips show again); Start over clears them all. Each tip still shows only where its feature is on screen
+// LEARN THE APP, AS A LINE (3.5): seven short tours, each the tips of one page, played right there. Where he stopped is kept (S.tips.at =
+// [part, tip]), so Go on starts at that tip, even after the app was closed; a tour played to its end, or skipped, moves him on to the next.
+// The tips of the other pages come by themselves the first time each one opens, and the ? plays any page's
 const PARTS = [
-  ['now', 'Now', 'sun', ['today']],
-  ['find', 'Find', 'search', ['explore']],
-  ['week', 'Our week, and Plan the week', 'calendar', ['plan', 'plans', 'checkin', 'offdays', 'decide']],
-  ['ideas', 'Ideas', 'ideas', ['ideas', 'idea']],
-  ['event', 'An event page', 'star', ['event']],
-  ['outing', 'Outing day, and How was it', 'car', ['outing', 'rate']],
-  ['settings', 'Settings and these tips', 'adjust', ['settings', 'kid', 'her', 'you', 'notif', 'look', 'learn', 'wtaps', 'year', 'srcs', 'knows']],
+  ['now', 'Now', 'sun', ['today'], 'The hill, and the one good answer'],
+  ['find', 'Find', 'search', ['explore'], 'Say it, or tap a word'],
+  ['week', 'Our week', 'calendar', ['plan', 'plans', 'checkin', 'offdays', 'decide'], 'Each day, and what to book'],
+  ['ideas', 'Ideas', 'ideas', ['ideas', 'idea'], 'The road from home'],
+  ['event', 'An event’s page', 'star', ['event'], 'How to read the line'],
+  ['outing', 'Outing day', 'car', ['outing', 'rate'], 'Packing to parking to home'],
+  ['settings', 'Settings', 'adjust', ['settings', 'kid', 'her', 'you', 'notif', 'look', 'learn', 'wtaps', 'year', 'srcs', 'knows'], 'And this page'],
 ];
-const partTips = p => TIPS.filter(t => tipOK(t) && p[3].includes(t.s));
-const tipCount = () => { const all = PARTS.flatMap(partTips); return { all: all.length, seen: all.filter(t => S.tips.seen[t.id]).length }; };
+const partTips = p => TIPS.filter(t => tipOK(t) && t.s === p[3][0]), partOn = () => PARTS.filter(p => partTips(p).length);
+const partNew = p => partTips(p).some(t => !S.tips.seen[t.id]);
+// you're here: where he stopped, or the first tour with a tip he hasn't seen. null: all done
+const partHere = () => { const at = S.tips.at, P = partOn(); if (at?.[0] === 'done') return null; if (at && P.some(p => p[0] === at[0])) return at[0]; return P.find(partNew)?.[0] ?? null; };
+const partDone = k => { if (k !== partHere()) return; const P = partOn(), nx = P.slice(P.findIndex(p => p[0] === k) + 1).find(partNew); S.tips.at = [nx?.[0] ?? 'done', null]; saveTips(); };
+const tipsSay = n => cap(plur(n, 'tip')) + ', ' + (n <= 4 ? 'under a minute' : n <= 8 ? 'about a minute' : 'about two minutes') + '.';
 const learnView = () => {
-  const c = tipCount();
-  return U.plain('Learn the app', '<div class="in" id="parts" style="margin-top:30px"><div class="rows" style="gap:22px">' + PARTS.map(p => { const L = partTips(p), n = L.filter(t => S.tips.seen[t.id]).length; return !L.length ? '' : '<button class="row part"' + U.act('lpart', { k: p[0] }) + ' aria-label="' + esc(p[1] + ', ' + n + ' of ' + L.length + ' tips seen. Play them') + '"><div><span class="hrow" style="justify-content:space-between"><h3>' + esc(p[1]) + '</h3><span class="s">' + (n === L.length ? 'Seen' : n + ' of ' + L.length) + '</span></span><span class="prg"><i style="width:' + Math.round(n / L.length * 100) + '%"></i></span></div></button>'; }).join('') + '</div></div><div class="in" style="margin-top:36px">' + optRows(['tips', 'setup']) + '</div>',
-    { say: U.B(c.seen + ' of ' + c.all + ' tips seen,') + ' in short tours.', b: U.btn('Start over', 'lstart') + U.gold(c.seen && c.seen < c.all ? 'Go on with it' : 'Start the tour', c.seen === c.all ? 'lstart' : 'lresume') });
+  const P = partOn(), n = P.length, k0 = partHere(), hi = k0 ? P.findIndex(p => p[0] === k0) : n, on = !!(k0 && S.tips.at?.[0] === k0 && S.tips.at[1]);
+  const g = skyHead('Learn the app', esc(cap(nw(n)) + ' short tours.') + (hi === n ? ' ' + U.Y('All done.') : hi ? ' ' + esc(cap(nw(hi)) + (hi === 1 ? ' is' : ' are') + ' done.') : ''), {
+    scale: [0, Math.max(1, n - 1)], pts: P.map((p, i) => [i, i < hi ? 'ink' : 'gh']), at: hi < n ? hi : null,
+    marks: hi === n ? [[0, P[0][1], 'l', '', 3], [n - 1, 'All done', 'r', '', 9]] : [...(hi ? [[0, P[0][1], 'l', '', 3]] : []), [hi, 'You’re here', !hi ? 'l' : hi === n - 1 ? 'r' : 'c', '', 9], ...(hi < n - 1 ? [[n - 1, 'Done', 'r', '', 3]] : [])] });
+  const L = P.map((p, i) => { const st = i < hi ? 'done' : i === hi ? 'here' : 'next', w = st === 'done' ? 'Again' : st === 'here' && on ? 'Go on' : 'Start';   // done ones fold up to their name
+    return { i: st === 'done' ? 'check' : st === 'here' ? 'here' : 'ring', h: esc(p[1]), p: st === 'done' ? '' : st === 'here' ? esc(tipsSay(partTips(p).length)) : esc(p[4] + '.'), c: st === 'done' ? 'past' : '', open: ['lpart', { k: p[0] }], label: p[1] + '. ' + w, x: st === 'here' ? '<div class="acts">' + U.sm(w, 'lresume', null, { i: 'right' }) + '</div>' : '' }; });
+  return U.page([g.html, '<div id="parts" style="margin-top:24px">' + U.line(endLast(L)) + '</div><div class="in" style="margin-top:30px">' + optRows(['tips', 'setup']) + '</div><p class="in lnks">' + U.a('Start over', 'lstart') + '</p>'],
+    { art: g.art, bar: U.bar('<button class="fld fndb" data-act="howto">' + ic('search') + '<span>How do I…</span></button>') });
 };
-// a part's screen: go there and let the tour show what's on it (Resume keeps what's been seen; a part's own row shows its tips again)
-const goPart = k => {
-  S.tips.on = true; saveTips(); H.length = 0; tourNap = null; closeSheet();
-  if (k === 'now') { go('today'); scrollTo(0, 0); }
-  else if (k === 'find') go('explore');
-  else if (k === 'week') go('plan');
-  else if (k === 'ideas') go('ideas');
-  else if (k === 'event') { go('today'); const r = live().find(x => !x.deal) ?? S.events[0]; if (r) openSheet(r.id); else toast('Its tips show on the first event you open'); }
-  else if (k === 'outing') { const pl = WEB ? null : outingNow(); go('today'); if (pl) openOuting(pl.id); else toast('These show on your next outing day'); }
-  else if (k === 'settings') { go('today'); openInfo(); }
-  tourAll = true; maybeTour();
+// a tour's page: go there and play its tips, from where he stopped (from: a tip's id). Back comes back here
+const goPart = (k, from = null) => {
+  const pl = k === 'outing' && !WEB ? outingNow() ?? upPlans().find(p => !p.maybe) : null, r = k === 'event' ? live().find(x => !x.deal) ?? S.events[0] : null;
+  if (k === 'event' && !r) { toast('Its tips show on the first event you open'); return; } if (k === 'outing' && !pl) { toast('These show on your next outing day'); return; }
+  S.tips.on = true; saveTips(); tourNap = null; closePnl(); if (tour) endTour(); remember();
+  if (k === 'event') openSheet(r.id); else if (k === 'outing') { S.out = { id: pl.id }; openPage('outing', true); } else if (k === 'settings') openInfo();
+  else { if (!SHEET.hidden) closeSheet(); go({ now: 'today', find: 'explore', week: 'plan', ideas: 'ideas' }[k] ?? 'today'); scrollTo(0, 0); }
+  tourAll = true; tourPart = { k, from }; maybeTour();
 };
-const playPart = k => { const p = PARTS.find(x => x[0] === k); if (!p) return; for (const t of partTips(p)) delete S.tips.seen[t.id]; goPart(k); };
+// a stop: the one you're on goes on from where you stopped; a done one plays again, a later one from its start (neither moves you on the line)
+const playPart = k => goPart(k, k === partHere() && S.tips.at?.[0] === k ? S.tips.at[1] : null);
+
+// ---------- ASK IT (3.5): "How do I…", answered in one sentence, and Show me puts a tip's ring on the real button. Matched right here, the way
+// Find a setting is: the small words out, and each word has to start a word of the question (or its stem, without -s, -ed or -ing). All of
+// them in one of its ways to ask it counts most.
+// q: the ways to ask it, the first one its name; a: the answer; x: one more thing; go: where Show me opens (howGo); at: what it points at;
+// no: what it waits for, when there's nothing to show it on yet. Without go, the answer is all there is
+const HOWTO = [
+  { q: ['see a page’s tips', 'tips', 'help', 'what does this do', 'explain this page'], a: 'Tap the ? at the top of any page.', x: 'It plays that page’s tips. Tap it again to stop.', go: 'today', at: '#view .qb' },
+  { q: ['see how much of the day is left', 'the hill', 'the dial', 'time left today'], a: 'Tap the hill on Now.', x: 'It closes into a dial.', go: 'today', at: '#view .gr .hit' },
+  { q: ['see another idea', 'something else', 'next idea', 'other ideas', 'swipe'], a: 'Swipe the picture on Now.', x: 'Each one fits the nap and the weather.', go: 'today', at: '#deck', no: 'when there’s an idea for today', w: 'his' },
+  { q: ['plan something', 'plan it', 'add it to our plans', 'commit to it'], a: 'Tap Plan it, under an idea or on its page.', x: 'It goes in your plans and your calendar.', go: 'today', at: '#pkb .sp', no: 'when there’s an idea for today', w: 'his' },
+  { q: ['say how it was', 'rate an outing', 'how was it', 'give it a score'], a: 'After an outing, Now asks How was it?', x: 'One drag, 1 to 10.', go: 'today', at: '#hrw', no: 'after your next outing', w: 'his' },
+  { q: ['change who’s going', 'just me and the little one', 'who is coming', 'without her'], a: 'Tap who’s going, on Now.', x: 'What fits changes with it.', go: 'today', at: '#view [data-act=who]', w: 'his' },
+  { q: ['make it an easy day', 'low on energy', 'tired', 'lazy day'], a: 'Tap Low on energy, on Now.', x: 'One easy thing at a time. Just for today.', go: 'today', at: '#view .chs [data-act=oneone]', w: 'his' },
+  { q: ['move the nap', 'the nap is wrong', 'nap later', 'nap earlier', 'skip the nap', 'nap today'], a: 'Press and hold the nap, on any page.', x: 'For just that day, or every day.', go: 'today', at: '#view .st.nap[data-hold], #view .hz[data-hold=nap]', no: 'once the nap is on the line', w: 'his' },
+  { q: ['see everything this week', 'the whole week', 'best thing each day'], a: 'On Now, under the week, tap to see all of it.', x: 'One for each day ahead, then everything.', go: 'today', at: '#view [data-act=allweek]' },
+  { q: ['search for something', 'find something to do', 'look for', 'free tonight'], a: 'Tap Find, and say what you want.', x: '“Free tonight” and “quiet Saturday morning” both work.', go: 'explore', at: '#q' },
+  { q: ['sort the list', 'by day', 'closest', 'nearest', 'by kind'], a: 'In Find, tap Best, Day, Near or Kind.', go: 'explore', at: '#fseg .seg' },
+  { q: ['add an event from a link', 'add my own event', 'paste a link', 'a website', 'share a page'], a: 'Share the page to Family Events, or paste its link in Find.', x: 'It reads the date and the place.', go: 'explore', at: '#view [data-act=lkpaste]' },
+  { q: ['find a place to go', 'places', 'a park', 'a playground', 'somewhere to go'], a: 'Open Ideas.', x: 'Places a family can go most days. Tap an underlined word to change it.', go: 'ideas', at: '#view .isay' },
+  { q: ['see a map', 'map', 'near us', 'close by'], a: 'Tap the map, on Ideas.', go: 'ideas', at: '#view [data-act=ideamap]', w: 'his' },
+  { q: ['see if a place is open', 'opening hours', 'is it open', 'closed today'], a: 'Open the place, then tap a day.', x: 'It says if it’s open, and when to go.', go: 'idea', at: '#panel .dts' },
+  { q: ['plan the week', 'weekly check in', 'plan the weekend'], a: 'Tap Plan the week, on Our week.', x: 'A few short steps.', go: 'plan', at: '#view [data-act=checkin]', w: 'his' },
+  { q: ['pick something for us', 'pick for me', 'help me decide', 'what should we do'], a: 'On Our week, tap an open stretch.', x: 'Two good ideas, side by side.', go: 'plan', at: '#view [data-act=decide]', w: 'his' },
+  { q: ['see what needs booking', 'book ahead', 'sign up', 'register', 'sold out'], a: 'Tap Book ahead, on Our week.', x: 'The soonest to run out comes first.', go: 'plan', at: '#view [data-act=bsortp]' },
+  { q: ['see when we’re all free', 'family time', 'all of us free'], a: 'Our week shows it on her work days.', x: 'Drag the ends to change it.', go: 'plan', at: '#view .win', no: 'once her shifts are in your calendar', w: 'his' },
+  { q: ['see what I saved', 'saved for later', 'starred', 'favorites', 'star something'], a: 'Tap Saved for later, on Our week.', x: 'The star on any event or place keeps it there.', go: 'plan', at: '#view [data-act=saved]' },
+  { q: ['see her days off', 'days off', 'her day off', 'ask for a day off'], a: 'Open her days off, from Our week.', x: 'Plan one, or keep it free on purpose.', go: 'offdays', at: '#panel [data-act=oplan]', no: 'once her shifts are in your calendar', w: 'his' },
+  { q: ['add a plan', 'we’re invited', 'a party', 'a playdate', 'an invitation'], a: 'On Plans, tap Add your own.', x: 'From Find, a link, or an invitation.', go: 'plans', at: '#view [data-act=planadd]', w: 'his' },
+  { q: ['change our plans', 'edit plans', 'remove a plan', 'delete a plan'], a: 'On Plans, tap Change.', x: 'Move one, or take it off. Your calendar follows.', go: 'plans', at: '#view [data-act=pedit]', no: 'once you have a plan', w: 'his' },
+  { q: ['move a plan', 'another day', 'change the day', 'reschedule', 'postpone'], a: 'Open the plan, then tap another day under its name.', x: 'Its calendar entry and tickets go with it.', go: 'aplan', at: '#panel .dt[data-act=move]', no: 'once a plan has another day', w: 'his' },
+  { q: ['not going after all', 'cancel a plan', 'take a plan off', 'we can’t go'], a: 'Open the plan, then Not going after all.', x: 'It comes off your calendar, too.', go: 'aplan', at: '#panel [data-act=unplan]', no: 'once you have a plan', w: 'his' },
+  { q: ['save our tickets', 'tickets', 'a booking', 'a reservation', 'confirmation number', 'qr code'], a: 'Open the plan, then Tickets or a booking.', x: 'A photo, a PDF or the number. At the door it opens bright.', go: 'aplan', at: '#panel [data-act=tixin], #panel .rows [data-act=tix]', no: 'once you have a plan', w: 'his' },
+  { q: ['say I’ve got this one', 'who’s got it', 'hand it back', 'who’s taking care of it'], a: 'Open the plan, then I’ve got it.', x: 'So the other of you can let it go.', go: 'aplan', at: '#panel [data-act=claim]', no: 'once you have a plan', w: 'his' },
+  { q: ['leave at another time', 'change the time', 'a different time', 'leave earlier', 'leave later', 'when to leave'], a: 'Open the outing, then tap the Leave home time.', x: 'Slide the car earlier or later.', go: 'outing', at: '#panel [data-act=oleave]', no: 'once you have a plan', w: 'his' },
+  { q: ['say we’re running late', 'running late', 'we’re late'], a: 'On the outing’s page, tap Running late.', x: 'Everything moves 10 minutes.', go: 'outing', at: '#panel [data-act=olate]', no: 'on your next outing day', w: 'his' },
+  { q: ['see what to pack', 'packing list', 'diaper bag', 'what to bring'], a: 'Open the outing, and tap what’s in the bag.', x: 'For your little one’s age and the weather.', go: 'outing', at: '#panel [data-act=opack]', no: 'once you have a plan', w: 'his' },
+  { q: ['remember where I parked', 'where did I park', 'parking spot', 'find the car'], a: 'On the outing’s page, tap We’ve parked, then Say where.', x: 'The level, the row, a landmark.', go: 'outing', at: '#panel [data-act=spotset], #panel .bar [data-act=opark]', no: 'once you’ve left for an outing', w: 'his' },
+  { q: ['leave from the Home screen', 'the app’s icon', 'a shortcut'], a: 'Press and hold the app’s icon, then Leave at.', x: 'It’s there when an outing is coming up.', w: 'his' },
+  { q: ['get directions', 'directions', 'navigate', 'how to get there'], a: 'Tap Directions, on its page.', x: 'It opens in the app you pick in Settings, You.', go: 'event', at: '#panel .two' },
+  { q: ['invite someone', 'share an event', 'send it to someone', 'invite family', 'invite grandma'], a: 'Open it, then Invite.', x: 'It looks like an invitation, and they don’t need the app.', go: 'event', at: '#panel .bar [data-act=sendopen]' },
+  { q: ['ask each other about it', 'ask her', 'ask him', 'what does she think'], a: 'Open it, then Ask.', x: 'The answer is yes, no, or a message.', go: 'event', at: '#panel [data-act=ask]', no: 'once your phones are linked' },
+  { q: ['hide an event', 'not interested', 'never show this', 'not for us'], a: 'Open it, tap the arrow by Plan it, then Not for us.', x: 'Or press and hold it in any list.', go: 'event', at: '#panel .bar .sp .btn:last-child', w: 'his' },
+  { q: ['find a setting', 'settings', 'change a setting'], a: 'Open Settings, then Find a setting.', x: 'Two letters are enough.', go: 'settings', at: '#panel .fndb' },
+  { q: ['see what’s new', 'new in this version', 'the update'], a: 'Open Settings, then What’s new.', go: 'settings', at: '#panel [data-act=whatsnew]' },
+  { q: ['learn the app', 'the tour', 'all the tips', 'how it works'], a: 'Open Settings, then Learn the app.', x: 'Seven short tours.', go: 'settings', at: '#panel [data-act=learn]' },
+  { q: ['do the setup again', 'two minute setup', 'start over'], a: 'It’s at the bottom of Learn the app.', go: 'learn', at: '#panel [data-opt=setup]', w: 'his' },
+  { q: ['change the widget', 'widget design', 'the widget', 'Home screen'], a: 'Press and hold the widget, then its settings. Or Settings, The widget.', x: 'Three designs, and what each part opens.', go: 'wtaps', at: '#panel .wgr1, #panel .wgp', w: 'his' },
+  { q: ['change the email cover', 'the cover', 'the shutter', 'hide my emails', 'frost', 'curtain'], a: 'Settings, The widget, The shutter’s look.', x: 'Frost, Plain, Curtain, Night or Slats.', go: 'wtaps', at: '#panel [data-opt=wshut]', no: 'once your emails are on the widget', w: 'his' },
+  { q: ['use it as a clock while it charges', 'screen saver', 'clock on the counter', 'nightstand', 'dock'], a: 'Settings, Look, On the counter.', x: 'Then pick Family Events in Android’s screen saver settings.', go: 'look', at: '#panel [data-opt=dreamset]', w: 'his' },
+  { q: ['put my day on the lock screen', 'lock screen', 'wallpaper', 'the fence'], a: 'Settings, Look, Farm sky wallpaper.', x: 'Your day is on its fence.', go: 'look', at: '#panel [data-opt=wall]', w: 'his' },
+  { q: ['add a calendar', 'add a source', 'more events', 'calendars near me', 'another website'], a: 'Settings, Where events come from, Add your own.', x: 'Calendars near you are there to try.', go: 'srcs', at: '#panel .bar .go', w: 'his' },
+  { q: ['see what the app knows', 'privacy', 'delete my data', 'what is kept'], a: 'Settings, Privacy.', x: 'It all stays on this phone, unless a line there says otherwise.', go: 'knows', at: '#panel ol.th' },
+  { q: ['open things in my own apps', 'which app opens', 'waze', 'google maps'], a: 'Settings, You, Your apps.', x: 'Tap one to pick another app for it.', go: 'you', at: '#panel .apt', w: 'his' },
+];
+const howOn = h => h.w !== (WEB ? 'his' : 'web');
+let howSm = null; const howSmall = () => howSm ??= new Set([...SMALLW, ...'whats wheres hows whos im id ive cant dont doesnt wont please show tell way there that this what which who why would could should we our us get go make put use does app'.split(' ')]);
+const howWords = q => { const W = plainW(q), big = W.filter(w => !howSmall().has(w)); return big.length ? big : W; };
+const howHas = (L, w) => { const st = w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w; return L.some(x => x.startsWith(w) || x.startsWith(st)); };
+const howFind = q => {
+  const W = howWords(q); if (W.join('').length < 2) return [];
+  return HOWTO.map((h, i) => { if (!howOn(h) || !W.every(w => howHas(plainW(h.q.join(' ')), w))) return null; const P = h.q.map(plainW); return { i, s: (P.some(L => L.find(w => !howSmall().has(w))?.startsWith(W[0])) ? 3 : 0) + (P.some(L => W.every(w => howHas(L, w))) ? 4 : 0) }; }).filter(Boolean).sort((a, b) => b.s - a.s).map(x => x.i);
+};
+// nothing has every word: the nearest by their first letters
+const howNear = q => { const W = plainW(q).filter(x => x.length > 2 && !howSmall().has(x)); return HOWTO.map((h, i) => ({ i, s: howOn(h) ? Math.max(0, ...W.flatMap(x => plainW(h.q.join(' ')).map(y => { let n = 0; while (n < x.length && n < y.length && x[n] === y[n]) n++; return n / Math.max(4, x.length); }))) : 0 })).filter(x => x.s >= .5).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.i); };
+const howWhere = w => !w ? 'The app’s icon' : w.startsWith('opt:') ? OPTPG[OPT.get(w.slice(4))?.pg]?.() ?? 'Settings' : ({ today: 'Now', explore: 'Find', ideas: 'Ideas', plan: 'Our week', plans: 'Plans', settings: 'Settings', event: 'An event’s page', aplan: 'A plan’s page', outing: 'Outing day', idea: 'A place’s page', offdays: 'Her days off', learn: 'Learn the app', srcadd: 'Add a source' }[w] ?? OPTPG[w]?.() ?? 'Settings');
+const howRow = i => { const h = HOWTO[i]; return U.row(esc(cap(h.q[0])), esc(howWhere(h.go)), { act: 'howpick', d: { i } }); };
+const howIn = () => {
+  const q = S.howq ?? '', box = x => '<div class="in" style="margin-top:26px">' + x + '</div>';
+  if (plainW(q).join('').length < 2) return box(U.hd('For example') + U.chs([['Leave at another time'], ['Move a plan'], ['Save our tickets'], ['Where did I park'], ['Hide my emails'], ['Add a calendar']].map(([t]) => U.ch(t, 'howsay', { t }))));
+  const L = howFind(q), O = optFind(howWords(q).join(' ')).slice(0, 3), i = L.includes(S.howPick) ? S.howPick : L[0], h = HOWTO[i], set = x => U.rows(O.map(id => foundRow(id, x)));
+  if (h) return box('<p class="say">' + U.B(h.a) + (h.x ? ' ' + esc(h.x) : '') + '</p>' + (h.go ? '<div style="margin-top:20px">' + U.gold('Show me', 'howshow', { i }, { i: 'right' }) + '</div>' : '') + (L.length > 1 ? '<div style="margin-top:24px">' + U.rows(L.filter(x => x !== i).slice(0, 3).map(howRow)) + '</div>' : '')) + (O.length ? '<div class="in sec">' + U.hd('In Settings') + set(q) + '</div>' : '');
+  if (O.length) return box('<p class="say">' + U.B('It’s in Settings.') + ' Change it right here.</p><div style="height:20px"></div>' + set(q));
+  const N = howNear(q); return box((N.length ? U.hd('These come closest') + U.rows(N.map(howRow)) + '<div style="height:26px"></div>' : '') + '<p class="say">' + U.B('Nothing about that yet.') + ' What you typed is kept in About, on this phone, so you can say what was missing.</p>');
+};
+const howView = () => { const w = skyNow(today()); return U.page('<div style="height:calc(var(--safe-t) + 10px)"></div><div class="in"><div class="hrow" style="align-items:center;gap:16px"><label class="fld" style="flex:1;min-width:0">' + ic('search') + '<input id="howq" type="search" placeholder="How do I…" value="' + esc(S.howq ?? '') + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="How do I"><button class="rb" id="howx" data-act="howclear" aria-label="Clear it"' + (S.howq ? '' : ' hidden') + '>' + ic('x') + '</button></label>' + U.a('Cancel', 'close') + '</div></div><div id="howres" aria-live="polite">' + howIn() + '</div>', { art: skyArt(w.phase, w.kind) }); };
+const howShow = () => { const e = $('#howres'); if (e) e.innerHTML = howIn(); };
+// what it couldn't answer stays on this phone (About), newest first, so he can tell Claude what was missing
+const howKeep = () => { const q = (S.howq ?? '').trim().slice(0, 80); if (plainW(q).join('').length < 3 || howFind(q).length || optFind(howWords(q).join(' ')).length) return; store.set('howmiss', [q, ...store.get('howmiss', []).filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 12)); };
+if (!BG) {
+  document.addEventListener('input', e => { if (e.target.id !== 'howq') return; S.howq = e.target.value; S.howPick = null; $('#howx').hidden = !S.howq; howShow(); PANEL.scrollTop = 0; });
+  document.addEventListener('change', e => { if (e.target.id === 'howq') howKeep(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'howq') e.target.blur(); });
+}
+// SHOW ME: the real page, opened, and one tip's ring on the real thing, the way the tours point. o: { go, at, no }, as in HOWTO and NEWS
+const howGo = w => {   // false: nothing to open it on yet
+  closePnl(); if (tour) endTour(); const t0 = !SHEET.hidden;
+  if (['today', 'explore', 'ideas', 'plan', 'plans'].includes(w)) { if (WEB && w === 'plans') return false; remember(); if (t0) closeSheet(); go(w); scrollTo(0, 0); return true; }
+  if (w === 'settings') { remember(); openInfo(); return true; }
+  if (w === 'event') { const r = live().find(x => !x.deal) ?? S.events[0]; if (!r) return false; remember(); openSheet(r.id); return true; }
+  if (w === 'idea') { const p = IDS.LIST[0]; if (!p) return false; remember(); S.iday = null; openIdea(p.id); return true; }
+  if (w === 'aplan') { const pl = WEB ? null : upPlans().find(p => !p.maybe && (srcOf(p).r || srcOf(p).p)), s = pl && srcOf(pl); if (!pl) return false; remember(); if (s.r) openSheet(s.r.id); else { S.iday = pl.day; openIdea(s.p.id); } return true; }
+  if (w === 'outing') { const pl = WEB ? null : outingNow() ?? upPlans().find(p => !p.maybe); if (!pl) return false; openOuting(pl.id); return true; }
+  if (w.startsWith('opt:')) { const o = OPT.get(w.slice(4)); if (!o || !optThere(o)) return false; openPage(o.pg); return true; }
+  if (w === 'srcadd') S.sa = { state: 'enter', url: '' }; else if (w === 'optfind') S.ofq = ''; else if (w === 'offdays') S.oplan = null; else if (w === 'news') S.newsOpen = null;
+  if (!PAGES[w]) return false; openPage(w); return true;
+};
+const showMe = (o, t, x) => {
+  if (!o.go || !howGo(o.go)) { toast('You’ll see it ' + (o.no ?? 'once there’s something to show it on') + '.'); return; }
+  const at = o.at ?? (o.go.startsWith('opt:') ? '#panel [data-opt="' + o.go.slice(4) + '"]' : ''); if (!at) return;
+  setTimeout(() => { const e = shown(at); if (!e) { toast(o.no ? 'You’ll see it ' + o.no + '.' : 'It isn’t there just now.'); return; } if (tour) endTour(); startTour([{ id: 'how', s: '', q: at, t, x, ask: 1 }]); }, 480);
+};
 const SET_ACTS = {
   look: b => { S.prefs.look = b.dataset.k; store.set('prefs', S.prefs); applyLook(); paint(); toWidget(); },
   clock: b => { S.prefs.clock = b.dataset.k; store.set('prefs', S.prefs); applyClock(); crowds.clear(); paint(); toWidget(); toNudges(); },
@@ -68,9 +180,15 @@ const SET_ACTS = {
   dreamset: () => { try { A?.system?.('dream'); } catch {} },   // 3.4: Android's Screen saver settings (MainActivity.system)
   wallset: () => { try { A?.setWallpaper ? A.setWallpaper() : A?.system?.('wallpaper'); } catch {} },   // 2.2: Android's own preview, with Set wallpaper
   learn: () => openPage('learn'), about: () => openPage('about'), locp: () => openPnl('loc'),
-  lresume: () => { const p = PARTS.find(x => partTips(x).some(t => !S.tips.seen[t.id])); if (p) goPart(p[0]); else toast('You’ve seen every tip'); },
-  lstart: () => { S.tips = { on: true, seen: {} }; saveTips(); H.length = 0; closeSheet(); go('today'); scrollTo(0, 0); tourAll = true; maybeTour(); },
+  lresume: () => { const k = partHere(); if (k) playPart(k); else toast('You’ve been through every tour'); },
+  lstart: () => { S.tips = { on: true, seen: {} }; saveTips(); goPart('now'); },   // Start over: every tip new again, from the first
   lpart: b => playPart(b.dataset.k),
+  // 3.5: Ask it
+  howto: () => { S.howq = ''; S.howPick = null; openPage('howto'); setTimeout(() => { $('#howq')?.focus(); try { A?.showKeys?.(); } catch { } }, 120); },
+  howclear: () => { S.howq = ''; S.howPick = null; const e = $('#howq'); if (e) { e.value = ''; e.focus(); } $('#howx').hidden = true; howShow(); },
+  howsay: b => { S.howq = b.dataset.t; S.howPick = null; const e = $('#howq'); if (e) e.value = S.howq; $('#howx').hidden = false; howShow(); },
+  howpick: b => { S.howPick = +b.dataset.i; howShow(); PANEL.scrollTop = 0; }, howshow: b => { const h = HOWTO[+b.dataset.i]; if (h) showMe(h, cap(h.q[0]), h.a + (h.x ? ' ' + h.x : '')); },
+  howforget: () => { store.set('howmiss', []); paintSheet(); },
   // the little one's page, from who's going; and the setup's daycare days
   kidset: () => { closePnl(); openPage('kid'); },
   kday: b => { const w = +b.dataset.w; S.kd ??= new Set(); S.kd.has(w) ? S.kd.delete(w) : S.kd.add(w); b.classList.toggle('on', S.kd.has(w)); b.setAttribute('aria-pressed', S.kd.has(w)); },

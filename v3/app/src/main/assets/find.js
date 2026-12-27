@@ -148,7 +148,7 @@ const noneView = (Q, range) => {
   const pool = live().filter(r => !r.deal), near = [], seen = new Set(); for (const w of Q.words) for (const p of IDS.LIST) { const h = phayFor(p); if (!seen.has(p.id) && h.words.some(x => x.length >= 4 && (x.startsWith(w.slice(0, 4)) || w.startsWith(x.slice(0, 5))))) { seen.add(p.id); near.push(p); } }
   const any = Q.words.length ? pool.filter(r => Q.f.count(hayFor(r)) >= Q.words.length).length : exploreList(Q, rangeOf('all')).length, F = findFlags(Q), rowsL = [];
   if (any && range[1] < today() + 300) rowsL.push(U.row('Any day, not just ' + esc(S.when === 'week' ? 'this week' : 'then'), cap(plur(any, 'thing')) + ' on other days', { act: 'fwide' }));
-  if (S.flags.size || S.kind >= 0 || S.pack) rowsL.push(U.row('Without the filters', 'Any kind, busy or not', { act: 'reset' })); if (S.q) rowsL.push(U.row('Clear the search', 'Back to everything this week', { act: 'clearq' }));
+  if (S.flags.size || S.kind >= 0 || S.pack) rowsL.push(U.row('Without the filters', 'Any kind, busy or not', { act: 'reset' })); if (S.q) rowsL.push(U.row('Clear the search', 'Back to everything this week', { act: 'clearq' })); if (!rowsL.length) rowsL.push(U.row('Add from a link', 'A page you found, read for its date and place', { act: 'lkpaste' }));   // 3.5: never a page with nothing to do
   return '<div class="in" style="margin-top:26px">' + (near.length ? U.rows(near.slice(0, 3).map(p => U.row(esc(p.n), esc(p.what.split(/[:.]/)[0]), { act: 'wplace', d: { id: p.id, d: ideaDay() }, pic: U.pic(artOfP(p), '', { seed: p.id }) }))) : '') + (rowsL.length ? '<div' + (near.length ? ' class="sec"' : '') + '>' + (near.length ? U.hd('Or look further') : '') + U.rows(rowsL) + '</div>' : '') + '</div>';
 };
 

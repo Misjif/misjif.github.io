@@ -112,7 +112,8 @@ const OPTPG = { kid: () => kidName() || 'Your little one', her: () => herNm() ||
 const OPT = new Map(OPTS.map(o => [o.id, o])), wordsIn = x => (typeof x === 'function' ? x() : x ?? '');
 const optThere = o => o.w !== (WEB ? 'his' : 'web') && (!o.on || !!o.on()), optsOf = pg => OPTS.filter(o => (!pg || (o.pg === pg && !o.find)) && optThere(o)), optVal = id => { const o = OPT.get(id); return o.t === 'sw' ? (o.get() ? 'On' : 'Off') : String(wordsIn(o.v)); };
 S.verAt = store.get('verAt', {});   // when this phone first had each version, for the New tag. A phone that starts with one has nothing new on it: 1, long ago
-if (!BG) { const v = String(A?.version?.() ?? '').split('.').slice(0, 2).join('.'); if (v && !S.verAt[v]) { S.verAt[v] = S.at || S.prefs.setup ? now() : 1; store.set('verAt', S.verAt); } }
+const verNow = () => String(A?.version?.() ?? '').split('.').slice(0, 2).join('.');   // 3.5, not 3.5.1: what's new goes by these
+if (!BG) { const v = verNow(); if (v && !S.verAt[v]) { S.verAt[v] = S.at || S.prefs.setup ? now() : 1; store.set('verAt', S.verAt); } }
 const verN = v => { const [a, b] = String(v).split('.'); return a * 1000 + (+b || 0); };
 const optNew = o => { if (!o.n) return false; const at = Object.entries(S.verAt).filter(([v]) => verN(v) >= verN(o.n)).map(([, t]) => t).sort((a, b) => a - b)[0]; return at > 0 && now() - at < 14 * DAYMS; };   // 3.2: skipped a version? what was new in that one is new to you, too
 // a row, with its own control: a switch, or what it's set to and the way to it
@@ -287,17 +288,47 @@ const unhide = k => { delete S.hid[k]; store.set('hid', S.hid); fresh(); paint()
 const hiddenView = () => { const L = Object.entries(S.hid).sort((a, b) => b[1].at - a[1].at); return U.plain('Hidden', '<div class="in" style="margin-top:28px">' + (L.length ? U.rows(L.map(([k, o]) => U.row(esc(o.t), 'Hidden ' + esc(agoWords(o.at)), { r: U.sm('Show it again', 'unhide', { k }, { label: 'Show ' + o.t + ' again' }) }))) : '<p class="para">Nothing yet. When something isn’t for you, open it, tap the arrow by Plan it, then Not for us.</p>') + '</div>', { say: L.length ? 'They’re out of Home, Find and the widget. Searching for one by name still finds it.' : '' }); };
 PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance', ''], [20, '20 minutes', ''], [30, '30 minutes', ''], [45, '45 minutes', ''], [60, 'An hour', '']].map(([v, h, p]) => choice(h, p, 'farset', { v }, (S.prefs.far || 0) === v ? 'check' : ''))) + '<p class="s" style="margin-top:16px">Farther ones only show up when you search. Day trips keep their own place in Ideas.</p>';
 
-// ---------- WHAT'S NEW ----------
-const NEWS = [   // the newest version's first
-  ['widget', 'Three designs for the widget', 'The hill, the line or the dial. Press and hold it to pick, or pick here.', 'wtaps', null], ['mail', 'A shutter over your emails', 'A warm light comes on behind it when something new comes.', 'mailset', null],
-  ['alarm', 'Your next alarm, beside the time', 'On the widget, so you know it’s set.', 'optgo', { id: 'walarm' }], ['go', 'Directions in one tap', 'From the widget, to what’s next, in the app you pick.', 'optgo', { id: 'gps' }],
-  ['phone', 'Settings shows your real widget', 'Tap a part of it to change what it opens.', 'wtaps', null],
-  ['smile', 'A page for each of you', 'The nap, her shifts, your calendar: what’s about a person is on their page.', 'optpg', { k: 'kid' }], ['bell', 'Every notification has its own switch', 'And a pause, and quiet hours you set.', 'optpg', { k: 'notif' }],
-  ['search', 'Find a setting', 'Two letters are enough. Or say what’s bugging you.', 'optfind', null], ['moon', 'Hold the nap to move it', 'On any page, for just that day or every day.', null, null],
-  ['eyeoff', 'Not for us', 'Something that isn’t for you never comes up again.', 'hidden', null], ['go', 'How far you’d drive', 'Farther ones wait until you search.', 'optgo', { id: 'far' }],
-  ['alert', 'What needs you comes first', 'Like Gmail signing you out, with the button that fixes it.', null, null],
+// ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
+// rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
+const NEWS = [
+  { v: '3.5', d: '2026-12-27', say: 'Five things since 3.2. Everything you had is still here.', L: [
+    { pic: 'drive', h: 'Leave at another time', p: 'Tap the Leave home time on an outing and slide the car. Or press and hold the app’s icon.', go: 'outing', at: '#panel [data-act=oleave]', no: 'once you have a plan', w: 'his' },
+    { pic: 'holiday', h: 'Your day, in more places', p: 'On the lock screen’s fence, on the counter while the phone charges, and on its side in two columns.', go: 'look', at: '#panel [data-opt=dreamset]', w: 'his' },
+    { pic: 'shows', h: 'A cover with five looks', p: 'Frost, Plain, Curtain, Night or Slats, over the emails on the widget. And two small widgets: the cover, and five buttons.', go: 'wtaps', at: '#panel [data-opt=wshut]', no: 'once your emails are on the widget', w: 'his' },
+    { pic: 'party', h: 'Invitations that look like one', p: 'When you share. Links open the app, and calendar entries say when to leave.', go: 'event', at: '#panel .bar [data-act=sendopen]' },
+    { pic: 'storytime', h: 'Calendars near you', p: 'A few to try, on Add a source.', go: 'srcadd', at: '#panel [data-act=sanear]', w: 'his' },
+  ] },
+  { v: '3.2', d: '2026-12-26', say: 'Three designs for the widget, and a shutter over your emails.', L: [
+    { i: 'widget', h: 'Three designs for the widget', p: 'The hill, the line or the dial. Press and hold it to pick, or pick here.', go: 'wtaps', w: 'his' },
+    { i: 'mail', h: 'A shutter over your emails', p: 'A warm light comes on behind it when something new comes.', go: 'mailset', w: 'his' },
+    { i: 'alarm', h: 'Your next alarm, beside the time', p: 'On the widget, so you know it’s set.', go: 'opt:walarm', w: 'his' },
+    { i: 'go', h: 'Directions in one tap', p: 'From the widget, to what’s next, in the app you pick.', go: 'wtaps', at: '#panel [data-opt=gps]', w: 'his' },
+    { i: 'phone', h: 'Settings shows your real widget', p: 'Tap a part of it to change what it opens.', go: 'wtaps', w: 'his' },
+  ] },
+  { v: '3.1', d: '2026-12-26', say: 'Settings, sorted by who each thing is about.', L: [
+    { i: 'smile', h: 'A page for each of you', p: 'The nap, her shifts, your calendar: what’s about a person is on their page.', go: 'kid', w: 'his' },
+    { i: 'bell', h: 'Every notification has its own switch', p: 'And a pause, and quiet hours you set.', go: 'notif', w: 'his' },
+    { i: 'search', h: 'Find a setting', p: 'Two letters are enough. Or say what’s bugging you.', go: 'optfind' },
+    { i: 'moon', h: 'Hold the nap to move it', p: 'On any page, for just that day or every day.', w: 'his' },
+    { i: 'eyeoff', h: 'Not for us', p: 'Something that isn’t for you never comes up again.', go: 'hidden', w: 'his' },
+  ] },
 ];
-const newsView = () => U.plain('What’s new', U.line(endLast(NEWS.filter(x => !WEB || x[0] === 'search').map(([i, h, p, a, d]) => ({ i, h: esc(h), p: esc(p), open: a ? [a, d] : null, r: a ? ic('right') : '', label: h }))), 'margin-top:32px').replace('<ol class="th"', '<ol class="th nt"') + '<div class="in" style="margin-top:36px">' + U.row('Everything that was in Settings', 'It’s all still here. Find a setting knows its old name, too', { act: 'optfind' }) + '</div>', { say: 'Three designs for the widget, and Settings sorted by who each thing is about.' });
+const newsOn = n => n.L.map((o, i) => ({ ...o, n: i })).filter(o => o.w !== (WEB ? 'his' : 'web'));   // its things for this phone, each with its place in the table
+const newsView = () => {
+  const N = NEWS.filter(n => newsOn(n).length), top = N[0]; if (!top) return U.plain('What’s new', '<div class="in" style="margin-top:28px">' + U.note('Nothing new here yet.', 'check') + '</div>');
+  const L = newsOn(top), old = N.slice(1).map(n => U.row(esc(n.v), esc(n.say), { act: 'newsold', d: { v: n.v }, v: esc(monDay(D.dayOf(n.d))), r: S.newsOpen === n.v ? 'up' : 'down', label: n.v + ', ' + n.say + (S.newsOpen === n.v ? '. Fold it' : '. Unfold it') }) +
+    (S.newsOpen !== n.v ? '' : U.line(endLast(newsOn(n).map(o => ({ i: o.i, h: esc(o.h), p: esc(o.p), open: o.go ? ['newsgo', { v: n.v, i: o.n }] : null, r: o.go ? ic('right') : '', label: o.h }))), 'margin:6px 0 14px').replace('<ol class="th"', '<ol class="th nt"')));
+  return U.plain('What’s new in ' + esc(top.v), '<div class="in" style="margin-top:30px">' + U.rows(L.map(o => U.row(esc(o.h), esc(o.p), { act: 'newsgo', d: { v: top.v, i: o.n }, pic: U.pic(o.pic), label: o.h + '. Show me' }))) + '</div>' +
+    (old.length ? U.sec('Before that', U.rows(old)) : ''), { say: esc(top.say), b: L[0].go ? U.gold('Show me the first one', 'newsgo', { v: top.v, i: L[0].n }) : '' });
+};
+// it opens by itself once: the first time the app is opened after an update, never on a new install, and never over a page a notification,
+// the widget or a link opened (that waits for the next time). Seen as soon as it shows, so closing it counts. verAt says an update came; seenv, the newest seen
+const newsDue = () => {
+  const v = verNow(), n = NEWS[0]; if (BG || WEB || !v || verN(n.v) > verN(v) || !(S.verAt[v] > 1)) return false;
+  const had = Object.keys(S.verAt).some(k => k !== v) || Object.keys(S.tips.seen ?? {}).length > 0 || !!S.prefs.setup;   // a widget's refresh before the first start doesn't make a new install an update
+  return had && verN(store.get('seenv', '0')) < verN(n.v);
+};
+const newsAuto = () => { if (!newsDue()) return; store.set('seenv', NEWS[0].v); S.newsOpen = null; openPage('news'); };
 
 // ---------- FIND A SETTING: every word typed starts a word somewhere; its name counts most ----------
 const plainW = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '').split(/[^a-z0-9°]+/).filter(Boolean);
@@ -378,7 +409,8 @@ const flashOpt = id => { const e = PANEL.querySelector('[data-opt="' + id + '"]'
 const OPT_ACTS = {
   optpg: b => { closePnl(); openPage(b.dataset.k); }, optgo: b => { const o = OPT.get(b.dataset.id); if (!o) return; if (S.info !== o.pg) openPage(o.pg); flashOpt(o.id); },
   optsw: b => { const o = OPT.get(b.dataset.id); if (!o) return; optSet(o.id, !o.get()); if (S.info === 'optfind') $('#ofres').innerHTML = foundIn(); if (S.pnl) paintPnl(); },
-  needall: () => { S.needAll = true; paintSheet(); }, whatsnew: () => openPage('news'), hidden: () => openPage('hidden'),
+  needall: () => { S.needAll = true; paintSheet(); }, whatsnew: () => { S.newsOpen = null; openPage('news'); }, hidden: () => openPage('hidden'),
+  newsgo: b => { const o = NEWS.find(n => n.v === b.dataset.v)?.L[+b.dataset.i]; if (o?.go) showMe(o, o.h, o.p); }, newsold: b => { S.newsOpen = S.newsOpen === b.dataset.v ? null : b.dataset.v; paintSheet(); },
   optfind: () => { S.ofq = ''; openPage('optfind'); setTimeout(() => { $('#ofq')?.focus(); try { A?.showKeys?.(); } catch { } }, 120); }, ofclear: () => { S.ofq = ''; const e = $('#ofq'); if (e) { e.value = ''; e.focus(); } $('#ofx').hidden = true; $('#ofres').innerHTML = foundIn(); }, ofsay: b => { S.ofq = b.dataset.t; const e = $('#ofq'); if (e) e.value = S.ofq; $('#ofx').hidden = false; $('#ofres').innerHTML = foundIn(); },
   careday: b => { const w = +b.dataset.w, k = kidHas(), d = new Set(k.care?.days ?? []); d.has(w) ? d.delete(w) : d.add(w); careSet({ days: [...d].sort() }); optKept('care'); },
   kidname: () => openPnl('kidname'), kidkeep: () => { const k = kidHas(), n = ($('#kname')?.value ?? '').trim().slice(0, 24), m = $('#kmon')?.value ?? '', y = $('#kyear')?.value ?? ''; k.name = n; k.born = m ? y + '-' + m : ''; closePnl(); optKept('kidname'); toast('Saved on this phone, locked'); },
