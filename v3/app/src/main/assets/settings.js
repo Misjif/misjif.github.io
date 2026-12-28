@@ -39,14 +39,15 @@ const STARTFROM = { icon: 'the app icon', widget: 'the widget', notification: 'a
 const startedView = () => {
   const L = BOOT.log(), ph = BOOT.phone(), s1 = ms => (ms / 1000).toFixed(1) + ' s', row = (h, L0) => U.row(esc(h), esc(L0.filter(Boolean).join('. ')));
   const gone = g => (g.crash ? 'Its page crashed' : 'Android took its page back') + (g.free != null ? ' (' + g.free + ' of ' + g.total + ' MB free' + (g.low ? ', low' : '') + ')' : '');
-  const starts = [...L.starts].reverse().map(s => row(startWhen(s.at), [s.ms != null ? 'Ready in ' + s1(s.ms) : 'Didn’t get to ready', ...(s.slow ?? []).map(([n, ms]) => n + ' took ' + s1(ms)), ...(s.fail ?? []).map(f => f.step + ': ' + f.msg)]));
+  // a start whose ready the WebView didn't save in time (boot.js, before): the phone's own record of its screen says (the last one made before it)
+  const scr = ph?.screens ?? [], sawIt = s => [...scr].reverse().find(x => x.at <= s.at + 1000 && s.at - x.at < 120000)?.ready;
+  const starts = [...L.starts].reverse().map(s => row(startWhen(s.at), [s.ms != null ? 'Ready in ' + s1(s.ms) : s === L.starts.at(-1) ? 'Still starting' : sawIt(s) != null ? 'Ready after ' + s1(sawIt(s)) : 'Didn’t get to ready', ...(s.slow ?? []).map(([n, ms]) => n + ' took ' + s1(ms)), ...(s.fail ?? []).map(f => f.step + ': ' + f.msg)]));
   const errs = [...L.errors].reverse().map(e => row(startWhen(e.at) + (e.bg ? ', the widget’s refresh' : ''), [e.step + ': ' + e.msg + (e.n > 1 ? ' (' + nw(e.n) + ' times)' : '')]));
   const saw = !ph ? [] : [...[...(ph.screens ?? [])].reverse().map(x => row(startWhen(x.at), ['Opened from ' + (STARTFROM[x.from] ?? 'elsewhere'), x.ready != null ? 'Ready after ' + s1(x.ready) : 'Never ready', x.late ? 'Not ready after 20 s' : '', x.unresp != null ? 'Its page stopped answering' : '', x.box != null ? 'The trouble message showed' : '', ...(x.gone ?? []).map(gone), x.closed ? 'The app closed' : ''])),
     ...(ph.bg ?? []).map(g => row(startWhen(g.at) + ', the widget’s refresh', [gone(g)])), ...[...(ph.crashes ?? [])].reverse().map(c => row(startWhen(c.at) + ', the app crashed', [String(c.stack ?? '').split('\n')[0]])),
     ...(ph.exits ?? []).map(x => row(startWhen(x.at) + ', Android ended it', [cap(x.why) + (x.say ? ': ' + x.say : '')]))];
-  const prev = L.starts.at(-2);
   return U.plain('How it started', '<div style="height:12px"></div>' + U.sec('The last starts', U.rows(starts.length ? starts : [U.row('Nothing yet', '')])) + (errs.length ? U.sec('Errors after starting', U.rows(errs)) : '') + (saw.length ? U.sec('What the phone saw', U.rows(saw)) : '') +
-    '<p class="in lnks">' + U.a('Clear these', 'startclear') + '</p>', { say: esc(startSay() + '.' + (prev && prev.ms == null ? ' The start before didn’t get to ready.' : '')), b: U.gold('Copy for Claude', 'startcopy', null, { i: 'copy' }) });
+    '<p class="in lnks">' + U.a('Clear these', 'startclear') + '</p>', { say: esc(startSay() + '.' + (BOOT.before() ? ' The start before didn’t get to ready.' : '')), b: U.gold('Copy for Claude', 'startcopy', null, { i: 'copy' }) });
 };
 PANELS.loc = () => { const s = locState(); return U.hd('Location') + '<p class="para" style="margin-top:-6px">' + (s === 'granted' ? U.Y('It’s on.') + ' Used only during a planned outing, to ask how it went once you’ve left. It never leaves the phone.' : 'With location “all the time”, the app asks how an outing went once you’ve left it, and only then. It never leaves the phone.') + '</p><div class="foot">' + (s === 'granted' ? U.btn('Close', 'pnlx', null, { c: 'full' }) : U.btn('Not now', 'pnlx') + U.gold(s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location', 'locon')) + '</div>'; };
 

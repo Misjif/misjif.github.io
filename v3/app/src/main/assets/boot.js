@@ -9,8 +9,9 @@
 const BOOT = (() => {
   const K = 'fe1.startLog', t0 = performance.now(), bg = /^#bg/.test(location.hash), AA = () => window.FamilyAndroid ?? null;
   let test = '', reached = false, down = false;
-  // the phone test's hook, for one start only: 'throw:<a step>' makes that step fail, 'noready' never tells the phone it's ready
-  if (!bg) try { const t = localStorage.getItem('fe1.startTest'); if (t != null) { localStorage.removeItem('fe1.startTest'); test = String(JSON.parse(t) ?? ''); } } catch { }
+  // the phone test's hook, for one start only: 'throw:<a step>' makes that step fail, 'noready' never tells the phone it's ready. It comes
+  // with the start from the phone (test builds), or is kept in the page (the stand-in, which loads the page again rather than restarting)
+  if (!bg) try { test = String(AA()?.startTest?.() ?? ''); const t = localStorage.getItem('fe1.startTest'); if (t != null) { localStorage.removeItem('fe1.startTest'); test ||= String(JSON.parse(t) ?? ''); } } catch { }
   const read = () => { let v = null; try { v = JSON.parse(localStorage.getItem(K) ?? 'null'); } catch { } v = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; if (!Array.isArray(v.starts)) v.starts = []; if (!Array.isArray(v.errors)) v.errors = []; return v; };
   const write = v => { try { localStorage.setItem(K, JSON.stringify(v)); } catch { } };
   const me = bg ? null : { at: Date.now(), ver: '', pre: Math.round(t0), ms: null, slow: [], fail: [] };   // pre: from the page's start to this script
@@ -59,9 +60,13 @@ const BOOT = (() => {
     try { AA()?.ready?.(); } catch { }   // the start picture goes: this is what shows
   };
   document.addEventListener('DOMContentLoaded', () => { if (me && !reached) { fail('start', new Error('the page stopped before it was ready')); stuck(); } });
-  // Home's quiet line, once: this start had a problem, or the one before never got to ready
-  const snag = () => { try { const L = read(), s = L.starts, cur = s.at(-1), prev = s.at(-2), x = cur?.fail?.length ? cur : prev && prev.ms == null ? prev : null; if (!x || x.at <= (L.told ?? 0)) return false; L.told = x.at; write(L); return true; } catch { return false; } };
   const phone = () => { try { const j = AA()?.startInfo?.(); return j ? JSON.parse(j) : null; } catch { return null; } };
+  // did the start before get to ready? By the phone's own record of its screens when there is one: the WebView writes this page's storage
+  // to disk late (a minute or more when it writes often), so a ready written just before Android ends the app can be lost, and the page's
+  // record alone would say it never got there. Its time: when that start began
+  const before = () => { const sc = phone()?.screens; if (Array.isArray(sc)) { const x = sc.at(-2); return x && x.ready == null ? x.at : 0; } const p = read().starts.at(-2); return p && p.ms == null ? p.at : 0; };
+  // Home's quiet line, once: this start had a problem, or the one before never got to ready
+  const snag = () => { try { const L = read(), cur = L.starts.at(-1), x = cur?.fail?.length ? cur.at : before(); if (!x || x <= (L.told ?? 0)) return false; L.told = x; write(L); return true; } catch { return false; } };
   const clear = () => { write({ starts: me ? [me] : [], errors: [], told: me?.at ?? 0 }); try { AA()?.startInfoClear?.(); } catch { } };
   // FOR CLAUDE: the version, the phone's Android and WebView, the page's starts and errors, and the phone's own records, as plain lines
   const tm = ms => { if (!ms) return '?'; const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
@@ -69,7 +74,7 @@ const BOOT = (() => {
   const text = () => {
     const L = read(), ph = phone(), v = (() => { try { return AA() ? String(AA().version?.() ?? '?') : 'web'; } catch { return me?.ver || '?'; } })();
     const out = ['Family Events ' + v + (ph ? ' on Android ' + ph.android + ' (SDK ' + ph.sdk + ')' + (ph.webview ? ', WebView ' + ph.webview : '') : AA() ? '' : ' (her web app)') + ', copied ' + tm(Date.now()), '', 'The page’s starts, newest first (from its first script to ready):'];
-    for (const s of [...L.starts].reverse()) out.push('- ' + tm(s.at) + (s.ver ? ' (' + s.ver + ')' : '') + ': ' + (s.ms != null ? 'ready in ' + sec(s.ms) : 'didn’t get to ready') + (s.pre ? ', ' + s.pre + ' ms before its first script' : '') + (s.slow?.length ? '; slow: ' + s.slow.map(([n, ms]) => n + ' ' + ms + ' ms').join(', ') : '') + (s.fail ?? []).map(f => '; failed: ' + f.step + ': ' + f.msg + (f.at ? ' at ' + f.at : '')).join(''));
+    for (const s of [...L.starts].reverse()) out.push('- ' + tm(s.at) + (s.ver ? ' (' + s.ver + ')' : '') + ': ' + (s.ms != null ? 'ready in ' + sec(s.ms) : me && s.at === me.at ? (down ? 'didn’t get to ready' : 'still starting') : 'no ready saved (see the phone’s screens)') + (s.pre ? ', ' + s.pre + ' ms before its first script' : '') + (s.slow?.length ? '; slow: ' + s.slow.map(([n, ms]) => n + ' ' + ms + ' ms').join(', ') : '') + (s.fail ?? []).map(f => '; failed: ' + f.step + ': ' + f.msg + (f.at ? ' at ' + f.at : '')).join(''));
     if (L.errors.length) { out.push('', 'Errors after starting, newest first:'); for (const e of [...L.errors].reverse()) out.push('- ' + tm(e.at) + (e.bg ? ' (the widget’s refresh)' : '') + ': ' + e.step + ': ' + e.msg + (e.where ? ' at ' + e.where : '') + (e.n > 1 ? ' (' + e.n + ' times, the last ' + tm(e.last) + ')' : '')); }
     if (ph) {
       out.push('', 'The phone, each screen, newest first (made, then how long until its page said ready):');
@@ -81,5 +86,5 @@ const BOOT = (() => {
     }
     return out.join('\n');
   };
-  return { step, lap, fail, ready, snag, log: read, phone, clear, text, stuck, get reached() { return reached; } };
+  return { step, lap, fail, ready, snag, before, log: read, phone, clear, text, stuck, get reached() { return reached; } };
 })();

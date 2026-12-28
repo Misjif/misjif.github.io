@@ -1243,11 +1243,11 @@ await step('3.1: what you’re typing stays, and ages in groups', async () => { 
 
 // 3.8: HOW IT STARTED (boot.js, Starts.java). His 3.6 didn't open, or took very long. A step of the start made to fail (the test's hook, for
 // one start) still lets the app show; About says which step, Home says so once, and its page has the starts, what the phone saw, and Copy
-// for Claude, with nothing of his in it. The stand-in has no restart: it loads the page again
-const coldStart = async () => { if (FAKE) { try { await js('setTimeout(() => location.reload(), 50), 1'); } catch {} await wait(2500); } else { sh(`am force-stop ${PKG}`); await start(); await attach(); } return await loaded(); };
+// for Claude, with nothing of his in it. The test's hook comes with the start (the WebView writes the page's storage to disk late, so a value
+// it kept just before the app was stopped was lost); the stand-in has no restart: it loads the page again, with the hook in the page's storage
+const coldStart = async (hook = '') => { if (FAKE) { if (hook) await js(`store.set('startTest', ${JSON.stringify(hook)})`); try { await js('setTimeout(() => location.reload(), 50), 1'); } catch {} await wait(2500); } else { sh(`am force-stop ${PKG}`); sh(`am start -W -n ${MAIN} --es testBase ${BASE}` + (hook ? ' --es startTest ' + hook : '')); await wait(1500); await attach(); } return await loaded(); };
 await step('how it started: a step that fails', async () => { await tipsOff(); await clean();
-  await js(`store.set('startTest', 'throw:tidyPlans')`);
-  yes('a start whose tidyPlans throws still shows the app', await coldStart() && await has('#view .pg .psky'));
+  yes('a start whose tidyPlans throws still shows the app', await coldStart('throw:tidyPlans') && await has('#view .pg .psky'));
   const s = JSON.parse(await js('JSON.stringify(BOOT.log().starts.at(-1))'));
   yes('…gets to ready, and the step is written down: ' + JSON.stringify(s.fail), s.ms != null && s.ms < 60000 && s.fail.length === 1 && s.fail[0].step === 'tidyPlans');
   if (!FAKE) { const x = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1); yes('the phone saw the screen made and ready: ' + JSON.stringify(x), x.ready > 0 && x.ready < 60000 && Math.abs(Date.now() - x.at) < 180000); }
@@ -1276,15 +1276,14 @@ await step('how it started: a step that fails', async () => { await tipsOff(); a
 // the page never says it's ready (the test's hook, for one start): after 20 s the phone writes it down and lets the start picture go; after
 // 40 s a message over it, Wait or Start again. Start again loads the page again, and nothing of his is lost
 await step('how it started: the phone’s watchdog', async () => { if (FAKE) { skip('the watchdog is the phone’s own (MainActivity)'); return; } await tipsOff();
-  const his = 'JSON.stringify([FE.S.events.length > 10, Object.keys(FE.S.plans).sort(), Object.keys(FE.S.saved).sort(), Object.keys(FE.S.prefs).sort()])', had = await js(his);
-  await js(`store.set('startTest', 'noready')`); sh(`am force-stop ${PKG}`); const t0 = Date.now(); await start(); await attach();
-  yes('the page shows as it is, though it never says it’s ready', await loaded());
+  const his = 'JSON.stringify([FE.S.events.length > 10, Object.keys(FE.S.plans).sort(), Object.keys(FE.S.saved).sort(), Object.keys(FE.S.prefs).sort()])';
+  const t0 = Date.now(); yes('the page shows as it is, though it never says it’s ready', await coldStart('noready')); const had = await js(his);
   const early = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1);
   yes('…and before 20 s nothing is written down but the screen (' + Math.round((Date.now() - t0) / 1000) + ' s): ' + JSON.stringify(early), Date.now() - t0 > 19000 || (!early.late && early.ready == null));
   await until('JSON.parse(FamilyAndroid.startInfo()).screens.at(-1).late > 0', Math.max(1000, 32000 - (Date.now() - t0)));
   const x = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1);
   yes('after 20 s the phone writes down that it isn’t ready (' + Math.round((Date.now() - t0) / 1000) + ' s): ' + JSON.stringify(x), x.late >= 19000 && x.ready == null);
-  let f = null; for (let i = 0; i < 40 && !(f = find(ui(), /having trouble starting/)); i++) await wait(1000);
+  let f = null; while (Date.now() - t0 < 60000 && !(f = find(ui(), /having trouble starting/))) await wait(1000);
   yes('after 40 s a message over it (' + Math.round((Date.now() - t0) / 1000) + ' s): ' + (f?.t ?? 'none'), !!f && !!find(ui(), /^(Wait|WAIT)$/) && Date.now() - t0 > 39000); await shot('5t-trouble-starting');
   await tapWords(/^(Start again|START AGAIN)$/, 3000); await attach();
   yes('Start again loads the page again, and this time it’s ready', await loaded() && await until('JSON.parse(FamilyAndroid.startInfo()).screens.at(-1).ready > 0', 15000));

@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     private volatile long madeAt, madeUp;
     private boolean letGo, ended;
     private volatile boolean stuck;
+    private volatile String startTest;   // test builds: the phone test's hook, taken once by the page (startTest())
     private android.app.AlertDialog trouble;
     private final android.os.Handler watch = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable late = this::late, slow = this::slow;
@@ -88,6 +89,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         boolean test = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         if (test && getIntent() != null && getIntent().hasExtra("testBase")) { Sites.testBase = getIntent().getStringExtra("testBase"); prefs.edit().putString("testBase", Sites.testBase).apply(); }
+        if (test && saved == null && getIntent() != null) startTest = getIntent().getStringExtra("startTest");   // 3.8: the phone test's hook for this start (boot.js)
         if (saved == null) target = targetOf(getIntent());
         if (saved == null) sharedTicket(getIntent());   // 2.12: a ticket shared to the app while it was closed
         if (saved == null) pageIn(getIntent());   // 3.5: a Family Events link, or "Open in Family Events" from his calendar
@@ -620,6 +622,9 @@ public class MainActivity extends Activity {
         // 3.8: HOW IT STARTED, what the phone saw (Starts), for Settings, About; and Clear these
         @JavascriptInterface public String startInfo() { return Starts.info(getApplicationContext()); }
         @JavascriptInterface public void startInfoClear() { Starts.clear(getApplicationContext()); }
+        /** The phone test's hook for this start (test builds, from the start's own intent), once: 'throw:<a step>' or 'noready'. A value the
+         *  page keeps itself wouldn't do: the WebView writes its storage to disk late, so one set just before Android stops the app is lost */
+        @JavascriptInterface public String startTest() { String t = startTest; startTest = null; return t == null ? "" : t; }
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
