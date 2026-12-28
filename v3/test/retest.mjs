@@ -5,8 +5,8 @@
 //   node test/retest.mjs merge EARLIER.txt NOW.txt SHA  test.txt: this run's checks for the steps it ran (and the first start, the crash check),
 //                                                    the earlier run's for the rest, in the test's order, and "N passed, M failed" for all of it
 import fs from 'node:fs';
-const LEAN = ['the calendar', 'her work days', 'the weekly check-in and this weekend', 'his own event sources', 'how was it, once he has left'];   // the calendar's
-// setup, her work days, notifications allowed (the check-in), his own sources, location allowed (how was it): later steps lean on them
+const LEAN = ['the calendar', 'her work days', 'his own event sources'];   // the calendar's setup, her work days, his own sources: later steps lean on
+// them (notifications and location, which the full test allows in the check-in and in How was it, a partial run allows at its start: lib.mjs)
 const HEAD = /^· (.+)$/, TIME = /^  \(\d+ s/, END = /^(\d+) passed, (\d+) failed|^partial run \(/;
 const parse = text => {   // the lines before the first step, each step's (its name, to its time), the lines between and after, and the count
   const r = { pre: [], steps: [], rest: [], end: null }; let cur = null;
