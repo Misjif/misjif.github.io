@@ -1250,10 +1250,6 @@ yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
 await step('after the phone restarts', async () => {
   if (FAKE) return skip('a restart: only on Android');
   if (process.env.RESTART_SAME) return skip(process.env.RESTART_SAME);   // 3.8: phone.sh says so when what this guards is as it was at the last release
-  // 3.8: a restart reads the clock from the emulator's clock chip again, so the pinned clock first goes back to the phone's own time, and
-  // everything here is set by that
-  if (CLOCK.off) { let how; try { how = execFileSync('bash', ['test/clock.sh', String(Math.round((Date.now() - CLOCK.off) / 1000))], { encoding: 'utf8', timeout: 300000 }).trim(); CLOCK.off = 0; } catch (e) { how = String(e.stdout || e.message).trim().slice(0, 300); }
-    try { adb('reverse', 'tcp:9334', 'tcp:9334'); } catch {} await attach(); yes('3.8: the phone’s own clock again, for the restart: ' + how, !CLOCK.off); if (CLOCK.off) return; }
   await clean(); const alarms = () => [...new Set([...sh('dumpsys alarm').matchAll(/\*walarm\*:app\.blackmoor\.familyevents\.(NUDGE|COUNTDOWN|LEAVE_CHECK)\b/g)].map(m => m[1]))].sort(), notes = () => sh('dumpsys notification --noredact | grep -E "android.title=|android.text=" || true');
   await js(`(() => { const n = Date.now(), min = 60000; FamilyAndroid.countdown(JSON.stringify({ id: 'test-restart', title: 'Restart outing', leave: n + 45 * min, start: n + 75 * min, moves: false, where: 'Test Hall', steps: [] }));
     FamilyAndroid.leave(JSON.stringify([{ id: 'test-restart', t: 'Restart outing', a: 'Test Hall', r: 200, s: n + 120 * min, e: n + 180 * min, lat: 38.04, lng: -84.5 }]));
@@ -1261,8 +1257,12 @@ await step('after the phone restarts', async () => {
   is('before: the countdown, the look for whether he has left, and the reminders are set', alarms(), ['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE']);
   const quick = c => execFileSync('adb', ['shell', c], { encoding: 'utf8', timeout: 15000 }).trim(), ID = 'cat /proc/sys/kernel/random/boot_id 2>/dev/null || stat -c %Z /proc/1', boot = quick(ID), t0 = Date.now();   // which start of the phone this is
   await key('HOME', 500); bye(); try { execFileSync('adb', ['reboot'], { timeout: 30000 }); } catch (e) { console.log('adb reboot: ' + String(e.message).slice(0, 200)); }
-  let up = false, miss = 0; for (let i = 0; i < 200 && !up; i++) { await wait(3000); try { const [b, id] = quick('getprop sys.boot_completed; ' + ID).split(/\s+/); miss = 0; up = b === '1' && !!id && id !== boot; } catch { if (++miss % 20 === 0) { try { adb('kill-server'); adb('start-server'); } catch {} } } }   // no answer for a minute: adb looks for the phone afresh
-  yes('the phone restarted (' + Math.round((Date.now() - t0) / 1000) + ' s)', up); if (!up) return;
+  // 3.8: a restart reads the clock from the emulator's clock chip (the computer's time), so the pinned clock goes back on as soon as the phone
+  // answers (test/clock.sh): what came due while it was off is due then, as on a phone that was off a while
+  let up = false, miss = 0, pin = CLOCK.off ? '' : '-'; for (let i = 0; i < 200 && !up; i++) { await wait(3000); try { const [b, id] = quick('echo "$(getprop sys.boot_completed)/$(' + ID + ')"').split('/'); miss = 0; const fresh = !!id && id !== boot;
+    if (fresh && !pin) { try { pin = (b === '1' ? 'once it had started, ' : 'while it started, ') + execFileSync('bash', ['test/clock.sh', String(Math.round(Date.now() / 1000))], { encoding: 'utf8', timeout: 240000 }).trim(); } catch (e) { pin = 'no: ' + String(e.stdout || e.message).trim().slice(0, 300); } continue; }
+    up = b === '1' && fresh; } catch { if (++miss % 20 === 0) { try { adb('kill-server'); adb('start-server'); } catch {} } } }   // no answer for a minute: adb looks for the phone afresh
+  yes('the phone restarted (' + Math.round((Date.now() - t0) / 1000) + ' s)', up); if (!up) return; if (pin !== '-') yes('3.8: …and the pinned clock is on again, ' + pin, !pin.startsWith('no'));
   let have = [], n = ''; for (let i = 0; i < 60 && !(have.length === 3 && /Restart outing today/.test(n)); i++) { await wait(3000); try { have = alarms(); n = notes(); } catch {} }
   console.log('after ' + Math.round((Date.now() - t0) / 1000) + ' s: ' + have.join(', ') + ' | ' + n.replace(/\s+/g, ' ')); is('2.13.1: they’re all back after the restart, with the app not opened', [have, top() === MAIN], [['COUNTDOWN', 'LEAVE_CHECK', 'NUDGE'], false]);
   yes('2.13.1: …the morning brief that came due while the phone was off comes now', /Restart outing today/.test(n)); yes('2.13.1: …and the countdown to leaving is on the lock screen again', /Leave at .+\)/.test(n) && /Restart outing, there by/.test(n));

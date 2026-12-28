@@ -3,8 +3,8 @@
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
 // 3.8: THE PINNED CLOCK. phone.sh sets the phone to 9:30 in the morning, Lexington time, on the coming Thursday, and says how far that is
 // from this computer's clock (FE_CLOCK_OFF, in ms). The stand-in sites (mock.mjs) and this side of the test go by the same clock, so every
-// run sees the same hour and weekday: no quiet hours, no midnight, always a Thursday. CLOCK.off is 0 again once the phone has its own time
-// back (before the restart, test/clock.sh)
+// run sees the same hour and weekday: no quiet hours, no midnight, always a Thursday. A restart reads the computer's time, so the restart
+// step puts the pinned clock back on (test/clock.sh)
 export const CLOCK = { off: Number(process.env.FE_CLOCK_OFF) || 0 };
 if (CLOCK.off) { const D0 = Date, now0 = D0.now; globalThis.Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(now0() + CLOCK.off); } static now() { return now0() + CLOCK.off; } }; }
 export const OUT = process.env.OUT ?? 'out', PKG = 'app.blackmoor.familyevents', MAIN = PKG + '/.MainActivity', LAB = PKG + '/.WidgetLab', BASE = 'http://127.0.0.1:9334';
@@ -42,7 +42,7 @@ export const clean = async () => { await js('(() => { for (let i = 0; i < 8 && (
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY, 'i') : null;
 // 3.7: before each step, the quiet hours are put 12 hours from now (and so reach Android), so a run at night isn't held by them; a step
 // about quiet hours sets its own
-export const step = async (name, f, first = false) => { if (ONLY && !first && !ONLY.test(name)) return; const t = Date.now(); console.log('· ' + name); try { if (!first) { await ensure(); await js('(() => { const qa = (D.clockOf(Date.now()) + 720) % 1440, q = [qa, (qa + 1) % 1440]; if (JSON.stringify(FE.S.prefs.quiet) !== JSON.stringify(q)) { FE.S.prefs.quiet = q; store.set("prefs", FE.S.prefs); FE.paint(); } return 1; })()').catch(() => 0); } await f(); } catch (e) { N.bad++; console.log('FAIL', name, 'stopped:', String(e.message ?? e).slice(0, 500)); await shot('stopped-' + name.replace(/\W+/g, '-')).catch(() => {}); try { sh('cmd statusbar collapse'); } catch {} } console.log('  (' + Math.round((Date.now() - t) / 1000) + ' s)'); };   // the notifications closed too, or the next step's taps land there
+export const step = async (name, f, first = false) => { if (ONLY && !first && !ONLY.test(name)) return; const t = performance.now(); console.log('· ' + name); try { if (!first) { await ensure(); await js('(() => { const qa = (D.clockOf(Date.now()) + 720) % 1440, q = [qa, (qa + 1) % 1440]; if (JSON.stringify(FE.S.prefs.quiet) !== JSON.stringify(q)) { FE.S.prefs.quiet = q; store.set("prefs", FE.S.prefs); FE.paint(); } return 1; })()').catch(() => 0); } await f(); } catch (e) { N.bad++; console.log('FAIL', name, 'stopped:', String(e.message ?? e).slice(0, 500)); await shot('stopped-' + name.replace(/\W+/g, '-')).catch(() => {}); try { sh('cmd statusbar collapse'); } catch {} } console.log('  (' + Math.round((performance.now() - t) / 1000) + ' s)'); };   // the notifications closed too, or the next step's taps land there
 // what's on the screen outside the page: the widget, the notifications, other apps
 export const ui = () => { try { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); } catch { return ''; } };
 const unx = s => s.replace(/&(amp|lt|gt|quot|apos|#39|#10);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", '#10': '\n' })[e]);   // the dump writes & as &amp;

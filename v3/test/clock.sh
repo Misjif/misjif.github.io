@@ -1,7 +1,7 @@
 #!/bin/bash
 # 3.8: sets the emulated phone's clock: bash test/clock.sh SECONDS (since 1970). Only root may set it (the google_apis images allow adb root),
 # so root for a moment, and the shell's user again after, as the test has always run. Prints how it took; exits 1 if it didn't.
-# phone.sh pins the clock with it at the start; the restart step gives the phone its own time back with it (a restart reads the clock chip).
+# phone.sh pins the clock with it at the start; the restart step puts it back on after a restart (which reads the computer's time).
 set -u; T=$1
 uid() { adb shell id -u 2> /dev/null | tr -d '\r'; }
 as() { adb $1 > /dev/null 2>&1; for i in $(seq 60); do [ "$(uid)" = "$2" ] && return 0; sleep 1; done; return 1; }
