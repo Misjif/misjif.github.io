@@ -30,7 +30,7 @@ await step('first start', async () => {
   await shot('01-home', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '3.8');
+  is('version', await js('FamilyAndroid.version()'), '3.8.1');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hh .wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16') && /\d°/.test(await text('.hh .wx') ?? ''));
@@ -813,6 +813,22 @@ await step('tickets, parking and the walk in', async () => {
   await js(`delete FE.S.plansOff[${P}]; savePlans()`); await tab('today', 400);
 });
 
+// 3.8.1 (28 Dec, his phone: 3.6 and 3.7 didn't draw; his How it started showed parking throwing for a place on the hand-checked list whose
+// point wasn't known yet). An event at the Central Library, with no point: its page and Home draw, its Park stop is there, and nothing throws
+await step('parking for a place with no point yet', async () => {
+  const r = await js(`(() => { const errs = []; const on = e => errs.push(String(e.message ?? e.reason?.message ?? e.reason)); addEventListener('error', on); addEventListener('unhandledrejection', on);
+    const t = FE.today(), base = FE.S.events.find(r => !r.deal && r.start >= 0 && r.day > t && !isCar({ r })) ?? FE.S.events[0], ev = { ...base, id: 'T:central-no-point', title: 'Toddler Time (test)', place: 'Central Library', town: '', lat: undefined, lon: undefined, geo: undefined, about: undefined };
+    FE.S.events.push(ev); const v0 = venueOf({ r: ev }); for (const q of [v0.q, whereOf(ev) || '']) if (q) delete GEO[geoKey(q)];   // its point not known yet, as on his phone
+    for (const x of PARKAT.find(e => e.m.test('Central Library'))?.lots ?? []) if (x.a) GEO[geoKey(x.a)] = [38.0458, -84.4962, Date.now()];   // while its lot's address is known: then 3.6 to 3.8 measured from nowhere and threw
+    const vat = venueOf({ r: ev }).at; let c = null, why = ''; try { c = parkPickOf({ r: ev }); } catch (e) { why = e.message; }
+    let painted = false; try { FE.paint(); painted = true; } catch (e) { why ||= e.message; }
+    try { FE.openSheet(ev.id); } catch (e) { why ||= e.message; }
+    return JSON.stringify({ why, st: c?.st ?? null, vat, painted, errs }); })()`);
+  await wait(1200); const o = JSON.parse(r), page = await body();
+  yes('3.8.1: an event at the Central Library with no point yet: parking is worked out without an error, and the page draws: ' + JSON.stringify(o).slice(0, 160), o.vat == null && !o.why && o.painted && o.st !== 'err' && o.st !== 'car' && !o.errs.length && /Toddler Time/.test(page));
+  await js('for (let i = 0; i < 4 && (FE.S.open || FE.S.info); i++) FE.back(); FE.S.events = FE.S.events.filter(r => r.id !== "T:central-no-point"); FE.paint()');
+});
+
 // 2.5: the small widgets beside the big one: Next up, the search bar (Find, ready to type) and Pick for me (Decide)
 await step('the small widgets', async () => {
   if (FAKE) return skip('the small widgets: only on Android');
@@ -1154,7 +1170,7 @@ await step('settings: the front page', async () => { await tipsOff();
   await clean(); await js(`(() => { FE.S.health = {}; delete FE.S.prefs.hadLoc; delete FE.S.prefs.hadCal; store.set('prefs', FE.S.prefs); FE.paint(); })()`); await openSettings(); console.log('needs him now: ' + (await js('needsOf().map(o => o.k + ": " + o.h).join(" | ")') || 'nothing')); await shot('50-settings');
   const f = JSON.parse(await js('JSON.stringify({ fit: document.getElementById("panel").scrollHeight - innerHeight, who: [...document.querySelectorAll("#panel .fp")].map(e => e.innerText.replace(/\\s+/g, " ")), rows: [...document.querySelectorAll("#fives .row")].map(e => e.innerText.replace(/\\s+/g, " ")), links: [...document.querySelectorAll("#panel .lnks .a")].map(e => e.innerText) })'));
   yes('it’s one screen, with nothing to scroll (' + f.fit + ')', f.fit <= 2); yes('you’re all on the hill: ' + f.who.join(' | '), f.who.length >= 3 && f.who.some(x => /^You /.test(x)) && /Nap|Bed/.test(f.who[0]));
-  is('five rows', f.rows.length, 5); yes('the widget’s row says so when none is on the Home screen (' + await js('A.placed?.() ?? 1') + ' there)', /Not on your Home screen yet/.test(f.rows[1]) === (await js('A.placed?.() ?? 1') === 0)); yes('…each says how it’s set, never just “on”: ' + f.rows.join(' | '), /time to leave/.test(f.rows[0]) && /°[FC]/.test(f.rows[2]) && /source/.test(f.rows[3]) && !f.rows.some(x => /\b(On|Off)$/.test(x))); yes('three links: ' + f.links.join(' | '), f.links.length === 3 && /^About \d+\.\d+$/.test(f.links[2]));
+  is('five rows', f.rows.length, 5); yes('the widget’s row says so when none is on the Home screen (' + await js('A.placed?.() ?? 1') + ' there)', /Not on your Home screen yet/.test(f.rows[1]) === (await js('A.placed?.() ?? 1') === 0)); yes('…each says how it’s set, never just “on”: ' + f.rows.join(' | '), /time to leave/.test(f.rows[0]) && /°[FC]/.test(f.rows[2]) && /source/.test(f.rows[3]) && !f.rows.some(x => /\b(On|Off)$/.test(x))); yes('three links: ' + f.links.join(' | '), f.links.length === 3 && /^About \d+\.\d+(\.\d+)?$/.test(f.links[2]));
   for (const k of ['notif', 'wtaps', 'look', 'srcs', 'knows']) { await tap(`#fives [data-k=${k}]`, .5, .5, 800); const at1 = await js('FE.S.info'); await back(); is('“' + k + '” opens, and Back comes back', [at1, await js('FE.S.info')], [k, true]); }
   // the words stay true: each thing changed, and what the front says then
   const was = await optsWere(), say = async (code, i) => { await js(`(() => { ${code} store.set('prefs', FE.S.prefs); FE.paint(); })()`); await wait(250); return js(`document.querySelectorAll('#fives .row')[${i}].innerText.replace(/\\s+/g, ' ')`); };

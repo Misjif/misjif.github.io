@@ -2,7 +2,7 @@
 <resources>
     <string name="name">Lexington Family Events</string>
     <string name="short_name">Family Events</string>
-    <string name="version">3.8</string>
+    <string name="version">3.8.1</string>
     <string name="none">No app on this phone can open that</string>
     <!-- 3.8: when the page hasn't said it's ready 40 s after the screen was made (MainActivity's watchdog) -->
     <string name="start_trouble">Family Events is having trouble starting.</string>

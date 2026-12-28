@@ -198,7 +198,7 @@ const PARKAT = [
   { m: /kentucky science center|727 w(est|\.)? main st\w*,? louisville/i, lots: [{ n: 'The lot behind the center', a: '801 West Washington Street, Louisville, KY', osm: /^kentucky science center/i, own: 1, k: 'lot', fee: 'paid', price: '$15 a day, $8 for members', r: { flat: 15 }, pw: '($8 for members)', note: 'The kiosk takes cards only. With cash, pay inside before you leave.', src: 'https://kysciencecenter.org/visit/', on: PON }] },
   { m: /living arts|362 n(orth|\.)? (martin luther king|mlk)/i, lots: [{ n: 'Its own lot', own: 1, k: 'lot', fee: '', note: 'Parking on site.', src: 'https://www.lasclex.org/rentals', on: PON }] },
 ];
-const distM = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const distM = (a, b) => { if (!Array.isArray(a) || !Array.isArray(b) || !isFinite(a[0]) || !isFinite(b[0])) return Infinity; const R = 6371000, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const parkKey = at => (+at[0]).toFixed(4) + ',' + (+at[1]).toFixed(4);
 // THE QUESTION (P1): lots, the entrances a car turns in at, and the highways and railways a walk can't simply cross, 900 m around the place's
 // point (4 decimals: about 10 m, never his location). Sorted by distance here, so a cut list loses the far ones, not the close ones.
@@ -298,8 +298,8 @@ const parkRank = (v, ans, vis) => {
 // else the venue's own ground), its fee then (free in its free hours, or for the first two hours with a validated ticket), closed or not
 // 3.7: the free hours have to cover the whole stay, from parking to back at the car, and so do the library's 2 free hours
 const parkatLot = (v, ans, vis, x, geo) => {
-  const hit = x.osm ? (ans?.L ?? []).filter(y => x.osm.test(y.n) || x.osm.test(y.op)).sort((a, b) => distM(v.at, a.at) - distM(v.at, b.at))[0] : null;
-  const at = hit?.at ?? (x.a ? geo(x.a) : null) ?? (!x.a && !x.osm && x.own ? v.at : null), m = at ? distM(v.at, at) : null, kid = !!vis.kid;
+  const hit = x.osm ? (ans?.L ?? []).filter(y => x.osm.test(y.n) || x.osm.test(y.op)).sort((a, b) => (v.at ? distM(v.at, a.at) - distM(v.at, b.at) : 0))[0] : null;   // 3.8.1: v.at can be unknown (not found on the map yet)
+  const at = hit?.at ?? (x.a ? geo(x.a) : null) ?? (!x.a && !x.osm && x.own ? v.at : null), m = at && v.at ? distM(v.at, at) : null, kid = !!vis.kid;
   const walk = m == null ? null : at === v.at ? 1 : walkMin(m, kid), park = (x.k === 'lot' ? 2 : 4) + (vis.busy ? 3 : 0), w1 = walk ?? 1;
   const open = x.oh ? ohSpan(x.oh, vis.wd, vis.a, vis.e) : null, free = x.fee === 'free' || (x.fr && ohSpan(x.fr, vis.wd, Math.max(0, vis.a - w1 - park), vis.e + w1)) || (x.f2 && park + 2 * w1 + vis.e - vis.a <= x.f2);
   const y = { ...x, ...(hit?.lit ? { lit: 1 } : {}), ...(hit?.sup ? { sup: 1 } : {}), ...(hit?.cov || x.k === 'garage' ? { cov: 1 } : {}), at, go: hit?.go, m: m == null ? null : Math.round(m), walk, park, fee: free ? 'free' : x.fee === 'paid' ? 'paid' : '', open, sure: 'sure', from: 'list' };
@@ -525,7 +525,7 @@ const mineOf = at => { const s = spotOf(at); if (s) return { n: s.n || 'Your spo
 const isCar = x => { const o = x.pl ? srcOf(x.pl) : x; return !!(o.r && (o.r.drive || D.driveThru(o.r))); };
 // THE PICK FOR A VISIT, worked out once until something changes (Find works out every event's leave time)
 const PICKM = new Map(); let pickK = '';
-const parkPickOf = x => {
+const parkPick0 = x => {
   const v = venueOf(x), car = isCar(x), k0 = S.parkV + '|' + today() + '|' + little(); if (k0 !== pickK) { PICKM.clear(); pickK = k0; }
   if (car) return { v, st: 'car', pick: null, L: [], sure: '' };
   const vis = visOf(x, v), r = (x.pl ? srcOf(x.pl) : x).r ?? null, key = (v.at ? parkKey(v.at) : v.q) + '|' + vis.wd + '|' + vis.a + '|' + vis.e + '|' + vis.busy + '|' + (r?.id ?? '') + '|' + JSON.stringify([vis.day, vis.max, vis.most, vis.dark, vis.wx]);
@@ -538,6 +538,9 @@ const parkPickOf = x => {
 // TIME FOR PARKING (P5), one answer for every leave time, before planning and after it, so the two always agree: { lot, sure, park, walk,
 // back, extra }. extra = park + walk − 3 (the flat 10 minutes already cover a lot by the door), only for a lot it's sure of, or his. A plan's
 // own lot is kept on it, so the day works with no signal; nothing found: the times are what they always were
+// 3.8.1 (28 Dec: "3.6 doesn't boot"; his How it started showed parkatLot's distM throwing on a place with no point yet, which stopped every
+// paint): whatever goes wrong in working out parking is written down, and the screen draws without parking
+const parkPickOf = x => { try { return parkPick0(x); } catch (e) { try { BOOT?.fail?.('parking', e); } catch { } let v = {}; try { v = venueOf(x); } catch { } return { v, st: 'err', pick: null, L: [], sure: '', free: [], paid: [], unk: [] }; } };
 const accessOf = x => {
   if (WEB || isCar(x)) return { lot: null, sure: '', park: 0, walk: 0, back: 0, extra: 0 };
   const pl = x.pl ?? null, lot = pl?.lot ?? null;
