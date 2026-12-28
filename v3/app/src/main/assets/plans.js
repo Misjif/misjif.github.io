@@ -113,32 +113,37 @@ const hassleOf = o => {
 // with a rain backup (indoors, near the same time) when it's outdoors and rain is likely. 3.8: strict, for Plan a day: only what can
 // really be done that day (dayNo), a place only at a time that really works (placeDay), and on her work day, for all of you, only a
 // place open an hour of the family time (scoreOf's win)
-const planMyDay = (day, energy = 'ok', skip = [], strict = false) => {
+// 3.10: WHOSE TURN IT IS. Many things score the same (seven free parks and trails at 46), and the first in the list always won. Up to ten
+// points, its own for each half of a day (before and after the nap), so what's as good as the rest takes turns: each step adds the golden
+// ratio, so what was at the top is in the middle the next time. The same on the widget and in the app, and still while he looks
+const turnOf = (key, day) => { let h = 7; for (const c of key) h = (h * 31 + c.charCodeAt(0)) % 100003; const half = day * 2 + (day === today() && clock() >= NAP(day)[1] ? 1 : 0); return 10 * ((h / 100003 + half * .6180339887) % 1); };
+// everything that fits a day, the best first
+const dayRank = (day, energy = 'ok', strict = false) => {
   const two = modeOf(day) === 'kid', limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
   for (const r of S.events) {
-    if (r.day !== day || r.deal || skip.includes(r.id) || hidEv(r) || hardFor(r) || farEv(r)) continue;
+    if (r.day !== day || r.deal || hidEv(r) || hardFor(r) || farEv(r)) continue;
     const f = D.fitOf(r, S.cal); if (two ? kidFit(r)?.s !== 'ok' : f.s === 'out' || f.s === 'clash') continue;   // 3.0: on her work day, what's good for the two of you
     if (strict) { if (dayNo(visitOf({ r }), two)) continue; }
     else { if (day === t && r.start >= 0 && r.start < clock() + 60) continue; if (little() && !r.deal && answerOf(visitOf({ r })).k === 'n') continue; }   // 3.0: one that cuts into the nap or runs past bedtime isn't a best pick
     if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
     const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS(day)[0][0] : r.start, e = r.start < 0 ? SLOTS(day)[0][1] : r.end > r.start ? r.end : r.start + 60;
-    out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
+    out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 60 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) + turnOf(D.seriesOf(r), day) - ledLess(D.seriesOf(r), day) });
   }
   for (const p of placesOn()) {
-    if (skip.includes(p.id) || hardP(p) || farP(p) || taste('i|' + p.id) <= -100) continue;
+    if (hardP(p) || farP(p) || taste('i|' + p.id) <= -100) continue;
     const hz = hassleOf({ p }); if (hz.n > limit) continue;
     const sl = strict ? placeDay(p, day, two) : slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1);
     if (sl) {
       const [a, e] = sl, sc = IDS.scoreOf(p, day, a, S.wx, w, strict && !two && isWork(day) ? winOf(day) : null, true); if (!sc) continue;
       const outd = ['park', 'nature', 'horse'].includes(p.c);
-      out.push({ key: p.id, p, hz, outd, day, start: a, end: e, s: sc.s - hz.n * 10 - (wet && outd ? 25 : 0) + taste('i|' + p.id) });
+      out.push({ key: p.id, p, hz, outd, day, start: a, end: e, s: sc.s - hz.n * 10 - (wet && outd ? 25 : 0) + taste('i|' + p.id) + turnOf(p.id, day) - ledLess(p.id, day) });
     }
   }
   out.sort((x, y) => y.s - x.s);
-  const best = out[0]; if (!best) return null;
-  const backup = best.outd && (wet || (w?.x?.p ?? 0) >= 30) ? out.find(o => !o.outd && o.key !== best.key) ?? null : null;
-  return { ...best, backup };
+  return { out, rain: wet || (w?.x?.p ?? 0) >= 30 };
 };
+const withBackup = (o, { out, rain }) => ({ ...o, backup: o.outd && rain ? out.find(x => !x.outd && x.key !== o.key) ?? null : null });
+const planMyDay = (day, energy = 'ok', skip = [], strict = false) => { const R = dayRank(day, energy, strict), best = R.out.find(o => !skip.includes(o.key)); return best ? withBackup(best, { ...R, out: R.out.filter(o => !skip.includes(o.key)) }) : null; };
 // the weekend's proposal: Saturday if it's still open (and has time left), else Sunday
 const planWeekend = () => {
   const t = today(), sat = satOf(t), skip = S.wkplan?.sat === sat ? S.wkplan.skip ?? [] : [], energy = S.ci?.energy ?? 'ok';

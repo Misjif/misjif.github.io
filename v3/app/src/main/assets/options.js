@@ -293,7 +293,8 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
-  { v: '3.10', d: '2026-12-28', say: 'The farm back in view, a cleaner cover for your emails, and fewer words.', L: [   // his words, 28 Dec: "do a UI polishing pass ... excess wording ... missing conveniences"; the art "kinda covered up by the UI"; "remove the border line box ... and remove the giant open button"
+  { v: '3.10', d: '2026-12-28', say: 'More to pick from on Home, the farm back in view, and a cleaner cover for your emails.', L: [   // his words, 28 Dec: "do a UI polishing pass ... excess wording ... missing conveniences"; the art "kinda covered up by the UI"; "remove the border line box ... and remove the giant open button"
+    { pic: 'horse', h: 'Up to eight picks on Home', p: 'It was two or three. They take turns: a new mix each morning and after the nap, with an event early on when one fits.', go: 'today', at: '#deck' },   // "it only ever shows two "events" or ideas or the library as ideas, surely there are more available"
     { pic: 'make', h: 'The farm, back in view', p: 'The whole farmhouse stands above the curved line now, in the app and on the widget. It was hidden up to its roof.', go: 'today', at: '#view .gr' },
     { pic: 'storytime', h: 'A cleaner cover for your emails', p: 'On the widget: no box, no Open button. Tap anywhere on it.', go: 'wtaps', at: '#panel [data-opt=wshut]', w: 'his' },
     { pic: 'trip', h: 'Pull down for the newest', p: 'From the top of any tab.', go: 'today', at: '.top [data-act=refresh]', w: 'his' },
