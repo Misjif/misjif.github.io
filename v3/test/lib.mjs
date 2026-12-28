@@ -1,6 +1,12 @@
 // What the phone test and the looks share: the emulated phone through adb, and a look into the page (test build only). With FAKE=<file>
 // that file stands in for the phone (a browser on this computer), to try the steps that live in the page before a run on Android.
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs';
+// 3.8: THE PINNED CLOCK. phone.sh sets the phone to 9:30 in the morning, Lexington time, on the coming Thursday, and says how far that is
+// from this computer's clock (FE_CLOCK_OFF, in ms). The stand-in sites (mock.mjs) and this side of the test go by the same clock, so every
+// run sees the same hour and weekday: no quiet hours, no midnight, always a Thursday. CLOCK.off is 0 again once the phone has its own time
+// back (before the restart, test/clock.sh)
+export const CLOCK = { off: Number(process.env.FE_CLOCK_OFF) || 0 };
+if (CLOCK.off) { const D0 = Date, now0 = D0.now; globalThis.Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(now0() + CLOCK.off); } static now() { return now0() + CLOCK.off; } }; }
 export const OUT = process.env.OUT ?? 'out', PKG = 'app.blackmoor.familyevents', MAIN = PKG + '/.MainActivity', LAB = PKG + '/.WidgetLab', BASE = 'http://127.0.0.1:9334';
 const fake = process.env.FAKE ? await import(process.env.FAKE) : null;
 export const FAKE = !!fake;

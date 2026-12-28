@@ -3,7 +3,7 @@
 import http from 'node:http'; import zlib from 'node:zlib';
 const DAY = 86400000, pad = n => String(n).padStart(2, '0');
 const lex = ms => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }).formatToParts(new Date(ms))) p[type] = value; return p; };
-const t0 = Date.now(), days = Array.from({ length: 45 }, (_, i) => { const p = lex(t0 + i * DAY); return { i, m: +p.month, d: +p.day, y: +p.year, wd: p.weekday, iso: p.year + '-' + pad(p.month) + '-' + pad(p.day) }; });
+const t0 = Date.now() + (Number(process.env.FE_CLOCK_OFF) || 0), days = Array.from({ length: 45 }, (_, i) => { const p = lex(t0 + i * DAY); return { i, m: +p.month, d: +p.day, y: +p.year, wd: p.weekday, iso: p.year + '-' + pad(p.month) + '-' + pad(p.day) }; });   // 3.8: from the phone's pinned clock (phone.sh), when it has one
 const us = x => pad(x.m) + '/' + pad(x.d) + '/' + x.y;
 // made-up events: [name, place, from minute or -1, to minute, free, days (offsets) ]
 const EVENTS = [

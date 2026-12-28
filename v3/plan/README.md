@@ -194,6 +194,8 @@ What that comes down to: **nothing gets lost, the artwork stays, it's easy to ta
 | `[look]` | Pictures of the widget, notifications and a few pages from the test phone, no checks |
 | `[only: words\|words]` | Only the phone test's steps whose names match. Never with `[sign]` |
 | `[sign]` | The real thing |
+| `[retest <commit>]` | Only the steps that failed in that commit's run, with the first start and the steps they lean on, if the app's code is the same. The rest count as they passed there, so with `[sign]` it can release. Anything unclear runs the whole test |
+| `[tested <commit>]` | With `[sign]`: that commit's passed test counts, if the code is the same |
 | `[her phone]` | With `[sign]`: her iPhone app moves to this version too. **Only when he says** |
 
 Never push `PLAN.md`, a README or this folder in the same push as a `[sign]` commit. Builds wait for each other, and only the newest waiting one is kept, so don't push twice while one is waiting.

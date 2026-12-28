@@ -14,7 +14,7 @@ concurrency:
 jobs:
   app:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 110   # 3.8: a run whose phone clock can't be pinned may first wait out midnight (test/phone.sh)
     defaults:
       run:
         working-directory: v3
@@ -86,6 +86,8 @@ jobs:
         run: |
           rm -rf /tmp/res && mkdir -p /tmp/res && cp -r out/build /tmp/res/ && cd /tmp/res && { date -u; echo "$GITHUB_SHA"; } > when.txt
           git init -q -b family-events-android-3-out . && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 3.8: the earlier runs' results (runs/<commit>.txt, the last 15) come along, for [retest <commit>] (test/phone.sh)
+          git fetch -q --depth=1 "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" family-events-android-3-out 2> /dev/null && git checkout -q FETCH_HEAD -- runs 2> /dev/null || true
           git add -A && git commit -q -m "Build of $GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" family-events-android-3-out
 
@@ -152,12 +154,14 @@ jobs:
               && git push -q origin main && cd "$GITHUB_WORKSPACE/v3" && echo "e/ on main" | tee -a out/phone/e.txt && exit 0
             cd "$GITHUB_WORKSPACE/v3"; sleep 20; done; exit 1
 
-      - name: Phone results to the branch family-events-android-3-out
+      - name: Phone results to the branch family-events-android-3-out (3.8, and this run's test.txt under runs/, the last 15 kept, for [retest <commit>])
         if: always()
         run: |
           [ -d out/phone ] || exit 0
           for i in 1 2 3; do   # GitHub sometimes doesn't answer: wait and try again
             rm -rf /tmp/res2 && git clone -q --depth 1 -b family-events-android-3-out "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" /tmp/res2 && cp -r out/phone /tmp/res2/ && cd /tmp/res2 \
+              && { [ ! -s phone/test.txt ] || { mkdir -p runs && cp phone/test.txt "runs/$GITHUB_SHA.txt" && { grep -v -x "$GITHUB_SHA" runs/list.txt 2> /dev/null; echo "$GITHUB_SHA"; } | tail -15 > runs/l && mv runs/l runs/list.txt \
+                   && for f in runs/*.txt; do b=${f#runs/}; b=${b%.txt}; [ "$b" = list ] || grep -q -x "$b" runs/list.txt || rm -f "$f"; done; }; } \
               && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
               && git add -A && git commit -q -m "Phone test of $GITHUB_SHA" && git push -q origin family-events-android-3-out && exit 0
             cd /; sleep 30; done; exit 1
