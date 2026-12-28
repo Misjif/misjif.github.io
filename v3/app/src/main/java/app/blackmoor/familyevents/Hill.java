@@ -27,7 +27,7 @@ import java.util.Map;
  *  day as a line, 7 AM to 7 PM: what's planned, the nap, her shift, and now. The widget can't draw, so this makes the picture; the same
  *  one is kept while nothing on it has changed. */
 final class Hill {
-    static final int INK = 0xFFF5F6FB, SOFT = 0xFFB4BACE, NAP = 0xFFB9ADFA, WORK = 0xFFDDA577, NEED = 0xFFFFA98C, YES = 0xFF8CE5BD, GOLD = 0xFFFFC34D;
+    static final int INK = 0xFFF5F6FB, SOFT = 0xFFB4BACE, NAP = 0xFFB9ADFA, WORK = 0xFFC19469, NEED = 0xFFFFA98C, YES = 0xFF8CE5BD, GOLD = 0xFFFFC34D;   // the app's Dark colors (app.css); 3.9: her shift a step darker than coral
     private static final int A = 420, B = 1140;   // 7 AM to 7 PM
     private static final Map<String, Bitmap> KEPT = new LinkedHashMap<String, Bitmap>(8, .75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> e) { return size() > 5; } };
 

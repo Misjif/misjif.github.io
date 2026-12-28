@@ -81,7 +81,7 @@ const forWho = ({ ages = '', tots = false, hard = '', act: [n, why] = [0, ''], m
 
 // THE WEATHER, where it matters: "42° and partly sunny", a tap from the hours around it
 const wxWord = w => { const dark = w.set > 0 && w.h * 60 > w.set; return dark && w.sky === 'partly' ? 'partly cloudy' : D.SKYWORD[w.sky].toLowerCase(); };
-const wxLink = (w, day, m, io) => U.a(esc(deg(w.t) + (Math.abs(w.a - w.t) >= 3.5 ? ', feels like ' + deg(w.a) : (['rain', 'snow', 'drizzle', 'storm'].includes(w.sky) ? ' with ' : ' and ') + wxWord(w))), 'wxp', { d: day, m, x: io });
+const wxLink = (w, day, m, io) => U.a(esc(deg(w.t) + (Math.abs(w.a - w.t) >= 3.5 ? ', feels like ' + deg(w.a) : (['rain', 'snow', 'drizzle', 'storm'].includes(w.sky) ? ' with ' : ' and ') + wxWord(w))), 'wxp', { d: day, m, x: io }, 'why');   // 3.9: a tap that says why has a dotted line (app.css, .a.why)
 const wxLine = (v, m, { out = false, car = false } = {}) => {
   const w = D.weatherAt({ day: v.day, start: m }, S.wx), io = car ? 'car' : out ? 'out' : 'in';
   if (!w) return v.day - today() > 15 ? 'It’s too early for a forecast.' : S.loading ? 'Getting the forecast.' : 'No forecast yet.';
@@ -159,7 +159,7 @@ PANELS.crowd = ({ t: k, id, d, m }) => {
   if (base.length) h += '<p class="para" style="margin-top:16px">' + whySay(base) + '</p>';
   if (up.length) h += '<p class="lab">What makes it busier</p><p class="para">' + whySay(up) + '</p>';
   if (dn.length) h += '<p class="lab">What helps</p><p class="para">' + whySay(dn) + '</p>';
-  if (r && r.start >= 0 && c.level >= 2 && r.day >= today()) h += '<p class="say" style="margin-top:20px">' + U.Y('Come by ' + hmS(r.start - (c.level === 3 ? 30 : 15)) + ',') + ' ' + (c.level === 3 ? 'half an hour early, or come late.' : 'fifteen minutes early.') + '</p>';
+  if (r && r.start >= 0 && c.level >= 2 && r.day >= today()) h += '<p class="say" style="margin-top:20px">' + U.B('Come by ' + hmS(r.start - (c.level === 3 ? 30 : 15)) + ',') + ' ' + (c.level === 3 ? 'half an hour early, or come late.' : 'fifteen minutes early.') + '</p>';
   return h + closeRow();
 };
 PANELS.wx = ({ d, m, x }) => {

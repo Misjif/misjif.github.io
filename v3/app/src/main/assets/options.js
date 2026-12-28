@@ -220,7 +220,7 @@ if (!BG) {
 const kidSay = ([a, b]) => (little() ? 'Naps ' + span0(a, b) + ', and in bed by ' + hmN(BED()) + '.' : 'In bed by ' + hmN(BED()) + '.');
 const kidHill = (v, say = kidSay(v)) => {
   const [a, b] = v, H = tallH(288), sag = 30, W = gW(), C = hillOf(H, sag, W), e = gE() - 22, top = H - 38 - 22, kid = little(), z = textZoom(), wide = 60 * z, xa = gX(a), xb = gX(b), sh = Math.max(0, wide - (xb - xa)) / 2, bub = (m, x, c) => '<span class="hb ' + c + '" style="left:' + f1(Math.max(wide / 2 + 6, Math.min(W - wide / 2 - 6, x))) + 'px;top:' + f1(C.y(gX(m)) - 34 - 20 * z) + 'px">' + hm0(m) + '</span>';
-  const g = skyHead(kidName() || 'Your little one', esc(say), { H, sag, S: kid ? [[a, b, 'nap']] : [], marks: [...(kid ? [[(a + b) / 2, 'Nap', 'c', 'z', 9]] : []), [G7, D.hm(G7).replace(':00', ''), 'l', '', 3], [Math.min(G19, BED()), 'Bed ' + hmB(BED()), 'r', '', 4]] });
+  const g = skyHead(kidName() || 'Your little one', esc(say), { H, sag, S: kid ? [[a, b, 'nap']] : [], marks: [...(kid ? [[(a + b) / 2, 'Nap', 'c', 'z', 9]] : []), [G7, D.hm(G7).replace(':00', ''), 'l', '', 3], [Math.min(G19, BED()), 'Bed ' + hmB(BED()), 'r', 'z', 4]] });
   return { art: g.art, html: !kid ? g.html : '<div class="hdrag">' + g.html + bub(a, xa - sh, 'h0') + bub(b, xb + sh, 'h1') + '<div class="slide naph" style="left:' + e + 'px;right:' + e + 'px;top:' + f1(top) + 'px">' + [['sa', a, 'Nap starts'], ['sb', b, 'Nap ends']].map(([c, m, l]) => '<input type="range" class="' + c + '" min="' + G7 + '" max="' + G19 + '" step="5" value="' + m + '" aria-label="' + l + '" aria-valuetext="' + D.hm(m) + '">').join('') + [['ea', a], ['eb', b]].map(([k, m]) => '<em class="' + k + '" style="left:' + f1(gX(m) - e) + 'px;top:' + f1(C.y(gX(m)) - top - 11) + 'px"></em>').join('') + '</div></div>' };
 };
 if (!BG) {   // under the finger only the drawing changes, so the drag goes on; it's kept when the finger lifts, with a way back
@@ -293,6 +293,10 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.9', d: '2026-12-28', say: 'Colors that mean one thing each, and underlines you can see.', L: [   // his words, 28 Dec: "make the color changes and underline changes as advised by the experts" (v3/plan/11-color-and-type.md)
+    { pic: 'make', h: 'Colors that mean one thing each', p: 'Coral only when something needs you: do it today, it won’t work, or something broke. Green only for good news. What’s past is a lighter gray that still reads.', go: 'plan', at: '#view .wd', w: 'his' },
+    { pic: 'storytime', h: 'Underlines you can see', p: 'Every word you can tap is underlined, and the line grows with your text size. A dotted line means a tap tells you why: the weather, or how busy it gets.', go: 'event', at: '#panel ol.th', w: 'his' },
+  ] },
   { v: '3.8', d: '2026-12-28', say: 'Plan a day, any day you pick, and the app says what happened if it ever has trouble starting.', L: [   // his words, 28 Dec: "Change Plan my Saturday to be able to be any day of the week"
     { pic: 'holiday', h: 'Plan a day', p: 'Any day this week, not only Saturday. Pick it at the top, and only what really works that day comes up: open, outside her shift, around the nap.', go: 'today', at: '#view [data-act=mysat]', w: 'his' },
     { pic: 'drive', h: 'How it started', p: 'If the app ever has trouble starting, it opens anyway and says what happened, in About. Copy for Claude gives me the details.', go: 'about', at: '#panel [data-act=started]', w: 'his' },   // 28 Dec: "3.6 doesn't boot or is extremely slow"

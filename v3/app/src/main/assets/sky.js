@@ -50,6 +50,15 @@ const moonSvg = () => { const id = 'mlit' + (++moonN); return '<svg viewBox="0 0
 // the farm at one time of day, standing still, its ridge at a height you say: the top of a page that isn't about one day
 const sceneSky = (H, ridge = .62, phase = 'dusk', kind = 'partly') => { const W = gW(), w = Math.max(W * 1.06, H * 1.12), h = w / 1.12; return '<img src="sky/' + skyFile(phase, kind) + '.webp" alt="" style="position:absolute;max-width:none;left:' + f1(-(w - W) / 2) + 'px;top:' + f1(Math.min(0, H * ridge - .7 * h)) + 'px;width:' + f1(w) + 'px;height:' + f1(h) + 'px">'; };
 let skyT = 0;
+// 3.9: the real sun never glares behind the words at the top of a page (from 10 to 3 on a clear day it sat behind "Feels like…", 2.7 to 1 at
+// worst): there it's drawn veiled, as through cloud, and it stays where it really is. Its bright ring reaches about 24 px from its middle;
+// 40 px from the words it still reads at 6 to 1, so it's left alone
+const sunBehind = (p, el) => {
+  const hh = p.closest('.gr')?.querySelector('.hh'); if (!hh || el.hidden) return false;
+  const b = p.getBoundingClientRect(), x = b.left + (parseFloat(el.style.left) || 0), y = b.top + (parseFloat(el.style.top) || 0), w = document.createTreeWalker(hh, NodeFilter.SHOW_TEXT), g = document.createRange();
+  for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; g.selectNodeContents(n); for (const q of g.getClientRects()) if (Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)) < 24) return true; }
+  return false;
+};
 const skyTick = (snap = false) => {
   clearTimeout(skyT);
   const p = BG ? null : (SHEET.hidden ? VIEW : PANEL).querySelector('.psky:not(.wgp .psky, .naps .psky)'); if (!p) return;   // 3.1: Settings has a sky, too
@@ -57,7 +66,7 @@ const skyTick = (snap = false) => {
   if (cel) cel.style.height = Math.max(0, b.hy).toFixed(1) + 'px';
   const top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0) + 22;
   const put = (el, q) => { if (!el) return; const { x, y } = skyXY(b, q, top); if (snap) el.style.transition = 'none'; el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; el.hidden = q.alt < -3 * RAD; if (snap) { void el.offsetWidth; el.style.transition = ''; } };
-  put(p.querySelector('.sun'), o.sun);
+  const sun = p.querySelector('.sun'); put(sun, o.sun); sun?.classList.toggle('behind', sunBehind(p, sun));
   const mo = p.querySelector('.moon'); put(mo, o.moon);
   const lit = mo?.querySelector('.lit'); if (lit) { lit.setAttribute('d', moonLit(o.moon.k)); lit.setAttribute('transform', 'rotate(' + (-o.moon.tilt / RAD - 90).toFixed(1) + ' 96 96)'); }
   if (isNow && !document.hidden) skyT = setTimeout(skyTick, 15000);

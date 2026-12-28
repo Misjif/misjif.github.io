@@ -51,7 +51,7 @@ const askStopOf = r => {
   const mineQ = a.by === P.me().id, nm = mineQ ? a.rname || askName() || 'They' : a.name || askName() || 'They', at = a.state === 'asked' ? a.at : a.rat || a.at, d = D.dayOf(at || now()), base = { at: -7, t: hm0(D.clockOf(at || now())), t2: d === today() ? (r.day === today() ? '' : 'today') : esc(monDay(d)), i: '<b class="who">' + esc(nm.charAt(0).toUpperCase()) + '</b>', c: 'far' };
   if (!mineQ) return a.state === 'asked' || S.askEdit === r.id ? { ...base, h: '“Want to go?”', p: 'Say yes, and it’s in both your plans.' } : { ...base, h: a.state === 'yes' ? 'You said yes' : a.state === 'no' ? 'You said no' : 'You wrote “' + esc(a.reply) + '”', p: U.a('Change your answer', 'achange', { id: r.id }) };
   if (a.state === 'asked') return { ...base, h: 'Waiting for ' + esc(nm), p: 'You asked. ' + U.a('Take it back', 'adrop', { id: r.id }) };
-  return { ...base, h: a.state === 'said' ? '“' + esc(a.reply) + '”' : esc(nm) + ' said ' + (a.state === 'yes' ? U.Y('yes') : U.N('no')), p: esc('From ' + nm + ', ' + agoWords(at) + '.') + ' ' + U.a('Ask again', 'ask', { id: r.id }) };
+  return { ...base, h: a.state === 'said' ? '“' + esc(a.reply) + '”' : esc(nm) + ' said ' + (a.state === 'yes' ? U.Y('yes') : U.B('no')), p: esc('From ' + nm + ', ' + agoWords(at) + '.') + ' ' + U.a('Ask again', 'ask', { id: r.id }) };
 };
 const askOpen = r => { const a = P?.ready && P.paired() ? askOf(r.id) : null; return a && a.by !== P.me().id && (a.state === 'asked' || S.askEdit === r.id) ? a : null; };
 
@@ -111,7 +111,7 @@ const sheetView = id => {
     if (r.start >= 0) { L.push(...calStopsOf(v, r.title), ...napStopsOf(v)); put(leaveStopOf(v, { out, car, planned: going })); if (v.set > v.lv - 20 && v.set < v.hm && (out || car || LIGHTWORDS.test(r.title))) put({ at: v.set, t: hm0(v.set), i: 'sunset', h: 'Sunset', p: tips('dark') || (car || LIGHTWORDS.test(r.title) ? 'Fully dark about ' + esc(hmB(v.set + 30)) + '.' : '') }); put(homeStopOf(v)); }
     else if (v.fit.s === 'clash') L.push(...calStopsOf(v, r.title));
   }
-  const place = kn ? kn.where.split(',')[0] : r.place, crowdy = r.start >= 0 && !v.over ? U.a(cap(CROWDSAY[c.level]), 'crowdp', { k: 'ev', id: r.id, d: r.day }) + (c.level === 2 ? ', so be a little early.' : c.level === 3 ? ', so come early, or late.' : '.') : U.a(cap(CROWDSAY[c.level]), 'crowdp', { k: 'ev', id: r.id, d: r.day }) + '.';
+  const place = kn ? kn.where.split(',')[0] : r.place, crowdy = r.start >= 0 && !v.over ? U.a(cap(CROWDSAY[c.level]), 'crowdp', { k: 'ev', id: r.id, d: r.day }, 'why') + (c.level === 2 ? ', so be a little early.' : c.level === 3 ? ', so come early, or late.' : '.') : U.a(cap(CROWDSAY[c.level]), 'crowdp', { k: 'ev', id: r.id, d: r.day }, 'why') + '.';
   const street = streetSay(r), arrive = r.start < 0 ? 599 : v.on ? v.s - 1 : v.lv + v.dr + (v.acc?.lot ? v.acc.park + v.acc.walk : 0);   // 3.6: at the door, parked and walked in
   if (!r.stops?.length && place) put({ at: Math.min(arrive, v.s - .5) + .1, t: r.start < 0 || v.over || v.on ? '' : hm0(arrive), i: 'pin', h: U.a(esc(place), 'wherep', { id: r.id }), p: [street ? esc(dotted(street)) : '', r.town && !street.includes(r.town) ? 'In ' + esc(r.town) + '.' : '', tips('go', place + ' ' + street + ' go in at the'), crowdy].filter(Boolean).join(' ') });
   if (T) L.push(...T.L);

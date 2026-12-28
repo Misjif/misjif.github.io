@@ -38,6 +38,7 @@ The app is about 1.4 MB of its own code, roughly three novels, and this plan and
 | 8 | [**Everything else still open**](8-everything-else.md) | Her iPhone app, Gmail's registration, the two phones together, paintings, any town, small things, facts to check | When each is ready |
 | 9 | [**How we got here**](9-how-we-got-here.md) | The four looks before 3.0, why each was drawn, and what 3.0 kept | Done |
 | 10 | [**Parking, baked in**](10-parking.md) | Where to park is part of every plan, with a source behind each fact; his own spots; leave at another time | 3.6 |
+| 11 | [**Color and type**](11-color-and-type.md) | Colors that mean one thing each, underlines you can see, and when to use bold, from what the experts advise | 3.9 |
 
 All 178 pictures, with what each shows: [**pictures**](pictures/README.md).
 

@@ -133,7 +133,7 @@ const outingView = () => {
   const dress = cold ? 'Coats, hats and shoes' : kid ? 'Shoes on, a fresh diaper' : 'Shoes on', inMin = m => 'In ' + (m < 20 ? plur(m, 'minute') : durSay(m)) + '.', live = phase === 'before' && isT && lv != null && c < lv + 1;
   // what it says at the top
   let h, say;
-  if (phase === 'done') { h = pl.left || c >= end ? 'All done' : ''; say = pl.score != null ? U.Y('You gave it ' + pl.score + ' of 10.') + ' The picks learn from it.' : 'However it went, going counts.'; }
+  if (phase === 'done') { h = pl.left || c >= end ? 'All done' : ''; say = pl.score != null ? U.B('You gave it ' + pl.score + ' of 10.') + ' The picks learn from it.' : 'However it went, going counts.'; }
   else if (phase === 'before') {
     h = !isT ? (lv != null ? 'Leave at ' + hmS(lv) : 'Any time') : lv == null ? 'Any time today' : live ? leaveHead(D.msOf(t, lv)) : 'Time to leave';
     const p1 = !left ? U.Y('Everything’s packed.') : got ? 'You’ve packed ' + nw(got) + ' of ' + nw(pack.length) + ' things.' : U.N(cap(plur(left, 'thing'))) + ' to pack.', nx = isT && lv != null ? (dressAt > c && !pl.steps?.dress ? U.B((cold ? 'Coats are' : 'Shoes are') + ' next,') + ' at ' + hm0(dressAt) + '.' : c < lv ? 'Then out the door.' : 'You’d be there by ' + U.B(hmS(Math.max(by, c + dr))) + '.') : isT ? 'Go when it suits the nap.' : esc(dayAtSay(pl.day) + (to ? ', ' + (dr >= 55 ? durNum(dr) : dr + ' minutes') + ' away.' : '.'));
@@ -313,7 +313,7 @@ const watchPlans = async () => {
 const herNow = () => { const t = today(), c = clock(); return (S.rplans ?? []).filter(p => p.day === t && !p.st.done && (p.start < 0 ? c < 1080 : c < (p.end > p.start ? p.end : p.start + 60))).sort((a, b) => a.start - b.start)[0] ?? null; };
 const herEvent = p => S.events.find(r => r.day === p.day && p.id === planIdOf('ev', r.id, r.day)) ?? null;
 const herLead = p => {
-  const r = herEvent(p), v = r && p.start >= 0 ? visitOf({ r }) : null, who = p.own ? (mine(p) ? U.Y('You’ve got this one.') : U.Y(esc(p.own.name || partner() || 'He') + '’s got this one.')) : 'Nobody’s got this one yet.';
+  const r = herEvent(p), v = r && p.start >= 0 ? visitOf({ r }) : null, who = p.own ? (mine(p) ? U.B('You’ve got this one.') : U.B((p.own.name || partner() || 'He') + '’s got this one.')) : 'Nobody’s got this one yet.';
   return lead({ k: 'Next, ' + esc(nameShort(p.title)), deck: solo(r ? artOf(r) : artOfPlan(p), r ? photoOf(r) : '', r ? U.act('open', { id: r.id }) : ' disabled', p.title + (r ? ', opens its page' : '')), h: p.start >= 0 ? (clock() >= p.start ? 'On now, until ' + hmS(p.end > p.start ? p.end : p.start + 60) : 'Today at ' + hmS(p.start)) : 'Any time today', say: (v && clock() < v.lv ? 'Leave at ' + U.B(hmS(v.lv)) + '. ' : '') + who,
     btns: (r ? U.btn('Directions', 'dir', { id: r.id }, { i: 'go', em: minsShort(minsToEv(r)) }) : '') + (p.own ? (mine(p) ? U.btn('Hand it back', 'claim', { p: p.id }) : '') : U.gold('I’ve got this', 'claim', { p: p.id }, { i: 'check' })) });
 };

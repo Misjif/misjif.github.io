@@ -30,6 +30,24 @@ Inter for reading, Inter Display (the same letters, drawn for large sizes) for h
 (The number in the middle of the dial is 40.) Numbers in a column are tabular. Lines break where the sentence does (`text-wrap`). Bigger
 text in the phone's settings makes everything bigger, and the columns give way before the words do.
 
+Why each rule below, with its sources: [`plan/11-color-and-type.md`](plan/11-color-and-type.md) (3.9).
+
+### Bold, italics, capitals
+- **Bold is for the one phrase a sentence is about:** the answer first ("You can make it,"), or a key fact ("Closed Mondays."). One bold or
+  colored lead a sentence. Bold is semibold, 600. Never bold to sound stronger.
+- **A list row's key words** (its time) are ink at 500 (`.kw`): between its name and the rest, without a color.
+- **No italics,** anywhere (`em` and `i` are upright): on a screen, and more so with dyslexia, they're harder to read. A quote is in quotation marks.
+- **No ALL CAPS** for reading, and **sentence case** for everything the app writes. Inter keeps its own spacing: a little tighter as it grows.
+- **No strikethrough** (screen readers don't say it): say what changed in words.
+- **A search match is bold ink,** never a color and never a box.
+
+### Underlines
+- **Underlined means you can tap it, and nothing else is ever underlined.** Every tap in a sentence has its line, the temperature too.
+- **Solid** when a tap goes somewhere or does something; **dotted** (`.a.why`) when it says why: the weather, the crowd.
+- The line grows with the text: `max(1px, .07em)` thick and `.26em` below (dotted `max(1.5px, .1em)`, `.3em`), in mute. Where it's the only
+  sign, it's 3 to 1 or more against the page: Find's sentence is ink at 42% (Light 65%), coral 62% (78%), mint 50% (78%).
+- Focus is a 2 px ring in ink; on a painting it's white, with a dark halo.
+
 ## Space
 One left edge, 24. Columns: 56 for the time, 40 for the line, the rest for words. 44 between sections, 16 to 24 inside one. Everything
 you can press is at least 44 tall.
@@ -60,16 +78,30 @@ In oklch the same step looks the same in every hue. Page .17 to .26, a panel .27
 white at 22%, a hairline 10%. Grays carry a little of the page's hue; a neutral gray next to a tinted page looks dirty.
 
 ### Color with a meaning, used only for it, always beside words
-| Color | Dark | Light | Means |
-|---|---|---|---|
-| mint `--yes` | #8CE5BD | #07704A | it works: you'll make it, it fits, it's free that hour |
-| coral `--need` | #FFA98C | #B23A0B | it needs you: now, book today, a clash |
-| violet `--nap` | #B9ADFA | #6450C8 | sleep: the nap, bedtime |
-| tan `--work` | #DDA577 | #94530F | her shift |
-| gold `--gold` | #FFC34D | #FFC34D | the one main button, and a star that's on |
+Each color has one job, and it's always bold and said in words too (color-blind eyes, a phone in the sun).
 
-On dark they are pale and a little washed, because strong colors buzz on a dark page; on light they are deep. All are at least 4.5 to 1
-against their page, and never carry the message alone (color-blind eyes, a phone in the sun).
+| Color | Dark | Light | Means, and only this |
+|---|---|---|---|
+| mint `--yes` | #8CE5BD | #006742 | good news: it works, it fits, you'll make it, it's done, it's on, a yes |
+| coral `--need` | #FFA98C | #A83000 | it needs you: do it now or by a deadline; this won't work; something broke or will be lost (every second tap) |
+| violet `--nap` | #B9ADFA | #5C47BE | sleep: the nap, bedtime |
+| tan `--work` | #C19469 | #562B02 | her shift, wherever it's said |
+| gold `--gold` | #FFC34D | #FFC34D (a star that's on: #A06C00) | the one main button, and a star that's on |
+
+- **Plain facts are bold ink,** never a meaning color: "Closed Mondays", "Anna said no", the time to leave, "You gave it 8 of 10".
+- **Color only on what differs.** In a list, the rows that work are ink; only a row that won't work (or her shift) has a color. One colored
+  phrase a sentence: if two would be, the one that needs you. A stack of deadlines is coral once, the first with its dot. A name is never
+  colored. About a tenth of a screen in a meaning color is plenty.
+- **New, a search match, a time in a list** aren't news that something works: New is ink on the quiet fill, a match bold ink. A switch
+  that's on is mint, as on a phone.
+- **One coral for "needs you" dots:** the tab's, Settings' round button's and the line's are all `--need`.
+- **Past, off or paused is a step lighter in ink:** ink to soft, soft to mute, a meaning color to soft. Never see-through words; icons and
+  the line may fade. (Past days in a month are inactive, and may.)
+- **Tan sits a step darker than coral,** so the two differ for color-blind eyes too: lightness is what they go by.
+
+On dark they are pale and a little washed, because strong colors buzz on a dark page; on light they are deep, a step deeper than they
+need to be for the sun, and never on a fill. All are at least 4.5 to 1 against their page (Light, 5.3), and never carry the message alone.
+When the phone asks for more contrast, soft words come almost to ink.
 
 ### Light comes from above
 What stands up catches light on top and falls into shade below, as in the paintings:
@@ -85,7 +117,8 @@ What stands up catches light on top and falls into shade below, as in the painti
 ### Pictures
 Paintings are made at three times a phone's width (1344 px) and never enlarged. A painting is whole: it fades into the page at the
 bottom, and the words on it sit on its darkest part, with a soft veil under them so they stay readable over a cloud. In lists they are
-small, with rounded corners. Skies are deep at the top on purpose, so one light text color reads on every one. In each: warm lights
+small, with rounded corners. Skies are deep at the top on purpose, so one light text color reads on every one, and when the real sun
+sits behind the words at the top it's drawn veiled, as through cloud (3.9). In each: warm lights
 against a cool field, three depths of trees and hills (each paler and nearer the sky's color), and one thing to look at.
 
 The sky on Home moves: the sun and moon are where they really are over Lexington, clouds drift, rain falls, stars twinkle. When the phone

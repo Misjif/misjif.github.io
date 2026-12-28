@@ -30,7 +30,7 @@ const priceOfP = p => (p.cost === 0 ? 'Free' : /\$\s?\d/.test(p.costNote ?? '') 
 const LONGWD = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
 const hoursSay = (p, day) => IDS.weekText(p, day).split(/\n| · /).filter(Boolean).map(l => {
   const say = s => s.replace(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/g, m => LONGWD[m]).replace(/(day)–(?=\w+day)/g, '$1 to ').replace(/ – |–/g, ' to ').replace(/ & /g, ' and ');
-  let m = /^Closed (.+)$/.exec(l); if (m) return U.N('Closed ' + m[1].split(' & ').map(x => { const [a, b] = x.split('–').map(q => LONGWD[q]), W0 = Object.values(LONGWD); return !b ? a + 's' : (W0.indexOf(b) - W0.indexOf(a) + 7) % 7 === 1 ? a + 's and ' + b + 's' : a + ' to ' + b; }).join(' and ') + '.');
+  let m = /^Closed (.+)$/.exec(l); if (m) return U.B('Closed ' + m[1].split(' & ').map(x => { const [a, b] = x.split('–').map(q => LONGWD[q]), W0 = Object.values(LONGWD); return !b ? a + 's' : (W0.indexOf(b) - W0.indexOf(a) + 7) % 7 === 1 ? a + 's and ' + b + 's' : a + ' to ' + b; }).join(' and ') + '.');
   m = /^(In season: )?((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)(?:–(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat))?|Every day|\w+days only),? (.+)$/.exec(l); return m ? (m[1] ? 'In season, ' : '') + U.B(say(m[2]) + ',') + ' ' + esc(say(m[3])) + '.' : esc(dotted(l));
 }).join(' ');
 const PARTSAY = { 540: 'in the morning', 660: 'late in the morning', 780: 'early in the afternoon', 900: 'in the middle of the afternoon', 1020: 'late in the afternoon', 1140: 'in the evening' };
@@ -84,7 +84,7 @@ const ideaSheet = id => {
   const tipsK = placeKnow(p).filter(x => !(p.time && /^plan (about|on) \d/i.test(x.s))), said = new Set(), [what1, what2] = leadOf(p.what), take = g => tipsK.filter(x => g.includes(x.g) && !said.has(x.s)).map(x => { said.add(x.s); return esc(dotted(x.s)); }).join(' ');
   const L = [], put = x => { if (x) L.push(x); }, street = where.a.replace(/,?\s*KY,?\s*\d{5}(-\d{4})?$/i, '').replace(/,\s*Lexington$/i, '').replace(p.n + ', ', '');
   const [an, awhy] = p.act ?? [2, 'On your feet'], who = forWho({ ages: p.ages, tots: p.tots, hard, act: [an, awhy] }), c = sw.k === 'shut' ? null : IDS.crowdOf(p, day, v ? v.s + 30 : 660, S.wx), hrs = c ? placeHours(p, day, false, v) : '', HO = c ? placeHoursOf(p, day) : [], qm = HO.length ? HO.reduce((a, b) => (b.s < a.s ? b : a)).m : null;
-  const crowdy = c ? U.a(cap(CROWDSAY[c.level]) + ' then' + (hrs && qm != null && v && (qm + 60 <= v.s || qm >= v.e) ? ', quietest at ' + hmB(qm) : ''), 'crowdp', { k: 'idea', id: p.id, d: day, m: v ? v.s + 30 : 660 }) + '.' : '';
+  const crowdy = c ? U.a(cap(CROWDSAY[c.level]) + ' then' + (hrs && qm != null && v && (qm + 60 <= v.s || qm >= v.e) ? ', quietest at ' + hmB(qm) : ''), 'crowdp', { k: 'idea', id: p.id, d: day, m: v ? v.s + 30 : 660 }, 'why') + '.' : '';
   put(lastStop('i|' + p.id));
   if (going) L.push(...planStopsOf(plan, 'idea', p.id, e)); else if (!WEB && sw.k !== 'shut') { const b = bookStopOf('idea', p.id, e, null); if (b && (bookAsked('idea', p.id, e) || v)) put(b); }
   if (plan?.maybe) put(rsvpStopOf(plan)); else if (off) put(offStopOf(off));   // 3.7: a maybe's three words; one called off says so
