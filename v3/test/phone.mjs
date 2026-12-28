@@ -417,7 +417,10 @@ await step('the weekly check-in and this weekend', async () => {
   const set = +sh('dumpsys alarm | grep -c "familyevents.NUDGE" || true'); yes('the nudges are set with Android’s alarms: ' + set, set >= 1);
   const sat = await js('(() => { const t = D.dayOf(Date.now()), w = D.partsOf(t).weekday; return w === 6 ? t : t + 6 - w; })()');
   await js(`FamilyAndroid.nudges(JSON.stringify([{ k: 'test-wk', at: Date.now() + 5000, title: 'This weekend is open', text: 'Plan something, or keep it empty on purpose.', page: 'weekend', rest: ${sat} }]))`);
-  await key('HOME', 1000); await wait(9000); sh('cmd statusbar expand-notifications'); await wait(1500);
+  // 3.7: its alarm is an ordinary one, which Android may hold back a little: wait for the notification itself, up to a minute and a half
+  await key('HOME', 1000); let up = false; for (let i = 0; i < 30 && !(up = /This weekend is open/.test(sh('dumpsys notification --noredact | grep -E "android.title=" || true'))); i++) await wait(3000);
+  if (!up) console.log('   (no notification: ' + sh(`run-as ${PKG} cat shared_prefs/nudges.xml 2>/dev/null | grep -E "quiet|last|posted" || true`).replace(/\s+/g, ' ').slice(0, 300) + ')');
+  sh('cmd statusbar expand-notifications'); await wait(1500);
   let xml = ui(); if (!find(xml, /^keep it empty$/i)) { const f = find(xml, /this weekend is open/i); if (f) { sh(`input swipe ${f.x} ${f.y} ${f.x} ${f.y + 400} 300`); await wait(1000); } }
   await shot('12i-nudge'); await tapWords(/^keep it empty$/i, 1500); sh('cmd statusbar collapse'); await wait(800);
   yes('the nudge is gone once it’s answered', !/this weekend is open/i.test(sh('dumpsys notification --noredact | grep -i "android.title=" || true')));
