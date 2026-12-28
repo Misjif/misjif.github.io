@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B1830">
+<title>Come with us</title>
+<meta property="og:title" content="Come with us">
+<meta property="og:description" content="An outing in Lexington">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Family Events">
+<meta property="og:image" content="https://misjif.github.io/family-events/e/pics/shows.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A painting of farm country, from Family Events">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../e.css">
+</head>
+<body>
+<!-- The page a shared event opens. Everything on it is inside the link, after the #: a browser never sends that part to the
+     server, so nothing is stored anywhere and GitHub never sees which event it is. 3.5: each painting has a copy of this page of its
+     own (e/party/ and so on, made by web/build.mjs), whose picture a text message shows; this one stays for the links sent before.
+     Everything the page uses is inside e/ (its fonts, paintings and skies), so it can be updated on its own -->
+<main id="page" aria-live="polite">
+  <noscript><p class="lost">This page needs JavaScript to show the event.</p></noscript>
+</main>
+<script src="../e.js"></script>
+</body>
+</html>
