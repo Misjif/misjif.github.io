@@ -87,12 +87,13 @@ const studio = () => { const d8 = x => x.iso.replace(/-/g, ''), sat = days.find(
   L.push('BEGIN:VEVENT', 'UID:dance@studio.test', 'DTSTART;TZID=America/New_York:' + d8(sat) + 'T090000', 'DTEND;TZID=America/New_York:' + d8(sat) + 'T094500', 'RRULE:FREQ=WEEKLY;COUNT=5', 'SUMMARY:Toddler Dance Party', 'LOCATION:Bluegrass Dance Studio\\, 55 W Main St\\, Lexington\\, KY 40507', 'DESCRIPTION:Music and movement for ages 1 to 4.', 'END:VEVENT');
   L.push('BEGIN:VEVENT', 'UID:trivia@studio.test', 'DTSTART;TZID=America/New_York:' + d8(days[2]) + 'T200000', 'SUMMARY:Adults Only Trivia Night', 'LOCATION:Bluegrass Dance Studio', 'END:VEVENT', 'END:VCALENDAR');
   return L.join('\r\n'); };
-// 2.12: OpenStreetMap's parking around a point: a private lot (the closest, left out), a free lot, a paid garage, a shop's lot, one too far
+// 2.12: OpenStreetMap's parking around a point: a private lot (the closest, left out), a free lot, a paid garage, a shop's lot, one too far.
+// 3.7: the garage is open around the clock, so a plan the step makes late in the evening (90 minutes on, then Running late) still has it
 const overpass = q => {
   const m = /around:\d+,([-\d.]+),([-\d.]+)/.exec(q); if (!m) return JSON.stringify({ elements: [] });   // 3.6: asked 900 m around (400 when that's too many)
   const la = +m[1], lo = +m[2], n = (id, dla, dlo, tags) => ({ type: 'node', id, lat: +(la + dla).toFixed(6), lon: +(lo + dlo).toFixed(6), tags: { amenity: 'parking', ...tags } });
   return JSON.stringify({ version: 0.6, elements: [n(1, .00005, 0, { access: 'private', name: 'Private Lot' }), n(2, .0011, 0, { name: 'Free Lot', fee: 'no', access: 'yes', opening_hours: '24/7' }),
-    { type: 'way', id: 3, center: { lat: la, lon: +(lo + .0034).toFixed(6) }, tags: { amenity: 'parking', parking: 'multi-storey', name: 'Test Garage', fee: 'yes', opening_hours: 'Mo-Su 06:00-23:30', capacity: '600' } },
+    { type: 'way', id: 3, center: { lat: la, lon: +(lo + .0034).toFixed(6) }, tags: { amenity: 'parking', parking: 'multi-storey', name: 'Test Garage', fee: 'yes', opening_hours: '24/7', capacity: '600' } },
     n(4, -.0007, 0, { access: 'customers', name: 'Store Lot' }), n(5, .02, 0, { name: 'Too Far' })] });
 };
 const seen = [];

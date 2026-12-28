@@ -52,6 +52,8 @@ const OPTS = [
   { id: 'cal', pg: 'you', h: 'Your calendar', p: 'To see what fits. It’s never sent', t: 'go', act: () => (S.calState === 'granted' ? 'calpick' : 'askcal'), v: () => (S.calState === 'granted' ? (calWrite() && String(A?.calName?.() ?? '').split('@')[0]) || 'Connected' : 'Not connected'), f: 'google nori schedule connect which wrong account', w: 'his' },
   { id: 'calput', pg: 'you', n: '3.1', h: 'Plans go in it', p: 'And come off when you’re not going', t: 'sw', get: () => S.prefs.calput !== false, set: on => { if (on) { delete S.prefs.calput; calTried.clear(); } else S.prefs.calput = false; }, f: 'calendar add entries google nori wrong', w: 'his', on: () => S.calState === 'granted' },
   { id: 'home', pg: 'you', h: 'Home', p: 'Where every drive starts', t: 'go', act: 'homeset', v: () => homeName() || 'Downtown', f: 'house address area town drive minutes far distance leave' },
+  { id: 'parkmax', pg: 'you', n: '3.7', h: 'Most I’ll pay to park', p: 'Spots that cost more aren’t suggested', t: 'go', act: 'parkmaxp', v: () => parkMaxSay(), f: 'parking price cost money cheap free paid garage lot spend budget limit dollars', w: 'his' },
+  { id: 'parkwalk', pg: 'you', n: '3.7', h: () => 'Longest walk with ' + kidOr(), p: 'From where you park', t: 'go', act: 'parkwalkp', v: () => parkWalk() + ' minutes', f: 'parking walk far distance stroller minutes little one', w: 'his', on: () => little() },
   { id: 'loc', pg: 'you', h: 'Location', p: 'To ask how it went, once you’ve left', t: 'go', act: 'locp', v: () => ({ granted: 'Outings only', fg: 'One more step' }[locState()] ?? 'Off'), f: 'gps where am i track place', w: 'his', on: () => locState() !== 'none' },
   { ...appD('gps'), id: 'gps', h: 'Directions', p: 'What they open in', f: 'maps waze google navigation drive app parking' },
   { ...appD('mail'), id: 'mail', h: 'Email opens in', p: 'A tap on one, on the widget', f: 'gmail outlook app inbox' },
@@ -260,7 +262,7 @@ const appTiles = () => { const t = wtapsNow(); return '<div class="apt">' + APPT
 const youView = () => {
   const c = S.calState === 'granted' ? (calWrite() && String(A?.calName?.() ?? '').split('@')[0]) || '' : '', say = (S.calState === 'granted' ? (c && c.length < 18 ? 'The ' + c + ' calendar, and drives' : 'Your calendar, and drives') : WEB ? 'Drives' : 'No calendar yet. Drives') + ' that start ' + (homeName() ? 'in ' + homeName() : 'downtown') + '.';
   const g = skyHead('You', esc(say), { scale: [0, 45], pts: [[1.6, 'ink'], [10, 'gh'], [20, 'gh'], [30, 'gh'], [43.4, 'gh']], marks: [[1.6, homeName() || 'Home', 'l', '', 9], [10, '10 min', 'c', '', 4], [20, '20', 'c', '', 3], [30, '30', 'c', '', 3], [43.4, '45', 'r', '', 2]] });
-  return U.page([g.html, '<div class="in" style="margin-top:26px">' + optRows(['cal', 'calput', 'home', 'loc']) + '</div>' + (WEB ? '' : U.sec('Your apps', '<p class="s" style="margin:-10px 0 18px">What things open in, here and on the widget.</p>' + appTiles())) + (undoList().length && !WEB ? '<div class="in" style="margin-top:36px">' + optRows(['undo']) + '</div>' : '')], { art: g.art });
+  return U.page([g.html, '<div class="in" style="margin-top:26px">' + optRows(['cal', 'calput', 'home', 'parkmax', 'parkwalk', 'loc']) + '</div>' + (WEB ? '' : U.sec('Your apps', '<p class="s" style="margin:-10px 0 18px">What things open in, here and on the widget.</p>' + appTiles())) + (undoList().length && !WEB ? '<div class="in" style="margin-top:36px">' + optRows(['undo']) + '</div>' : '')], { art: g.art });
 };
 
 // ---------- NOTIFICATIONS: on a day's line, where each one would turn up ----------
@@ -291,6 +293,11 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.7', d: '2026-12-27', say: 'Free or paid parking, what it costs, and when a closer spot is worth it.', L: [   // his words, 27 Dec: "the best/nearest/safest "Free" Parking suggestion, and the best/nearest/safest "Paid" parking suggestion"
+    { pic: 'trip', h: 'Free and Paid parking', p: 'Where to park shows the best free spot and the best paid one: the walk, what it costs for your visit, and any busy street on the way.', go: 'outing', at: '#panel [data-act=lots]', no: 'once you have a plan', w: 'his' },
+    { pic: 'shop', h: 'What you’re willing to spend', p: 'Set the most you’ll pay to park, or Free only. Spots that cost more aren’t suggested.', go: 'opt:parkmax', w: 'his' },
+    { pic: 'museum', h: 'Cost/benefit', p: 'When a closer spot costs more, the two side by side, and what each minute saved costs. Or tap Compare with… on any two.', go: 'outing', at: '#panel [data-act=lots]', no: 'once you have a plan', w: 'his' },
+  ] },
   { v: '3.6', d: '2026-12-27', say: 'Six things since 3.2. Everything you had is still here.', L: [   // 3.3 to 3.6 go out as one update
     { pic: 'trip', h: 'Parking, part of every plan', p: 'Where to park and the walk are on the plan, and the time to leave counts them.', go: 'outing', at: '#panel [data-act=lots]', no: 'once you have a plan', w: 'his' },
     { pic: 'shop', h: 'Your own parking spot', p: 'Paste a map link or the coordinates, or use where you are. It comes first next time.', go: 'outing', at: '#panel [data-act=lots]', no: 'once you have a plan', w: 'his' },

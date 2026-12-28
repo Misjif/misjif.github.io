@@ -118,8 +118,9 @@ const packShort = i => (i.k === 'pay' && /^Tickets/.test(i.t) ? 'Tickets' : PACK
 // 3.6: parking on the plan's line. The lot the plan keeps (his pick, or the app's when it's sure of it), else the closest on the map, said as
 // such; Where to park (tix.js, parkBody) has the rest
 const lotOf = pl => { const c = parkPickOf({ pl: { ...pl, lot: null } }); return { c, x: pl.lot ?? null, L: c.L, first: c.close ?? null, st: c.st }; };
-const lotSay = x => [x.walk != null ? cap(walkWords(x.walk)) + '.' : '', lotFee(x), x.across ? acrossSay(x.across) + '.' : ''].filter(Boolean).join(' ');
-const lotRows = (rows, d) => '<div class="lots">' + rows.map((y, i) => '<div><div><h3>' + esc(lotName(y)) + '</h3><p>' + y.say + '</p></div>' + (!d.p ? '' : y.kept ? '<button class="btn sm no y" ' + U.act('parkpick', { ...d, i }) + ' aria-pressed="true">' + ic('check') + '<span>Going here</span></button>' : U.sm('Park here', 'parkpick', { ...d, i }, { label: 'Park at ' + lotName(y) })) + '</div>').join('') + '</div>';
+// 3.7: what it costs this visit, what the walk crosses, and, from the map, attended, lit after dark, covered when rain is likely
+const lotSay = x => [x.walk != null ? cap(walkWords(x.walk)) + '.' : '', parkFeeSay(x), x.across ? acrossSay(x.across) + '.' : '', crossSay(x), x.sup ? 'Attended, says the map.' : '', x.dkl ? 'Lit, says the map.' : '', x.wtc ? 'Covered.' : ''].filter(Boolean).join(' ');
+const lotRows = (rows, d) => '<div class="lots">' + rows.map((y, i0) => { const i = y.ix ?? i0; return '<div><div><h3>' + esc(lotName(y)) + '</h3><p>' + y.say + '</p></div>' + (!d.p ? '' : y.kept ? '<button class="btn sm no y" ' + U.act('parkpick', { ...d, i }) + ' aria-pressed="true">' + ic('check') + '<span>Going here</span></button>' : U.sm('Park here', 'parkpick', { ...d, i }, { label: 'Park at ' + lotName(y) })) + '</div>'; }).join('') + '</div>';
 // everything about parking, a tap away before leaving, and on the line on the way
 const parkMore = pl => parkBody({ pl });
 const planWhere = pl => (pl.place && pl.src !== 'idea' && !pl.title.includes(shortPlace(pl.place)) ? shortPlace(pl.place) : '');   // where, when its name doesn't say so. A place's own is its part of town
@@ -220,7 +221,8 @@ if (!BG) {
 const OUT_ACTS = {
   oleave: b => { const pl = S.plans[b.dataset.p]; if (pl && !pl.gone && leaveAt(pl) != null) openPnl('leave', { p: pl.id }); },
   lvusual: b => { const pl = S.plans[b.dataset.p]; if (pl) lvUsual(pl); },   // 3.6: back to the app's own time, which follows parking again
-  lots: b => openPnl('lots', { p: b.dataset.p, id: b.dataset.id }), spotset: b => { openPnl('spot', { p: b.dataset.p }); setTimeout(() => $('#ospot')?.focus(), 260); }, outnote: b => openPnl('outnote', { p: b.dataset.p }),
+  // 3.7: lots resets a Compare chosen before, so it doesn't come back by itself
+  lots: b => { S.pcmp = null; openPnl('lots', { p: b.dataset.p, id: b.dataset.id }); }, spotset: b => { openPnl('spot', { p: b.dataset.p }); setTimeout(() => $('#ospot')?.focus(), 260); }, outnote: b => openPnl('outnote', { p: b.dataset.p }),
   packadd: () => { openPnl('packadd'); setTimeout(() => $('#packx')?.focus(), 260); }, packclear: () => { const pl = S.plans[S.out?.id]; if (!pl) return; delete pl.packX; pl.st = { ...pl.st, packed: packOf(pl).every(i => (pl.pack ?? []).includes(i.k)) }; savePlans(); paintSheet(); },
   packsave: () => { const pl = S.plans[S.out?.id], w = ($('#packx')?.value ?? '').trim().slice(0, 40); if (!pl || !w) { $('#packx')?.focus(); return; } pl.packX = [...(pl.packX ?? []), { k: 'x' + (now() % 1e8), t: cap(w) }].slice(-8); pl.st = { ...pl.st, packed: false }; savePlans(); closePnl(); paintSheet(); },
   ohome: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.left = now(); savePlans(); toast('Safe drive home'); if (pl.src === 'invite') { ACTS.odone(b); return; } paint(); },

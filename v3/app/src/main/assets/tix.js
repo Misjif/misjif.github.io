@@ -166,12 +166,16 @@ const PARKASK = { free: 5, little: 10 };
 // with its month ("in Dec 2026"), and after a year only as Paid; old: the month shows from that day on (a price expected to change)
 const PON = '2026-12-27', LXS = 'https://lexpark.org/rates-hours/', LXF = 'https://lexpark.org/find-parking/', LXP = '$3 for 30 minutes, $4 for an hour, $8 for 2 hours, up to $19 a day';
 const LXEV = 'events and evenings as posted', LXN = 'Open 24 hours. Card only during events.';
+// 3.7: THE PRICE FOR A VISIT, from the same pages: r.t, steps of [up to so many minutes, so many dollars]; r.each, [minutes, dollars] a step,
+// up to r.max; r.flat, one price. LEXPARK's garages: "First 30 minutes – $3", "30 minutes – 1 hour $4", "Up to 2 hours – $8", "Up to 3 hours
+// – $12", "Up to 4 hours – $16", "Over 4 hours – $19", "Daily Max – $19"
+const LXR = { t: [[30, 3], [60, 4], [120, 8], [180, 12], [240, 16], [1440, 19]] };
 const LX = {
-  short: { n: '350 West Short Garage', a: '350 West Short Street, Lexington, KY', osm: /victorian square/i, k: 'garage', fee: 'paid', price: LXP, ev: LXEV, note: LXN, src: LXS, on: PON },
-  helix: { n: 'Helix Garage', a: '156 East Main Street, Lexington, KY', osm: /^helix\b/i, k: 'garage', fee: 'paid', price: LXP, ev: LXEV, note: LXN, src: LXS, on: PON },
-  court: { n: 'Courthouse Garage', a: '105 Barr Street, Lexington, KY', k: 'garage', fee: 'paid', price: LXP, ev: LXEV, note: LXN, src: LXS, on: PON },
-  transit: { n: 'Transit Center Garage', a: '150 East Vine Street, Lexington, KY', k: 'garage', fee: 'paid', price: '$1 each half hour, $10 a day', old: '2027-01-01', ev: LXEV, note: LXN, src: LXS, on: PON },
-  upper: { n: 'The lot at 168 N Upper St', a: '168 North Upper Street, Lexington, KY', k: 'lot', fee: 'paid', price: '$8 for up to 3 hours, $12 for 6, $15 for 12', note: 'It charges at all hours, weekends and holidays too. PayByPhone or Proximity.', src: LXF, on: PON },
+  short: { n: '350 West Short Garage', a: '350 West Short Street, Lexington, KY', osm: /victorian square/i, k: 'garage', fee: 'paid', price: LXP, r: LXR, ev: LXEV, note: LXN, src: LXS, on: PON },
+  helix: { n: 'Helix Garage', a: '156 East Main Street, Lexington, KY', osm: /^helix\b/i, k: 'garage', fee: 'paid', price: LXP, r: LXR, ev: LXEV, note: LXN, src: LXS, on: PON },
+  court: { n: 'Courthouse Garage', a: '105 Barr Street, Lexington, KY', k: 'garage', fee: 'paid', price: LXP, r: LXR, ev: LXEV, note: LXN, src: LXS, on: PON },
+  transit: { n: 'Transit Center Garage', a: '150 East Vine Street, Lexington, KY', k: 'garage', fee: 'paid', price: '$1 each half hour, $10 a day', r: { each: [30, 1], max: 10 }, old: '2027-01-01', ev: LXEV, note: LXN, src: LXS, on: PON },
+  upper: { n: 'The lot at 168 N Upper St', a: '168 North Upper Street, Lexington, KY', k: 'lot', fee: 'paid', price: '$8 for up to 3 hours, $12 for 6, $15 for 12', r: { t: [[180, 8], [360, 12], [720, 15], [1440, 22]] }, note: 'It charges at all hours, weekends and holidays too. PayByPhone or Proximity.', src: LXF, on: PON },
 };
 const PARKAT = [
   { m: /central (branch|library)|140 e(ast|\.)? main/i, lots: [{ n: 'The library’s garage', a: '140 East Main Street, Lexington, KY', osm: /^library parking$/i, own: 1, k: 'garage', fee: 'paid', f2: 120, price: LXP, note: 'Card only. Turn right out of the elevators for the Phoenix Park door.', in: 'Going west on Main Street, the entrance is on the left, before Limestone.', src: 'https://www.lexpublib.org/parking', on: PON }] },
@@ -179,40 +183,44 @@ const PARKAT = [
     { n: 'Phoenix Garage surface lot', osm: /^phoenix lot$/i, k: 'lot', fee: '', fr: 'Mo-Fr 17:00-24:00; Sa,Su 00:00-24:00', note: 'Behind the Government Center, on Water Street. Free after 5 PM on weekdays, and all day on weekends.', src: 'https://kentuckytheatre.org/parking', on: PON },
     { ...LX.helix, by: 'https://kentuckytheatre.org/parking' }] },
   { m: /opera house|401 w(est|\.)? short/i, lots: [{ ...LX.short, by: LXF }], note: 'The circle drive at the Short Street door is for drop-off only: cars left there are towed.', nsrc: 'https://www.centralbankcenter.com/plan-your-visit/parking-2/loh-directions-parking' },
-  { m: /rupp arena|central bank center/i, lots: [{ n: 'The High Street lot', osm: /rupp arena/i, own: 1, k: 'lot', fee: 'paid', price: '$12 plus tax', ev: 'up to $27 for special events', note: 'Across High Street from the arena. Card or phone, no cash.', src: 'https://centralbankcenter.com/plan-your-visit/parking-2/cbc-directions-parking', on: PON }, { ...LX.short, by: LXF }] },
+  { m: /rupp arena|central bank center/i, lots: [{ n: 'The High Street lot', osm: /rupp arena/i, own: 1, k: 'lot', fee: 'paid', price: '$12 plus tax', r: { flat: 12 }, pw: 'plus tax', ev: 'up to $27 for special events', note: 'Across High Street from the arena. Card or phone, no cash.', src: 'https://centralbankcenter.com/plan-your-visit/parking-2/cbc-directions-parking', on: PON }, { ...LX.short, by: LXF }] },
   { m: /gatton park|795 manchester/i, lots: [
     { n: 'Pivot Parking Lot', a: '812 Manchester Street, Lexington, KY', k: 'lot', fee: 'paid', note: 'Next to the park.', src: 'https://gattonpark.org/visit/parking-and-directions/', on: PON },
-    { n: 'The Central Bank Center lot', osm: /rupp arena/i, k: 'lot', fee: 'paid', note: 'Across from the main entrance. It can fill up during arena events.', src: 'https://gattonpark.org/visit/parking-and-directions/', on: PON },
+    // the same High Street lot: the park's page names it, the arena's page gives its price
+    { n: 'The Central Bank Center lot', osm: /rupp arena/i, k: 'lot', fee: 'paid', price: '$12 plus tax', r: { flat: 12 }, pw: 'plus tax', ev: 'up to $27 for special events', note: 'Across from the main entrance. It can fill up during arena events.', by: 'https://gattonpark.org/visit/parking-and-directions/', src: 'https://centralbankcenter.com/plan-your-visit/parking-2/cbc-directions-parking', on: PON },
     { n: 'Main Street Baptist Church lot', a: '582 West Main Street, Lexington, KY', k: 'lot', fee: 'paid', note: 'Next to the park. It can fill up during services and events.', src: 'https://gattonpark.org/visit/parking-and-directions/', on: PON },
     { ...LX.short, by: 'https://lexpark.org/gatton-park/' }], note: 'No cars inside the park. Parking prices can change during special events.', nsrc: 'https://gattonpark.org/visit/parking-and-directions/' },
   { m: /arboretum|500 alumni/i, lots: [{ n: 'The Arboretum’s lot', own: 1, k: 'lot', fee: 'free', oh: 'Mo-Su 08:00-20:00', note: 'Open 8 AM to 8 PM. Closed on UK home football days. Only while you visit.', src: 'https://arboretum.mgcafe.uky.edu/visit/directions-parking', on: PON }] },
   { m: /horse park|4089 iron works/i, lots: [{ n: 'The park’s lots', own: 1, k: 'lot', fee: 'free', ev: 'a $10 parking fee may apply for events', note: 'Free for touring the park and many events.', src: 'https://kyhorsepark.com/park-information/hours-admission/', on: PON }] },
-  { m: /louisville zoo|1100 trevilian/i, lots: [{ n: 'The zoo’s lot', own: 1, k: 'lot', fee: 'paid', price: '$7 a car', ev: 'prices vary for special events', note: 'Members park free during regular hours. Pay at the ticket windows, or online.', src: 'https://louisvillezoo.org/plan/prices/', on: PON }] },
-  { m: /kentucky science center|727 w(est|\.)? main st\w*,? louisville/i, lots: [{ n: 'The lot behind the center', a: '801 West Washington Street, Louisville, KY', osm: /^kentucky science center/i, own: 1, k: 'lot', fee: 'paid', price: '$15 a day, $8 for members', note: 'The kiosk takes cards only. With cash, pay inside before you leave.', src: 'https://kysciencecenter.org/visit/', on: PON }] },
+  { m: /louisville zoo|1100 trevilian/i, lots: [{ n: 'The zoo’s lot', own: 1, k: 'lot', fee: 'paid', price: '$7 a car', r: { flat: 7 }, ev: 'prices vary for special events', note: 'Members park free during regular hours. Pay at the ticket windows, or online.', src: 'https://louisvillezoo.org/plan/prices/', on: PON }] },
+  { m: /kentucky science center|727 w(est|\.)? main st\w*,? louisville/i, lots: [{ n: 'The lot behind the center', a: '801 West Washington Street, Louisville, KY', osm: /^kentucky science center/i, own: 1, k: 'lot', fee: 'paid', price: '$15 a day, $8 for members', r: { flat: 15 }, pw: '($8 for members)', note: 'The kiosk takes cards only. With cash, pay inside before you leave.', src: 'https://kysciencecenter.org/visit/', on: PON }] },
   { m: /living arts|362 n(orth|\.)? (martin luther king|mlk)/i, lots: [{ n: 'Its own lot', own: 1, k: 'lot', fee: '', note: 'Parking on site.', src: 'https://www.lasclex.org/rentals', on: PON }] },
 ];
 const distM = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const parkKey = at => (+at[0]).toFixed(4) + ',' + (+at[1]).toFixed(4);
 // THE QUESTION (P1): lots, the entrances a car turns in at, and the highways and railways a walk can't simply cross, 900 m around the place's
-// point (4 decimals: about 10 m, never his location). Sorted by distance here, so a cut list loses the far ones, not the close ones
-const parkQuery = (k, r) => '[out:json][timeout:25];nwr["amenity"="parking"](around:' + r + ',' + k + ');out tags center qt 400;node["amenity"="parking_entrance"](around:' + r + ',' + k + ');out body qt 200;way["highway"~"^(motorway|trunk)$"](around:' + r + ',' + k + ');out geom qt 100;way["railway"="rail"](around:' + r + ',' + k + ');out geom qt 50;';
+// point (4 decimals: about 10 m, never his location). Sorted by distance here, so a cut list loses the far ones, not the close ones.
+// 3.7: and the busy streets (primary, secondary) a walk crosses, with their names: the same question as tools/park/ask.mjs, word for word
+const parkQuery = (k, r) => '[out:json][timeout:25];nwr["amenity"="parking"](around:' + r + ',' + k + ');out tags center qt 400;node["amenity"="parking_entrance"](around:' + r + ',' + k + ');out body qt 200;way["highway"~"^(motorway|trunk)$"](around:' + r + ',' + k + ');out geom qt 100;way["railway"="rail"](around:' + r + ',' + k + ');out geom qt 50;way["highway"~"^(primary|secondary)$"](around:' + r + ',' + k + ');out geom qt 300;';
 const parkUrl = (k, r) => 'https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(parkQuery(k, r));
 const P5 = x => +(+x).toFixed(5);
 // an answer, or a failure that's never kept: a page that isn't JSON (an error page), a remark (it timed out, so the list is partial), no list.
-// Tracks and highways on a bridge or in a tunnel don't count: the walk goes under or over them. All railways count, yards and sidings too
+// Tracks and highways on a bridge or in a tunnel don't count: the walk goes under or over them. All railways count, yards and sidings too.
+// 3.7: busy streets go in B, with their names (3.6 kept highways and railways in X, and B is new, so a kept answer reads the same in both);
+// a lot the map calls lit, attended (supervised) or covered says so (a multi-storey or underground garage is covered)
 const parkRead = (txt, at) => {
   let j = null; try { j = JSON.parse(txt); } catch { } if (!j || typeof j !== 'object') throw new Error('not JSON');
   if (j.remark) throw new Error('remark: ' + String(j.remark).slice(0, 80)); if (!Array.isArray(j.elements)) throw new Error('no list');
-  const L = [], E = [], X = [], tg = e => e.tags ?? {};
+  const L = [], E = [], X = [], B = [], tg = e => e.tags ?? {};
   for (const e of j.elements) {
     const t = tg(e);
-    if (t.amenity === 'parking') { const la = +(e.lat ?? e.center?.lat), lo = +(e.lon ?? e.center?.lon); if (!Number.isFinite(la) || !Number.isFinite(lo)) continue; const p = String(t.parking || ''); L.push({ i: String(e.type || 'n').charAt(0) + e.id, n: String(t.name || '').slice(0, 60), at: [P5(la), P5(lo)], acc: String(t.access || ''), fee: String(t.fee || ''), fc: String(t['fee:conditional'] || '').slice(0, 80), ch: String(t.charge || '').slice(0, 40), ms: String(t.maxstay || ''), op: String(t.operator || '').slice(0, 60), oh: String(t.opening_hours || '').slice(0, 120), k: /multi-storey|underground|rooftop/.test(p) ? 'garage' : /street_side|lane|on_street|on_kerb|half_on_kerb/.test(p) ? 'street' : 'lot', cap: +t.capacity || 0 }); }
+    if (t.amenity === 'parking') { const la = +(e.lat ?? e.center?.lat), lo = +(e.lon ?? e.center?.lon); if (!Number.isFinite(la) || !Number.isFinite(lo)) continue; const p = String(t.parking || ''); L.push({ i: String(e.type || 'n').charAt(0) + e.id, n: String(t.name || '').slice(0, 60), at: [P5(la), P5(lo)], acc: String(t.access || ''), fee: String(t.fee || ''), fc: String(t['fee:conditional'] || '').slice(0, 80), ch: String(t.charge || '').slice(0, 40), ms: String(t.maxstay || ''), op: String(t.operator || '').slice(0, 60), oh: String(t.opening_hours || '').slice(0, 120), k: /multi-storey|underground|rooftop/.test(p) ? 'garage' : /street_side|lane|on_street|on_kerb|half_on_kerb/.test(p) ? 'street' : 'lot', cap: +t.capacity || 0, ...(/^(yes|24\/7|automatic|sunset-sunrise|dusk-dawn)$/i.test(t.lit || '') ? { lit: 1 } : {}), ...(t.supervised === 'yes' ? { sup: 1 } : {}), ...(t.covered === 'yes' || /multi-storey|underground/.test(p) ? { cov: 1 } : {}) }); }
     else if (t.amenity === 'parking_entrance' && Number.isFinite(+e.lat)) E.push([P5(e.lat), P5(e.lon)]);
-    else if ((t.highway || t.railway) && Array.isArray(e.geometry) && t.bridge !== 'yes' && !t.tunnel && !(+t.layer < 0)) X.push({ k: t.railway ? 'r' : 'h', p: e.geometry.flatMap(g => [P5(g.lat), P5(g.lon)]) });
+    else if ((t.highway || t.railway) && Array.isArray(e.geometry) && t.bridge !== 'yes' && !t.tunnel && !(+t.layer < 0)) { const p = e.geometry.flatMap(g => [P5(g.lat), P5(g.lon)]); if (/^(primary|secondary)$/.test(t.highway || '')) B.push({ n: String(t.name || t.ref || '').slice(0, 50), p }); else X.push({ k: t.railway ? 'r' : 'h', p }); }
   }
   for (const g of E) { let best = null, bm = 80; for (const x of L) { if (x.k === 'street') continue; const m = distM(g, x.at); if (m < bm) { bm = m; best = x; } } if (best && (!best.go || distM(at, g) < distM(at, best.go))) best.go = g; }   // a garage's own entrance: where Directions go
   L.sort((a, b) => distM(at, a.at) - distM(at, b.at));
-  return { L, X, n: j.elements.filter(e => tg(e).amenity === 'parking').length };
+  return { L, X, B, n: j.elements.filter(e => tg(e).amenity === 'parking').length };
 };
 // opening hours, the simple kinds ("24/7", "Mo-Fr 07:00-18:00; Sa 08:00-14:00", "Su off"): true, false, or null when it can't tell
 const OHD = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -220,10 +228,11 @@ const ohOpen = (oh, wd, tm) => {
   const s = String(oh || '').trim(); if (!s) return null; if (s === '24/7') return true;
   let hit = null;
   for (const part of s.split(';').map(x => x.trim()).filter(Boolean)) {
-    const m = /^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(off|closed|(?:\d{1,2}:\d\d-\d{1,2}:\d\d,?\s*)+)$/i.exec(part.replace(/\s*([,-])\s*/g, '$1'));
-    if (!m) return null;
+    const m = /^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(off|closed|(?:\d{1,2}:\d\d-\d{1,2}:\d\d,?\s*)+)?$/i.exec(part.replace(/\s*([,-])\s*/g, '$1'));
+    if (!m || (!m[1] && !m[2])) return null;
     const days = new Set(); if (!m[1]) OHD.forEach((_, i) => days.add(i)); else for (const r of m[1].split(',')) { const [a, b] = r.split('-').map(x => OHD.indexOf(x)); if (b == null || b < 0) days.add(a); else for (let k = a; ; k = (k + 1) % 7) { days.add(k); if (k === b) break; } }
     if (!days.has(wd)) { hit ??= false; continue; }   // a day no rule names is closed, as in OpenStreetMap
+    if (!m[2]) { hit = true; continue; }   // 3.7: days alone ("Sa,Su", as in fee:conditional=no @ (Sa,Su)) are the whole day
     if (/off|closed/i.test(m[2])) { hit = false; continue; }   // a later rule for the same day wins
     hit = m[2].split(',').map(x => x.trim()).filter(Boolean).some(r => { const [a, b] = r.split('-').map(x => { const [h, mm] = x.split(':').map(Number); return h * 60 + mm; }); return tm >= a && tm < (b <= a ? b + 1440 : b); });
   }
@@ -232,8 +241,13 @@ const ohOpen = (oh, wd, tm) => {
 // open the whole time, from getting there to the end (each half hour): false if it closes at any point, null if it can't tell
 const ohSpan = (oh, wd, a, e) => { if (!oh) return null; let any = null; const n = Math.max(1, Math.ceil((e - a) / 30)); for (let i = 0; i <= n; i++) { const o = ohOpen(oh, wd, Math.min(e - 1, a + i * 30) % 1440); if (o === false) return false; if (o) any = true; } return any; };
 const stayMin = s => { const m = /^\s*(\d+(?:\.\d+)?)\s*(min|minutes?|h|hrs?|hours?|d|days?)\b/i.exec(s || ''); return m ? +m[1] * ({ m: 1, h: 60, d: 1440 })[m[2].charAt(0).toLowerCase()] : null; };
-// free, paid or '' (nobody says): the fee, its condition at that hour ("no @ (Sa,Su)"), and a charge
-const feeOf = (x, wd, a) => { let f = /^no$/i.test(x.fee) ? 'free' : /^yes$|\d/i.test(x.fee) ? 'paid' : ''; const c = /^\s*(yes|no)\s*@\s*\((.+)\)\s*$/i.exec(x.fc || ''); if (c && ohOpen(c[2], wd, a) === true) f = /no/i.test(c[1]) ? 'free' : 'paid'; return f || (x.ch ? 'paid' : ''); };
+// free, paid or '' (nobody says): the fee, its condition ("no @ (Sa,Su)"), and a charge. 3.7: over the whole stay, from parking to back at
+// the car (a to e): free only when the free hours cover all of it, paid when the paid hours touch any of it
+const feeOf = (x, wd, a, e = a + 1) => {
+  let f = /^no$/i.test(x.fee) ? 'free' : /^yes$|\d/i.test(x.fee) ? 'paid' : ''; const c = /^\s*(yes|no)\s*@\s*\((.+)\)\s*$/i.exec(x.fc || '');
+  if (c) { a = Math.max(0, a); const n = Math.max(1, Math.ceil((e - a) / 30)), at = Array.from({ length: n + 1 }, (_, i) => ohOpen(c[2], wd, Math.min(e - 1, a + i * 30) % 1440)); if (/no/i.test(c[1])) { if (at.every(o => o === true)) f = 'free'; } else if (at.some(o => o === true)) f = 'paid'; }
+  return f || (x.ch ? 'paid' : '');
+};
 // WALKING: the straight line × 1.3 for the streets, at 80 m a minute, or 60 with a little one, rounded up. Crossing a highway or tracks on
 // the straight line from the lot to the door: shown, never picked by itself
 const walkMin = (m, kid) => Math.max(1, Math.ceil(m * 1.3 / (kid ? 60 : 80)));
@@ -241,6 +255,11 @@ const xyOf = (o, a) => [(a[1] - o[1]) * 111320 * Math.cos(o[0] * Math.PI / 180),
 const cross2 = (p, q, r, s) => { const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]); if (!d) return false; const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d; return t > 0 && t < 1 && u >= 0 && u <= 1; };
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'], dirOf = (a, b) => { const [x, y] = xyOf(a, b); return DIRS[Math.round((Math.atan2(x, y) * 180 / Math.PI + 360) % 360 / 45) % 8]; };   // a lot with no name: which way
 const acrossOf = (door, lot, X) => { const Q = xyOf(door, lot); let k = ''; for (const w of X ?? []) for (let i = 2; i < w.p.length; i += 2) if (cross2([0, 0], Q, xyOf(door, [w.p[i - 2], w.p[i - 1]]), xyOf(door, [w.p[i], w.p[i + 1]]))) { if (w.k === 'h') return 'h'; k = 'r'; } return k; };
+// 3.7: THE BUSY STREETS the straight walk crosses (primary and secondary on the map), each by its name once: "E Main St". null: the answer
+// is from before 3.7 and wasn't asked about them, so nothing is said either way
+const PKROAD = { street: 'St', avenue: 'Ave', road: 'Rd', drive: 'Dr', boulevard: 'Blvd', lane: 'Ln', parkway: 'Pkwy', north: 'N', south: 'S', east: 'E', west: 'W' };
+const roadName = s => { const W = String(s || '').trim().split(/\s+/).filter(Boolean); if (W.length < 2) return W.join(' '); const k = w => PKROAD[w.toLowerCase()]; if (k(W[0]) && k(W[0]).length === 1) W[0] = k(W[0]); if (k(W.at(-1)) && k(W.at(-1)).length > 1) W[W.length - 1] = k(W.at(-1)); return W.join(' '); };
+const crossOf = (door, lot, B) => { if (!Array.isArray(B)) return null; if (!door || !lot) return []; const Q = xyOf(door, lot), N = []; for (const w of B) for (let i = 2; i < w.p.length; i += 2) if (cross2([0, 0], Q, xyOf(door, [w.p[i - 2], w.p[i - 1]]), xyOf(door, [w.p[i], w.p[i + 1]]))) { const n = roadName(w.n) || 'a busy street'; if (!N.includes(n)) N.push(n); break; } return N; };
 // WHOSE LOT: its name or operator shares the venue's own words (two of them, or its one), not the words every place has. Calvary Baptist's lot is
 // Calvary Baptist Church's; a "Central Parking" lot isn't the Central Library's
 const OWNSTOP = new Set('the and for lexington louisville kentucky center centre central park parking lot lots garage deck public street main north south east west new old city county downtown house hall building plaza square visitor visitors field branch town first church baptist methodist catholic united christian school university college high'.split(' '));
@@ -251,8 +270,12 @@ const ownBy = (vn, x) => { const W = new Set(nameWords(vn)), L = new Set(nameWor
 // else's customers, too far (15 minutes, or PARKASK.little with a little one), and what he said Not this one to. The venue's own lot (by
 // name) comes first: Sure. A public lot (access yes, or one with a name) with nothing to cross: Likely. Anything else: Not sure
 const PARKOUT = /^(private|no|permit|residents|employees|delivery|agricultural|forestry|military|emergency)$/i;
+// 3.7: b, the minutes that make a lot the best of its kind: the walk and the time to park, 2 more for each busy street the walk crosses, 1
+// less after dark for a lot the map calls lit or a garage, 1 less for an attended one, 10 more where he said it was hard. vis.most: the
+// longest walk (Longest walk, in Settings; 15 without a little one)
+const parkPlus = (x, vis) => (vis.dark && (x.lit || x.k === 'garage') ? 1 : 0) + (x.sup ? 1 : 0);
 const parkRank = (v, ans, vis) => {
-  const kid = !!vis.kid, most = kid ? PARKASK.little : 15, out = [], same = (L, x) => (L ?? []).some(p => p && distM(p, x.at) < 20);
+  const kid = !!vis.kid, most = vis.most ?? (kid ? PARKASK.little : 15), out = [], same = (L, x) => (L ?? []).some(p => p && distM(p, x.at) < 20);
   for (const x of ans?.L ?? []) {
     if (PARKOUT.test(x.acc) || same(vis.no, x) || (x.n && (vis.non ?? []).includes(x.n))) continue;
     const m = distM(v.at, x.at), walk = walkMin(m, kid); if (walk > most) continue;
@@ -260,9 +283,9 @@ const parkRank = (v, ans, vis) => {
     const ms = stayMin(x.ms); if (ms != null && ms < vis.e - vis.a) continue;
     const own = ownBy(v.n, x), cust = /^(customers|destination)$/i.test(x.acc);
     if (cust && !own && (x.n || x.op)) continue;
-    const lx = Object.values(LX).find(g => g.osm && (g.osm.test(x.n) || g.osm.test(x.op))), fee = lx ? 'paid' : feeOf(x, vis.wd, vis.a), park = (x.k === 'lot' ? 2 : 4) + (vis.busy ? 3 : 0), across = acrossOf(v.at, x.at, ans.X), hard = same(vis.hard, x);   // a LEXPARK garage on the map: its prices from LEXPARK
-    const sure = across || (cust && !own) ? '' : own ? 'sure' : x.acc === 'yes' || x.n ? 'likely' : '';
-    out.push({ ...x, ...(lx ? { price: lx.price, ev: lx.ev, note: lx.note, src: lx.src, lx: lx.on } : {}), m: Math.round(m), dir: dirOf(v.at, x.at), walk, park, fee, own, cust: cust && !own, across, hard, sure, from: 'map', on: ans.at ? D.isoOf(D.dayOf(ans.at)) : '', s: walk + park + (fee === 'paid' ? PARKASK.free : fee ? 0 : 1) + (hard ? 10 : 0) - (sure === 'sure' ? 1000 : 0) });
+    const lx = Object.values(LX).find(g => g.osm && (g.osm.test(x.n) || g.osm.test(x.op))), park = (x.k === 'lot' ? 2 : 4) + (vis.busy ? 3 : 0), fee = lx ? 'paid' : feeOf(x, vis.wd, vis.a - walk - park, vis.e + walk), across = acrossOf(v.at, x.at, ans.X), hard = same(vis.hard, x);   // a LEXPARK garage on the map: its prices from LEXPARK
+    const sure = across || (cust && !own) ? '' : own ? 'sure' : x.acc === 'yes' || x.n ? 'likely' : '', bz = crossOf(v.at, x.at, ans.B), b = walk + park + 2 * (bz?.length ?? 0) - parkPlus(x, vis) + (hard ? 10 : 0);
+    out.push({ ...x, ...(lx ? { price: lx.price, r: lx.r, old: lx.old, ev: lx.ev, note: lx.note, src: lx.src, lx: lx.on } : {}), m: Math.round(m), dir: dirOf(v.at, x.at), walk, park, fee, own, cust: cust && !own, across, bz, b, hard, sure, from: 'map', on: ans.at ? D.isoOf(D.dayOf(ans.at)) : '', s: b + (fee === 'paid' ? PARKASK.free : fee ? 0 : 1) - (sure === 'sure' ? 1000 : 0) });
   }
   // a customer lot whose owner isn't known, 2 minutes or more closer than a Likely one, may well be the place's own (a shopping center's
   // lots are its shops' customers'): then nobody knows which is right, so it's Not sure, and Directions go to the door
@@ -271,11 +294,15 @@ const parkRank = (v, ans, vis) => {
 };
 // a lot of the hand-checked list, worked out for this visit: its point (the map's lot of that name, else the Geocoder's answer for its address,
 // else the venue's own ground), its fee then (free in its free hours, or for the first two hours with a validated ticket), closed or not
+// 3.7: the free hours have to cover the whole stay, from parking to back at the car, and so do the library's 2 free hours
 const parkatLot = (v, ans, vis, x, geo) => {
   const hit = x.osm ? (ans?.L ?? []).filter(y => x.osm.test(y.n) || x.osm.test(y.op)).sort((a, b) => distM(v.at, a.at) - distM(v.at, b.at))[0] : null;
   const at = hit?.at ?? (x.a ? geo(x.a) : null) ?? (!x.a && !x.osm && x.own ? v.at : null), m = at ? distM(v.at, at) : null, kid = !!vis.kid;
-  const open = x.oh ? ohSpan(x.oh, vis.wd, vis.a, vis.e) : null, free = x.fee === 'free' || (x.fr && ohSpan(x.fr, vis.wd, vis.a, vis.e)) || (x.f2 && vis.e - vis.a <= x.f2);
-  return { ...x, at, go: hit?.go, m: m == null ? null : Math.round(m), walk: m == null ? null : at === v.at ? 1 : walkMin(m, kid), park: (x.k === 'lot' ? 2 : 4) + (vis.busy ? 3 : 0), fee: free ? 'free' : x.fee === 'paid' ? 'paid' : '', open, sure: 'sure', from: 'list' };
+  const walk = m == null ? null : at === v.at ? 1 : walkMin(m, kid), park = (x.k === 'lot' ? 2 : 4) + (vis.busy ? 3 : 0), w1 = walk ?? 1;
+  const open = x.oh ? ohSpan(x.oh, vis.wd, vis.a, vis.e) : null, free = x.fee === 'free' || (x.fr && ohSpan(x.fr, vis.wd, Math.max(0, vis.a - w1 - park), vis.e + w1)) || (x.f2 && park + 2 * w1 + vis.e - vis.a <= x.f2);
+  const y = { ...x, ...(hit?.lit ? { lit: 1 } : {}), ...(hit?.sup ? { sup: 1 } : {}), ...(hit?.cov || x.k === 'garage' ? { cov: 1 } : {}), at, go: hit?.go, m: m == null ? null : Math.round(m), walk, park, fee: free ? 'free' : x.fee === 'paid' ? 'paid' : '', open, sure: 'sure', from: 'list' };
+  y.bz = at && at !== v.at ? crossOf(v.at, at, ans?.B) : Array.isArray(ans?.B) ? [] : null; y.b = (walk ?? 99) + park + 2 * (y.bz?.length ?? 0) - parkPlus(y, vis);
+  return y;
 };
 // the organizer's own words (source 2): the sentences of a description that give parking advice, the best one word for word. Not one that only
 // says where it's held ("in the parking lot of") or what a place once was ("opened on an old parking lot"). Park, the verb, not the park
@@ -284,18 +311,128 @@ const PARKNOT = /\b((held|hosted|located|set up|takes place|take place|meet|meet
 const parkWords = t => { const L = String(t || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length >= 12 && s.length <= 220 && /\bpark/i.test(s) && PARKSAY.test(s) && !PARKNOT.test(s)); return L.sort((a, b) => (/\bpark (in|at|on|behind|across)\b/i.test(b) - /\bpark (in|at|on|behind|across)\b/i.test(a)) || a.length - b.length)[0] ?? ''; };
 const saysLot = (s, x) => { const W = [...new Set(nameWords(x.n))], L = new Set(nameWords(s)); return W.length > 0 && W.every(w => L.has(w)); };
 // THE PICK, from the first source with an answer. v: { at (the door), n (its name), w (its words) }; ans: the map's answer or null; vis: { wd,
-// a (getting there), e (the end), kid, busy, no, hard }; mine: his spot or a lot he used ({ n, at, why }); said: the organizer's sentence;
-// geo: an address to a point, or null. Returns { pick, sure, why, from, L (the pick and two others), close (the closest when it isn't sure) }
+// a (getting there), e (the end), kid, busy, no, hard, and 3.7's day, max, most, dark, wx, unit }; mine: his spot or a lot he used ({ n, at,
+// why }); said: the organizer's sentence; geo: an address to a point, or null. Returns { pick, sure, why, from, L (the pick and two others),
+// close (the closest when it isn't sure), and 3.7's free, paid and unk (each kind, its best first), over (paid ones dearer than his most),
+// cmp (the two worth weighing, or null) }
+// 3.7, in his words: "the best/nearest/safest Free parking suggestion, and the best/nearest/safest Paid parking suggestion, with the ability to
+// adjust price points on what you're willing to spend". Each kind is led by its best: the place's own word first (the organizer, the
+// hand-checked list, its own lot by name), then Likely, then Not sure; within those, the fewest minutes (b). The pick, from the surest that
+// has one: Paid when it's within his most and saves PARKASK.free minutes on foot in all (both ways), otherwise Free; a lot whose fee nobody
+// knows counts 1 minute more, as before. A paid spot dearer than his most isn't suggested. His own spot beats everything
 const parkChoose = (v, ans, vis, { mine = null, said = '', geo = () => null } = {}) => {
-  const rank = v.at ? parkRank(v, ans, vis) : [], at = PARKAT.find(e => e.m.test(v.w || '')), lots = at ? at.lots.map(x => parkatLot(v, ans, vis, x, geo)).filter(x => x.open !== false && (x.walk == null || x.walk <= (vis.kid ? PARKASK.little : 15)) && !(vis.no ?? []).some(p => p && x.at && distM(p, x.at) < 20) && !(vis.non ?? []).includes(x.n)) : [];
-  const out = (pick, why, L0) => { const L = [pick, ...L0.filter(x => x !== pick && !(pick.at && x.at && distM(pick.at, x.at) < 20))].filter(Boolean).slice(0, 3); return { pick, sure: pick.sure, why, from: pick.from, L, close: null, said, note: at?.note ?? '', nsrc: at?.nsrc ?? '' }; };
-  if (mine) return out({ ...mine, sure: 'you', from: 'you', walk: mine.at && v.at ? walkMin(distM(v.at, mine.at), vis.kid) : null, park: 2 + (vis.busy ? 3 : 0) }, mine.why, [...lots, ...rank]);
-  if (said) { const x = [...lots, ...rank].find(y => saysLot(said, y)); if (x) return out({ ...x, sure: 'sure', from: 'said' }, 'The organizer says to park here', [...lots, ...rank]); }
-  const mins = x => x.walk + x.park + (x.fee === 'paid' ? PARKASK.free : x.fee ? 0 : 1);
-  if (lots.length) { const p = lots.filter(x => x.walk != null).sort((a, b) => mins(a) - mins(b))[0] ?? lots[0]; return out(p, p.own ? 'Its own parking' : /lexpark/.test(p.by ?? '') ? 'LEXPARK lists it for this place' : 'Its own page names it', [...lots, ...rank]); }
-  const p = rank.find(x => x.sure);
-  if (p) { const S0 = rank.filter(x => x.sure), near = S0.every(x => x.m >= p.m), free = p.fee === 'free' && S0.filter(x => x.fee === 'free').every(x => x.m >= p.m); return out(p, p.sure === 'sure' ? 'Its own lot' : near ? 'Likely the closest' : free ? 'Likely the closest that’s free' : 'Likely the best, counting the walk and the fee', rank); }
-  return { pick: null, sure: '', why: rank.length ? 'Closest on the map' : '', from: rank.length ? 'map' : '', L: rank.slice(0, 3), close: rank[0] ?? null, said, note: at?.note ?? '', nsrc: at?.nsrc ?? '' };
+  const most = vis.most ?? (vis.kid ? PARKASK.little : 15), near = (a, b) => !!(a?.at && b?.at && distM(a.at, b.at) < 20), rain = parkWx(vis).rain != null;
+  const rank = v.at ? parkRank(v, ans, vis) : [], at = PARKAT.find(e => e.m.test(v.w || '')), lots = at ? at.lots.map(x => parkatLot(v, ans, vis, x, geo)).filter(x => x.open !== false && (x.walk == null || x.walk <= most) && !(vis.no ?? []).some(p => p && x.at && distM(p, x.at) < 20) && !(vis.non ?? []).includes(x.n)) : [];
+  const all = [...lots, ...rank.filter(x => !lots.some(y => near(x, y)))];   // a lot of the list that's on the map is the list's
+  for (const y of all) { y.pr = parkPrice(y, vis); if (vis.dark && y.lit) y.dkl = 1; if (rain && y.cov) y.wtc = 1; }
+  const sw = said ? all.find(y => saysLot(said, y)) : null; if (sw) sw.said = 1;
+  const over = y => y.fee === 'paid' && vis.max != null && (vis.max <= 0 || (y.pr?.usd != null && y.pr.usd > vis.max));
+  const ok = all.filter(y => !over(y)), tier = y => (y.said ? 0 : y.from === 'list' ? 1 : y.sure === 'sure' ? 2 : y.sure === 'likely' ? 3 : 4);
+  const ord = (a, b) => tier(a) - tier(b) || a.b - b.b || (a.m ?? 1e9) - (b.m ?? 1e9);
+  // another shop's customer lot is neither a Free nor a Paid suggestion: it goes with the ones to check, as "Customer lot: check the sign"
+  const free = ok.filter(y => y.fee === 'free' && !y.cust).sort(ord), paid = ok.filter(y => y.fee === 'paid' && !y.cust).sort(ord), unk = ok.filter(y => !y.fee || y.cust).sort(ord), known = y => tier(y) <= 3;
+  const base = { said, note: at?.note ?? '', nsrc: at?.nsrc ?? '', free, paid, unk, over: all.length - ok.length, close: null, cmp: mine ? null : parkPair(free.filter(known), paid.filter(known), vis) };   // by itself, the card weighs only spots the app is sure of, or fairly sure
+  const out = (pick, why) => ({ ...base, pick, sure: pick.sure, why, from: pick.from, L: [pick, ...ok.filter(x => x !== pick && !near(pick, x)).sort(ord)].slice(0, 3) });
+  if (mine) return out({ ...mine, sure: 'you', from: 'you', walk: mine.at && v.at ? walkMin(distM(v.at, mine.at), vis.kid) : null, park: 2 + (vis.busy ? 3 : 0), bz: mine.at && v.at ? crossOf(v.at, mine.at, ans?.B) : null, across: mine.at && v.at ? acrossOf(v.at, mine.at, ans?.X) : '' }, mine.why);
+  if (sw && !over(sw)) return out({ ...sw, sure: 'sure', from: 'said' }, 'The organizer says to park here');
+  const mins0 = y => y.b + (y.fee === 'paid' ? PARKASK.free : y.fee ? 0 : 1);
+  for (let t = 1; t <= 3; t++) {
+    const F = free.find(y => tier(y) === t), P = paid.find(y => tier(y) === t), N = unk.find(y => tier(y) === t);
+    let p = F && P ? (2 * ((F.walk ?? 99) - (P.walk ?? 99)) >= PARKASK.free ? P : F) : F ?? P ?? null;
+    if (N && (!p || mins0(N) < mins0(p))) p = N;
+    if (!p) continue;
+    if (t === 1) return out(p, p.own ? 'Its own parking' : /lexpark/.test(p.by ?? '') ? 'LEXPARK lists it for this place' : 'Its own page names it');
+    if (t === 2) return out(p, 'Its own lot');
+    const S0 = ok.filter(y => tier(y) === 3), K = S0.filter(y => y.fee === p.fee), kind = p.fee === 'free' ? ' that’s free' : p.fee === 'paid' ? ' that charges' : '';
+    return out(p, S0.every(x => x.m >= p.m) ? 'Likely the closest' : K.every(x => x.m >= p.m) ? 'Likely the closest' + kind : p.bz && !p.bz.length && K.some(x => x.m < p.m && x.bz?.length) ? 'Likely the best' + kind + ': nothing busy to cross' : 'Likely the best, counting the walk and the fee');
+  }
+  const c0 = ok.filter(y => y.from === 'map').sort((a, b) => a.s - b.s || a.m - b.m);
+  return { ...base, pick: null, sure: '', why: c0.length ? 'Closest on the map' : '', from: c0.length ? 'map' : '', L: c0.slice(0, 3), close: c0[0] ?? null };
+};
+// THE PRICE FOR THIS VISIT (3.7): from parking to back at the car (park, walk in, the event, walk back), from the rates the pages give (r),
+// or an OpenStreetMap lot's charge when it has an amount and a unit ("2 USD/hour", "1 USD/30 minutes; 10 USD/day"). Nothing else is guessed:
+// usd is null when no page gives it. old: the month it's from, when the price may have changed since (the Transit Center's, from January)
+const parkRate = (r, m) => { if (!r || !(m > 0)) return null; if (r.flat != null) return r.flat; if (r.each) { const v = Math.ceil(m / r.each[0]) * r.each[1]; return r.max != null ? Math.min(v, r.max) : v; } const s = (r.t ?? []).find(([u]) => m <= u); return s ? s[1] : null; };
+const chargeRate = s => {
+  const t = String(s || '').trim(); if (!t || /[€£¥]|\b(EUR|GBP|CAD|JPY|MXN)\b/i.test(t)) return null; let per = null, day = null;
+  for (const p of t.split(/\s*;\s*/)) {
+    const m = /^(?:USD\s*|\$\s*)?(\d+(?:\.\d+)?)\s*(?:USD|\$)?\s*(?:\/|per\s+|an?\s+)\s*(\d+(?:\.\d+)?)?\s*(minutes?|mins?|hours?|hrs?|h|days?|d)\.?$/i.exec(p); if (!m) return null;
+    const mins = (+m[2] || 1) * (/^m/i.test(m[3]) ? 1 : /^h/i.test(m[3]) ? 60 : 1440); if (mins >= 1440) day = +m[1]; else per = [mins, +m[1]];
+  }
+  return per ? { each: per, ...(day != null ? { max: day } : {}) } : day != null ? { flat: day } : null;
+};
+const parkPrice = (y, vis) => {
+  if (y.fee !== 'paid') return null;
+  const m = (y.park ?? 2) + 2 * (y.walk ?? 1) + Math.max(30, vis.e - vis.a), on = y.lx || y.on; let usd = y.f2 ? null : parkRate(y.r ?? chargeRate(y.ch), m);
+  if (on && parkAge(on) > 365) usd = null;   // a year on, only "Paid"
+  const old = usd != null && on && (parkAge(on) > 182 || (y.old && (now() >= Date.parse(y.old + 'T00:00:00') || (vis.day != null && vis.day >= D.dayOf(y.old))))) ? D.sayDay(D.dayOf(Date.parse(on + 'T12:00:00')), { month: 'short', year: 'numeric' }) : '';
+  return { usd, m, old };
+};
+const parkDur = m => { if (m < 55) return Math.max(5, Math.round(m / 5) * 5) + ' minutes'; const h = Math.round(m / 30) / 2; return h === 1 ? 'hour' : Math.floor(h) + (h % 1 ? '½' : '') + ' hours'; };
+// the paid ones left out, in a line: "2 paid spots cost more than your $10"
+const parkOverSay = (n, max) => (!n ? '' : max <= 0 ? 'Free only: ' + (n === 1 ? 'one paid spot is' : n + ' paid spots are') + ' left out.' : (n === 1 ? '1 paid spot costs' : n + ' paid spots cost') + ' more than your $' + max + '.');
+// THE WEATHER THAT MATTERS, from the app's own forecast at arriving and leaving (vis.wx: [{ h, p, c }], °C): rain 50% or more, 35°F or colder,
+// 90°F or hotter
+const parkWx = vis => { const W = (vis.wx ?? []).filter(o => o && o.h != null), f = k => W.find(k) ?? null, r = f(o => o.p >= 50); return { rain: r ? r.h : null, cold: f(o => o.c != null && o.c * 1.8 + 32 <= 35), hot: f(o => o.c != null && o.c * 1.8 + 32 >= 90) }; };
+// WORTH WEIGHING (3.7, his "cost/benefit/analysis between two chosen spots ... only pops up when it's relevant"): only when neither spot is
+// better on every count. Free and paid: the paid one saves 3 minutes or more on foot in all, or misses a busy street, a highway or the tracks
+// the free one's walk crosses, and is within his most or its price isn't known. Two free: the closer one crosses something busy, or the
+// farther one is covered and rain is likely. Two paid: the dearer one saves 3 minutes or more and costs $2 or more extra
+const parkRisk = y => (y.across ? 10 : 0) + (y.bz?.length ?? 0);
+const parkTrade = (a, b, vis) => {
+  const foot = y => 2 * (y.walk ?? 99), F0 = a.fee === 'free' ? a : b.fee === 'free' ? b : null, P0 = a.fee === 'paid' ? a : b.fee === 'paid' ? b : null;
+  if (F0 && P0 && F0 !== P0) return (foot(F0) - foot(P0) >= 3 || parkRisk(P0) < parkRisk(F0)) && (vis.max == null || (vis.max > 0 && (P0.pr?.usd == null || P0.pr.usd <= vis.max)));
+  if (a.fee === 'free' && b.fee === 'free') { const [n, f] = (a.walk ?? 99) <= (b.walk ?? 99) ? [a, b] : [b, a]; return (n.walk ?? 99) < (f.walk ?? 99) && (parkRisk(n) > parkRisk(f) || (parkWx(vis).rain != null && !!f.cov && !n.cov)); }
+  if (a.fee === 'paid' && b.fee === 'paid' && a.pr?.usd != null && b.pr?.usd != null) { const [d, c] = a.pr.usd >= b.pr.usd ? [a, b] : [b, a]; return foot(c) - foot(d) >= 3 && d.pr.usd - c.pr.usd >= 2; }
+  return false;
+};
+const parkPair = (F, P, vis) => [[F[0], P[0]], [F[0], F[1]], [P[0], P[1]]].find(([a, b]) => a && b && parkTrade(a, b, vis)) ?? null;
+// THE CARD'S WORDS: each column's facts, and one plain sentence that weighs them ("Helix Garage costs $8 for your 2 hours and saves 14 minutes
+// on foot, 7 each way: about 57¢ a minute."), then the weather when it matters, then his most. Never "safe": only what the map says
+const walkWords = n => (n == null ? '' : n <= 1 ? 'a minute’s walk' : n + ' minutes’ walk');
+const lotName = x => x.n || (x.op ? x.op + (x.k === 'garage' ? ' garage' : x.k === 'street' ? ' street parking' : ' lot') : x.k === 'garage' || x.kind === 'garage' ? 'Parking garage' : x.k === 'street' || x.kind === 'street' ? 'Street parking' : 'Parking lot') + (x.dir ? ' to the ' + x.dir : '');
+const acrossSay = k => (k === 'h' ? 'Across the highway' : k === 'r' ? 'Across the tracks' : '');
+const nameIn = y => { const s = lotName(y); return !y.n && !y.op ? 'the ' + s.charAt(0).toLowerCase() + s.slice(1) : /^(The|Your) /.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; };   // in a sentence
+const andOf = L => (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0] ?? '');
+const crossList = y => andOf([y.across === 'h' ? 'the highway' : y.across === 'r' ? 'the tracks' : '', ...(y.bz ?? [])].filter(Boolean));
+const crossSay = y => (y.bz?.length ? 'Crosses ' + andOf(y.bz) + '.' : y.bz && (y.walk ?? 0) > 1 && !y.across ? 'Nothing busy to cross.' : '');
+const parkFeeSay = y => {
+  if (y.fee !== 'paid' || y.w || y.from === 'you' || y.cust || !y.pr) return lotFee(y);
+  const ev = y.ev ? ' ' + cap(y.ev) + '.' : '', old = y.pr.old ? ' (' + y.pr.old + ' price)' : '';
+  if (y.pr.usd == null) return (y.f2 ? 'Free for 2 hours with a ticket validated inside, then paid.' : 'Paid, price not known.') + ev;
+  return (y.r?.flat != null && y.price ? cap(y.price) : '$' + y.pr.usd + ' for your ' + parkDur(y.pr.m)) + old + '.' + ev;
+};
+const parkCol = (y, vis) => {
+  const usd = y.pr?.usd, rain = parkWx(vis).rain != null;
+  return { k: y.from === 'you' ? 'Your spot' : y.fee === 'free' ? 'Free' : y.fee === 'paid' ? 'Paid' : 'Fee not known', n: lotName(y),
+    pr: y.fee === 'free' ? (y.f2 ? 'Free, with a ticket validated inside' : 'Free') : y.fee === 'paid' ? (usd != null ? '$' + usd + (y.pw ? ' ' + y.pw : '') + (y.pr.old ? ' (' + y.pr.old + ' price)' : '') : 'Price not known') : 'Not known',
+    walk: y.walk == null ? 'Not known' : y.walk <= 1 ? 'A minute' : y.walk + ' minutes', park: (y.park ?? 2) + ' minutes',
+    cross: y.across ? acrossSay(y.across) + (y.bz?.length ? ', and ' + andOf(y.bz) : '') : y.bz == null ? 'Not known' : y.bz.length ? 'Crosses ' + andOf(y.bz) : 'Nothing busy to cross',
+    wet: rain ? (y.cov ? 'Covered' : '–') : null, dark: vis.dark ? (y.lit ? 'Lit, says the map' : y.k === 'garage' ? 'A garage' : '–') : null };
+};
+const parkWeigh = (a, b, vis) => {
+  const Nm = y => cap(nameIn(y)), usd = y => y.pr?.usd ?? null, mins = n => n + (n === 1 ? ' minute' : ' minutes'), S = [];
+  const per = (cost, saved) => { const c = cost * 100 / saved; return c >= 99.5 ? '$' + (cost / saved).toFixed(2) : Math.max(1, Math.round(c)) + '¢'; };
+  const sides = (x, y) => { if (parkRisk(x) === parkRisk(y)) return; const [w, o] = parkRisk(x) > parkRisk(y) ? [x, y] : [y, x]; S.push('From ' + nameIn(w) + ', the walk crosses ' + crossList(w) + (parkRisk(o) ? '; from ' + nameIn(o) + ', ' + crossList(o) + '.' : o.bz ? '; from ' + nameIn(o) + ', nothing busy.' : '.')); };
+  const F0 = a.fee === 'free' ? a : b.fee === 'free' ? b : null, P0 = a.fee === 'paid' ? a : b.fee === 'paid' ? b : null;
+  if (F0 && P0 && F0 !== P0) {
+    const d = (F0.walk ?? 0) - (P0.walk ?? 0);
+    S.push(d > 0 ? (usd(P0) != null ? Nm(P0) + ' costs $' + usd(P0) + (P0.pw ? ' ' + P0.pw : '') + ' for your ' + parkDur(P0.pr.m) + ' and saves ' + 2 * d + ' minutes on foot, ' + d + ' each way: about ' + per(usd(P0), 2 * d) + ' a minute.' : Nm(P0) + ' saves ' + 2 * d + ' minutes on foot, ' + d + ' each way, but its price isn’t known.') : Nm(F0) + ' is free and ' + (d < 0 ? mins(-d) + ' closer each way.' : 'just as close.'));
+    sides(F0, P0);
+  } else if (a.fee === 'paid' && b.fee === 'paid' && usd(a) != null && usd(b) != null && usd(a) !== usd(b)) {
+    const [d0, c0] = usd(a) > usd(b) ? [a, b] : [b, a], d = (c0.walk ?? 0) - (d0.walk ?? 0), x = usd(d0) - usd(c0);
+    S.push(d > 0 ? Nm(d0) + ' costs $' + x + ' more' + (d0.pw === 'plus tax' ? ', plus tax,' : '') + ' and saves ' + 2 * d + ' minutes on foot, ' + d + ' each way: about ' + per(x, 2 * d) + ' a minute.' : Nm(c0) + ' costs $' + x + ' less and is ' + (d < 0 ? mins(-d) + ' closer each way.' : 'just as close.'));
+    sides(d0, c0);
+  } else {
+    const [n, f] = (a.walk ?? 99) <= (b.walk ?? 99) ? [a, b] : [b, a], d = (f.walk ?? 0) - (n.walk ?? 0);
+    S.push(d > 0 ? Nm(n) + ' is ' + mins(d) + ' closer each way' + (parkRisk(n) > parkRisk(f) ? ', but its walk crosses ' + crossList(n) + '.' : '.') : 'Both are ' + walkWords(n.walk) + '.');
+    if (!(d > 0 && parkRisk(n) > parkRisk(f))) sides(n, f);
+  }
+  const w = parkWx(vis), at = h => D.hm(h * 60), dg = c => (vis.unit === 'C' ? Math.round(c) : Math.round(c * 1.8 + 32)) + '°', cv = a.cov && !b.cov ? a : b.cov && !a.cov ? b : null, t = w.cold ?? w.hot;
+  if (w.rain != null) S.push('Rain is likely at ' + at(w.rain) + (cv ? ', and ' + nameIn(cv) + ' is covered.' : '.')); else if (t) S.push('It’ll be ' + dg(t.c) + ' at ' + at(t.h) + '.');
+  const P2 = [a, b].filter(y => y.fee === 'paid');
+  if (vis.max > 0 && P2.length) S.push(P2.every(y => usd(y) != null) ? 'Within your $' + vis.max + '.' : 'Its price isn’t known, so it may be more than your $' + vis.max + '.');
+  return S.join(' ');
 };
 // WORDS. Fees: "Free" only when a source says so; prices with their month after six months, and after a year only "Paid"
 const parkAge = on => (now() - Date.parse(on + 'T12:00:00')) / DAYMS;
@@ -342,7 +479,7 @@ const spotNear = (g, v) => { if (!g || !v) return g; const L = [g, [g[0], -g[1]]
 // PARKING-RULES-END
 // what's kept on the phone. 'park' (2.12 to 3.5) stays as it was, for 2.13.2; the new answers are kept by the place's point: fresh for 30 days,
 // used up to 180 when the server doesn't answer. His own spots are kept for good, and his Not this one and the lots he used, by place
-const PARK2 = store.get('park2', {});   // "lat,lon" → { at: asked, L: lots [{ i, n, at, go, acc, fee, fc, ch, ms, op, oh, k, cap }], X: [{ k: 'r' or 'h', p: [lat, lon, …] }] }
+const PARK2 = store.get('park2', {});   // "lat,lon" → { at: asked, L: lots [{ i, n, at, go, acc, fee, fc, ch, ms, op, oh, k, cap, and 3.7's lit, sup, cov }], X: [{ k: 'r' or 'h', p: [lat, lon, …] }], B (3.7): busy streets [{ n, p }] }
 const SPOTS = store.get('spots', []);   // [{ v: the place's point, vn: its name, n: his name for it, at: [lat, lon], a: the address he typed, on }]
 const PARKME = store.get('parkme', { x: [], u: [] });   // x: Not this one [{ v, at, n, on }]; u: lots he parked at [{ v, n, at, on, e: 1 easy, -1 hard }]
 const PARKN = store.get('parkn', { d: 0, n: 0, w: 0, f: 0 });   // the day's questions (20 at most), and after a 429 or a 504: wait until w (f: how many in a row)
@@ -373,8 +510,13 @@ const visOf = (x, v) => {
   const pl = x.pl ?? null, o = pl ? srcOf(pl) : x, r = o.r ?? null, p = o.p ?? null, day = pl?.day ?? r?.day ?? x.day ?? today(), s = pl ? pl.start : r ? r.start : x.start ?? -1;
   const a = s >= 0 ? s : 600, e = pl ? (s >= 0 ? endOf(pl) : 1020) : r ? (r.end > r.start ? r.end : s >= 0 ? s + 90 : 1020) : x.end > a ? x.end : a + 90, lv = r ? crowd(r).level : p && s >= 0 ? IDS.crowdOf(p, day, s, S.wx).level : 0;
   const X = v.at ? PARKME.x.filter(y => near40(y.v, v.at)) : [], mine = v.at ? { no: X.filter(y => y.at).map(y => y.at), non: X.filter(y => !y.at && y.n).map(y => y.n), hard: PARKME.u.filter(y => y.e < 0 && near40(y.v, v.at)).map(y => y.at) } : {};   // Not this one: by its point, or by its name when it had none
-  return { wd: D.partsOf(day).weekday, a, e: Math.max(e, a + 30), kid: little(), busy: lv >= 2, ...mine };
+  const e1 = Math.max(e, a + 30), wx = m => { const h = Math.min(23, Math.floor(m / 60)), o = D.wxHour(S.wx, day, h); return o ? { h, p: o.p ?? 0, c: o.t } : null; }, set = sunSet(day), rise = D.wxDay(S.wx, day)?.rise;   // 3.7
+  return { wd: D.partsOf(day).weekday, a, e: e1, kid: little(), busy: lv >= 2, ...mine, day, max: parkMax(), most: little() ? parkWalk() : 15, dark: e1 > set || (rise > 0 && a < rise), wx: [wx(a), wx(e1)].filter(Boolean), unit: S.prefs.unit === 'C' ? 'C' : 'F' };
 };
+// 3.7, Settings, You: the most he'll pay to park (Free only, $5 to $20, or No limit, the default) and the longest walk with the little one
+const PARKMAXES = [0, 5, 10, 15, 20], PARKWALKS = [5, 10, 15];
+const parkMax = () => (PARKMAXES.includes(S.prefs.parkMax) ? S.prefs.parkMax : null), parkWalk = () => (PARKWALKS.includes(S.prefs.parkWalk) ? S.prefs.parkWalk : PARKASK.little);
+const parkMaxSay = () => { const m = parkMax(); return m == null ? 'No limit' : m ? '$' + m : 'Free only'; };
 // his own: a spot he kept for this place, else the last lot he parked at here and didn't call hard
 const spotOf = at => (at ? SPOTS.filter(s => near40(s.v, at)).at(-1) ?? null : null);
 const mineOf = at => { const s = spotOf(at); if (s) return { n: s.n || 'Your spot', at: s.at, a: s.a, why: 'Your own spot', on: s.on, mine: 1 }; const u = at ? PARKME.u.filter(y => near40(y.v, at) && y.e >= 0 && !PARKME.x.some(z => near40(z.v, at) && (z.at ? distM(z.at, y.at) < 20 : z.n === y.n))).at(-1) : null; return u ? { n: u.n, at: u.at, why: u.e > 0 ? 'You said it was easy here' : 'Where you parked last time', on: u.on } : null; };
@@ -384,7 +526,7 @@ const PICKM = new Map(); let pickK = '';
 const parkPickOf = x => {
   const v = venueOf(x), car = isCar(x), k0 = S.parkV + '|' + today() + '|' + little(); if (k0 !== pickK) { PICKM.clear(); pickK = k0; }
   if (car) return { v, st: 'car', pick: null, L: [], sure: '' };
-  const vis = visOf(x, v), r = (x.pl ? srcOf(x.pl) : x).r ?? null, key = (v.at ? parkKey(v.at) : v.q) + '|' + vis.wd + '|' + vis.a + '|' + vis.e + '|' + vis.busy + '|' + (r?.id ?? '');
+  const vis = visOf(x, v), r = (x.pl ? srcOf(x.pl) : x).r ?? null, key = (v.at ? parkKey(v.at) : v.q) + '|' + vis.wd + '|' + vis.a + '|' + vis.e + '|' + vis.busy + '|' + (r?.id ?? '') + '|' + JSON.stringify([vis.day, vis.max, vis.most, vis.dark, vis.wx]);
   let c = PICKM.get(key); if (c) return c;
   const ans = v.at ? PARK2[parkKey(v.at)] ?? null : null, said = r ? parkWords(aboutOf(r)?.text) : '', mine = mineOf(v.at);
   c = { v, vis, ans, ...parkChoose(v, ans, vis, { mine, said, geo: q => geoOf(q) }) };
@@ -403,11 +545,8 @@ const accessOf = x => {
 };
 // a pick as the plan keeps it: pl.lot is { n, at } as 2.13.2 reads it, and beside them where it's from and how sure (auto: the app picked it,
 // so it may change until 3 hours before leaving; without auto he picked it, and nothing changes it). Only with a point: 2.13.2 reads at[0]
-const lotRec = (p, auto = 1) => (!p?.at ? null : { n: lotName(p).slice(0, 60), at: p.at ?? null, ...(p.go ? { go: p.go } : {}), ...(p.a ? { a: p.a } : {}), walk: p.walk ?? null, park: p.park ?? 2, sure: p.sure || 'you', from: p.from || 'you', on: typeof p.on === 'number' ? D.isoOf(D.dayOf(p.on)) : p.on || D.isoOf(today()), w: lotFee(p).slice(0, 90), ...(p.src ? { src: p.src } : {}), ...(auto ? { auto: 1 } : {}) });
+const lotRec = (p, auto = 1) => (!p?.at ? null : { n: lotName(p).slice(0, 60), at: p.at ?? null, ...(p.go ? { go: p.go } : {}), ...(p.a ? { a: p.a } : {}), walk: p.walk ?? null, park: p.park ?? 2, sure: p.sure || 'you', from: p.from || 'you', on: typeof p.on === 'number' ? D.isoOf(D.dayOf(p.on)) : p.on || D.isoOf(today()), w: parkFeeSay(p).slice(0, 90), ...(p.src ? { src: p.src } : {}), ...(auto ? { auto: 1 } : {}) });
 const sameLot = (a, b) => !!a && !!b && (a.at && b.at ? distM(a.at, b.at) < 20 : a.n === b.n);
-const walkWords = n => (n == null ? '' : n <= 1 ? 'a minute’s walk' : n + ' minutes’ walk');
-const lotName = x => x.n || (x.op ? x.op + (x.k === 'garage' ? ' garage' : x.k === 'street' ? ' street parking' : ' lot') : x.k === 'garage' || x.kind === 'garage' ? 'Parking garage' : x.k === 'street' || x.kind === 'street' ? 'Street parking' : 'Parking lot') + (x.dir ? ' to the ' + x.dir : '');
-const acrossSay = k => (k === 'h' ? 'Across the highway' : k === 'r' ? 'Across the tracks' : '');
 // where it's from, in small type: "From OpenStreetMap, 27 Dec." An answer over a month old: "From October"
 const parkFrom = (c, p) => {
   if (!p) return c.ans ? (now() - c.ans.at > 30 * DAYMS ? 'From ' + D.sayDay(D.dayOf(c.ans.at), { month: 'long' }) + ', on OpenStreetMap.' : 'From OpenStreetMap, ' + D.sayDay(D.dayOf(c.ans.at), { month: 'short', day: 'numeric' }) + '.') : '';
@@ -429,14 +568,14 @@ const parkLoad = (x, force = false) => {
     try {
       const at = v.at ?? await geoOne(v.q); if (!at) { PARKQ.delete(key); return; }
       const k = parkKey(at), had = PARK2[k], t = today();
-      if (!had || now() - had.at > 30 * DAYMS || force) {
+      if (!had || !had.B || now() - had.at > 30 * DAYMS || force) {   // 3.7: an answer from before the busy streets is asked again once
         if (PARKN.d !== t) { PARKN.d = t; PARKN.n = 0; }
         if (PARKN.n >= 20 || now() < PARKN.w) throw new Error('later');
         PARKN.n++; store.set('parkn', PARKN);
         let a; try { a = parkRead(await get(parkUrl(k, 900)), at); if (a.n >= 400) { PARKN.n++; a = parkRead(await get(parkUrl(k, 400)), at); } }
         catch (e) { if (/HTTP (429|504)|no answer/.test(e.message)) { PARKN.f++; PARKN.w = now() + (PARKN.f > 1 ? 3600000 : 30000); store.set('parkn', PARKN); } throw e; }
         PARKN.f = 0; store.set('parkn', PARKN);
-        PARK2[k] = { at: now(), L: a.L, X: a.X }; parkSave();
+        PARK2[k] = { at: now(), L: a.L, X: a.X, B: a.B }; parkSave();
       }
       const e = PARKAT.find(y => y.m.test(v.w || '')); for (const y of e?.lots ?? []) if (y.a && !geoOf(y.a)) { try { await geoOne(y.a); S.parkV++; } catch { } }   // the list's lots, found by address
       PARKQ.delete(key); PARKQ.delete('q:' + v.q);
@@ -471,27 +610,77 @@ const parkNew = pl => { if (WEB || !pl || pl.lot || pl.start < 0) return; const 
 // again, and where it's from in small type; downtown, how the meters work. The plan's own lot (his, or the app's) comes first
 const parkX = d => (d.p ? (S.plans[d.p] ? { pl: S.plans[d.p] } : null) : d.id ? (find(d.id) ? { r: find(d.id) } : null) : null);
 const parkD = d => (d.p ? { p: d.p } : { id: d.id });
-const parkShown = x => { const pl = x.pl ?? null, c = parkPickOf(pl ? { pl: { ...pl, lot: null } } : x), k = pl?.lot ?? null; return { c, k, L: [...(k ? [{ ...k, kept: 1 }] : []), ...c.L.filter(y => !sameLot(k, y))].slice(0, 3) }; };
+// 3.7: what Where to park shows, in order: the plan's own lot when it's in no part (his spot, or one from before), then Free, Paid and Fee not
+// known, two of each, each led by its best. The plan's lot is marked where it is. L is every row in that order (Park here, Not this one and
+// Compare go by their place in it); n, how many rows each part has
+const parkShown = x => {
+  const pl = x.pl ?? null, c = parkPickOf(pl ? { pl: { ...pl, lot: null } } : x), k = pl?.lot ?? null;
+  const two = L => { const i = k ? L.findIndex(y => sameLot(k, y)) : -1; return i >= 2 ? [L[0], L[i]] : L.slice(0, 2); };
+  const P = [two(c.free ?? []), two(c.paid ?? []), two(c.unk ?? [])], top = k ? (P.flat().some(y => sameLot(k, y)) ? [] : [{ ...k, kept: 1, ...(k.at && c.v?.at ? { bz: crossOf(c.v.at, k.at, c.ans?.B), across: acrossOf(c.v.at, k.at, c.ans?.X) } : {}) }]) : c.pick?.from === 'you' ? [c.pick] : [];   // his spot: what its walk crosses, worked out here
+  const mark = y => (k && sameLot(k, y) ? { ...y, kept: 1, auto: k.auto } : y);
+  return { c, k, L: [...top, ...P.flat().map(mark)], n: [top.length, ...P.map(q => q.length)] };
+};
+const parkCK = x => (x.pl ? 'p:' + x.pl.id : 'r:' + (x.r?.id ?? '')), lotKey = y => y.i || (y.at ? y.at.join(',') : y.n || '');   // which place a Compare is for, and which lot
+// where each fact is from, once each, for every row shown: his word, the organizer's, the pages (and LEXPARK's, for its garages' prices on
+// the map), then OpenStreetMap
+const parkFroms = (c, L) => {
+  const hs = [...new Set(L.flatMap(y => (y.from === 'list' ? [y.by, y.src] : y.lx ? [y.src] : [])).filter(Boolean).map(u => D.hostOf(u)))], on = L.find(y => y.from === 'list' || y.lx);
+  return [L.some(y => y.from === 'you') ? 'From what you told the app.' : '', L.some(y => y.said || y.from === 'said') ? 'From the organizer’s own words.' : '', hs.length ? 'From ' + andOf(hs) + ', read ' + D.sayDay(D.dayOf(Date.parse((on.lx || on.on) + 'T12:00:00')), { month: 'short', day: 'numeric', year: 'numeric' }) + '.' : '', L.some(y => y.from === 'map') ? parkFrom(c, null) : ''].filter(Boolean).join(' ');
+};
+// the time to leave with this lot instead (leaveOf's sum): his own time, when he picked one, stays his
+const lvWith = (x, y) => { const pl = x.pl ?? null, o = pl ? srcOf(pl) : x, s = pl ? pl.start : o.r ? o.r.start : x.start ?? -1; if (!(s >= 0)) return null; const own = pl ? lvOwn(pl) : null; if (own != null) return own; const dr = pl ? driveOf(pl) : o.r ? minsToEv(o.r) : o.p ? minsToPl(o.p) : 20; return Math.floor((s - dr - 10 - Math.max(0, (y.park ?? 2) + (y.walk ?? 1) - 3)) / 5) * 5 + (pl?.late ?? 0); };
+// COST/BENEFIT (3.7, his words): two columns as in Decide's "This one or that one", what each costs this visit, the walk each way at the
+// little one's pace, the time to park, what the walk crosses, covered or lit when rain is likely or it's dark, and the time to leave; Pick
+// this under each, for a plan; then one sentence that weighs them. In place, under the two suggestions, never over the page
+const parkCardOf = (x, c, L, a, b, d, chosen) => {
+  const vis = c.vis ?? {}, C = [parkCol(a, vis), parkCol(b, vis)], ix = y => L.findIndex(z => sameLot(z, y)), lv = [a, b].map(y => lvWith(x, y)), kid = little();
+  const row = (lab, f) => '<div class="vs">' + C.map((o, i) => '<div><small>' + esc(lab) + '</small><b>' + esc(f(o, i)) + '</b></div>').join('') + '</div>';
+  const btn = y => { const i = ix(y); return !d || i < 0 ? '<div></div>' : L[i].kept ? '<button class="btn sm no y full" ' + U.act('parkpick', { ...d, i }) + ' aria-pressed="true">' + ic('check') + '<span>Going here</span></button>' : U.btn('Pick this', 'parkpick', { ...d, i }, { c: 'full', label: 'Park at ' + lotName(y) }); };
+  return '<p class="lab">Cost/benefit' + (chosen ? ' ' + U.a('Close', 'parkcmpx', parkD(d ?? { id: x.r?.id })) : '') + '</p>' + '<div class="vs">' + C.map(o => '<div><small>' + esc(o.k) + '</small><b>' + esc(o.n) + '</b></div>').join('') + '</div>' +
+    row('This visit', o => o.pr) + row(kid && kidName() ? 'Each way, at ' + kidName() + '’s pace' : 'Walk each way', o => o.walk) + row('To park', o => o.park) + row('The walk', o => o.cross) + (C[0].wet != null ? row('In the rain', o => o.wet) : '') + (C[0].dark != null ? row('After dark', o => o.dark) : '') +
+    (lv[0] != null ? row('Leave at', (o, i) => D.hm(lv[i])) : '') + (d ? '<div class="vs" style="margin-top:16px">' + btn(a) + btn(b) + '</div>' : '') + '<p class="s" style="margin-top:14px">' + esc(parkWeigh(a, b, vis)) + '</p>';
+};
 const parkBody = x => {
-  const pl = x.pl ?? null, { c, k, L } = parkShown(x), v = c.v, o = pl ? srcOf(pl) : x, d = pl ? { p: pl.id } : { id: o.r?.id }, st = PARKQ.get(v.at ? parkKey(v.at) : 'q:' + v.q), sp = spotOf(v.at);
+  const pl = x.pl ?? null, { c, k, L, n } = parkShown(x), v = c.v, o = pl ? srcOf(pl) : x, d = pl ? { p: pl.id } : { id: o.r?.id }, st = PARKQ.get(v.at ? parkKey(v.at) : 'q:' + v.q), sp = spotOf(v.at);
   if (c.st === 'car') return '<p class="s">Nothing. You stay in the car.</p>';
   const own = o.p?.park || '', pass = pl && TIXON ? tixOf(pl.id).filter(t => t.w === 'park').length : 0, mtr = v.at ? meterNote(v.at, pl ?? { day: o.r?.day ?? today(), start: o.r?.start ?? -1, end: o.r?.end ?? -1 }) : '';
-  const head = (y, i) => (y.kept ? (y.auto ? (c.pick && sameLot(y, c.pick) ? c.why : 'The app’s pick') : y.from === 'you' && sp && sameLot(y, sp) ? 'Your own spot' : 'You picked it') + '. ' : !k && i === 0 ? (c.pick ? c.why : 'Closest on the map') + '. ' : '');
-  const rows = L.map((y, i) => ({ ...y, say: esc(head(y, i) + lotSay(y) + (y.note ? ' ' + y.note : '') + (y.in ? ' ' + y.in : '') + (!k && i === 0 && !c.pick ? ' Directions go to the door.' : '')) + (i === 0 ? ' ' + U.a('Not this one', 'parkno', { ...d, i }) : '') }));
+  const pc = S.pcmp?.k === parkCK(x) ? S.pcmp : null, two = L.length > 1;
+  const why0 = y => (y.said ? 'The organizer says to park here' : y.from === 'list' ? (y.own ? 'Its own parking' : /lexpark/.test(y.by ?? '') ? 'LEXPARK lists it for this place' : 'Its own page names it') : y.sure === 'sure' ? 'Its own lot' : y.sure === 'likely' ? 'Likely open to anyone' : y.cust ? '' : 'Not sure who can park here');
+  const head = (y, i, first) => {
+    if (y.kept) return (y.auto ? (c.pick && sameLot(y, c.pick) ? c.why : 'The app’s pick') : y.from === 'you' && sp && sameLot(y, sp) ? 'Your own spot' : 'You picked it') + '. ';
+    if (!k && c.pick && sameLot(y, c.pick)) return c.why + '. ';
+    if (!k && !c.pick && i === 0) return 'Closest on the map. ';
+    const w = first ? why0(y) : y.sure || y.cust || y.from === 'list' ? '' : 'Not sure who can park here'; return w ? w + '. ' : '';
+  };
+  const links = (y, i, first) => [first ? U.a('Not this one', 'parkno', { ...d, i }) : '', !two ? '' : pc && !pc.b ? (pc.a === lotKey(y) ? U.Y('Comparing') : U.a('Compare', 'parkcmp', { ...d, i })) : U.a('Compare with…', 'parkcmp', { ...d, i })].filter(Boolean).map(w => ' ' + w).join('');
+  const row = (y, i, first) => ({ ...y, ix: i, say: esc(head(y, i, first) + lotSay(y) + (y.note ? ' ' + y.note : '') + (y.in ? ' ' + y.in : '') + (!k && i === 0 && !c.pick ? ' Directions go to the door.' : '')) + links(y, i, first) });
+  let i0 = 0; const part = (lab, m) => { const R = L.slice(i0, i0 + m).map((y, j) => row(y, i0 + j, j === 0)); i0 += m; return R.length ? (lab ? '<p class="lab">' + lab + '</p>' : '') + lotRows(R, pl ? d : {}) : ''; };
+  const top = part('', n[0]), fr = part('Free', n[1]), pd = part('Paid', n[2]), uk = part('Fee not known', n[3]);
+  const lim = '<p class="m" style="margin-top:12px">' + esc(c.over ? parkOverSay(c.over, parkMax()) : 'Most you’ll pay: ' + parkMaxSay() + '.') + ' ' + U.a('Change', 'parkmaxp', { bp: d.p, bid: d.id }) + '</p>';
+  const his = (k && !k.auto) || c.pick?.from === 'you', pair = pc?.b ? [L.find(y => lotKey(y) === pc.a), L.find(y => lotKey(y) === pc.b)] : !his && c.cmp ? c.cmp : null;
+  const card = pair?.[0] && pair[1] ? parkCardOf(x, c, L, pair[0], pair[1], pl ? d : null, !!pc?.b) : '';
   const none = c.st === 'inv' ? 'It’s someone’s home, so nothing is looked up by itself. ' + U.a('Look for parking near it', 'parkask', d) : st === 'busy' || ((c.st === 'look' || c.st === 'place') && st !== 'fail') ? 'Finding parking…' : st === 'fail' && !c.ans ? 'Couldn’t check parking. ' + U.a('Look again', 'parkagain', d) : c.st === 'place' || c.st === 'none' ? 'The map couldn’t place this one. Look for signs near the entrance.' : 'No parking found on the map. Look for signs near the entrance.';
-  const from = rows.length ? parkFrom(c, rows[0]) : '';
+  const from = L.length ? parkFroms(c, L) : '';
   return (own ? '<p class="s">' + esc(dotted(own)) + '</p>' : '') + (pass ? '<p class="s" style="margin-top:6px">' + U.Y('Your parking pass is saved.') + ' ' + U.a('Show it', 'tixpark', { p: pl.id }) + '</p>' : '') +
-    (c.said ? '<p class="s" style="margin-top:6px">“' + esc(c.said) + '” From the organizer.</p>' : '') + (rows.length ? lotRows(rows, pl ? d : {}) : '<p class="s">' + none + '</p>') +
+    (c.said ? '<p class="s" style="margin-top:6px">“' + esc(c.said) + '” From the organizer.</p>' : '') + (pc && !pc.b ? '<p class="s" style="margin-top:6px">' + esc('Now tap Compare on another one.') + ' ' + U.a('Not now', 'parkcmpx', d) + '</p>' : '') +
+    (L.length ? top + fr + pd + lim + card + uk : '<p class="s">' + none + '</p>' + (c.over ? lim : '')) +
     (c.note ? '<p class="s" style="margin-top:12px">' + esc(c.note) + '</p>' : '') + (mtr ? '<p class="s" style="margin-top:12px">' + esc(mtr) + '</p>' : '') +
     (v.at ? '<div style="margin-top:16px">' + U.rows([sp ? U.row(esc('Your spot' + (sp.n ? ': ' + sp.n : '')), esc((sp.a ? sp.a + '. ' : '') + 'Kept for this place, and first every time.'), { x: '<div class="acts">' + U.sm('Rename', 'spotname', d) + U.sm('Remove', 'spotdrop', d) + '</div>' }) : U.row('Your own spot', 'Paste a map link or the coordinates, type an address, or use where you are', { act: 'spotadd', d, r: 'add' })]) + '</div>' : '') +
-    (from || rows.length ? '<p class="m" style="margin-top:12px">' + esc(from) + ' ' + U.a('Look again', 'parkagain', d) + '</p>' : '');
+    (from || L.length ? '<p class="m" style="margin-top:12px">' + esc(from) + ' ' + U.a('Look again', 'parkagain', d) + '</p>' : '');
 };
-// the stop between leaving and the event (P6): where he'd park and the walk, as sure as the app is; a tap opens Where to park
+// "Or …" (3.7): on the Park stop, one quiet line for the other kind, when the two are worth weighing and the pick is the app's
+const parkOr = (c, y, k) => {
+  if (!c.cmp || !y || (k && !k.auto) || c.pick?.from === 'you') return ''; const F0 = c.cmp.find(z => z.fee === 'free'), P0 = c.cmp.find(z => z.fee === 'paid'); if (!F0 || !P0) return '';
+  const z = sameLot(y, F0) ? P0 : sameLot(y, P0) ? F0 : null; if (!z) return ''; const w = walkWords(z.walk);
+  return z.fee === 'free' ? 'Or free at ' + nameIn(z) + (w ? ', ' + w : '') + '.' : z.pr?.usd != null ? 'Or $' + z.pr.usd + (z.pw ? ' ' + z.pw : '') + ' at ' + nameIn(z) + (w ? ', ' + w : '') + '.' : 'Or ' + nameIn(z) + ', paid, price not known' + (w ? ', ' + w : '') + '.';
+};
+// the stop between leaving and the event (P6): where he'd park and the walk, as sure as the app is; a tap opens Where to park. 3.7: the plan's
+// lot with what it costs this visit, and "Or …" for the other kind when it's worth weighing
 const parkStopOf = (x, at) => {
-  if (WEB) return null; const pl = x.pl ?? null, { c, k } = parkShown(x), d = pl ? { p: pl.id } : { id: x.r?.id }, y = k ?? c.pick ?? null, st = PARKQ.get(c.v.at ? parkKey(c.v.at) : 'q:' + c.v.q), t = at >= 0 && at < 1440 ? hm0(at) : '';
+  if (WEB) return null; const pl = x.pl ?? null, { c, k } = parkShown(x), d = pl ? { p: pl.id } : { id: x.r?.id }, live = k ? [...(c.free ?? []), ...(c.paid ?? []), ...(c.unk ?? [])].find(z => sameLot(k, z)) : null, y = live ? { ...live, n: k.n } : k ?? c.pick ?? null, st = PARKQ.get(c.v.at ? parkKey(c.v.at) : 'q:' + c.v.q), t = at >= 0 && at < 1440 ? hm0(at) : '';
   if (c.st === 'car') return { at, t, i: 'parking', h: 'No parking', p: 'Nothing. You stay in the car.' };
-  const p = y ? lotSay(y) : c.close ? 'Closest on the map: ' + lotName(c.close) + ', ' + walkWords(c.close.walk) + '. Directions go to the door.' : c.st === 'inv' ? 'It’s someone’s home. Tap to look for parking near it.' : st === 'fail' && !c.ans ? 'Couldn’t check parking. Tap to look again.' : c.st === 'empty' || c.st === 'none' ? 'No parking found on the map. Look for signs near the entrance.' : 'Finding parking…';
-  return { at, t, i: 'parking', h: y ? 'Park at ' + esc(lotName(y)) : 'Park', p: esc(p) + (pl?.lotMv && pl.leave == null ? ' ' + U.N('The time to leave moved for it.') : ''), open: ['lots', d], label: 'Where to park' };
+  const p = y ? lotSay(y) : c.close ? 'Closest on the map: ' + lotName(c.close) + ', ' + walkWords(c.close.walk) + '. Directions go to the door.' : c.st === 'inv' ? 'It’s someone’s home. Tap to look for parking near it.' : st === 'fail' && !c.ans ? 'Couldn’t check parking. Tap to look again.' : c.st === 'empty' || c.st === 'none' ? 'No parking found on the map. Look for signs near the entrance.' : 'Finding parking…', or = parkOr(c, y, k);
+  return { at, t, i: 'parking', h: y ? 'Park at ' + esc(lotName(y)) : 'Park', p: esc(p) + (pl?.lotMv && pl.leave == null ? ' ' + U.N('The time to leave moved for it.') : ''), ...(or ? { p2: '<span class="m">' + esc(or) + '</span>' } : {}), open: ['lots', d], label: 'Where to park' };
 };
 // Directions: to the lot it's sure of (or his) until We've parked; then, and otherwise, to the door
 const lotGo = (pl, where) => { const k = pl.lot; if (k && !pl.parked && (k.at || k.a)) { if (k.at) navTo('', k.go ?? k.at, k.n); else navTo(k.a); return true; } if (where) navTo(where); return false; };
@@ -520,6 +709,9 @@ PANELS.spotadd = d => {
     '<div class="foot">' + U.btn('Not now', 'pnlx') + (t.at ? U.gold('Keep it', 'spotkeep', D0, { i: 'check' }) : U.gold('Find it', 'spotfind', D0, { i: 'search' })) + '</div>';
 };
 PANELS.spotname = d => { const x = parkX(d), sp = x ? spotOf(venueOf(x).at) : null; return sp ? U.hd('Name your spot') + '<label class="fld">' + ic('note') + '<input id="spotn" type="text" maxlength="40" value="' + esc(sp.n ?? '') + '" placeholder="Level 3, by the stairs" aria-label="Its name" autocomplete="off" enterkeyhint="done"></label><div class="foot">' + U.btn('Not now', 'pnlx') + U.gold('Keep it', 'spotrename', parkD(d), { i: 'check' }) + '</div>' : ''; };
+// 3.7: the two parking settings, each one panel (its one home: Settings, You, and Change in Where to park both open it)
+PANELS.parkmax = d => U.hd('Most you’ll pay to park') + U.rows([[0, 'Free only', 'Paid spots aren’t suggested'], [5, '$5', ''], [10, '$10', ''], [15, '$15', ''], [20, '$20', ''], [-1, 'No limit', 'Every spot, with its price']].map(([v, h, p]) => choice(h, p, 'parkmaxset', { v, bp: d.bp, bid: d.bid }, (parkMax() ?? -1) === v ? 'check' : ''))) + '<p class="s" style="margin-top:16px">For the whole visit, from parking to back at the car. A spot whose price no page gives still shows, and says so.</p>';
+PANELS.parkwalk = () => U.hd('Longest walk with ' + esc(kidOr())) + U.rows(PARKWALKS.map(v => choice(v + ' minutes', v === PARKASK.little ? 'The usual' : '', 'parkwalkset', { v }, parkWalk() === v ? 'check' : ''))) + '<p class="s" style="margin-top:16px">From where you park to the door, at ' + esc(kidOr()) + '’s pace. Spots farther away aren’t suggested.</p>';
 const SPOT_ACTS = {
   spotadd: b => { S.spotTry = null; openPnl('spotadd', parkD(b.dataset)); setTimeout(() => $('#spotq')?.focus(), 260); },
   spotfind: async b => {
@@ -722,6 +914,13 @@ const TIX_ACTS = {
     meSave(); parkTend(); if (x.pl) savePlans(); paintSheet(); if (S.pnl) paintPnl();
     toast('It won’t come up here again', 'Undo', () => { PARKME.x.pop(); if (spi >= 0) SPOTS.splice(spi, 0, sp); if (was && x.pl) x.pl.lot = was; meSave(); if (x.pl) savePlans(); paintSheet(); if (S.pnl) paintPnl(); });
   },
+  // 3.7: Compare with… on one, then Compare on another: the cost/benefit card for those two, in place; Not now, or Close, puts it away
+  parkcmp: b => { const x = parkX(b.dataset); if (!x) return; const y = parkShown(x).L[+b.dataset.i]; if (!y) return; const k = parkCK(x), id = lotKey(y), c0 = S.pcmp?.k === k ? S.pcmp : null; S.pcmp = c0 && !c0.b && c0.a !== id ? { ...c0, b: id } : c0 && !c0.b && c0.a === id ? null : { k, a: id }; paintSheet(); if (S.pnl) paintPnl(); },
+  parkcmpx: () => { S.pcmp = null; paintSheet(); if (S.pnl) paintPnl(); },
+  // 3.7: the most he'll pay, and the longest walk with the little one (Settings, You); from Where to park it comes back there
+  parkmaxp: b => openPnl('parkmax', { bp: b.dataset.bp, bid: b.dataset.bid }), parkwalkp: () => openPnl('parkwalk'),
+  parkmaxset: b => { const v = +b.dataset.v, back = b.dataset.bp || b.dataset.bid ? { p: b.dataset.bp, id: b.dataset.bid } : null; if (PARKMAXES.includes(v)) S.prefs.parkMax = v; else delete S.prefs.parkMax; S.parkV++; closePnl(); optKept('parkmax'); parkTend(); if (back) openPnl('lots', back); toast('Most you’ll pay: ' + parkMaxSay()); },
+  parkwalkset: b => { const v = +b.dataset.v; if (v !== PARKASK.little && PARKWALKS.includes(v)) S.prefs.parkWalk = v; else delete S.prefs.parkWalk; S.parkV++; closePnl(); optKept('parkwalk'); parkTend(); },
   ospot: () => { const pl = S.plans[S.out?.id]; if (!pl) return; pl.spot = ($('#ospot')?.value ?? '').trim().slice(0, 80); savePlans(); closePnl(); paintSheet(); toast(pl.spot ? 'Kept: ' + pl.spot : 'Cleared'); },
   // the steps after leaving: parked (the tickets come up), then in
   opark: b => { const pl = S.plans[b.dataset.p ?? S.out?.id]; if (!pl) return; pl.parked = now(); if (!pl.gone) pl.gone = pl.parked; parkUsed(pl); savePlans(); const k = keepOffer(pl); if (tixOf(pl.id).length) { paintSheet(); openTix(pl.id, 'in'); toast('Parked. Your tickets are ready', ...k); } else { toast('Parked', ...k); paint(); } },   // 3.6: with location allowed, one tap keeps the spot
