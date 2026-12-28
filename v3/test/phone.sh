@@ -61,7 +61,7 @@ LAST=$(git ls-remote --tags origin 'refs/tags/family-events-v3*' 2> /dev/null | 
 recv() { git show "$1:./app/src/main/AndroidManifest.xml" 2> /dev/null | node -e 'let s = ""; process.stdin.on("data", d => s += d).on("end", () => { const r = s.match(/<receiver\b[^>]*?\/>|<receiver\b[^>]*>[\s\S]*?<\/receiver>/g); if (!r) process.exit(1); console.log(r.join("\n")); })'; }
 if [ -z "$ONLY" ] && [ -z "$RETEST" ] && [ -n "$LAST" ] && git fetch -q --depth=1 origin "refs/tags/$LAST:refs/tags/$LAST" 2> /dev/null \
    && git diff --quiet "$LAST" HEAD -- $J/Restart.java $J/Nudge.java $J/Countdown.java $J/Leave.java && A=$(recv "$LAST") && B=$(recv HEAD) && [ "$A" = "$B" ]; then
-  export RESTART_SAME="the restart: Restart.java, Nudge.java, Countdown.java, Leave.java and the manifest’s receivers are as they were in $LAST, whose test passed it"
+  export RESTART_SAME="the restart: Restart.java, Nudge.java, Countdown.java, Leave.java and the manifest’s receivers are as released in $LAST"
 fi
 if [ -n "$RETEST" ]; then
   ONLY="$RETEST" OUT=$OUT node test/phone.mjs 2>&1 | tee $OUT/partial.txt
