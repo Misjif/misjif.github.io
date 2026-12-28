@@ -205,7 +205,9 @@ public class MainActivity extends Activity {
     /** Start again: the page loads again. One whose renderer stopped answering has it ended first, and the screen is made again */
     private void startAgain() {
         trouble = null;
-        android.webkit.WebViewRenderProcess r = stuck ? web.getWebViewRenderProcess() : null;
+        // a page that never said it's ready may be busy for good (a step that never ends): Android flags it as not answering only after a
+        // touch goes unanswered, so loading it again would wait behind it for ever. Its renderer is ended, and the screen made again
+        android.webkit.WebViewRenderProcess r = stuck || !ready ? web.getWebViewRenderProcess() : null;
         if (r != null && r.terminate()) { ended = true; return; }   // onRenderProcessGone makes the screen again
         begun("again");
         web.loadUrl(PAGE + "#today");
