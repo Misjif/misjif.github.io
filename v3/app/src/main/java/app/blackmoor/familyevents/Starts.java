@@ -38,7 +38,7 @@ final class Starts {
         JSONArray out = new JSONArray();
         for (int i = Math.max(0, a.length() - KEEP); i < a.length(); i++) out.put(a.opt(i));
         SharedPreferences.Editor e = p.edit().putString(k, out.toString());
-        if (now) e.commit(); else e.apply();
+        if (now) e.commit(); else e.apply();   // at once (commit) only for a crash: Android ends the app right after it
     }
     private static JSONObject screenOf(JSONArray a, long at) {
         for (int i = a.length() - 1; i >= 0; i--) { JSONObject o = a.optJSONObject(i); if (o != null && o.optLong("at") == at) return o; }
