@@ -278,5 +278,5 @@ const scoreOf = (p, day, min, wx, w, win, any = false, no = false) => {   // any
   return { p, s, st, c, why };
 };
 
-root.IDEAS = { CATS, CAT, LIST, statusOf, nextOpen, weekText, crowdOf, slotsOf, weekCrowd, scoreOf, dayWeather, whereOf, closedOn, seasonOf, inRange, thanksgiving };
+root.IDEAS = { CATS, CAT, LIST, statusOf, nextOpen, weekText, crowdOf, slotsOf, weekCrowd, scoreOf, dayWeather, whereOf, closedOn, seasonOf, inRange, thanksgiving, lateOf };   // 3.8: lateOf, for Plan a day (plans.js, placeDay)
 })(typeof window !== 'undefined' ? window : globalThis);

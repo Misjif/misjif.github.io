@@ -173,8 +173,8 @@ const notesPart = L => (L.length ? '<div class="in" style="margin-top:32px"><div
 
 // ---------- HOME ----------
 const easyRows = day => {
-  if (WEB) return ''; const t = today(), sat = satOf(t), w = weekendOf(sat), which = sat > t || clock() + 150 <= SLOTS(sat).at(-1)[1] ? 'Saturday' : 'Sunday', off = offDays().filter(d => !plansOn(d).length && !keptFree(d)), done = S.checkin.last === ciWeek(), wd = D.partsOf(t).weekday;
-  return U.sec('Make it easy', U.rows([w.s === 'open' && (wd >= 4 || wd === 0 || wd === 6) ? U.row('Plan my ' + which, 'One outing, around the nap', { act: 'mysat' }) : '', U.row('Plan the week', done ? 'Done for this week. Look again any time' : 'Five minutes, one step at a time', { act: 'checkin', r: done ? 'check' : 'right' }),
+  if (WEB) return ''; const t = today(), off = offDays().filter(d => !plansOn(d).length && !keptFree(d)), done = S.checkin.last === ciWeek();   // 3.8: Plan a day, every day (it was Plan my Saturday, Thursday to Sunday)
+  return U.sec('Make it easy', U.rows([U.row('Plan a day', 'One outing, around the nap', { act: 'mysat' }), U.row('Plan the week', done ? 'Done for this week. Look again any time' : 'Five minutes, one step at a time', { act: 'checkin', r: done ? 'check' : 'right' }),
     off.length ? U.row(esc(knownWork() ? cap(hers()) + ' days off' : 'Weekends and holidays'), esc(cap(plur(off.length, 'has', 'have')) + ' nothing planned'), { act: 'offdays' }) : '',
     !lowOn() ? U.row('Low on energy?', 'One easy thing at a time, just for today', { act: 'oneone', r: 'batt' }) : '', !plansOn(t).length ? (keptFree(t) ? U.row('Today’s kept free', 'On purpose. It counts', { act: 'ounfree', d: { d: t }, r: 'check', label: 'Today’s kept free. Tap to undo' }) : U.row('Keep today empty', 'Rest counts, too', { act: 'ofree', d: { d: t }, r: 'moon' })) : '']), '', 'wkend');
 };
@@ -262,13 +262,37 @@ const oneView = () => {
     bar: '<div class="bar two1">' + U.btn(d === t ? 'Not today' : 'Not that', 'onenext', null, { i: 'x', c: 'w1' }) + U.gold('Plan it', o.r ? 'plan' : 'planidea', { id: o.key, d: o.day, a: v.s, e: v.e, one: 1 }, { i: 'calplus' }) + '<p style="width:100%;text-align:center">' + U.a(saved ? 'Saved for later' : 'Save it for later', o.r ? 'save' : 'isave', { id: o.key }) + '</p></div>' });
 };
 
-// ---------- PLAN MY SATURDAY: one proposal, on its line, with a backup if it rains ----------
+// ---------- PLAN A DAY (3.8; it was Plan my Saturday): the day's chips, then one proposal on its line, with a backup if it rains ----------
+// Today, Tomorrow and the five days after, each saying what it holds, the one picked lit (plans.js works them out: dayPick). A day with
+// nothing that fits says so, and offers the next one that has something
+const dayTitle = d => (d === today() ? 'Today' : d === today() + 1 ? 'Tomorrow' : 'Your ' + wdLong(d));
+const dayChips = d0 => { const t = today(); return '<div class="dts" style="margin-top:2px" role="group" aria-label="Which day">' + [0, 1, 2, 3, 4, 5, 6].map(i => { const d = t + i, x = D.wxDay(S.wx, d), sky = x ? D.dayStory(S.wx, d, t, clock())?.glyph ?? D.skyOf(x.code) : '', o = dayPick(d), on = d === d0, sm = plansOn(d).length ? 'Planned' : keptFree(d) ? 'Kept free' : !o ? 'Nothing fits' : x ? deg(x.hi) + (['snow', 'rain', 'storm', 'drizzle'].includes(sky) ? ', ' + D.SKYWORD[sky].toLowerCase() : '') : monDay(d);
+  return '<button class="dt' + (on ? ' on' : !o && dayOpen(d) ? ' off' : '') + '"' + U.act('wkday', { d }) + ' aria-pressed="' + on + '" aria-label="' + esc(longDay(d) + ', ' + sm) + '">' + esc(i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayTag(d)) + '<small>' + esc(sm) + '</small></button>'; }).join('') + '</div>'; };
+const dayIn = () => { const e = PANEL.querySelector('.dts .dt.on'), r = e?.parentElement; if (r) r.scrollLeft = Math.max(0, e.offsetLeft - r.offsetLeft - (r.clientWidth - e.offsetWidth) / 2); };   // the one picked, in view in its row
 const mysatView = () => {
-  const o = S.wkplan, sat = satOf(today()), e = S.ci?.energy ?? 'ok', seg = '<div class="in" style="margin-top:24px"><p class="lab">How much energy?</p>' + U.seg(ENERGY.map(([k, w]) => [k, w]), e, 'cienergy', { label: 'Energy' }) + '</div>';
-  if (!o || o.none) return U.plain('Nothing fits that', seg + '<div class="in" style="margin-top:28px">' + U.rows([U.row('Keep it empty', 'Rest counts, too', { act: 'wkrest', r: 'moon' }), U.row('Look in Find', 'Everything that’s on', { act: 'allday', d: { d: sat } })]) + '</div>', { say: 'Try more energy, or a rest day.', l: 'x' });
+  const t = today(); let d = S.wkplan?.d ?? S.wkday; if (d == null || d < t || d > t + 6) d = dayFirst(); planDayOf(d);
+  const o = S.wkplan, e = S.ci?.energy ?? 'ok', pl = plansOn(d), wd = D.partsOf(d).weekday, sat = wd === 0 ? d - 1 : d, wk = (wd === 6 || wd === 0) && sat >= t && weekendOf(sat).s === 'open', named = d === t ? 'today' : d === t + 1 ? 'tomorrow' : wdLong(d), H = sideH(232, 230);
+  const seg = '<div class="in" style="margin-top:24px"><p class="lab">How much energy?</p>' + U.seg(ENERGY.map(([k, w]) => [k, w]), e, 'cienergy', { label: 'Energy' }) + '</div>';
+  const rest = U.row(wk ? 'Keep the weekend empty' : 'Keep ' + named + ' empty', 'On purpose. It counts', { act: 'wkrest', d: { d }, r: 'moon' });   // an open weekend rests whole, as before; any other day, that day (wkrest, shell.js)
+  const side = onSide() && splitNow(), chips = '<div class="in">' + dayChips(d) + '</div>';   // under the hill; on its side, over the line, so the answer keeps its place by its buttons
+  const words = (h1, say) => '<div class="in">' + (side ? '' : dayChips(d)) + '<div class="k"' + (side ? '' : ' style="margin-top:22px"') + '>' + ic('sparkle') + esc(dayTitle(d)) + '</div><h1 class="' + (h1.length > 40 ? 'long' : '') + '" style="margin-top:5px">' + esc(h1) + '</h1><p class="say" style="margin-top:11px">' + say + '</p></div>';
+  if (o.none) {   // nothing to pick that day: its own sky over its line (her shift, the nap, what's planned), and why
+    const w = skyNow(d), g = groundOf(d), f = skyFile(w.phase, w.kind), top = ground({ H, sag: 28, inner: paintedSky({ phase: w.phase, kind: w.kind, day: d, H }), S: g.S, marks: g.marks, at: g.at, dark: g.dark, veil: /^snow/.test(f) || /^cloud/.test(f) ? 'sn' : 'hm', head: U.top([U.help()], { l: 'x' }) });
+    let h1, say, body, bar = '';
+    if (pl.length) { h1 = 'It’s planned'; say = U.Y('Nothing more to decide.'); body = '<div class="in" style="margin-top:28px">' + U.rows(pl.map(p => { const s = srcOf(p); return U.row(esc(p.title), esc((p.start >= 0 ? cap(hmS(p.start)) : 'Any time') + (p.maybe ? ', a maybe' : '')), { act: s.r ? 'open' : s.p ? 'wplace' : 'outing', d: { id: p.ref ?? '', d: p.day, p: p.id }, pic: U.pic(artOfPlan(p), '', { seed: p.id }) }); })) + '</div>'; }
+    else if (keptFree(d)) { h1 = (wd === 6 || wd === 0) && S.rest[sat] ? 'A rest weekend' : 'Kept free'; say = U.Y('On purpose.') + ' Nothing to plan, and nothing to pack.'; body = '<div class="in" style="margin-top:24px">' + U.sm('Plan something after all', 'wkfree', { d }) + '</div>'; }
+    else {
+      const more = !!o.skip?.length, nx = more ? null : dayNext(d), x = nx == null ? null : dayPick(nx), late = d === t && clock() + READY + 45 > SLOTS(d).at(-1)[1] - 45, easy = !more && e !== 'good' && !!dayPick(d, [], 'good'), nxw = nx === t ? 'today' : nx === t + 1 ? 'tomorrow' : wdLong(nx);
+      h1 = more ? 'Nothing else fits' : 'Nothing fits';
+      say = [more ? esc('That was every one for ' + named + '.') : easy ? U.B('Nothing’s easy enough for that energy.') : late ? U.B('It’s late in the day for one.') : '', more ? '' : x ? esc('There’s one ' + (nx > t + 1 ? 'on ' : '') + nxw + ': ' + titleOf(x) + '.') : esc('No other day this week has one, either.')].filter(Boolean).join(' ');
+      body = seg + '<div class="in" style="margin-top:28px">' + U.rows([rest, U.row('Look in Find', 'Everything that’s on', { act: 'allday', d: { d } })]) + '</div>';
+      bar = more ? U.bar(U.gold('Start over', 'wkday', { d }, { i: 'shuffle' })) : x ? U.bar(U.gold('Try ' + nxw, 'wkday', { d: nx }, { i: 'right' })) : '';
+    }
+    return U.page([top + words(h1, say), (side ? chips : '') + body], { art: skyArt(w.phase, w.kind), cls: bar ? 'barred' : '', bar });
+  }
   const v = visitOfPick(o), g = groundOf(o.day), [ak, ph] = pickArt(o), q = answerOf(v);
   const L = [{ t: hm0(v.lv), i: 'car', h: 'Leave home', p: esc(cap(v.dr + ' minutes’ drive.')) }, { t: hm0(v.s), t2: 'to ' + hm0(v.e), i: o.r ? icOf(o.r) : o.p.cat.icon, big: esc(titleOf(o)), p: esc(factsOf(v)), c: 'on', open: o.r ? ['open', { id: o.r.id }] : ['wplace', { id: o.p.id, d: o.day }], label: titleOf(o) }, { t: hm0(v.hm), i: 'home', h: 'Home', p: v.nap === 'before' && v.gap >= 15 ? esc(cap(durSay(v.gap)) + ' before the nap.') : '' }, ...(little() && v.nap === 'before' ? [U.nap(v.n0, v.n1, true)] : [])]; if (!/nap/.test(L.at(-1).c ?? '')) L.at(-1).c = 'end';
-  const H = sideH(232, 230); return U.page([ground({ H, sag: 28, inner: sceneOf(ak, H, ph), S: [[v.lv, v.hm, 'ink'], ...g.S.filter(s => s[2] !== 'ink')], marks: [[(v.lv + v.hm) / 2, 'Out until ' + hmB(v.hm), 'c', '', 6], ...g.marks], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help()], { l: 'x' }) }) + '<div class="in"><div class="k">' + ic('sparkle') + esc(D.sayDay(o.day, { weekday: 'long', month: 'long', day: 'numeric' })) + '</div><h1 class="' + (titleOf(o).length > 40 ? 'long' : '') + '" style="margin-top:5px">' + esc(titleOf(o)) + '</h1><p class="say" style="margin-top:11px">' + answerHtml(q) + '</p></div>', U.line(L, 'margin-top:32px') + (o.backup ? '<div class="in" style="margin-top:28px">' + U.row('If it rains, ' + esc(titleOf(o.backup)), 'Indoors, at the same time', { act: o.backup.r ? 'open' : 'wplace', d: { id: o.backup.key, d: o.day }, i: 'umbrella' }) + '</div>' : '') + seg + '<div class="in" style="margin-top:24px">' + U.row('Keep the weekend empty', 'On purpose. It counts', { act: 'wkrest', r: 'moon' }) + '</div>'], { art: ak, cls: 'barred', bar: U.bar(U.btn('Another', 'wkmore', null, { i: 'shuffle' }) + U.gold('Plan it', 'wkok', null, { i: 'calplus' })) });
+  return U.page([ground({ H, sag: 28, inner: sceneOf(ak, H, ph), S: [[v.lv, v.hm, 'ink'], ...g.S.filter(s => s[2] !== 'ink')], marks: [[(v.lv + v.hm) / 2, 'Out until ' + hmB(v.hm), 'c', '', 6], ...g.marks], at: g.at, dark: g.dark, veil: 'ev', head: U.top([U.help()], { l: 'x' }) }) + words(titleOf(o), answerHtml(q)), (side ? chips : '') + U.line(L, 'margin-top:32px') + (o.backup ? '<div class="in" style="margin-top:28px">' + U.row('If it rains, ' + esc(titleOf(o.backup)), 'Indoors, at the same time', { act: o.backup.r ? 'open' : 'wplace', d: { id: o.backup.key, d: o.day }, i: 'umbrella' }) + '</div>' : '') + seg + '<div class="in" style="margin-top:24px">' + rest + '</div>'], { art: ak, cls: 'barred', bar: U.bar(U.btn('Another', 'wkmore', null, { i: 'shuffle' }) + U.gold('Plan it', 'wkok', null, { i: 'calplus' })) });
 };
 
 // ---------- PANELS FROM HOME ----------
@@ -286,7 +310,10 @@ const HOME_ACTS = {   // nxanother: on its side (3.4) the deck isn't shown, so t
   oneone: () => { S.one = 0; if (!lowOn()) { S.low = today(); store.set('low', S.low); } openPage('one'); },
   onenext: () => { S.one = (S.one ?? 0) + 1; paintSheet(true); PANEL.scrollTop = 0; }, onego: b => { S.one = +b.dataset.i; paintSheet(true); PANEL.scrollTop = 0; },
   oneall: () => { S.low = 0; store.set('low', 0); closeSheet(); },
-  mysat: () => { S.ci = { ...(S.ci ?? {}), step: 0, energy: S.ci?.energy ?? null }; planWeekend(); openPage('mysat'); },
+  // 3.8: Plan a day, on the day asked (d) or the next good one; a chip picks another, fresh (wkday); a day kept free, freed again (wkfree)
+  mysat: b => { S.ci = { ...(S.ci ?? {}), step: 0, energy: S.ci?.energy ?? null }; const d = +b?.dataset?.d; S.wkplan = null; planDayOf(d >= today() && d <= today() + 6 ? d : dayFirst()); openPage('mysat'); dayIn(); },
+  wkday: b => { S.wkplan = null; planDayOf(+b.dataset.d); paintSheet(); dayIn(); PANEL.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); },
+  wkfree: b => { ACTS.ounfree(b); S.wkplan = null; planDayOf(+b.dataset.d); paintSheet(); },
   who: b => openPnl('who', { d: +b.dataset.d }), mode: b => { const d = S.pnl?.d ?? S.sel ?? today(); S.mode = { d, m: b.dataset.m }; S.nextI = 0; closePnl(); paint(); },
   planhow: b => openPnl('planhow', { t: b.dataset.k, id: b.dataset.id, d: +b.dataset.d, a: +b.dataset.a, e: +b.dataset.e }),
   whours: b => openPnl('whours', { d: +b.dataset.d }), writeback: b => { openPnl('write', { id: b.dataset.id }); setTimeout(() => $('#askmsg')?.focus(), 260); }, pnlx: () => closePnl(),

@@ -30,7 +30,7 @@ await step('first start', async () => {
   await shot('01-home', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '3.7');
+  is('version', await js('FamilyAndroid.version()'), '3.8');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hh .wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16') && /\d°/.test(await text('.hh .wx') ?? ''));
@@ -395,19 +395,38 @@ await step('our week, day by day', async () => {
   await tap('#tabs [data-tab=today]', .5, .5, 1000);
 });
 
-// 1.12: planning the week, my Saturday (planned, or empty on purpose), and a nudge's "Keep it empty" with the app closed
+// 1.12: planning the week, a day (planned, or empty on purpose), and a nudge's "Keep it empty" with the app closed
 await step('the weekly check-in and this weekend', async () => {
   await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; FE.S.wkplan = null; FE.S.checkin.last = 0; FE.paint()'); await tab('today');
-  // 3.7: Plan my Saturday is on Home from Thursday to Sunday, while the weekend is open (home.js); on other days only Plan the week is
-  const satDay = await js('(w => w >= 4 || w === 0 || w === 6)(D.partsOf(FE.today()).weekday)');
-  yes('Home has Plan the week' + (satDay ? ' and Plan my Saturday: ' : ', and Plan my Saturday waits for Thursday: ') + await text('#view [data-act=mysat]') + ' · ' + await text('#view [data-act=checkin]'), await has('#view [data-act=checkin]') && (await has('#view [data-act=mysat]')) === satDay);
-  if (satDay) {
-    await tap('#view [data-act=mysat]', .5, .5, 1200); const prop = await text('#panel h1'); yes('Plan my Saturday proposes one: ' + prop, !!prop && await has('#panel [data-act=wkok]')); await shot('12g-weekend-proposal');
-    await tap('#panel [data-act=wkok]', .5, .5, 1000); yes('Plan it: the weekend is planned', await js('Object.keys(FE.S.plans).length === 1'));
-    await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; FE.S.wkplan = null'); await tab('today');
-    await tap('#view [data-act=mysat]', .5, .5, 1200); await tap('#panel [data-act=wkrest]', .5, .5, 1000); yes('Keep it empty: a rest weekend, on purpose', await js('Object.keys(FE.S.rest).length === 1')); await shot('12g2-rest');
-    await js('for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; FE.S.wkplan = null; FE.paint()'); await tab('today');
-  } else console.log('   (Plan my Saturday: not on Home before Thursday; its checks wait for a run on Thursday to Sunday)');
+  const off0 = await js('(() => { const o = JSON.stringify(FE.S.off); for (const k of Object.keys(FE.S.off)) delete FE.S.off[k]; FE.paint(); return o; })()');   // days kept free by the steps before, back at the end
+  // 3.8: Plan a day (it was Plan my Saturday, on Home only from Thursday to Sunday) is there every day: one outing on the day he picks
+  yes('Home has Plan a day and Plan the week, whatever the day: ' + await text('#view [data-act=mysat]') + ' · ' + await text('#view [data-act=checkin]'), await has('#view [data-act=checkin]') && /^Plan a day/.test(await text('#view [data-act=mysat]') ?? ''));
+  await tap('#view [data-act=mysat]', .5, .5, 1200);
+  const ch = JSON.parse(await js('JSON.stringify([...document.querySelectorAll("#panel .dts .dt")].map(e => [+e.dataset.d - FE.today(), e.innerText.replace(/\\s+/g, " "), e.classList.contains("on")]))'));
+  yes('3.8: it opens on a day, with Today, Tomorrow and five more to pick: ' + ch.map(c => (c[2] ? '*' : '') + c[1]).join(' | '), ch.length === 7 && /^Today/.test(ch[0][1]) && /^Tomorrow/.test(ch[1][1]) && ch.filter(c => c[2]).length === 1 && ch.every((c, i) => c[0] === i));
+  const prop = await text('#panel h1'); yes('…and proposes one for it: ' + await text('#panel .in .k') + ', ' + prop, !!prop && (await has('#panel [data-act=wkok]') || /^Nothing/.test(prop))); await shot('12g-plan-a-day');
+  // a weekday: what it proposes, and all it would propose after that (Another), is on that day and can be done then
+  const wkd = await js('(() => { const t = FE.today(); for (let i = 2; i < 7; i++) { const d = t + i, w = D.partsOf(d).weekday; if (w >= 1 && w <= 5 && dayOpen(d)) return d; } return null; })()');
+  await tap(`#panel .dts .dt[data-d="${wkd}"]`, .5, .5, 1200);
+  const all = JSON.parse(await js(`JSON.stringify((d => { const L = [], skip = []; for (let i = 0; i < 60; i++) { const o = planMyDay(d, 'good', skip, true); if (!o) break; L.push(o); skip.push(o.key); } return { shown: FE.S.wkplan?.d === d ? FE.S.wkplan.key ?? null : 'another day', L: L.map(o => o.r ? { k: o.key, ev: o.r.title, on: o.r.day === d && !visitOf({ r: o.r }).over } : { k: o.key, pl: o.p.n, on: o.day === d && ['open', 'daily', 'unknown'].includes(IDS.statusOf(o.p, d, o.start, S.wx).k) }) }; })(${wkd}))`));
+  yes('3.8: a weekday (' + await text('#panel .in .k') + ') proposes only what’s on that day: ' + all.L.filter(o => o.ev).length + ' events and ' + all.L.filter(o => o.pl).length + ' places in turn, from ' + await text('#panel h1'), all.L.length > 0 && all.L.every(o => o.on) && all.L.some(o => o.k === all.shown));
+  if (all.L.length > 1) { await tap('#panel [data-act=wkmore]', .5, .5, 1000); yes('…Another stays on that day: ' + await text('#panel h1'), await js(`FE.S.wkplan?.d === ${wkd} && FE.S.wkplan.key === ${JSON.stringify(all.L[1].k)}`)); }
+  // a place closed that day (its weekly hours, its season, a holiday) never comes up on it, on any of the seven days
+  const shut = JSON.parse(await js(`JSON.stringify((() => { const t = FE.today(), n = { closed: 0, hit: [] }; for (let d = t; d < t + 7; d++) { const no = new Set(placesOn().filter(p => (s => ['shut', 'season'].includes(s.k) || s.hol)(IDS.statusOf(p, d, null, S.wx))).map(p => p.id)), skip = []; n.closed += no.size; for (let i = 0; i < 60; i++) { const o = planMyDay(d, 'good', skip, true); if (!o) break; if (o.p && (no.has(o.p.id) || !['open', 'daily', 'unknown'].includes(IDS.statusOf(o.p, d, o.start, S.wx).k))) n.hit.push(o.p.n + ', ' + wdShort(d)); skip.push(o.key); } } return n; })())`));
+  yes('3.8: a place closed that day never comes up (' + shut.closed + ' closed on one of the week’s days)' + (shut.hit.length ? ': ' + shut.hit.join(' · ') : ''), shut.closed > 0 && !shut.hit.length);
+  // a day where nothing can be done (here, a nap all day long): it says so plainly, and offers the next day that has something
+  await js(`(() => { FE.S.napon[${wkd}] = [420, 1260]; FE.paint(); })()`); await tap(`#panel .dts .dt[data-d="${wkd}"]`, .5, .5, 1200);
+  const none = JSON.parse(await js(`JSON.stringify({ h1: document.querySelector('#panel h1')?.innerText, say: document.querySelector('#panel .in .say')?.innerText, chip: document.querySelector('#panel .dts .dt[data-d="${wkd}"]')?.innerText.replace(/\\s+/g, ' '), go: +document.querySelector('#panel .bar [data-act=wkday]')?.dataset.d, next: dayNext(${wkd}) })`));
+  yes('3.8: a day with nothing that fits says so, and offers the next: ' + none.h1 + '. ' + none.say + ' (its chip: ' + none.chip + ')', none.h1 === 'Nothing fits' && /Nothing fits/.test(none.chip ?? '') && none.next != null && none.go === none.next && /There’s one/.test(none.say ?? '')); await shot('12g1-nothing-fits');
+  await tap('#panel .bar [data-act=wkday]', .5, .5, 1200); yes('…and Try takes it there: ' + await text('#panel .in .k') + ', ' + await text('#panel h1'), await js(`FE.S.wkplan?.d === ${none.next} && !FE.S.wkplan.none && !!document.querySelector('#panel [data-act=wkok]')`));
+  await js(`(() => { delete FE.S.napon[${wkd}]; FE.paint(); })()`);
+  // Plan it plans that day; Keep it empty keeps a weekday free on purpose (S.off), and an open weekend rests whole (S.rest), as before
+  await tap(`#panel .dts .dt[data-d="${wkd}"]`, .5, .5, 1000); await tap('#panel [data-act=wkok]', .5, .5, 1000); yes('Plan it: planned for that day', await js(`(L => L.length === 1 && L[0].day === ${wkd})(Object.values(FE.S.plans))`));
+  await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; FE.S.wkplan = null; FE.paint()'); await tab('today');
+  await tap('#view [data-act=mysat]', .5, .5, 1200); await tap(`#panel .dts .dt[data-d="${wkd}"]`, .5, .5, 1000); await tap('#panel [data-act=wkrest]', .5, .5, 1000); yes('Keep it empty, on a weekday: that day, kept free on purpose', await js(`!!FE.S.off[${wkd}] && !Object.keys(FE.S.rest).length`)); await shot('12g2-rest');
+  const satD = await js('(() => { const t = FE.today(); for (let d = t; d < t + 7; d++) if (D.partsOf(d).weekday === 6) return d; return null; })()');
+  await tap('#view [data-act=mysat]', .5, .5, 1200); await tap(`#panel .dts .dt[data-d="${satD}"]`, .5, .5, 1000); await tap('#panel [data-act=wkrest]', .5, .5, 1000); yes('…and on Saturday, the weekend: a rest weekend, on purpose', await js(`!!FE.S.rest[${satD}]`));
+  await js(`(() => { for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; for (const k of Object.keys(FE.S.off)) delete FE.S.off[k]; Object.assign(FE.S.off, JSON.parse(${JSON.stringify(off0)})); store.set('off', FE.S.off); FE.S.wkplan = null; savePlans(); FE.paint(); })()`); await tab('today');
   await tap('#view [data-act=checkin]', .5, .5, 1000); is('Plan the week opens on its first step', await text('#panel h1'), 'Your week');
   for (const want of [/^Book now$/, /energy/, /^Something for /, /^Send it/]) { await tap('#panel [data-act=cinext]', .5, .5, 800); const h = await text('#panel h1'); yes('next: ' + h, want.test(h ?? '')); }
   await shot('12h-checkin-send');

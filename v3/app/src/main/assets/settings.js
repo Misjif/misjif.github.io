@@ -112,7 +112,8 @@ const HOWTO = [
   { q: ['find a place to go', 'places', 'a park', 'a playground', 'somewhere to go'], a: 'Open Ideas.', x: 'Places a family can go most days. Tap an underlined word to change it.', go: 'ideas', at: '#view .isay' },
   { q: ['see a map', 'map', 'near us', 'close by'], a: 'Tap the map, on Ideas.', go: 'ideas', at: '#view [data-act=ideamap]', w: 'his' },
   { q: ['see if a place is open', 'opening hours', 'is it open', 'closed today'], a: 'Open the place, then tap a day.', x: 'It says if it’s open, and when to go.', go: 'idea', at: '#panel .dts' },
-  { q: ['plan the week', 'weekly check in', 'plan the weekend'], a: 'Tap Plan the week, on Our week.', x: 'A few short steps.', go: 'plan', at: '#view [data-act=checkin]', w: 'his' },
+  { q: ['plan the week', 'weekly check in'], a: 'Tap Plan the week, on Our week.', x: 'A few short steps.', go: 'plan', at: '#view [data-act=checkin]', w: 'his' },
+  { q: ['plan a day', 'plan my saturday', 'plan the weekend', 'plan today', 'plan tomorrow', 'one outing', 'pick another day'], a: 'Tap Plan a day, on Now.', x: 'Tap a day at the top. Only what really works that day comes up.', go: 'today', at: '#view [data-act=mysat]', w: 'his' },   // 3.8: it was Plan my Saturday
   { q: ['pick something for us', 'pick for me', 'help me decide', 'what should we do'], a: 'On Our week, tap an open stretch.', x: 'Two good ideas, side by side.', go: 'plan', at: '#view [data-act=decide]', w: 'his' },
   { q: ['see what needs booking', 'book ahead', 'sign up', 'register', 'sold out'], a: 'Tap Book ahead, on Our week.', x: 'The soonest to run out comes first.', go: 'plan', at: '#view [data-act=bsortp]' },
   { q: ['see when we’re all free', 'family time', 'all of us free'], a: 'Our week shows it on her work days.', x: 'Drag the ends to change it.', go: 'plan', at: '#view .win', no: 'once her shifts are in your calendar', w: 'his' },

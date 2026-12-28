@@ -144,10 +144,19 @@ const ACTS = {
   checkin: () => openCheckin(0),
   cinext: () => { S.ci.step = Math.min(CISTEPS.length - 1, S.ci.step + 1); ciFresh(); paintSheet(true); PANEL.scrollTop = 0; },
   ciback: () => { S.ci.step = Math.max(0, S.ci.step - 1); ciFresh(); paintSheet(true); PANEL.scrollTop = 0; },
-  cienergy: b => { S.ci = { ...(S.ci ?? { step: 0 }), energy: b.dataset.v }; S.wkplan = null; if (weekendOf(satOf(today())).s === 'open') planWeekend(); paint(); },
-  wkmore: () => { if (S.wkplan && !S.wkplan.none) S.wkplan.skip = [...(S.wkplan.skip ?? []), S.wkplan.key]; planWeekend(); paint(); },
+  // 3.8: the same three on Plan a day (S.info 'mysat') are about its day (plans.js, planDayOf); in the check-in, about the weekend as before
+  cienergy: b => { S.ci = { ...(S.ci ?? { step: 0 }), energy: b.dataset.v }; if (S.info === 'mysat') { const d = S.wkplan?.d ?? S.wkday ?? today(); S.wkplan = null; planDayOf(d); paintSheet(); return; } S.wkplan = null; if (weekendOf(satOf(today())).s === 'open') planWeekend(); paint(); },
+  wkmore: () => { if (S.wkplan && !S.wkplan.none) S.wkplan.skip = [...(S.wkplan.skip ?? []), S.wkplan.key]; if (S.info === 'mysat') { planDayOf(S.wkplan?.d ?? S.wkday ?? today()); paintSheet(); return; } planWeekend(); paint(); },
   wkok: () => { const o = S.wkplan; if (!o || o.none) return; addPlan({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null }); S.wkplan = null; if (S.info === 'mysat') closeSheet(); toast('Planned for ' + inDay(o.day)); paint(); },
-  wkrest: () => { S.rest[satOf(today())] = { at: now() }; S.wkplan = null; savePlans(); if (S.info === 'mysat') closeSheet(); toast('Rest weekend, on purpose', 'Undo', () => ACTS.wkunrest()); paint(); },
+  wkrest: b => {
+    const d = b?.dataset?.d ? +b.dataset.d : null; if (d == null) { S.rest[satOf(today())] = { at: now() }; S.wkplan = null; savePlans(); if (S.info === 'mysat') closeSheet(); toast('Rest weekend, on purpose', 'Undo', () => ACTS.wkunrest()); paint(); return; }
+    // 3.8: Plan a day's Keep it empty: on an open weekend the rest weekend, as before (S.rest, by its Saturday); any other day, that day kept
+    // free on purpose (S.off, as Keep today empty and her days off keep one)
+    const wd = D.partsOf(d).weekday, sat = wd === 0 ? d - 1 : d, wk = (wd === 6 || wd === 0) && sat >= today() && weekendOf(sat).s === 'open';
+    if (wk) { S.rest[sat] = { at: now() }; savePlans(); } else { S.off[d] = { at: now() }; saveOff(); }
+    S.wkplan = null; if (S.info === 'mysat') closeSheet();
+    toast(wk ? 'Rest weekend, on purpose' : (d === today() ? 'Today’s' : D.sayDay(d, { weekday: 'long' }) + '’s') + ' kept free, on purpose', 'Undo', () => { if (wk) { delete S.rest[sat]; savePlans(); } else { delete S.off[d]; saveOff(); } paint(); }); paint();
+  },
   wkunrest: () => { delete S.rest[satOf(today())]; savePlans(); paint(); },
   plan: b => { const r = find(b.dataset.id); if (!r) return; const np = planOfEvent(r); if (offOf(np.id)) { rsvpSet(np.id, 'yes'); if (b.dataset.one) closeSheet(); return; } addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); const k = S.plans[np.id]?.lot; if (k) toast('Planned. Park at ' + k.n + (k.walk > 1 ? ', ' + walkWords(k.walk) : ''), 'Change', () => openPnl('lots', { p: np.id })); else toast('Planned for ' + inDay(r.day), 'Undo', () => planBack(np.id)); paint(); },   // 3.6: parking is part of the plan, with no question (3.7: one called off comes back: Going after all)
   plantrip: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d; if (!p) return; addPlan(planOfPlace(p, d, +b.dataset.a, +b.dataset.e)); toast('Planned for ' + inDay(d) + ', around the nap'); paint(); },   // 2.3: a nap-smart day trip

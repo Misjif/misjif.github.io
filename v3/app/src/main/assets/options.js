@@ -293,6 +293,10 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.8', d: '2026-12-28', say: 'Plan a day, any day you pick, and the app says what happened if it ever has trouble starting.', L: [   // his words, 28 Dec: "Change Plan my Saturday to be able to be any day of the week"
+    { pic: 'holiday', h: 'Plan a day', p: 'Any day this week, not only Saturday. Pick it at the top, and only what really works that day comes up: open, outside her shift, around the nap.', go: 'today', at: '#view [data-act=mysat]', w: 'his' },
+    { pic: 'drive', h: 'How it started', p: 'If the app ever has trouble starting, it opens anyway and says what happened, in About. Copy for Claude gives me the details.', go: 'about', at: '#panel [data-act=started]', w: 'his' },   // 28 Dec: "3.6 doesn't boot or is extremely slow"
+  ] },
   { v: '3.7', d: '2026-12-27', say: 'Free or paid parking, what it costs, and when a closer spot is worth it.', L: [   // his words, 27 Dec: "the best/nearest/safest "Free" Parking suggestion, and the best/nearest/safest "Paid" parking suggestion"
     { pic: 'trip', h: 'Free and Paid parking', p: 'Where to park shows the best free spot and the best paid one: the walk, what it costs for your visit, and any busy street on the way.', go: 'outing', at: '#panel [data-act=lots]', no: 'once you have a plan', w: 'his' },
     { pic: 'shop', h: 'What you’re willing to spend', p: 'Set the most you’ll pay to park, or Free only. Spots that cost more aren’t suggested.', go: 'opt:parkmax', w: 'his' },

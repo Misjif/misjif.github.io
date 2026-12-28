@@ -110,13 +110,16 @@ const hassleOf = o => {
   return { n: h < 1 ? 1 : h < 2 ? 2 : 3, why };
 };
 // PLAN MY DAY: the best event or place for the day that fits the family, leaves the nap free, suits the energy, with the least hassle;
-// with a rain backup (indoors, near the same time) when it's outdoors and rain is likely
-const planMyDay = (day, energy = 'ok', skip = []) => {
+// with a rain backup (indoors, near the same time) when it's outdoors and rain is likely. 3.8: strict, for Plan a day: only what can
+// really be done that day (dayNo), a place only at a time that really works (placeDay), and on her work day, for all of you, only a
+// place open an hour of the family time (scoreOf's win)
+const planMyDay = (day, energy = 'ok', skip = [], strict = false) => {
   const two = modeOf(day) === 'kid', limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
   for (const r of S.events) {
     if (r.day !== day || r.deal || skip.includes(r.id) || hidEv(r) || hardFor(r) || farEv(r)) continue;
     const f = D.fitOf(r, S.cal); if (two ? kidFit(r)?.s !== 'ok' : f.s === 'out' || f.s === 'clash') continue;   // 3.0: on her work day, what's good for the two of you
-    if (day === t && r.start >= 0 && r.start < clock() + 60) continue; if (little() && !r.deal && answerOf(visitOf({ r })).k === 'n') continue;   // 3.0: one that cuts into the nap or runs past bedtime isn't a best pick
+    if (strict) { if (dayNo(visitOf({ r }), two)) continue; }
+    else { if (day === t && r.start >= 0 && r.start < clock() + 60) continue; if (little() && !r.deal && answerOf(visitOf({ r })).k === 'n') continue; }   // 3.0: one that cuts into the nap or runs past bedtime isn't a best pick
     if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
     const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS(day)[0][0] : r.start, e = r.start < 0 ? SLOTS(day)[0][1] : r.end > r.start ? r.end : r.start + 60;
     out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 50 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) });
@@ -124,9 +127,9 @@ const planMyDay = (day, energy = 'ok', skip = []) => {
   for (const p of placesOn()) {
     if (skip.includes(p.id) || hardP(p) || farP(p) || taste('i|' + p.id) <= -100) continue;
     const hz = hassleOf({ p }); if (hz.n > limit) continue;
-    const sl = slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1);
+    const sl = strict ? placeDay(p, day, two) : slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1);
     if (sl) {
-      const [a, e] = sl, sc = IDS.scoreOf(p, day, a, S.wx, w, null, true); if (!sc) continue;
+      const [a, e] = sl, sc = IDS.scoreOf(p, day, a, S.wx, w, strict && !two && isWork(day) ? winOf(day) : null, true); if (!sc) continue;
       const outd = ['park', 'nature', 'horse'].includes(p.c);
       out.push({ key: p.id, p, hz, outd, day, start: a, end: e, s: sc.s - hz.n * 10 - (wet && outd ? 25 : 0) + taste('i|' + p.id) });
     }
@@ -143,6 +146,46 @@ const planWeekend = () => {
   for (const d of [sat, sat + 1]) { if (d < t || plansOn(d).length || S.off[d]) continue; pick = planMyDay(d, energy, skip); if (pick) break; }
   S.wkplan = pick ? { ...pick, sat, skip } : { none: true, sat, skip };
 };
+// 3.8: PLAN A DAY (it was Plan my Saturday, the weekend only; 28 Dec: "any day of the week ... so no ineligible events show up on the set
+// day"). One outing on the day he picks, today or one of the six after it. What can really be done that day, as the app works each thing
+// out (visitOf): not over, and today still in time from home (the drive, parking and a quarter of an hour to get going); not full; for a
+// place, her shift (all of you) or daycare (the two of you); the weather, for one outdoors; the nap and bedtime. The day itself, the
+// hours, how far, ages, how active and Not for us are planMyDay's own. '' when it fits, else why not
+const READY = 15;
+const dayNo = (v, two) => {
+  const c = v.day === today() ? clock() : -1, care = S.prefs.kid?.care;
+  if (v.over || (c >= 0 && (v.flex ? v.s > v.open[1] - Math.min(v.stay, 45) : v.lv < c + (v.p ? 5 : READY)))) return 'late';
+  if (v.r && !v.booked && (v.book?.state === 'full' || v.book?.state === 'closed')) return 'full';
+  if (v.p && (two ? !!care?.days?.includes(D.partsOf(v.day).weekday) && v.lv < care.to && v.hm > care.from : v.fit.s === 'out' || v.fit.s === 'clash')) return 'busy';
+  if (v.risk) return 'weather';
+  return v.nap === 'cuts' || v.late ? 'nap' : '';
+};
+// a place's time that day that really works: open then (slotFor: its hours, its season, a holiday, his calendar), today from when he
+// could be there, and clear of dayNo; else the next stretch around the nap. Hours nobody lists end by the closing its note gives (lateOf)
+const placeDay = (p, day, two) => {
+  const c = day === today() ? clock() : -1; let from = c < 0 ? -1 : Math.ceil((c + READY + minsToPl(p) + 10) / 15) * 15;
+  for (let i = 0; i < 4; i++) {
+    let sl = slotFor(p, day, from); if (!sl) return null;
+    const st = IDS.statusOf(p, day, sl[0], S.wx); if (st.k === 'unknown') sl = [sl[0], Math.min(sl[1], IDS.lateOf(st.note))];
+    if (sl[1] - sl[0] >= 45 && !dayNo(visitOf({ p, day, start: sl[0], end: sl[1] }), two)) return sl;
+    const nx = SLOTS(day).find(([a]) => a > sl[0]); if (!nx) return null; from = Math.max(from, nx[0]);
+  }
+  return null;
+};
+// the days. A planned one, or one kept free, has nothing to pick; the rest are worked out once per change of the world, as Home's picks are
+const dayOpen = d => !plansOn(d).length && !keptFree(d);
+let dayMemo = { k: '', v: new Map() };
+const dayPick = (d, skip = [], energy = S.ci?.energy ?? 'ok') => {
+  const k = worldKey() + '|' + JSON.stringify([S.off, S.rest]); if (dayMemo.k !== k) dayMemo = { k, v: new Map() };
+  const q = d + '|' + energy + '|' + skip.join(); if (!dayMemo.v.has(q)) dayMemo.v.set(q, dayOpen(d) ? planMyDay(d, energy, skip, true) : null);
+  return dayMemo.v.get(q);
+};
+// the day it opens on: today while something still fits, else tomorrow, else the weekend's days first (as Plan my Saturday did), then the
+// rest of the week; with nothing anywhere, the first open day
+const dayFirst = () => { const t = today(), L = [2, 3, 4, 5, 6].map(i => t + i), we = L.filter(d => [0, 6].includes(D.partsOf(d).weekday)); return [t, t + 1, ...we, ...L.filter(d => !we.includes(d))].find(d => dayPick(d)) ?? [t, t + 1, ...L].find(dayOpen) ?? t; };
+// for a day with nothing: the next one that has something (then the ones before it)
+const dayNext = d => { const L = [0, 1, 2, 3, 4, 5, 6].map(i => today() + i); return [...L.filter(x => x > d), ...L.filter(x => x < d)].find(x => dayPick(x)) ?? null; };
+const planDayOf = d => { S.wkday = d; const skip = S.wkplan?.d === d ? S.wkplan.skip ?? [] : [], o = dayPick(d, skip); S.wkplan = o ? { ...o, d, skip } : { none: true, d, skip }; };
 // 2.3: NAP-SMART DAY TRIPS (idea 5). A drive of 40 minutes or more, with a little one: time it so the nap happens in the car. Morning there and
 // the nap on the way home, or the nap on the way there. Each is a choice on the place's page, with when to leave: never a time that's past,
 // and half an hour to get going
@@ -347,7 +390,7 @@ const plansPage = () => {
 };
 // what this month holds, in a sentence
 const winsSay = () => { const n = outingsThisMonth(), r = restThisMonth(), k = weeksPlanned(), L = []; if (n) L.push(plur(n, 'outing') + ' this month'); if (r) L.push(plur(r, 'rest day')); if (k > 1) L.push(nw(k) + ' weeks planned'); return cap(andList(L)); };
-PANELS.planadd = () => U.hd('Add a plan') + U.rows([choice('Find something', 'Search everything that’s on', 'pfind', null, 'search'), choice('From a link', 'A page you found, read for its date and place', 'lkpaste', null, 'web'), choice('Something we’re invited to', 'A party, a dinner, a playdate', 'ciinv', null, 'gift'), choice('Let the app pick', 'One outing for the weekend, around the nap', 'mysat', null, 'sparkle')], 'tight');
+PANELS.planadd = () => U.hd('Add a plan') + U.rows([choice('Find something', 'Search everything that’s on', 'pfind', null, 'search'), choice('From a link', 'A page you found, read for its date and place', 'lkpaste', null, 'web'), choice('Something we’re invited to', 'A party, a dinner, a playdate', 'ciinv', null, 'gift'), choice('Let the app pick', 'One outing on a day you pick, around the nap', 'mysat', null, 'sparkle')], 'tight');
 PANELS.planmove = ({ p }) => { const pl = S.plans[p]; if (!pl) return ''; return U.hd('Move it to') + '<p class="s" style="margin-top:-10px">' + esc(pl.title) + '. Its calendar entry and tickets go with it.</p><div class="dts">' + moveDays(pl).map(o => { const x = D.wxDay(S.wx, o.day); return '<button class="dt"' + U.act('move', { p, id: o.id }) + '>' + esc(shortDay(o.day)) + '<small>' + esc((o.start >= 0 ? D.hm(o.start) : 'any time') + (x ? ', ' + deg(x.hi) : '')) + '</small></button>'; }).join('') + '</div><div class="foot">' + U.btn('Keep it where it is', 'pnlx', null, { c: 'full' }) + '</div>'; };
 const PLAN_ACTS = {
   ciinv: () => openPnl('invited'), cihernext: () => { const s = forHer(); if (!s) return; S.ci.herSkip = [...(S.ci.herSkip ?? []), s.r ? s.r.id : s.p.id]; paintSheet(); }, ciweek: () => { closeSheet(); go('plan'); scrollTo(0, 0); },

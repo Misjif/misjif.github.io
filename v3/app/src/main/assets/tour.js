@@ -18,7 +18,7 @@ const TIPS = [
   { id: 'n-who', s: 'today', q: '#view [data-act=who]', w: 'his', t: 'Who’s going', x: 'All of you, or just you and your little one. What fits changes with it.' },
   { id: 'n-low', s: 'today', q: '#view .chs [data-act=oneone]', w: 'his', t: 'Low on energy?', x: 'One easy thing at a time, and then it stops. Just for today.' },
   { id: 'n-week', s: 'today', q: '#view [data-act=allweek]', t: 'The best thing each day', x: 'One for each day ahead. This shows everything.' },
-  { id: 'n-easy', s: 'today', q: '#wkend .rows', w: 'his', t: 'Make it easy', x: 'One weekend outing, or the whole week in five minutes. Keeping a day empty counts, too.' },
+  { id: 'n-easy', s: 'today', q: '#wkend .rows', w: 'his', t: 'Make it easy', x: 'One outing on the day you pick, or the whole week in five minutes. Keeping a day empty counts, too.' },   // 3.8: it said one weekend outing
   { id: 'n-tabs', s: 'today', q: '#tabs', t: 'Tabs that never move', x: 'Now, everything there is, your week, your plans, and places to go any day.' },
   { id: 'n-set', s: 'today', q: '#view [data-act=info]', t: 'Settings', x: 'A page for each of you, and one for each part of the app. A coral dot here means something needs you.' },
   { id: 'n-hold', s: 'today', q: '#view .st.nap[data-hold], #view .hz[data-hold=nap]', w: 'his', t: 'Hold the nap to move it', x: 'Press and hold it, here or on any page, for just that day or every day. Hold the weather or an event, too.' },
@@ -63,6 +63,7 @@ const TIPS = [
   // the rest
   { id: 'd-two3', s: 'decide', q: '#panel .vs.head', t: 'This one, or that one', x: 'Only what’s different is listed. Pick one, or let the app pick.' },
   { id: 'c-step', s: 'checkin', q: '#panel .steps, #panel .dds', t: 'One step at a time', x: 'Five short steps. Skip any of them with Next.' },
+  { id: 'y-day', s: 'mysat', q: '#panel .dts', w: 'his', t: 'Pick the day', x: 'Today, tomorrow or later this week. Only what really works that day comes up.' },   // 3.8: Plan a day (it was Plan my Saturday)
   { id: 'o-say', s: 'outing', q: '#panel .in .say', t: 'Leave on time', x: 'It counts down to leaving, and moves along with you: drive, park, in, home.' },
   { id: 'o-pack', s: 'outing', q: '#panel [data-act=opack]', w: 'his', t: 'Check things off', x: 'For your little one’s age and the weather. Tap what’s in the bag.' },
   { id: 'o-leave', s: 'outing', q: '#panel [data-act=oleave]', w: 'his', t: 'Leave at another time', x: 'Tap the time to leave earlier or later.' },
@@ -98,7 +99,7 @@ const saveTips = () => store.set('tips', S.tips);
 // the phone had the app before 3.0: it has seen tips that aren't here any more (the three that went with 3.1 don't say that)
 const upgraded = () => Object.keys(S.tips.seen ?? {}).some(k => !TIPS.some(t => t.id === k) && !['a-look3', 'a-srcs3', 'a-widget3'].includes(k));
 const tipOK = t => (!t.w || (t.w === 'web') === WEB) && (!t.up || upgraded());
-const TIPPAGES = ['checkin', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs', 'srcadd', 'kid', 'her', 'you', 'notif', 'look', 'knows'];
+const TIPPAGES = ['checkin', 'mysat', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs', 'srcadd', 'kid', 'her', 'you', 'notif', 'look', 'knows'];
 const screenNow = () => (S.info === true ? 'settings' : S.info ? (TIPPAGES.includes(S.info) ? S.info : null) : S.idea ? 'idea' : S.open ? 'event' : S.tab);
 const shown = q => { for (const e of document.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) return e; } return null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
