@@ -33,11 +33,12 @@ const likeIt = (r, n = 2) => { const had = new Set([D.seriesOf(r)]), L = []; for
 
 // THE SENTENCE. Asked about, going, a maybe, or the answer
 const goSay = v => { const lit = LIGHTWORDS.test(v.r?.title ?? '') && v.s >= v.set + 15; return [v.s <= v.open[0] + 5 ? 'Go when it opens:' : 'Go around ' + hmS(v.s) + ':', (lit ? 'it’s fully dark by then, and ' : '') + homeSay(v).replace(/^You/, 'you').replace(/^The/, 'the')]; };
-const eventSay = (r, v, q, plan, ask, need, dc) => {
+const eventSay = (r, v, q, plan, ask, need, dc, off = null) => {
   if (ask) return '<b class="wrap">' + esc((ask.name || askName() || 'They') + '’s asking about ' + dayAtSay(r.day, r.start).replace(/^(Today|Tonight|Tomorrow|This)\b/, m => m.toLowerCase())) + '.</b> ' + answerHtml(q);
   const w = '<b class="wrap">' + esc(whenSay(r)) + '</b> ';
   if (dc?.ok === false) return w + U.N('Look before you go:') + ' ' + (plan && !plan.maybe ? 'their page changed this morning.' : 'their page changed.');
   if (v.over) return w + (plan?.score != null ? 'You gave it ' + plan.score + ' of 10.' : esc(q.a));
+  if (off) return w + U.B('Not going.');   // 3.7: what it did and what might help are on the line, once
   if (plan?.maybe) return w + 'A maybe, until you both say yes.' + (q.k === 'y' || q.k === 'm' ? '' : ' ' + U.c(q.k, q.sh + '.'));
   if (plan) { const lv = leaveAt(plan), m = lv == null ? null : lv - clock(); return w + (need ? U.Y('You’re going.') + ' Next, ' + (need === 'Get the tickets' ? 'get the tickets.' : need === 'Sign up' ? 'sign up.' : 'sign up when it opens.') : r.day === today() && m != null && !plan.gone ? U.Y('You’re going,') + ' ' + (m > 90 ? 'and you leave at ' + hmS(lv) + '.' : m > 1 ? 'so leave in ' + durSay(m) + '.' : 'so it’s time to leave.') : U.Y('You’re going.') + (lv != null && !plan.gone ? ' Leave at ' + esc(hmS(lv)) + '.' : '')); }
   if (v.flex && !v.allday && q.k === 'y') { const [a, b] = goSay(v); return w + U.Y(a) + ' ' + esc(b); }
@@ -78,7 +79,7 @@ const tourStops = r => {
 
 const sheetView = id => {
   const r = find(id); if (!r) return '';
-  const t = today(), a = aboutOf(r), kn = D.knownOf(r), plan = WEB ? (S.rplans ?? []).find(p => p.id === planIdOf('ev', r.id, r.day)) ?? null : S.plans[planIdOf('ev', r.id, r.day)] ?? null, mineP = WEB ? null : plan, ahead = !r.deal && r.day >= t, art = artOf(r), on = !!S.saved[r.id], c = crowd(r);
+  const t = today(), a = aboutOf(r), kn = D.knownOf(r), plan = WEB ? (S.rplans ?? []).find(p => p.id === planIdOf('ev', r.id, r.day)) ?? null : S.plans[planIdOf('ev', r.id, r.day)] ?? null, mineP = WEB ? null : plan, off = WEB ? null : offOf(planIdOf('ev', r.id, r.day)), ahead = !r.deal && r.day >= t, art = artOf(r), on = !!S.saved[r.id], c = crowd(r);
   const v = visitOf(mineP ? { pl: mineP } : { r }), q = answerOf(v), others = othersOf(r), out = v.outd, car = v.car, k = KINDSAY[r.kind] ?? 'Family fun', kn0 = kidWord();
   const btns = [U.help(), U.rb('share', 'sendopen', { k: 'ev', id: r.id, m: 'share' }, 'Share it'), WEB ? '' : U.rb('star', 'save', { id: r.id }, on ? 'Saved. Tap to let it go' : 'Save it for later', on ? 'on' : '')];
   // DEALS: a list that changes by the day, not one place
@@ -95,7 +96,7 @@ const sheetView = id => {
   const daily = days.length >= 5 && days.at(-1) - days[0] + 1 <= days.length * 1.08, kday = daily ? (r.start >= 1020 ? 'every night to ' : 'every day to ') + D.sayDay(days.at(-1), { month: 'long', day: 'numeric' }) : r.day === t ? 'today' : r.day === t + 1 ? 'tomorrow' : D.sayDay(r.day, { month: 'long', day: 'numeric' });
   const span = plan ? {} : pickSpan(v, v.over ? 'dn' : q.k === 'n' ? 'need' : 'ink');
   const T = r.stops?.length ? tourStops(r) : null;   // a tour's stops, on the line; once it's started, the sentence can start it over
-  let [top, h] = inCut(fitH(sideH(232, 228), () => pageGround(r.day, art, btns, { ...span, done: v.over, own: plan?.id })) + '<div class="in" style="padding-top:4px"><div class="k">' + ic(icOf(r)) + '<span>' + esc(k + ', ' + kday + (isNew(r) ? ', new this week' : '')) + '</span></div><h1 class="' + (r.title.length > 44 ? 'long' : '') + '" style="margin-top:5px">' + esc(r.title) + '</h1><p class="say" style="margin-top:11px">' + eventSay(r, v, q, plan, ask, need, dc) + (canAsk(r, v, plan) && !WEB && (better || hard || q.k === 'n') ? ' ' + U.a('Ask ' + esc(askNm()), 'ask', { id: r.id }) + '.' : '') + (T?.at > 0 && !v.over ? ' ' + U.a('Start over', 'tourreset', { id: r.id }) : '') + '</p>',
+  let [top, h] = inCut(fitH(sideH(232, 228), () => pageGround(r.day, art, btns, { ...span, done: v.over, own: plan?.id })) + '<div class="in" style="padding-top:4px"><div class="k">' + ic(icOf(r)) + '<span>' + esc(k + ', ' + kday + (isNew(r) ? ', new this week' : '')) + '</span></div><h1 class="' + (r.title.length > 44 ? 'long' : '') + '" style="margin-top:5px">' + esc(r.title) + '</h1><p class="say" style="margin-top:11px">' + eventSay(r, v, q, plan, ask, need, dc, off) + (canAsk(r, v, plan) && !WEB && (better || hard || q.k === 'n') ? ' ' + U.a('Ask ' + esc(askNm()), 'ask', { id: r.id }) + '.' : '') + (T?.at > 0 && !v.over ? ' ' + U.a('Start over', 'tourreset', { id: r.id }) : '') + '</p>',
     v.over ? '' : twoFacts(entryBtn(e, 'ev', r.id, { price, plan: mineP }), r.stops?.length ? U.btn('Directions', 'tourmaps', { id: r.id }, { i: 'go', em: 'all ' + r.stops.length, label: 'The whole route in Google Maps' }) : U.btn('Directions', 'dir', { id: r.id }, { i: 'go', em: minsShort(v.dr) })));
   // ---------- the line ----------
   const L = [], put = x => { if (x) L.push(x); }, [big, rest] = leadOf(r.stops?.length && /^A drive with \d+ stops/.test(a?.text ?? '') ? cap(plur(r.stops.length, 'stop')) + (r.loop ? ', ending where it starts.' : ', in order.') : a?.text), waiting = r.src === 'K' && !a && !WEB && !S.failed[r.id], fail = r.src === 'K' && !a && !!S.failed[r.id];
@@ -104,6 +105,7 @@ const sheetView = id => {
   if (ahead && !v.over) {
     put(askStopOf(r));
     if (going && mineP) L.push(...planStopsOf(mineP, 'ev', r.id, e)); else if (!WEB || e.st === 'soon') put(bookStopOf('ev', r.id, e, null));
+    if (mineP?.maybe) put(rsvpStopOf(mineP)); else if (off) put(offStopOf(off));   // 3.7: a maybe's three words; one called off says so
     if (better) { const [o, y] = better, gap = o.day - r.day, qb = answerOf(y); put({ at: -3.5, t: U.Y('Better'), t2: esc(o.day === r.day ? '' : monDay(o.day)), i: 'check', h: U.Y(gap === 0 ? 'At ' + hmS(o.start) : gap === 1 ? 'The next day' : gap === 7 ? 'A week later' : gap === 14 ? 'Two weeks later' : gap > 0 && gap < 7 ? D.sayDay(o.day, { weekday: 'long' }) : D.sayDay(o.day, { month: 'long', day: 'numeric' })), p: esc(cap([v.risk && !y.risk ? 'it looks dry' : '', v.work && !y.work && v.fit.why === 'shift' ? herOr('she') + '’s off' : '', !v.risk && !(v.work && !y.work) ? qb.b.replace(/^and /, '').replace(/\.$/, '') : ''].filter(Boolean).join(', and ') || 'at ' + hmS(o.start)) + '.'), c: 'far', open: ['open', { id: o.id }], label: 'See ' + longDay(o.day) }); }
     if (!WEB) { put(parkStopOf(going && mineP ? { pl: mineP } : { r }, r.start < 0 ? 598 : v.on ? v.s - 2 : v.lv + v.dr)); if (!car) parkSoon({ r }); }   // 3.6: Park, between leaving and the event
     if (r.start >= 0) { L.push(...calStopsOf(v, r.title), ...napStopsOf(v)); put(leaveStopOf(v, { out, car, planned: going })); if (v.set > v.lv - 20 && v.set < v.hm && (out || car || LIGHTWORDS.test(r.title))) put({ at: v.set, t: hm0(v.set), i: 'sunset', h: 'Sunset', p: tips('dark') || (car || LIGHTWORDS.test(r.title) ? 'Fully dark about ' + esc(hmB(v.set + 30)) + '.' : '') }); put(homeStopOf(v)); }
@@ -128,19 +130,20 @@ const sheetView = id => {
   if (rest.length > 24 || a?.img) { const long = rest.length > 330 && !S.more[r.id]; h += U.sec(rest.length > 24 ? 'In their words' : '', (a?.img ? '<div class="hero" style="margin-bottom:' + (rest.length > 24 ? 18 : 0) + 'px">' + U.pic(art, a.img) + '</div>' : '') + (rest.length > 24 ? '<p class="para pre">' + esc(long ? rest.slice(0, 280).replace(/\s+\S*$/, '') + '…' : rest) + (long ? ' ' + U.a('Read more', 'moretext', { id: r.id }) : '') + '</p>' : '')); }
   if (ahead || others.length) h += datesOf(r, others, going && mineP ? mineP : null, kn, out);
   h += srcLine(r, dc);
-  return U.page([top, h], { art, cls: 'barred', bar: U.bar(evBar(r, { plan, mineP, v, q, e, ask, better, hard, ahead })) });
+  return U.page([top, h], { art, cls: 'barred', bar: U.bar(evBar(r, { plan, mineP, v, q, e, ask, better, hard, ahead, off })) });
 };
 // THE BAR at the foot: the one gold button is what helps most now
 // asking the other phone about it: linked, not asked yet, and nobody has planned it. On his phone it's under Plan it's arrow; where the bar has
 // no arrow (it needs a second look) it's in the sentence. On hers it's the main button: she has no plans of her own
 const askNm = () => askName() || (WEB ? partner() : herName()) || (WEB ? 'him' : 'her'), canAsk = (r, v, plan) => !!(P?.ready && P.paired() && !plan && !v.over && r.day >= today() && !askOf(r.id));
-const evBar = (r, { plan, mineP, v, q, e, ask, better, hard, ahead }) => {
+const evBar = (r, { plan, mineP, v, q, e, ask, better, hard, ahead, off }) => {
   const id = r.id, inv = () => U.btn('Invite', 'sendopen', { k: 'ev', id, m: 'invite' }, { i: 'userplus' }), more = { k: 'ev', id, d: r.day, a: r.start, e: r.end },
     quiet = (words, i) => '<div class="sp quiet" role="group">' + U.btn(words, 'plan', { id }, { i }) + '<button class="btn"' + U.act('planhow', more) + ' aria-label="More ways to plan it">' + ic('down') + '</button></div>', anyway = () => quiet('Plan it anyway');   // 3.1: with its arrow, too: one that doesn't fit is the one that's most likely "Not for us"
   if (ask) return U.btn('No', 'ano', { id }) + U.btn('Write back', 'writeback', { id }, { i: 'chat' }) + U.gold('Yes', 'ayes', { id }, { i: 'check' });
   if (!ahead || v.over) return U.btn('Share', 'sendopen', { k: 'ev', id, m: 'share' }, { i: 'share' }) + (r.url ? U.gold('Their page', 'url', { url: r.url }, { i: 'web' }) : '');
   if (WEB) return canAsk(r, v, plan) ? U.btn('Calendar', 'addcal', { id }, { i: 'calplus' }) + U.gold('Ask ' + esc(askNm()), 'ask', { id }, { i: 'chat' }) : inv() + U.gold('Add to calendar', 'addcal', { id }, { i: 'calplus' });
-  if (mineP?.maybe) return U.btn('Take it off', 'unplan', { p: mineP.id }) + U.gold('Make it a yes', 'mkyes', { p: mineP.id }, { i: 'check' });
+  if (off) return U.btn('Share', 'sendopen', { k: 'ev', id, m: 'share' }, { i: 'share' }) + U.gold('Going after all', 'plan', { id }, { i: 'check' });   // 3.7: called off: it comes back as it was
+  if (mineP?.maybe) return inv() + U.gold('Going', 'rsvp', { p: mineP.id, v: 'yes' }, { i: 'check' });   // 3.7: Take it off is Not going, on the line
   if (mineP) return inv() + U.gold(mineP.gone ? 'The outing' : 'Get ready', 'outing', { p: mineP.id }, { i: 'bag' });
   if (better) return anyway() + U.gold('See ' + D.sayDay(better[0].day, better[0].day - today() < 7 ? { weekday: 'long' } : { month: 'long', day: 'numeric' }), 'open', { id: better[0].id }, { i: 'calendar' });
   if (hard) return anyway() + (S.saved[id] ? U.gold('Something for ' + esc(kidName() || 'little ones'), 'findlike', { k: r.kind }, { i: 'search' }) : U.gold('Save it for later', 'save', { id }, { i: 'star' }));

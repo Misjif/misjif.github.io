@@ -42,7 +42,8 @@ const TIPS = [
   { id: 'p-saved', s: 'plan', q: '#view [data-act=saved]', t: 'Saved for later', x: 'Everything you starred, and links with no date yet.' },
   // Plans
   { id: 'l-next', s: 'plans', q: '#view .big', t: 'What’s next', x: 'When to leave, and what’s still to pack or book.' },
-  { id: 'l-edit', s: 'plans', q: '#view [data-act=pedit]', w: 'his', t: 'Change them', x: 'Move one, or take it off. Your calendar follows.' },
+  { id: 'l-rsvp3', s: 'plans', q: '#view .rsvp', w: 'his', t: 'Going, Maybe, Not going', x: 'One tap on any plan. Not going takes it off your calendar and keeps the tickets. Undo, or Going, brings it back.' },   // 3.7
+  { id: 'l-edit', s: 'plans', q: '#view [data-act=pedit]', w: 'his', t: 'Change them', x: 'Get ready, or move one to another day. Your calendar follows.' },
   { id: 'l-add', s: 'plans', q: '#view [data-act=planadd]', w: 'his', t: 'Add your own', x: 'An invitation, a link, or something you type.' },
   // an event
   { id: 'v-say', s: 'event', q: '#panel .say', t: 'The answer first', x: 'When it is, if it fits, and the one thing to know. Green works, coral needs a second look.' },
@@ -54,6 +55,7 @@ const TIPS = [
   { id: 'v-send3', s: 'event', q: '#panel .bar [data-act=sendopen]', t: 'Invite them', x: 'A text with when you’re leaving, and a page with the details. They don’t need the app.' },
   { id: 'v-plan3', s: 'event', q: '#panel .bar .sp', w: 'his', t: 'Plan it', x: 'It goes in your plans and your calendar. The arrow has more ways.' },
   { id: 'v-tix3', s: 'event', q: '#panel [data-act=tixin], #panel .rows [data-act=tix]', w: 'his', t: 'Your tickets, with the plan', x: 'Save a photo, a PDF or the number here once. At the door it opens bright, even with no signal.' },   // 3.5: once it's planned
+  { id: 'v-rsvp3', s: 'event', q: '#panel .rsvp', w: 'his', t: 'Going, Maybe, Not going', x: 'Not going is one tap: off your calendar, tickets kept. Undo brings it back.' },   // 3.7: once it's planned
   // a place
   { id: 'd-say', s: 'idea', q: '#panel .say', t: 'Is it a good day for it?', x: 'If it’s open, how busy it gets, and when to go.' },
   { id: 'd-day', s: 'idea', q: '#panel .dts', t: 'Another day?', x: 'Tap one, and the visit moves to it.' },

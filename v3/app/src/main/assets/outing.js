@@ -280,7 +280,7 @@ const restThisMonth = () => { const t = today(), P0 = D.partsOf(t), m = d => { c
 
 // his phone: the plans to her app, one node each (title, day, time, place, who has it, how far along). No calendar entries go
 let planT = 0, sentPlans = {}, plansOff = null;
-const planOut = pl => ({ id: pl.id, t: pl.title, day: pl.day, s: pl.start, e: endOf(pl), place: pl.place || '', need: needsBook(pl), b: bookedOf(pl), p: !!pl.st?.packed, d: !!pl.st?.done });
+const planOut = (pl, off = false) => ({ id: pl.id, t: pl.title, day: pl.day, s: pl.start, e: endOf(pl), place: pl.place || '', need: needsBook(pl), b: bookedOf(pl), p: !!pl.st?.packed, d: !!pl.st?.done, no: off ? 1 : null, note: off && pl.note ? pl.note : null });   // 3.7: no, called off (Not going), with his note; null clears them from one that's back
 const syncPlans = () => {
   if (WEB || BG || !P?.ready || !P.paired()) return;
   clearTimeout(planT);
@@ -288,6 +288,7 @@ const syncPlans = () => {
     try {
       const t = today(), keep = new Set();
       for (const pl of Object.values(S.plans)) { if (pl.day < t - 2) continue; keep.add(pl.id); const o = planOut(pl), j = JSON.stringify(o); if (sentPlans[pl.id] !== j) { await P.planPut(o); sentPlans[pl.id] = j; } }
+      for (const pl of offList()) { keep.add(pl.id); const o = planOut(pl, true), j = JSON.stringify(o); if (sentPlans[pl.id] !== j) { await P.planPut(o); sentPlans[pl.id] = j; } }   // 3.7: Not going reaches her as Not going, until its day
       for (const id of Object.keys(sentPlans)) if (!keep.has(id)) { await P.planDrop(id); delete sentPlans[id]; }
     } catch (e) { console.log('plans: ' + e.message); }
   }, 1200);
@@ -296,11 +297,11 @@ const watchPlans = async () => {
   if (plansOff || !P?.ready || !P.paired()) return;
   try {
     plansOff = await P.plans(m => {
-      if (WEB) { S.rplans = Object.values(m).filter(x => x?.id).map(x => ({ id: x.id, title: x.t, day: x.day, start: x.s, end: x.e, place: x.place, need: !!x.need, st: { booked: !!x.b, packed: !!x.p, done: !!x.d }, own: x.own ?? null })); if (!S.open && !S.info && !S.idea) paint(); return; }
+      if (WEB) { const L = Object.values(m).filter(x => x?.id).map(x => ({ id: x.id, title: x.t, day: x.day, start: x.s, end: x.e, place: x.place, need: !!x.need, st: { booked: !!x.b, packed: !!x.p, done: !!x.d }, own: x.own ?? null, no: !!x.no, note: x.note || '' })); S.rplans = L.filter(p => !p.no); S.rno = L.filter(p => p.no); if (!S.open && !S.info && !S.idea) paint(); return; }   // 3.7: the ones he called off, apart
       let ch = false;
       for (const x of Object.values(m)) {
         const pl = x?.id && S.plans[x.id];
-        if (!pl) { if (x?.id && !sentPlans[x.id]) P.planDrop(x.id).catch(() => {}); continue; }   // gone from his phone
+        if (!pl) { if (x?.id && !sentPlans[x.id] && !offOf(x.id)) P.planDrop(x.id).catch(() => {}); continue; }   // gone from his phone (one he called off stays, as Not going)
         const o = x.own ?? null; if (JSON.stringify(o) !== JSON.stringify(pl.own ?? null)) { pl.own = o; ch = true; }
       }
       if (ch) { store.set('plans', S.plans); if (S.info === 'outing' || S.open || S.idea) paintSheet(); else paint(); }
@@ -318,6 +319,6 @@ const herLead = p => {
 };
 // her app: his plans, the next two weeks, with who has each and how far along it is
 const herPlans = (but = null) => {
-  const t = today(), L = (S.rplans ?? []).filter(p => p.id !== but && p.day >= t && p.day <= t + 14 && !p.st.done).sort((a, b) => a.day - b.day || a.start - b.start); if (!L.length) return '';
-  return '<div class="herp">' + U.head('Plans', esc(partner() ? 'From ' + partner() : '')) + U.line(endLast(L.map(p => ({ t: esc(dayTag(p.day)), t2: p.start >= 0 ? esc(D.hm(p.start)) : '', i: 'calendar', h: esc(p.title), p: esc([p.place ? p.place + '.' : '', cap(progOf(p).filter(x => x[1]).map(x => x[0].toLowerCase()).join(', ')) + '.'].filter(Boolean).join(' ')) + (p.own ? ' ' + esc(mine(p) ? 'You’ve got this one.' : (p.own.name || partner() || 'He') + '’s got this one.') : '') + (mine(p) ? ' ' + U.a('Hand it back', 'claim', { p: p.id }) : ''), x: p.own ? '' : '<div class="acts">' + U.sm('I’ve got this', 'claim', { p: p.id }, { i: 'check' }) + '</div>' })))) + '</div>';
+  const t = today(), L = [...(S.rplans ?? []), ...(S.rno ?? [])].filter(p => p.id !== but && p.day >= t && p.day <= t + 14 && !p.st.done).sort((a, b) => a.day - b.day || a.start - b.start); if (!L.length) return '';
+  return '<div class="herp">' + U.head('Plans', esc(partner() ? 'From ' + partner() : '')) + U.line(endLast(L.map(p => p.no ? { t: esc(dayTag(p.day)), t2: p.start >= 0 ? esc(D.hm(p.start)) : '', i: 'calx', h: esc(p.title), p: 'Not going.' + (p.note ? ' ' + esc('“' + p.note + '”') : ''), c: 'past' } : ({ t: esc(dayTag(p.day)), t2: p.start >= 0 ? esc(D.hm(p.start)) : '', i: 'calendar', h: esc(p.title), p: esc([p.place ? p.place + '.' : '', cap(progOf(p).filter(x => x[1]).map(x => x[0].toLowerCase()).join(', ')) + '.'].filter(Boolean).join(' ')) + (p.own ? ' ' + esc(mine(p) ? 'You’ve got this one.' : (p.own.name || partner() || 'He') + '’s got this one.') : '') + (mine(p) ? ' ' + U.a('Hand it back', 'claim', { p: p.id }) : ''), x: p.own ? '' : '<div class="acts">' + U.sm('I’ve got this', 'claim', { p: p.id }, { i: 'check' }) + '</div>' })))) + '</div>';
 };

@@ -181,7 +181,7 @@ What that comes down to: **nothing gets lost, the artwork stays, it's easy to ta
 4. **Build it in steps.** Each step in a part ends with the app working. Commit after each with `[build only]` (about 4 minutes), and try it on the stand-in phone in a browser as you go.
 5. **Write its test with it,** as steps in `test/phone.mjs`. Each new check has to fail on the version before.
 6. **Look at it yourself** in Dark, Light and Phone colors, at 360 and 448 wide, with big text, upright and on its side.
-7. **Try the trip back:** the new version with everything set, 2.13.2 over it, the new one again. New settings only ever get added.
+7. **After an update:** the test plays one (the app's record says another version came before) and checks What's new opens once. The trip to 2.13.2 and back ended in 3.7, by his choice.
 8. **Release:** `test/notes.md` (short, in his words), the version and code in `app/build.gradle.kts`, a commit with `[sign]`. It builds, signs, runs the phone test and the check of the signed app and the way back, and posts the release only if all of it passes (about 33 minutes).
 9. **Afterwards,** in a push of its own with `[skip ci]`: tick the boxes here, and update the Status table and "Next" in `PLAN.md`.
 
@@ -209,7 +209,7 @@ From the owner and from what we learned. They hold for every part.
 - **This repository is public.** No family member's name, address, birth date or age, nothing else that's private about them, no key, no private link. Drawings and tests use made-up people (Sam, Anna, "Test").
 - **Nothing gets lost.** Before a page is replaced, list what it does. Tick each off on the new one.
 - **The key and the app's id never change** (`app.blackmoor.familyevents`), or the phone won't take the update.
-- **He can always go back.** Every release posts `back-to-2.13.2.apk`.
+- **Going back to 2.13** (since 3.7, his choice on 27 Dec): uninstall 3.x and install 2.13.2 from its own release (`family-events-v2.13.2`); it starts fresh, because uninstalling clears the app's data. Releases no longer rebuild 2.13.2 or post `back-to-2.13.2.apk`, the phone test no longer goes there and back, and what 3.x stores no longer has to stay readable by 2.13.2. Never delete that release: it's the save file.
 - **The calendar's entries never leave the phone.** The little one's details never go to another one, not even hers.
 - **If a start time can't be confirmed, write only what's confirmed.** What's a guess says so.
 - **It never nags.** Two notifications a day at most, never at night, and a problem waits in Settings.

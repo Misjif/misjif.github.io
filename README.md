@@ -4,7 +4,7 @@ What there is to do with kids in Lexington, Kentucky, as a real Android app: Lex
 
 **Get it:** `family-events.apk` under [Releases](https://github.com/Misjif/misjif.github.io/releases) (tags `family-events-v…`).
 
-**Going back:** each 3.x release also has `back-to-2.13.2.apk`. It goes over 3.x like any update, and nothing on the phone is cleared.
+**Going back:** uninstall 3.x and install 2.13.2 from [its release](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v2.13.2). Uninstalling clears what the app saved, so 2.13 starts fresh. (Until 3.6, each release also posted `back-to-2.13.2.apk`, which kept everything.)
 
 **What's coming:** [v3/plan](v3/plan/README.md) has every part planned step by step, with its pictures: the options menu, the widget, the icon, the lock screen, and the rest.
 

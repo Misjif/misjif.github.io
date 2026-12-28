@@ -82,8 +82,7 @@ const openSheet = id => {
   if (!WEB && r.src === 'K' && !r.deal && !(now() - (aboutOf(r)?.at ?? 0) < 7 * DAYMS)) detailsFor(r).then(() => { store.set('about', S.about); delete S.failed[id]; if (S.open === id) paintSheet(); }).catch(e => { console.log('details: ' + e.message); S.failed[id] = true; if (S.open === id) paintSheet(); });
 };
 const openInfo = () => { S.fromIdea = null; S.open = null; S.idea = null; S.info = true; showSheet(); };
-// 2.11: Not going, from anywhere (the bar's menu on its page, Your plan, the Plans tab): off the plans and off his calendar, and it says so
-const dropPlan = id => { const p = S.plans[id]; if (!p) return; const had = !!p.cal, tx = TIXON && tixOf(id).length, was = { ...p }; delete was.cal; fromCal(p); delete S.plans[id]; closePnl(); savePlans(); toast((had ? 'Taken off your plans and your calendar' : 'Taken off your plans') + (tx ? '. Its tickets stay' : ''), 'Undo', () => { S.plans[id] = was; savePlans(); if (had) toCal(was); paint(); }); paint(); };   // 2.12: a plan's tickets come back with it
+// 3.7: Not going is one control everywhere (plans.js: Going, Maybe, Not going; callOff, goAgain), where 2.11's was a menu on the bar
 const closeSheet = () => {
   const backTo = S.open && S.fromIdea; if (S.pnl) closePnl(); S.open = null; S.info = false; S.idea = null; S.fromIdea = null; tixBright();
   if (backTo) { openIdea(backTo); return; }   // an event opened from a place goes back to the place
@@ -140,15 +139,15 @@ const ACTS = {
   wkok: () => { const o = S.wkplan; if (!o || o.none) return; addPlan({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null }); S.wkplan = null; if (S.info === 'mysat') closeSheet(); toast('Planned for ' + inDay(o.day)); paint(); },
   wkrest: () => { S.rest[satOf(today())] = { at: now() }; S.wkplan = null; savePlans(); if (S.info === 'mysat') closeSheet(); toast('Rest weekend, on purpose', 'Undo', () => ACTS.wkunrest()); paint(); },
   wkunrest: () => { delete S.rest[satOf(today())]; savePlans(); paint(); },
-  plan: b => { const r = find(b.dataset.id); if (!r) return; const np = planOfEvent(r); addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); const k = S.plans[np.id]?.lot; if (k) toast('Planned. Park at ' + k.n + (k.walk > 1 ? ', ' + walkWords(k.walk) : ''), 'Change', () => openPnl('lots', { p: np.id })); else toast('Planned for ' + inDay(r.day), 'Undo', () => dropPlan(np.id)); paint(); },   // 3.6: parking is part of the plan, with no question
+  plan: b => { const r = find(b.dataset.id); if (!r) return; const np = planOfEvent(r); if (offOf(np.id)) { rsvpSet(np.id, 'yes'); if (b.dataset.one) closeSheet(); return; } addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); const k = S.plans[np.id]?.lot; if (k) toast('Planned. Park at ' + k.n + (k.walk > 1 ? ', ' + walkWords(k.walk) : ''), 'Change', () => openPnl('lots', { p: np.id })); else toast('Planned for ' + inDay(r.day), 'Undo', () => planBack(np.id)); paint(); },   // 3.6: parking is part of the plan, with no question (3.7: one called off comes back: Going after all)
   plantrip: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d; if (!p) return; addPlan(planOfPlace(p, d, +b.dataset.a, +b.dataset.e)); toast('Planned for ' + inDay(d) + ', around the nap'); paint(); },   // 2.3: a nap-smart day trip
-  planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, a0 = +b.dataset.a, slot = a0 > 0 ? [a0, +b.dataset.e || a0 + 90] : SLOTS(d).find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; const np = planOfPlace(p, d, slot[0], slot[1]); addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); toast('Planned for ' + inDay(d), 'Undo', () => dropPlan(np.id)); paint(); },
-  // 2.8: Your plans: open it, a place's page on its day, Find from the empty list, and a second tap to take one off
+  planidea: b => { const p = ideaById(b.dataset.id), d = +b.dataset.d, a0 = +b.dataset.a, slot = a0 > 0 ? [a0, +b.dataset.e || a0 + 90] : SLOTS(d).find(([a]) => d > today() || a > clock() + 30); if (!p || !slot) return; const np = planOfPlace(p, d, slot[0], slot[1]); if (offOf(np.id)) { rsvpSet(np.id, 'yes'); if (b.dataset.one) closeSheet(); return; } addPlan(np); closePnl(); if (b.dataset.one) closeSheet(); toast('Planned for ' + inDay(d), 'Undo', () => planBack(np.id)); paint(); },
+  // 2.8: Your plans: open it, a place's page on its day, Find from the empty list. 3.7: Not going is one tap with Undo, never a second tap
   plans: () => { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'plans') remember(); go('plans'); },   // 2.11: its tab
   pidea: b => { S.iday = +b.dataset.d; remember(); openIdea(b.dataset.id); },
   pfind: () => { closeSheet(); go('explore'); },
-  pdrop: b => { const id = b.dataset.p; if (!S.plans[id]) return; if (S.pDrop !== id) { S.pDrop = id; paint(); setTimeout(() => { if (S.pDrop === id) { S.pDrop = null; if (S.tab === 'plans') paint(); } }, 5000); return; } S.pDrop = null; dropPlan(id); },
-  unplan: b => dropPlan(b.dataset.p),
+  pdrop: b => rsvpSet(b.dataset.p, 'no'),   // the older names for Not going, kept for older taps: one tap now
+  unplan: b => callOff(b.dataset.p),
   calback: b => { const p = S.plans[b.dataset.p]; if (!p) return; p.cal = null; toCal(p); store.set('plans', S.plans); toast(p.cal ? 'It’s in your calendar again' : 'Couldn’t add it to your calendar'); paintSheet(); },   // 2.12
   calask: () => { askedWrite = false; askCalWrite(); },
   outing: b => openOuting(b.dataset.p),
@@ -238,7 +237,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 if (!BG) { S.tips.seen ??= {}; let mo = 0; const look = () => { clearTimeout(mo); mo = setTimeout(() => { if (tour) showTip(); else maybeTour(); }, 120); }; new MutationObserver(look).observe(VIEW, { childList: true }); new MutationObserver(look).observe(PANEL, { childList: true }); addEventListener('resize', look); look(); }
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.target.remove(); }, true);   // a picture that doesn't load leaves the drawing under it
 let qT = 0; document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; $('#clearq').hidden = !S.q; $('#fbtns').hidden = !!S.q; clearTimeout(qT); qT = setTimeout(() => { S.fmore = S.fneed = false; if (S.tab === 'explore') exploreParts(); }, 110); });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('a[role=button]')) { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('a[role=button]')) { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } if (e.key === 'Enter' && e.target.id === 'offnote') { e.preventDefault(); ACTS.offnotesave(e.target); } });
 // left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
 setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info && !S.idea) paint(); dayOfRun(); }); }, 5 * 60000);
 

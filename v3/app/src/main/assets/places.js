@@ -60,7 +60,7 @@ const openLine = (p, day, sw) => { const t = today(), st = sw.st, d = day === t 
 const goingSay = (plan, need = '') => { const lv = leaveAt(plan), m = lv == null ? null : lv - clock(); return need ? U.Y('You’re going.') + ' Next, ' + need + '.' : plan.day === today() && m != null && !plan.gone ? U.Y('You’re going,') + ' ' + (m > 90 ? 'and you leave at ' + hmS(lv) + '.' : m > 1 ? 'so leave in ' + durSay(m) + '.' : 'so it’s time to leave.') : U.Y('You’re going.') + (lv != null && !plan.gone ? ' Leave at ' + esc(hmS(lv)) + '.' : ''); };
 const ideaSheet = id => {
   const p = ideaById(id); if (!p) return '';
-  const t = today(), day = ideaDay(), on = !!S.ideas[p.id], sw = statusWords(p, day), where = IDS.whereOf(p, day), wk0 = p.wiki ? S.places.map?.[p.wiki] ?? null : null, art = artOfP(p), plan = WEB ? null : S.plans[planIdOf('idea', p.id, day)] ?? null, going = !!plan && !plan.maybe;
+  const t = today(), day = ideaDay(), on = !!S.ideas[p.id], sw = statusWords(p, day), where = IDS.whereOf(p, day), wk0 = p.wiki ? S.places.map?.[p.wiki] ?? null : null, art = artOfP(p), plan = WEB ? null : S.plans[planIdOf('idea', p.id, day)] ?? null, going = !!plan && !plan.maybe, off = WEB ? null : offOf(planIdOf('idea', p.id, day));
   const v = sw.k === 'shut' && !plan ? null : placeVisit(p, day, plan), q = v ? answerOf(v) : null, better = !plan && (sw.k === 'shut' || !v || q.k === 'n') ? nextGood(p, day) : null, hard = hardP(p), kn = kidWord(), inside = p.io === 'in', out = p.io === 'out';
   const btns = [U.help(), U.rb('share', 'sendopen', { k: 'idea', id: p.id, d: day, m: 'share' }, 'Share it'), WEB ? '' : U.rb('star', 'isave', { id: p.id }, on ? 'Saved. Tap to let it go' : 'Save it for later', on ? 'on' : '')];
   const e = entryOfPlace(p, plan), dr = v?.dr ?? minsToPl(p), dN = day === t ? 'today' : day === t + 1 ? 'tomorrow' : D.sayDay(day, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -68,6 +68,7 @@ const ideaSheet = id => {
   const bd = better ? (better.d === t + 1 ? 'Tomorrow' : D.sayDay(better.d, { weekday: 'long' })) : '', bs = better ? statusWords(p, better.d) : null, bw = better ? U.Y(bd + ' works:') + ' it’s ' + esc(bs.t.charAt(0).toLowerCase() + bs.t.slice(1)) + '.' : '';
   let say;
   if (plan) say = '<b class="wrap">' + esc((day === t ? 'Today' : day === t + 1 ? 'Tomorrow' : D.sayDay(day, { weekday: 'long' })) + ' at ' + hmS(plan.start) + '.') + '</b> ' + (plan.maybe ? 'A maybe, until you both say yes.' : goingSay(plan, !bookedOf(plan) && e.st === 'book' ? 'book it' : ''));
+  else if (off) say = '<b class="wrap">' + esc((day === t ? 'Today' : day === t + 1 ? 'Tomorrow' : D.sayDay(day, { weekday: 'long' })) + ' at ' + hmS(off.start) + '.') + '</b> ' + U.B('Not going.');   // 3.7: what it did and what might help are on the line, once
   else if (sw.k === 'shut') say = U.N((sw.st.k === 'shut' && !sw.st.holiday ? 'It’s closed on ' + WDN[wdOf(day)] + 's' : sw.st.k === 'season' ? sw.t : 'It’s ' + sw.t.charAt(0).toLowerCase() + sw.t.slice(1)) + '.').replace('class="n"', 'class="n wrap"') + ' ' + bw;
   else if (hard) say = '<b class="wrap">' + esc(openLine(p, day, sw)) + '</b> ' + U.N(/^for younger/.test(hard) ? cap(kn) + ' may be past it:' : /^for /.test(hard) ? 'Not yet for ' + kn + ':' : 'It’s too much for ' + kn + ':') + ' ' + esc(dotted((/^for /.test(hard) ? 'it’s ' : '') + hard));   // 3.2: for younger ones, he's past it, not too young
   else if (!v) say = '<b class="wrap">' + esc(openLine(p, day, sw)) + '</b> ' + esc(day === t ? 'There’s not enough of today left.' : 'It’s hard to fit around the nap.') + ' ' + bw;
@@ -86,6 +87,7 @@ const ideaSheet = id => {
   const crowdy = c ? U.a(cap(CROWDSAY[c.level]) + ' then' + (hrs && qm != null && v && (qm + 60 <= v.s || qm >= v.e) ? ', quietest at ' + hmB(qm) : ''), 'crowdp', { k: 'idea', id: p.id, d: day, m: v ? v.s + 30 : 660 }) + '.' : '';
   put(lastStop('i|' + p.id));
   if (going) L.push(...planStopsOf(plan, 'idea', p.id, e)); else if (!WEB && sw.k !== 'shut') { const b = bookStopOf('idea', p.id, e, null); if (b && (bookAsked('idea', p.id, e) || v)) put(b); }
+  if (plan?.maybe) put(rsvpStopOf(plan)); else if (off) put(offStopOf(off));   // 3.7: a maybe's three words; one called off says so
   if (better) { const y = better.v; put({ at: -3.5, t: U.Y(D.sayDay(better.d, { weekday: 'short' })), t2: esc(monDay(better.d)), i: 'check', h: U.Y((better.d === t + 1 ? 'Tomorrow' : D.sayDay(better.d, { weekday: 'long' })) + ' at ' + hmS(y.s)), p: esc(homeSay(y)) + ' ' + (D.wxDay(S.wx, better.d) ? wxLine(y, y.s, { out }) : ''), c: v ? 'far' : 'end', open: ['pday', { d: better.d }], label: 'See ' + longDay(better.d) }); }
   if (v && (sw.k !== 'shut' || plan)) {
     L.push(...calStopsOf(v, p.n), ...napStopsOf(v)); put(leaveStopOf(v, { out, planned: going }));
@@ -110,12 +112,13 @@ const ideaSheet = id => {
   if (evs.length) h += U.sec('Coming up here', U.line(evs.slice(0, 4).map((r, i, A0) => ({ ...evStop(r, { day: true }), t: esc(D.sayDay(r.day, { weekday: 'short' })), t2: esc(monDay(r.day)), p: (r.start >= 0 ? esc(cap(hmS(r.start))) + '. ' : '') + (bookSoon(r) ? U.N(bookSoon(r).how === 'Tickets' ? 'Book today.' : 'Sign up today.') : esc(cap(ACTSAY[D.actOf(r, aboutOf(r)).n]) + '.')), c: i === A0.length - 1 ? 'end' : '' })), 'margin-left:0;margin-right:0') + (evs.length > 4 ? '<div class="acts" style="margin-top:20px">' + U.sm(cap(nw(evs.length - 4)) + ' more here', 'findhere', { q: p.n.split(',')[0] }) + '</div>' : ''));
   if (wk0?.text) h += U.sec('About it', (wk0.img ? '<div class="hero" style="margin-bottom:18px">' + U.pic(art, wk0.img) + '</div>' : '') + '<p class="para">' + esc(wk0.text.length > 320 ? wk0.text.slice(0, 320).replace(/\s+\S*$/, '') + '…' : wk0.text) + ' ' + U.a('Wikipedia', 'url', { url: wk0.url }) + '</p>');
   h += '<p class="in src">From the app’s own guide, checked in December 2026. Hours and prices change, so ' + (p.url ? 'look at ' + U.a('their page', 'url', { url: p.url }) : 'check') + ' before you go.</p>';
-  return U.page([top, h], { art, cls: 'barred', bar: U.bar(placeBar(p, day, { plan, v, q, sw, better, hard })) });
+  return U.page([top, h], { art, cls: 'barred', bar: U.bar(placeBar(p, day, { plan, v, q, sw, better, hard, off })) });
 };
-const placeBar = (p, day, { plan, v, q, sw, better, hard }) => {
+const placeBar = (p, day, { plan, v, q, sw, better, hard, off }) => {
   const inv = main => (main ? U.gold : U.btn)('Invite', 'sendopen', { k: 'idea', id: p.id, d: day, m: 'invite' }, { i: 'userplus' }), id = p.id;
   if (WEB) return inv(true);
-  if (plan?.maybe) return U.btn('Take it off', 'unplan', { p: plan.id }) + U.gold('Make it a yes', 'mkyes', { p: plan.id }, { i: 'check' });
+  if (off) return U.btn('Share', 'sendopen', { k: 'idea', id, d: day, m: 'share' }, { i: 'share' }) + U.gold('Going after all', 'planidea', { id, d: day, a: off.start, e: off.end }, { i: 'check' });   // 3.7: called off: it comes back as it was
+  if (plan?.maybe) return inv() + U.gold('Going', 'rsvp', { p: plan.id, v: 'yes' }, { i: 'check' });   // 3.7: Take it off is Not going, on the line
   if (plan) return inv() + U.gold(plan.gone ? 'The outing' : 'Get ready', 'outing', { p: plan.id }, { i: 'bag' });
   if (better && (sw.k === 'shut' || !v)) return inv() + U.gold('See ' + (better.d === today() + 1 ? 'tomorrow' : D.sayDay(better.d, { weekday: 'long' })), 'pday', { d: better.d }, { i: 'calendar' });
   if (!v) return inv(true);

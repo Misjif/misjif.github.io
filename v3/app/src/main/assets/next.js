@@ -24,6 +24,6 @@ const picksFor = (day, n = 3, skip = []) => {
 const NEXT_ACTS = {
   nxdir: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const where = goesTo(pl) || srcOf(pl).p?.addr || ''; lotGo(pl, where); },   // 2.12: in his maps app (3.6: to the lot the plan keeps, until We've parked)
   lowday: () => { S.low = lowOn() ? 0 : today(); store.set('low', S.low); S.nextI = 0; paint(); if (!lowOn()) toast('Everything’s back'); },
-  mkyes: b => { const p = S.plans[b.dataset.p]; if (!p) return; delete p.maybe; savePlans(); toCal(p); toast('It’s a yes: planned'); paint(); },
+  mkyes: b => rsvpSet(b.dataset.p, 'yes'),   // 3.7: a maybe made a yes is Going (plans.js); the name kept for older taps
   pencil: b => { const r = find(b.dataset.id), d = +b.dataset.d; const p = r ? planOfEvent(r) : (() => { const x = ideaById(b.dataset.id); return x ? planOfPlace(x, d, +b.dataset.s, +b.dataset.e) : null; })(); if (!p) return; addPlan({ ...p, maybe: true }); closePnl(); toast('Penciled in: a maybe, not in your calendar'); paint(); },
 };

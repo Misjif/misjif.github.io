@@ -1,20 +1,14 @@
-**Lexington Family Events 3.6: parking, and leaving when you want.**
+**Lexington Family Events 3.7: free or paid parking, and calling off a plan.**
 
-One update with everything since 3.2. It goes over 3.2, or straight over 2.13.2. Nothing on your phone is cleared.
+It goes over 3.6 or 3.2. Nothing on your phone is cleared.
 
-**To go back**, open `back-to-2.13.2.apk` below. It goes over 3.6 the same way and keeps everything, too. (To come forward again after that, you'd need the next 3.x: ask for it.)
-
-- **Parking, part of every plan.** Where to park and the walk in are on the plan, and the time to leave counts them. Tap Not this one, and that lot never comes up there again.
-- **Your own parking spot.** Paste a map link or the coordinates, type an address, or use where you are. It comes first next time.
-- **Leave at another time.** Tap the Leave home time and slide the car. The time you pick stays yours. Reset gives back the app's own.
-- **Your day, in more places.** On the lock screen's fence, on the counter while the phone charges, and on its side in two columns.
-- **A cover with five looks** over the emails on the widget: Frost, Plain, Curtain, Night or Slats. And two small widgets: the cover, and five buttons.
-- **Invitations that look like one** when you share. Links open the app, and calendar entries say when to leave.
+- **Free and paid parking.** Where to park shows the best free spot and the best paid one: what each costs for your visit, the walk at Sam's pace, and the busy streets it crosses. Set the most you'll pay in Settings, on your page.
+- **Cost/benefit.** When paying would really save you walking, or one walk crosses a busy street, the two spots show side by side, so you can pick. Compare any two yourself, too.
+- **Going · Maybe · Not going.** One control on every plan. Not going is one tap, with Undo: it comes off your calendar, its reminders stop, and it waits in Changed your mind? until its day.
 
 **Fixed**
 
-- The bar at the bottom of an event's page no longer covers the end of the page.
-- Decide's buttons are under each pick.
-- "Leave in 15 minutes" comes on the minute, not a few minutes late.
-- An event you add from a link is no longer an hour late from March to November.
-- An email you read in Gmail puts the widget's light out.
+- A lot that's free only on weekends now says so on weekends.
+- A plan made less than 3 hours before leaving gets its parking lot, so Directions go there.
+
+**To go back to 2.13**, uninstall this app, then install 2.13.2 from its own release. Uninstalling clears what the app saved on your phone, so 2.13 starts fresh.

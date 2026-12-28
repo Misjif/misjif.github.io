@@ -27,15 +27,16 @@ const askLineOf = a => {
 const askSeen = id => { const a = askOf(id); if (a && askNew(a) && a.by === P.me().id) P.seen(id).catch(() => { }); };
 const tidyAsks = () => { const t = today(), me = P.me().id; for (const a of Object.values(S.asks ?? {})) if (a?.by === me && a.ev && a.ev.day < t) P.drop(a.ev.id).catch(() => { }); };
 const askRedraw = () => { if (S.open) askSeen(S.open); if (S.pnl?.k === 'write') return; if (S.open || S.info) paintSheet(); if (S.tab === 'today' || S.tab === 'plan') paint(); };   // not while a message is being written
-// a yes is a plan, once: each yes is kept by its plan when it makes one (or finds one made), so a plan he takes off (Not going after
-// all, or swapped for Plan B) isn't put back by the same yes the next time the asks come in. A yes given again makes it again
+// a yes is a plan, once: each yes is kept by its plan when it makes one (or finds one made), so a plan he takes off (Not going, or
+// swapped for Plan B) isn't put back by the same yes the next time the asks come in. A yes given again makes it again (3.7: but never
+// over his Not going: that one comes back only by his own Going)
 S.yeses = store.get('yeses', {});   // plan id → [its day, when the yes was given], gone once the day has passed
 const planYeses = () => {
   if (WEB) return; const t = today(); let ch = false;
   for (const a of Object.values(S.asks ?? {})) {
     if (a?.state !== 'yes' || !a.ev?.id || a.ev.day < t) continue;
     const id = planIdOf('ev', a.ev.id, a.ev.day), at = a.rat ?? 0; if (S.yeses[id]?.[1] === at) continue;
-    if (!S.plans[id]) addPlan(planOfEvent(a.ev));
+    if (!S.plans[id] && !offOf(id)) addPlan(planOfEvent(a.ev));
     S.yeses[id] = [a.ev.day, at]; ch = true;
   }
   if (ch) { for (const [id, y] of Object.entries(S.yeses)) if (!(y?.[0] >= t)) delete S.yeses[id]; store.set('yeses', S.yeses); }

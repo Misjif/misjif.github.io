@@ -1,7 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: plans into his calendar, her days off, and How was it?
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
-// 1.16: COMMITTED PLANS GO INTO HIS CALENDAR (his Google account's main one), and come off again with "Not going after all".
+// 1.16: COMMITTED PLANS GO INTO HIS CALENDAR (his Google account's main one), and come off again with Not going (3.7: and back with Going).
 // Plans made before 1.16, or while the calendar couldn't be written to, go in once it can
 let askedWrite = false;
 const calWrite = () => !WEB && !BG && !!A?.calAdd && A.calWrite?.() === 'granted';

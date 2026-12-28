@@ -209,22 +209,23 @@ const calSay = p => {
   if (!WEB && A?.calAdd && p.day >= today()) return A.calWrite?.() !== 'granted' ? 'It isn’t on your calendar: the app needs your OK. ' + U.a('Allow it', 'calask') : 'It isn’t on your calendar yet. ' + U.a('Add it now', 'calback', { p: p.id });
   return 'It’s on Now, and in Our week.';
 };
+// 3.7: where its status shows, its three words: Going, Maybe, Not going. Once he's left, only what's done
+const rsvpStopOf = plan => { const ok = offOk(plan), x = ok ? rsvpSeg(plan) : ''; return plan.maybe ? { at: -8, i: 'clock', h: 'A maybe', p: 'It isn’t on your calendar until you say Going.', x } : { at: -8, t: 'Done', i: 'check', h: bookedOf(plan) ? 'Planned and booked' : 'Planned', p: calSay(plan), c: ok ? '' : 'past', x }; };
 const planStopsOf = (plan, k, id, e) => {
   const L = [], booked = bookedOf(plan), days = plan.day - today(), n = packLeft(plan), all = packOf(plan);
-  L.push({ at: -8, t: 'Done', i: 'check', h: booked ? 'Planned and booked' : 'Planned', p: calSay(plan), c: 'past' });
+  L.push(rsvpStopOf(plan));
   if (!booked || e.st === 'soon') { const b = bookStopOf(k, id, e, plan); if (b) L.push(b); }
   // packing: the evening before, for an all-day one too (3.2: with no leave time, start -1, it said that day's own evening)
   if (days <= 7 && !plan.gone) { const eve = days <= 0 ? null : plan.day - 1, need = all.filter(i => !(plan.pack ?? []).includes(i.k)); L.push({ at: -3, t: days <= 0 ? (n ? U.N('Now') : 'Done') : eve === today() ? 'Tonight' : esc(D.sayDay(eve ?? plan.day, { weekday: 'short' })), t2: days <= 0 || eve === today() ? '' : 'evening', i: days <= 0 && n ? 'dot' : 'bag', h: n ? (days <= 0 ? U.N('Pack ' + plur(n, 'thing')) : 'Pack') : 'Packed', p: n ? esc(dotted(cap(need.slice(0, 3).map((i, j) => (j ? i.t.charAt(0).toLowerCase() + i.t.slice(1) : i.t)).join(', ') + (need.length > 3 ? ', and ' + nw(need.length - 3) + ' more' : '')))) : 'Everything’s in the bag.', c: n ? 'far' : 'past', open: ['outing', { p: plan.id }], label: 'Pack for it' }); }
   return L;
 };
-// and under the line: whose it is, its tickets, and not going after all
+// and under the line: whose it is, and its tickets (3.7: Not going is on the line, in its three words)
 const planRowsOf = plan => {
   const own = plan.own, mineIt = own && mine(plan), nm = askName() || herName(), tx = TIXON ? tixOf(plan.id).length : 0, need = TIXON && tixNeed(plan);
   return '<div class="in" style="margin-top:44px">' + U.rows([
     U.row(own ? esc(ownWord(plan)) : 'Who’s got this one?', own ? (mineIt ? 'So ' + esc(nm || 'the other of you') + ' can let it go' : 'You can let this one go') : 'So the other can let it go', { r: own && !mineIt ? '' : U.sm(own ? 'Hand it back' : 'I’ve got it', 'claim', { p: plan.id }) }),
     TIXON ? U.row(tx ? esc(cap(tixCount(tixOf(plan.id)).replace(/^\d+/, q => nw(+q)))) + ' saved' : 'Tickets or a booking', tx ? 'Ready to show at the door' : need ? 'None saved yet. A photo of them works' : 'Nothing needed. You can save one anyway', { act: 'tix', d: { p: plan.id } }) : '',
-    locAsk(),
-    U.row('Not going after all', plan.cal ? 'Takes it off your calendar, too' : 'Takes it off your plans', { act: 'unplan', d: { p: plan.id }, r: 'calx' })]) + '</div>';
+    locAsk()]) + '</div>';
 };
 
 const DETAIL_ACTS = {
