@@ -35,6 +35,12 @@ public class RefreshJob extends JobService {
     private WebView web;
     private JobParameters params;
     private String agent = "";
+    /** 3.8: the refresh whose page is running now, if any */
+    private static volatile RefreshJob running;
+
+    /** 3.8: the app's screen is starting: a page this refresh is running ends now, so the two never share the renderer while the app
+     *  starts (his 3.6 that wouldn't open). The app keeps the widget up to date itself once it's ready */
+    static void giveWay() { RefreshJob r = running; if (r != null) r.done(); }
 
     /** Every 4 hours or so, with any network. Kept as it is when it is already there. */
     static void keep(Context c) {
@@ -91,9 +97,10 @@ public class RefreshJob extends JobService {
     public boolean onStartJob(JobParameters p) {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the stand-in
         if (p.getJobId() == WX) { new Thread(() -> { try { weatherNow(); } finally { jobFinished(p, false); } }).start(); return true; }   // the weather now: no page
-        if (MainActivity.visible) { EventsWidget.idle(this); return false; }   // the app is on the screen, and keeps the widget up to date itself
+        if (MainActivity.visible || MainActivity.starting()) { EventsWidget.idle(this); return false; }   // the app is on the screen (3.8: or starting), and keeps the widget up to date itself
         if (params != null) return false;   // the every-4-hours one and a now one can start together: one page does the work of both, and this one ends at once
-        params = p;
+        Starts.watch(this);   // 3.8: the app's own crashes, written down here too
+        params = p; running = this;
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the test's stand-in sites
         main.post(() -> {
             try {
@@ -112,6 +119,7 @@ public class RefreshJob extends JobService {
                     // the page's renderer died (or Android took it back): this refresh ends, not the whole app with it (Android's way when
                     // nobody answers), and the widget's refresh button lights again. A WebView can't be used after this: it goes
                     @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                        Starts.gone(RefreshJob.this, 0, 0, d.didCrash(), d.rendererPriorityAtExit());   // 3.8: for How it started
                         if (web == v) web = null;
                         v.destroy();
                         RefreshJob.this.done();
@@ -136,6 +144,7 @@ public class RefreshJob extends JobService {
     }
 
     private void tearDown() {
+        if (running == this) running = null;
         main.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
     }

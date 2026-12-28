@@ -4,6 +4,10 @@
     <string name="short_name">Family Events</string>
     <string name="version">3.7</string>
     <string name="none">No app on this phone can open that</string>
+    <!-- 3.8: when the page hasn't said it's ready 40 s after the screen was made (MainActivity's watchdog) -->
+    <string name="start_trouble">Family Events is having trouble starting.</string>
+    <string name="start_wait">Wait</string>
+    <string name="start_again">Start again</string>
     <string name="widget_name">Family Events</string>
     <string name="widget_desc">Today\'s family events in Lexington: what fits your calendar, the weather, and the week ahead</string>
     <string name="widget_first">Open the app once, and the events show up here</string>

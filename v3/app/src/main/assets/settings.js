@@ -29,7 +29,25 @@ const aboutView = () => U.plain('About the app', '<div class="in" style="margin-
   U.sec('Where it comes from', [['Events', 'Lex Fun 4 Kids and the library' + (S.srcs.length ? ', and ' + (S.srcs.length === 1 ? 'one' : nw(S.srcs.length)) + ' you added' : '')], ['Forecast', 'Open-Meteo'], ['Places', 'Wikipedia'], ['Map', '© OpenStreetMap contributors, drawn with Leaflet'], ['Ideas', 'Each place’s own site, checked December 2026'], ['School days', 'Fayette County Public Schools, 2026–27']].map(([a, b]) => U.inp(a, '<b class="long">' + esc(b) + '</b>')).join('') + '<p class="s" style="margin-top:16px">School breaks follow the district’s published calendar. Snow days can move the end of the year.</p>') +
   U.sec('How crowds are guessed', '<p class="para">Nobody publishes how many come, so it adds up what usually moves crowds: weekends and the hour, school breaks and holidays, the weather, free entry, sign-up limits, and whether something runs once or for weeks. What you say after an outing moves it, too.</p>') +
   U.sec('Up to date', [['Events', ago(S.at)], ...(WEB ? [] : Object.entries(SRCNAME).map(([k, n]) => { const b = S.health[k]; return [n, !b ? 'Working' : (b.why === 'form' ? 'Its page changed, ' : 'No answer, ') + agoWords(b.bad), b ? 'n' : '']; })), ['Forecast', ago(S.wxAt)], ['Version', A?.version?.() ?? 'web']].map(([a, b, c]) => U.inp(esc(a), '<b class="' + (c ?? '') + '">' + esc(b) + '</b>')).join('')) +
+  '<div class="in" style="margin-top:20px">' + U.rows([U.row('How it started', esc(startSay()), { act: 'started' })]) + '</div>' +
   (m => m.length ? U.sec('Asked, with no answer yet', '<p class="s" style="margin:-10px 0 16px">From How do I. Tell Claude, and the next version can answer them.</p>' + U.rows(m.map(q => U.inp('“' + esc(q) + '”', ''))) + '<p class="links" style="margin-top:16px !important">' + U.a('Clear them', 'howforget') + '</p>') : '')(store.get('howmiss', [])), {});
+// 3.8: HOW IT STARTED (boot.js, Starts.java): About says the last start in a few words; its page has the last starts, the errors after them
+// and what the phone saw, and Copy for Claude (the version, the phone's Android, those records: step names, times and messages, nothing of his)
+const startSay = () => { const s = BOOT.log().starts.at(-1), f = s?.fail?.[0]; return !s ? 'Nothing written down yet' : f ? 'Last start had a problem: ' + f.step + ': ' + f.msg : s.ms != null ? 'Started in ' + (s.ms / 1000).toFixed(1) + ' seconds' : 'Still starting'; };
+const startWhen = ms => { const d = D.dayOf(ms), t = today(); return (d === t ? 'Today' : d === t - 1 ? 'Yesterday' : shortDay(d)) + ', ' + D.hm(D.clockOf(ms)); };
+const STARTFROM = { icon: 'the app icon', widget: 'the widget', notification: 'a notification', countdown: 'the countdown', shortcut: 'a shortcut', share: 'Share', link: 'a link', calendar: 'the calendar', again: 'Start again', back: 'Android, again', other: 'elsewhere' };
+const startedView = () => {
+  const L = BOOT.log(), ph = BOOT.phone(), s1 = ms => (ms / 1000).toFixed(1) + ' s', row = (h, L0) => U.row(esc(h), esc(L0.filter(Boolean).join('. ')));
+  const gone = g => (g.crash ? 'Its page crashed' : 'Android took its page back') + (g.free != null ? ' (' + g.free + ' of ' + g.total + ' MB free' + (g.low ? ', low' : '') + ')' : '');
+  const starts = [...L.starts].reverse().map(s => row(startWhen(s.at), [s.ms != null ? 'Ready in ' + s1(s.ms) : 'Didn’t get to ready', ...(s.slow ?? []).map(([n, ms]) => n + ' took ' + s1(ms)), ...(s.fail ?? []).map(f => f.step + ': ' + f.msg)]));
+  const errs = [...L.errors].reverse().map(e => row(startWhen(e.at) + (e.bg ? ', the widget’s refresh' : ''), [e.step + ': ' + e.msg + (e.n > 1 ? ' (' + nw(e.n) + ' times)' : '')]));
+  const saw = !ph ? [] : [...[...(ph.screens ?? [])].reverse().map(x => row(startWhen(x.at), ['Opened from ' + (STARTFROM[x.from] ?? 'elsewhere'), x.ready != null ? 'Ready after ' + s1(x.ready) : 'Never ready', x.late ? 'Not ready after 20 s' : '', x.unresp != null ? 'Its page stopped answering' : '', x.box != null ? 'The trouble message showed' : '', ...(x.gone ?? []).map(gone), x.closed ? 'The app closed' : ''])),
+    ...(ph.bg ?? []).map(g => row(startWhen(g.at) + ', the widget’s refresh', [gone(g)])), ...[...(ph.crashes ?? [])].reverse().map(c => row(startWhen(c.at) + ', the app crashed', [String(c.stack ?? '').split('\n')[0]])),
+    ...(ph.exits ?? []).map(x => row(startWhen(x.at) + ', Android ended it', [cap(x.why) + (x.say ? ': ' + x.say : '')]))];
+  const prev = L.starts.at(-2);
+  return U.plain('How it started', '<div style="height:12px"></div>' + U.sec('The last starts', U.rows(starts.length ? starts : [U.row('Nothing yet', '')])) + (errs.length ? U.sec('Errors after starting', U.rows(errs)) : '') + (saw.length ? U.sec('What the phone saw', U.rows(saw)) : '') +
+    '<p class="in lnks">' + U.a('Clear these', 'startclear') + '</p>', { say: esc(startSay() + '.' + (prev && prev.ms == null ? ' The start before didn’t get to ready.' : '')), b: U.gold('Copy for Claude', 'startcopy', null, { i: 'copy' }) });
+};
 PANELS.loc = () => { const s = locState(); return U.hd('Location') + '<p class="para" style="margin-top:-6px">' + (s === 'granted' ? U.Y('It’s on.') + ' Used only during a planned outing, to ask how it went once you’ve left. It never leaves the phone.' : 'With location “all the time”, the app asks how an outing went once you’ve left it, and only then. It never leaves the phone.') + '</p><div class="foot">' + (s === 'granted' ? U.btn('Close', 'pnlx', null, { c: 'full' }) : U.btn('Not now', 'pnlx') + U.gold(s === 'blocked' ? 'Open settings' : s === 'fg' ? 'Allow all the time' : 'Allow location', 'locon')) + '</div>'; };
 
 // LEARN THE APP, AS A LINE (3.5): seven short tours, each the tips of one page, played right there. Where he stopped is kept (S.tips.at =
@@ -184,6 +202,9 @@ const SET_ACTS = {
   dreamset: () => { try { A?.system?.('dream'); } catch {} },   // 3.4: Android's Screen saver settings (MainActivity.system)
   wallset: () => { try { A?.setWallpaper ? A.setWallpaper() : A?.system?.('wallpaper'); } catch {} },   // 2.2: Android's own preview, with Set wallpaper
   learn: () => openPage('learn'), about: () => openPage('about'), locp: () => openPnl('loc'),
+  started: () => { S.snag = false; openPage('started'); },   // 3.8: How it started, from About or Home's line
+  startcopy: () => { const t = BOOT.text(); if (A?.copy) A.copy(t); else navigator.clipboard?.writeText(t).catch(() => { }); toast('Copied. Paste it to Claude'); },
+  startclear: () => { BOOT.clear(); paintSheet(); toast('Cleared'); },
   lresume: () => { const k = partHere(); if (k) playPart(k); else toast('You’ve been through every tour'); },
   lstart: () => { S.tips = { on: true, seen: {} }; saveTips(); goPart('now'); },   // Start over: every tip new again, from the first
   lpart: b => playPart(b.dataset.k),

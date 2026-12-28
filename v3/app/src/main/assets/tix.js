@@ -24,7 +24,7 @@ const tixLoad = () => {
   if (raw === '!') { tixLocked = true; return {}; }
   try { const o = raw ? JSON.parse(raw) : {}; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; }
 };
-S.tix = tixLoad();
+S.tix = BOOT.step('tixLoad', tixLoad, null) ?? (tixLocked = true, {});   // 3.8: if the phone's seal throws, as when it can't be opened: nothing written over it, and the start goes on
 const tixSave = () => {
   if (!TIXON) return false;
   if (tixLocked) { toast('The tickets are locked right now. Close the app and open it again'); return false; }

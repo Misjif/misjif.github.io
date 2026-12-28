@@ -56,6 +56,18 @@ public class MainActivity extends Activity {
     static volatile boolean visible;
     /** When a dead page last started the screen again (kept across the new screen it makes; 0: never) */
     private static long restartAt;
+    /** 3.8: when the page now starting began (the time since the phone started; 0: none is starting). The widget's refresh starts no page of
+     *  its own meanwhile and ends one it's running (RefreshJob.giveWay), so the two never share the renderer while the app starts */
+    private static volatile long startingUp;
+    static boolean starting() { long t = startingUp; return t > 0 && SystemClock.uptimeMillis() - t < 120_000; }
+    // 3.8: HOW IT STARTED (Starts.java): this page's start, by the phone's clock (its record) and since the phone started (the watchdog); the
+    // start picture let go whatever the page says (after 20 s); its renderer not answering; the trouble message; a renderer ended on purpose
+    private volatile long madeAt, madeUp;
+    private boolean letGo, ended;
+    private volatile boolean stuck;
+    private android.app.AlertDialog trouble;
+    private final android.os.Handler watch = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable late = this::late, slow = this::slow;
 
     private FrameLayout frame;
     private WebView web;
@@ -71,6 +83,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        Starts.watch(this);   // 3.8: the app's own crashes are written down before Android shows them
+        begun(saved != null ? "back" : fromOf(getIntent()));
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         boolean test = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         if (test && getIntent() != null && getIntent().hasExtra("testBase")) { Sites.testBase = getIntent().getStringExtra("testBase"); prefs.edit().putString("testBase", Sites.testBase).apply(); }
@@ -110,6 +124,11 @@ public class MainActivity extends Activity {
         web.setVerticalScrollBarEnabled(false);
         web.addJavascriptInterface(new Phone(), "FamilyAndroid");
         web.setWebViewClient(new Client());
+        // 3.8: a page that stops answering (a step that never ends) is written down, and Start again ends its renderer
+        web.setWebViewRenderProcessClient(new android.webkit.WebViewRenderProcessClient() {
+            @Override public void onRenderProcessUnresponsive(WebView v, android.webkit.WebViewRenderProcess r) { if (!stuck) { stuck = true; Starts.mark(MainActivity.this, madeAt, "unresp", SystemClock.uptimeMillis() - madeUp); } }
+            @Override public void onRenderProcessResponsive(WebView v, android.webkit.WebViewRenderProcess r) { stuck = false; }
+        });
         // the camera, only for the app's own page (scanning the other phone's pairing code), after Android's own ask
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -134,16 +153,60 @@ public class MainActivity extends Activity {
         });
         frame.postDelayed(() -> { if (!loaded) begin(room); }, 600);
 
-        // the start picture stays until the first screen is there
+        // the start picture stays until the first screen is there (4 s at most; 3.8: and never past the watchdog's 20 s)
         long since = SystemClock.uptimeMillis();
         frame.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
-                if (!ready && SystemClock.uptimeMillis() - since < 4000) return false;
+                if (!ready && !letGo && SystemClock.uptimeMillis() - since < 4000) return false;
                 frame.getViewTreeObserver().removeOnPreDrawListener(this);
                 return true;
             }
         });
+    }
+
+    // 3.8: HOW IT STARTED. A page starts (the screen made, or Start again): written down (Starts), the widget's refresh gives way, and the
+    // watchdog is set. Not ready after 20 s: written down, and the start picture goes, so the page shows as it is. Still not at 40 s: a
+    // message over it, Wait or Start again. His data is never touched
+    private void begun(String from) {
+        madeAt = System.currentTimeMillis(); madeUp = SystemClock.uptimeMillis(); startingUp = madeUp;
+        Starts.screen(this, madeAt, from);
+        RefreshJob.giveWay();
+        watch.removeCallbacks(late); watch.removeCallbacks(slow);
+        watch.postDelayed(late, 20_000); watch.postDelayed(slow, 40_000);
+    }
+    private static String fromOf(Intent i) {
+        String a = i == null ? null : i.getAction(), host = i == null || i.getData() == null ? "" : String.valueOf(i.getData().getHost());
+        if (Intent.ACTION_MAIN.equals(a)) return "icon";
+        if (EventsWidget.OPEN.equals(a)) return "nudge".equals(host) ? "notification" : "countdown".equals(host) ? "countdown" : "widget";
+        if ("app.blackmoor.familyevents.SHORTCUT".equals(a)) return "shortcut";
+        if (Intent.ACTION_SEND.equals(a)) return "share";
+        if (Intent.ACTION_VIEW.equals(a)) return "link";
+        if (CalendarContract.ACTION_HANDLE_CUSTOM_EVENT.equals(a)) return "calendar";
+        return "other";
+    }
+    private void late() {
+        if (ready || isFinishing()) return;
+        letGo = true; frame.invalidate();
+        Starts.mark(this, madeAt, "late", SystemClock.uptimeMillis() - madeUp);
+    }
+    private void slow() {
+        if (ready || isFinishing() || isDestroyed()) return;
+        Starts.mark(this, madeAt, "box", SystemClock.uptimeMillis() - madeUp);
+        if (trouble != null && trouble.isShowing()) return;
+        trouble = new android.app.AlertDialog.Builder(this).setMessage(R.string.start_trouble)
+                .setNegativeButton(R.string.start_wait, (d, w) -> watch.postDelayed(slow, 40_000))   // asked again in 40 s, if it's still not ready
+                .setPositiveButton(R.string.start_again, (d, w) -> startAgain())
+                .setOnCancelListener(d -> watch.postDelayed(slow, 40_000))
+                .show();
+    }
+    /** Start again: the page loads again. One whose renderer stopped answering has it ended first, and the screen is made again */
+    private void startAgain() {
+        trouble = null;
+        android.webkit.WebViewRenderProcess r = stuck ? web.getWebViewRenderProcess() : null;
+        if (r != null && r.terminate()) { ended = true; return; }   // onRenderProcessGone makes the screen again
+        begun("again");
+        web.loadUrl(PAGE + "#today");
     }
 
     private void begin(String now) {
@@ -181,7 +244,10 @@ public class MainActivity extends Activity {
         });
     }
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { GmailSync.listener = null; frame.removeView(web); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        watch.removeCallbacksAndMessages(null); if (trouble != null) { trouble.dismiss(); trouble = null; } if (startingUp == madeUp) startingUp = 0;   // 3.8
+        GmailSync.listener = null; frame.removeView(web); web.destroy(); super.onDestroy();
+    }
 
     /** A tap on the Home screen widget: one event, a place, or a day (with a section to open). Nothing else comes in this way. */
     private static String targetOf(Intent i) {
@@ -396,7 +462,9 @@ public class MainActivity extends Activity {
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             long now = SystemClock.elapsedRealtime();
-            if (restartAt > 0 && now - restartAt < 60_000) { finish(); return true; }
+            Starts.gone(MainActivity.this, madeAt, SystemClock.uptimeMillis() - madeUp, d.didCrash(), d.rendererPriorityAtExit());   // 3.8: and the phone's memory then
+            if (ended) { recreate(); return true; }   // 3.8: Start again ended it: that isn't a crash
+            if (restartAt > 0 && now - restartAt < 60_000) { Starts.mark(MainActivity.this, madeAt, "closed", 1); finish(); return true; }
             restartAt = now;
             recreate();
             return true;
@@ -543,7 +611,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ready() {
             synchronized (pendingJs) { ready = true; for (String p : pendingJs) js(p); pendingJs.clear(); }   // all that came before, in order
             frame.postInvalidate();
+            // 3.8: written down, the watchdog stood down, and the widget's refresh may run again
+            long at = madeAt, up = madeUp;
+            if (startingUp == up) startingUp = 0;
+            Starts.mark(getApplicationContext(), at, "ready", SystemClock.uptimeMillis() - up);
+            runOnUiThread(() -> { watch.removeCallbacks(late); watch.removeCallbacks(slow); if (trouble != null) { trouble.dismiss(); trouble = null; } });
         }
+        // 3.8: HOW IT STARTED, what the phone saw (Starts), for Settings, About; and Clear these
+        @JavascriptInterface public String startInfo() { return Starts.info(getApplicationContext()); }
+        @JavascriptInterface public void startInfoClear() { Starts.clear(getApplicationContext()); }
         @JavascriptInterface public void deep(boolean on) { runOnUiThread(() -> backState(on)); }
 
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }

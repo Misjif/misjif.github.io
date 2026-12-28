@@ -1241,6 +1241,59 @@ await step('3.1: what you’re typing stays, and ages in groups', async () => { 
   await tab('today', 300);
 });
 
+// 3.8: HOW IT STARTED (boot.js, Starts.java). His 3.6 didn't open, or took very long. A step of the start made to fail (the test's hook, for
+// one start) still lets the app show; About says which step, Home says so once, and its page has the starts, what the phone saw, and Copy
+// for Claude, with nothing of his in it. The stand-in has no restart: it loads the page again
+const coldStart = async () => { if (FAKE) { try { await js('setTimeout(() => location.reload(), 50), 1'); } catch {} await wait(2500); } else { sh(`am force-stop ${PKG}`); await start(); await attach(); } return await loaded(); };
+await step('how it started: a step that fails', async () => { await tipsOff(); await clean();
+  await js(`store.set('startTest', 'throw:tidyPlans')`);
+  yes('a start whose tidyPlans throws still shows the app', await coldStart() && await has('#view .pg .psky'));
+  const s = JSON.parse(await js('JSON.stringify(BOOT.log().starts.at(-1))'));
+  yes('…gets to ready, and the step is written down: ' + JSON.stringify(s.fail), s.ms != null && s.ms < 60000 && s.fail.length === 1 && s.fail[0].step === 'tidyPlans');
+  if (!FAKE) { const x = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1); yes('the phone saw the screen made and ready: ' + JSON.stringify(x), x.ready > 0 && x.ready < 60000 && Math.abs(Date.now() - x.at) < 180000); }
+  yes('Home says so once, in one quiet line: ' + await text('#snag'), await text('#snag') === 'The app hit a snag while starting. See what happened'); await js('document.getElementById("snag")?.scrollIntoView({ block: "center" })'); await shot('5r-snag-line');
+  await tap('#snag [data-act=started]', .5, .5, 1100); is('…which opens How it started', await js('FE.S.info'), 'started');
+  yes('it names the step: ' + await text('#panel .say'), /^Last start had a problem: tidyPlans: /.test(await text('#panel .say') ?? ''));
+  yes('…with the last starts' + (FAKE ? '' : ' and what the phone saw') + ': ' + await js('[...document.querySelectorAll("#panel .sec .hd h2")].map(e => e.textContent).join(" | ")'), /The last starts/.test(await js('[...document.querySelectorAll("#panel .sec .hd h2")].map(e => e.textContent).join("|")')) && (FAKE || /What the phone saw/.test(await body())));
+  await shot('5s-how-it-started');
+  await js('window.__copied = ""'); await tap('#panel [data-act=startcopy]', .5, .5, 1200);
+  const c = String(FAKE ? await js('window.__copied') : await js('FamilyAndroid.paste()'));
+  yes('Copy for Claude: the version, the Android version and the log: ' + c.split('\n').slice(0, 4).join(' | ').slice(0, 300), new RegExp('^Family Events ' + (await js('FamilyAndroid.version()')).replace('.', '\\.') + ' on Android \\d').test(c) && /failed: tidyPlans: /.test(c) && /ready in \d/.test(c) && (FAKE || /The phone, each screen/.test(c)));
+  const his = JSON.parse(await js('JSON.stringify([...new Set(FE.S.events.flatMap(r => [r.title, r.place]).concat(Object.values(FE.S.plans).map(p => p.title)))].filter(w => w && w.length > 5))'));
+  yes('…and nothing of his: none of ' + his.length + ' titles and places, no site', his.length > 20 && !his.some(w => c.includes(w)) && !/lexfun4kids|libnet|https?:/.test(c));
+  await back(); await openSettings(); await tap('#panel [data-act=about]', .5, .4, 1000);
+  yes('About’s row says which step: ' + await text('#panel [data-act=started]'), /^How it started Last start had a problem: tidyPlans: /.test(await text('#panel [data-act=started]') ?? ''));
+  await back(); await back();
+  yes('the next start is a plain one', await coldStart() && await js('BOOT.log().starts.at(-1).fail.length === 0'));
+  yes('…and Home doesn’t say it again', await has('#view .pg .psky') && !(await has('#snag')));
+  await openSettings(); await tap('#panel [data-act=about]', .5, .4, 1000);
+  yes('About: ' + await text('#panel [data-act=started]'), /^How it started Started in \d+\.\d seconds$/.test(await text('#panel [data-act=started]') ?? ''));
+  await tap('#panel [data-act=started]', .5, .5, 1000); await tap('#panel [data-act=startclear]', .5, .5, 1000);
+  yes('Clear these empties them, but for this start' + (FAKE ? '' : ', the phone’s too'), await js('BOOT.log().starts.length === 1 && BOOT.log().errors.length === 0') && (FAKE || JSON.parse(await js('FamilyAndroid.startInfo()')).screens.length === 0));
+  await tab('today', 300);
+});
+
+// the page never says it's ready (the test's hook, for one start): after 20 s the phone writes it down and lets the start picture go; after
+// 40 s a message over it, Wait or Start again. Start again loads the page again, and nothing of his is lost
+await step('how it started: the phone’s watchdog', async () => { if (FAKE) { skip('the watchdog is the phone’s own (MainActivity)'); return; } await tipsOff();
+  const his = 'JSON.stringify([FE.S.events.length > 10, Object.keys(FE.S.plans).sort(), Object.keys(FE.S.saved).sort(), Object.keys(FE.S.prefs).sort()])', had = await js(his);
+  await js(`store.set('startTest', 'noready')`); sh(`am force-stop ${PKG}`); const t0 = Date.now(); await start(); await attach();
+  yes('the page shows as it is, though it never says it’s ready', await loaded());
+  const early = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1);
+  yes('…and before 20 s nothing is written down but the screen (' + Math.round((Date.now() - t0) / 1000) + ' s): ' + JSON.stringify(early), Date.now() - t0 > 19000 || (!early.late && early.ready == null));
+  await until('JSON.parse(FamilyAndroid.startInfo()).screens.at(-1).late > 0', Math.max(1000, 32000 - (Date.now() - t0)));
+  const x = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1);
+  yes('after 20 s the phone writes down that it isn’t ready (' + Math.round((Date.now() - t0) / 1000) + ' s): ' + JSON.stringify(x), x.late >= 19000 && x.ready == null);
+  let f = null; for (let i = 0; i < 40 && !(f = find(ui(), /having trouble starting/)); i++) await wait(1000);
+  yes('after 40 s a message over it (' + Math.round((Date.now() - t0) / 1000) + ' s): ' + (f?.t ?? 'none'), !!f && !!find(ui(), /^(Wait|WAIT)$/) && Date.now() - t0 > 39000); await shot('5t-trouble-starting');
+  await tapWords(/^(Start again|START AGAIN)$/, 3000); await attach();
+  yes('Start again loads the page again, and this time it’s ready', await loaded() && await until('JSON.parse(FamilyAndroid.startInfo()).screens.at(-1).ready > 0', 15000));
+  const y = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1);
+  yes('…a screen of its own: ' + JSON.stringify(y), y.from === 'again' && y.ready > 0 && !find(ui(), /having trouble starting/));
+  is('nothing of his was lost: his events, plans, saved and settings', await js(his), had);
+  await tab('today', 300);
+});
+
 const log = FAKE ? '' : sh('logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | tail -20 || true'); if (!FAKE) fs.writeFileSync(`${OUT}/logcat.txt`, sh('logcat -d -t 3000') + '\n');
 yes('no crash', !/FATAL EXCEPTION/.test(log)); if (log) console.log(log);
 

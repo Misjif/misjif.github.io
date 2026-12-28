@@ -35,4 +35,4 @@ const clockMode = () => (S.prefs.clock === '12' || S.prefs.clock === '24' ? S.pr
 const clock24 = () => clockMode() === '24' || (clockMode() === 'auto' && phone24());
 const applyClock = () => D.setClock(clock24());
 
-applyLook(); applyClock();
+BOOT.step('applyLook', applyLook); BOOT.step('applyClock', applyClock);   // 3.8: each on its own (boot.js)

@@ -26,11 +26,21 @@ const paint = () => {
     icrowds.clear(); const oldSky = VIEW.querySelector('.psky'), side = [...VIEW.querySelectorAll('.deck, .chs.run, .dts')].map(e => e.scrollLeft);   // the painted sky keeps its element, so what moves in it doesn't jump; what was swiped stays swiped
     VIEW.innerHTML = (VIEWS[S.tab] ?? VIEWS.today)(); keepSky(oldSky); [...VIEW.querySelectorAll('.deck, .chs.run, .dts')].forEach((e, i) => { if (side[i]) e.scrollLeft = side[i]; });
     if (S.tab === 'today' && S.nextI && $('#deck') && !side[0]) $('#deck').scrollLeft = deckLeft(S.nextI);
+    snagLine();
   }
   if (S.tab !== 'explore' || !document.activeElement || document.activeElement.id !== 'q') scrollTo(0, y);
   tint(document.documentElement); tabs();
   if (handsOn()) owed = true; else if (S.open || S.info || S.idea) paintSheet();
   deep(); if (S.pnl && !handsOn()) paintPnl();
+};
+// 3.8: a start that hit a snag says so on Home, in one quiet line over the rest of the day, that opens How it started (settings.js). It
+// comes once (BOOT.snag), and stays until it's tapped or the app closes
+const snagLine = () => {
+  if (!S.snag || S.tab !== 'today' || (S.sel != null && S.sel !== today())) return;
+  const pg = VIEW.querySelector('.pg'), box = pg?.querySelector(':scope > .pgr') ?? pg; if (!box) return;
+  const el = document.createElement('div'); el.className = 'in'; el.id = 'snag'; el.style.marginTop = '26px';
+  el.innerHTML = '<p class="s">The app hit a snag while starting. ' + U.a('See what happened', 'started') + '</p>';
+  box.insertBefore(el, [...box.children].find(e => e.matches('.sec') || e.querySelector(':scope > .rows > .warn')) ?? null);
 };
 // the phone turned on its side, or a folding one opened: every picture and hill is drawn to the screen's width, so they're drawn again. Not while he's typing
 // 3.4: and turned back, the page is where it was that way up: where each way up was scrolled is kept (not while it turns), for the page it was on
@@ -43,7 +53,7 @@ if (!BG) {
     const b = was[up0]; if (turned && b && b.k === pgSig()) { scrollTo(0, b.y); if (!SHEET.hidden) PANEL.scrollTop = b.py; } turning = false; }, 90); });
 }
 // the pages over a tab, by S.info
-const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), her: () => herView(), you: () => youView(), notif: () => notifView(), look: () => lookView(), hidden: () => hiddenView(), news: () => newsView(), optfind: () => optFindView(), shiftsee: () => shiftSeeView(), srcone: () => srcOneView(), times: () => lookView(), nudges: () => notifView(), apps: () => youView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView(), howto: () => howView() };
+const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), her: () => herView(), you: () => youView(), notif: () => notifView(), look: () => lookView(), hidden: () => hiddenView(), news: () => newsView(), optfind: () => optFindView(), shiftsee: () => shiftSeeView(), srcone: () => srcOneView(), times: () => lookView(), nudges: () => notifView(), apps: () => youView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView(), howto: () => howView(), started: () => startedView() };
 const paintSheet = (fresh = false) => {
   if (S.info === 'pair') return; if (S.info === 'optfind' && !fresh && $('#ofres')) { $('#ofres').innerHTML = foundIn(); if (S.pnl) paintPnl(); return; }   // 3.1: what he's typing stays
   const oldSky = fresh ? null : PANEL.querySelector('.psky:not(.wgp .psky)'), y = PANEL.scrollTop, side = fresh ? [] : [...PANEL.querySelectorAll('.chs.run, .dts')].map(e => e.scrollLeft);
@@ -245,25 +255,29 @@ setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if
 if (BG) {
   (async () => {
     try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); await Promise.race([shareNow(), new Promise(r => setTimeout(r, 10000))]); }
-    catch (e) { console.log('widget refresh: ' + e.message); }
-    try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); A?.leave?.(JSON.stringify(outingsOut())); A?.countdown?.(JSON.stringify(countdownOf())); } finally { A?.done?.(); }
+    catch (e) { console.log('widget refresh: ' + e.message); BOOT.fail('widget refresh', e); }
+    try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); A?.leave?.(JSON.stringify(outingsOut())); A?.countdown?.(JSON.stringify(countdownOf())); } catch (e) { BOOT.fail('widget refresh', e); } finally { A?.done?.(); }
   })();
 } else {   // 2.0: an else, not a return: the parts are classic scripts, where a return at the top isn't allowed
-if (!WEB) setRoom(A?.room?.() ?? '24,16,0');   // her iPhone's room at the top and bottom comes from web.css
+// 3.8: each step of the start on its own (BOOT.step, boot.js): one that throws is written down, and the rest, the first paint and ready
+// still come. Before, any one stopped everything after it, and the start picture stayed
+BOOT.lap('scripts');
+BOOT.step('setRoom', () => { if (!WEB) setRoom(A?.room?.() ?? '24,16,0'); });   // her iPhone's room at the top and bottom comes from web.css
 // once the page or an event's panel scrolls, the clock and icons get a backing
 addEventListener('scroll', () => { document.documentElement.classList.toggle('scrolled', scrollY > 4); tone(); }, { passive: true });
 PANEL.addEventListener('scroll', () => { SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200); tone(); }, { passive: true });
-takeWidgetSkips(); takeWidgetStars(); takeRest(); takeRates(); takeLeft(); takeLate(); tidyPlans(); tixMigrate(); tixTidy();
+for (const [k, f] of [['takeWidgetSkips', () => takeWidgetSkips()], ['takeWidgetStars', () => takeWidgetStars()], ['takeRest', () => takeRest()], ['takeRates', () => takeRates()], ['takeLeft', () => takeLeft()], ['takeLate', () => takeLate()], ['tidyPlans', () => tidyPlans()], ['tixMigrate', () => tixMigrate()], ['tixTidy', () => tixTidy()]]) BOOT.step(k, f);
 S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan', ...(WEB ? [] : ['plans'])].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
-if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today());
-addLights();
-paint();
-try { A?.ready(); } catch {}
-try { const to = A?.first?.(); if (to) window.FEnative.go(JSON.parse(to)); else newsAuto(); } catch (e) { console.log('widget tap: ' + e.message); }   // 3.5: or What's new, once after an update
-readCalendar().then(() => { fresh(); paint(); share(); dayOfRun(); });
-if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); }
+BOOT.step('pastEvents', () => { if (D.dayOf(S.at) !== today()) S.events = S.events.filter(r => r.day >= today()); });
+BOOT.step('addLights', () => addLights());
+S.snag = BOOT.snag();   // 3.8: this start, or the one before, had a problem: Home says so once (snagLine)
+BOOT.step('paint', () => paint());
+BOOT.ready();
+BOOT.step('first', () => { const to = A?.first?.(); if (to) window.FEnative.go(JSON.parse(to)); else newsAuto(); });   // a tap on the widget; 3.5: or What's new, once after an update
+BOOT.step('readCalendar', () => readCalendar().then(() => { fresh(); paint(); share(); dayOfRun(); }));
+BOOT.step('refresh', () => { if (now() - S.at > 3 * HOUR || !S.events.length || D.dayOf(S.at) !== today()) refresh(); else { details(); places(); bookDetails(); } });
 S.members = {}; S.asks = {};
-if (P?.ready && P.paired()) { watchMembers(); watchAsks(); watchPlans(); startFeed(); }
+BOOT.step('pairing', () => { if (P?.ready && P.paired()) { watchMembers(); watchAsks(); watchPlans(); startFeed(); } });
 }
 // the paintings, ready before they're needed: they're in the app, so this only keeps them at hand
 if (!BG && !WEB) setTimeout(() => { const L = Object.keys(ART).filter(k => ART[k].length > 2); window.__art = []; const next = () => { const k = L.shift(); if (!k) return; const i = new Image(); i.onload = i.onerror = () => setTimeout(next, 30); i.src = 'art/' + k + '.webp'; window.__art.push(i); }; next(); }, 2500);
