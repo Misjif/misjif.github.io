@@ -201,10 +201,10 @@ const markBooked = (k, id) => {
 // ONCE IT'S PLANNED: what's done, what's next, and packing, all on the line
 const calSay = p => {
   const st = calStateOf(p), open = w => U.a(w, 'calopen', { c: p.cal });
-  const who = () => { const lv = WEB || p.start < 0 ? null : leaveAt(p); return lv != null && (p.day > today() || (p.day === today() && lv > clock())) ? (p.calr ? ' The calendar reminds you when to leave.' : calRemind() ? '' : ' The app reminds you when to leave.') : ''; };   // 3.5: one of them, never both
+  const who = () => { const lv = WEB || p.start < 0 ? null : leaveAt(p); return lv != null && (p.day > today() || (p.day === today() && lv > clock())) ? (calRemind() && !p.calr ? '' : ', with a reminder to leave') : ''; };   // 3.5: one of them, never both
   if (p.cal && st === 'gone') return U.N('It was taken out of your calendar.') + ' ' + U.a('Put it back', 'calback', { p: p.id });
-  if (p.cal && st === 'waiting') { let off = false; try { off = A?.calSyncOff?.() === true; } catch { } return 'It’s on ' + open('your calendar') + (off ? '. Auto-sync is off, so Google gets it once that’s on.' : ', and on its way to Google.') + who(); }
-  if (p.cal) return 'It’s on ' + open('your calendar') + ', too.' + who();
+  if (p.cal && st === 'waiting') { let off = false; try { off = A?.calSyncOff?.() === true; } catch { } return 'It’s on ' + open('your calendar') + (off ? '. Auto-sync is off, so Google gets it once that’s on.' : ', and on its way to Google.'); }
+  if (p.cal) return 'On ' + open('your calendar') + who() + '.';
   if (!WEB && S.prefs.calput === false) return 'It isn’t on your calendar. ' + U.a('Plans don’t go in it', 'optgo', { id: 'calput' }) + ' right now.';   // 3.1
   if (!WEB && A?.calAdd && p.day >= today()) return A.calWrite?.() !== 'granted' ? 'It isn’t on your calendar: the app needs your OK. ' + U.a('Allow it', 'calask') : 'It isn’t on your calendar yet. ' + U.a('Add it now', 'calback', { p: p.id });
   return 'It’s on Now, and in Our week.';

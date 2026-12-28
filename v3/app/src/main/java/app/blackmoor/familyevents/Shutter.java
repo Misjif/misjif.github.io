@@ -40,20 +40,25 @@ final class Shutter {
     static String lookOf(String s) { return PLAIN.equals(s) || CURTAIN.equals(s) || NIGHT.equals(s) || SLATS.equals(s) ? s : FROST; }
 
     /** @param lit something has come since he last opened it · @param look his pick · @param sky the hour's painting (frost shows it), or null */
-    static synchronized Bitmap draw(Context c, float wDp, float hDp, float corner, boolean lit, String look, String sky) {
+    static Bitmap draw(Context c, float wDp, float hDp, float corner, boolean lit, String look, String sky) { return draw(c, wDp, hDp, corner, lit, look, sky, -1, 0); }
+    /** @param wx 3.10: the middle of the words on a wide one, in dp from its left, and ww how wide they are: a soft shade behind them, so they read on any look with no
+     *  box of their own (28 Dec: "remove the border line box"). A wide one has no line around it either; a round one, a button, keeps its edge. -1: no words */
+    static synchronized Bitmap draw(Context c, float wDp, float hDp, float corner, boolean lit, String look, String sky, float wx, float ww) {
         look = lookOf(look); if (!FROST.equals(look)) sky = null;
         float d = c.getResources().getDisplayMetrics().density, s = d * Math.min(1f, 1200f / Math.max(1f, wDp * d));
-        int W = Math.max(8, Math.round(wDp * s)), H = Math.max(8, Math.round(hDp * s)); String key = W + "x" + H + "|" + corner + "|" + lit + "|" + look + "|" + sky;
+        int W = Math.max(8, Math.round(wDp * s)), H = Math.max(8, Math.round(hDp * s)); String key = W + "x" + H + "|" + corner + "|" + lit + "|" + look + "|" + sky + "|" + Math.round(wx) + "|" + Math.round(ww);
         Bitmap had = KEPT.get(key); if (had != null && !had.isRecycled()) return had;
         Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); out.setDensity(Math.round(c.getResources().getDisplayMetrics().densityDpi * s / d));
         Canvas cv = new Canvas(out); cv.scale(s, s); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG | Paint.FILTER_BITMAP_FLAG); float w = wDp, h = hDp; boolean round = 2 * corner >= Math.min(w, h) - .5f;
         Path edge = new Path(); edge.addRoundRect(new RectF(0, 0, w, h), corner, corner, Path.Direction.CW); cv.save(); cv.clipPath(edge);
-        if (PLAIN.equals(look)) plain(cv, p, w, h, lit, round);
+        if (PLAIN.equals(look)) plain(cv, p, w, h, lit, round, wx);
         else if (CURTAIN.equals(look)) curtain(cv, p, w, h, lit, 1);
         else if (NIGHT.equals(look)) night(cv, p, w, h, lit, round, true);
         else if (SLATS.equals(look)) slats(cv, p, w, h, lit);
         else frost(c, cv, p, w, h, lit, round, sky, true);
+        if (wx >= 0 && !PLAIN.equals(look)) { int q = lit && FROST.equals(look) ? 0x2A1808 : 0x051825; glow(cv, p, wx, h / 2, ww / 2 + Math.min(56, ww * .6f), h * 1.1f, new int[]{0xB8000000 | q, 0x94000000 | q, 0x3D000000 | q, q}, new float[]{0, .45f, .75f, 1}, w, h); }   // warm on a lit pane, so it looks like the same glass
         cv.restore(); if (FROST.equals(look)) grain(out, 5);
+        if (wx >= 0) { KEPT.put(key, out); return out; }
         // the edge: slats keep their frame; the rest a hairline, gold on a plain one with something new, and on frost lit from above like glass
         p.setStyle(Paint.Style.STROKE);
         if (SLATS.equals(look)) { p.setStrokeWidth(3); p.setColor(ok(.29f, .038f)); cv.drawRoundRect(new RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f), corner - 1.5f, corner - 1.5f, p); p.setColor(0x1AFFFFFF); }
@@ -110,11 +115,11 @@ final class Shutter {
     }
 
     /** Plain: the widget's own color; with mail, a soft warm light from where the count is (all around a round one). */
-    private static void plain(Canvas cv, Paint p, float w, float h, boolean lit, boolean round) {
+    private static void plain(Canvas cv, Paint p, float w, float h, boolean lit, boolean round, float wx) {
         p.setColor(PANEL); cv.drawRect(0, 0, w, h, p);
         if (!lit) return;
         if (round) glow(cv, p, w / 2, h / 2, w / 2, h / 2, new int[]{0x2E000000 | WARM, 0x4D000000 | WARM, 0x1A000000 | WARM}, new float[]{0, .72f, 1}, w, h);
-        else glow(cv, p, Math.min(w * .2f, 64), h / 2, Math.max(h * 2.2f, w * .4f), h * 1.1f, new int[]{0x47000000 | WARM, 0x1F000000 | WARM, WARM}, new float[]{0, .45f, 1}, w, h);
+        else glow(cv, p, wx >= 0 ? wx : Math.min(w * .2f, 64), h / 2, Math.max(h * 2.2f, w * .4f), h * 1.1f, new int[]{0x47000000 | WARM, 0x1F000000 | WARM, WARM}, new float[]{0, .45f, 1}, w, h);
     }
 
     /** Curtain: two panels of soft folds in the widget's blue, meeting in the middle; with mail, light at the gap and spilling round the edges.

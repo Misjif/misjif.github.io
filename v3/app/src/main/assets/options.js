@@ -293,6 +293,13 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.10', d: '2026-12-28', say: 'The farm back in view, a cleaner cover for your emails, and fewer words.', L: [   // his words, 28 Dec: "do a UI polishing pass ... excess wording ... missing conveniences"; the art "kinda covered up by the UI"; "remove the border line box ... and remove the giant open button"
+    { pic: 'make', h: 'The farm, back in view', p: 'The whole farmhouse stands above the curved line now, in the app and on the widget. It was hidden up to its roof.', go: 'today', at: '#view .gr' },
+    { pic: 'storytime', h: 'A cleaner cover for your emails', p: 'On the widget: no box, no Open button. Tap anywhere on it.', go: 'wtaps', at: '#panel [data-opt=wshut]', w: 'his' },
+    { pic: 'trip', h: 'Pull down for the newest', p: 'From the top of any tab.', go: 'today', at: '.top [data-act=refresh]', w: 'his' },
+    { pic: 'family', h: 'Start over, in Find', p: 'One tap, and it’s everything this week again.', go: 'explore', at: '#fsay' },
+    { pic: 'nature', h: 'Said once', p: 'Parking, Ideas and your plans lost the words that repeated.', go: 'ideas', at: '#view .in > .s' },
+  ] },
   { v: '3.9', d: '2026-12-28', say: 'Colors that mean one thing each, and underlines you can see.', L: [   // his words, 28 Dec: "make the color changes and underline changes as advised by the experts" (v3/plan/11-color-and-type.md)
     { pic: 'make', h: 'Colors that mean one thing each', p: 'Coral only when something needs you: do it today, it won’t work, or something broke. Green only for good news. What’s past is a lighter gray that still reads.', go: 'plan', at: '#view .wd', w: 'his' },
     { pic: 'storytime', h: 'Underlines you can see', p: 'Every word you can tap is underlined, and the line grows with your text size. A dotted line means a tap tells you why: the weather, or how busy it gets.', go: 'event', at: '#panel ol.th', w: 'his' },

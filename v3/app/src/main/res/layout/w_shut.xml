@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 3.2: THE SHUTTER over the widget's emails: slats (Shutter.java draws them, with light between them when something new has come), and
-     real words over them, so big text and TalkBack work: how many are new, and how it opens. Never who, never what about -->
+<!-- 3.2: THE SHUTTER over the widget's emails: the cover in his look (Shutter.java draws it, with light when something new has come), and
+     real words over it, so big text and TalkBack work: how many are new. Never who, never what about. 3.10: no box around it or the words
+     (Shutter draws a soft shade behind them) and no "Open": the whole strip opens it -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/shut"
     android:layout_width="match_parent"
@@ -15,74 +16,65 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="13dp">
+        android:orientation="horizontal">
+        <!-- how many are new; how far in it starts is set by Designs.java -->
         <LinearLayout
+            android:id="@+id/shl"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
-            <LinearLayout
-                android:id="@+id/shl"
+            <ImageView
+                android:id="@+id/shi"
+                android:layout_width="19dp"
+                android:layout_height="19dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/wi_mail" />
+            <TextView
+                android:id="@+id/sht"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/w_label"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingTop="7dp"
-                android:paddingEnd="13dp"
-                android:paddingBottom="7dp">
-                <ImageView
-                    android:id="@+id/shi"
-                    android:layout_width="19dp"
-                    android:layout_height="19dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/wi_mail" />
-                <TextView
-                    android:id="@+id/sht"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/w_ink"
-                    android:textSize="15sp" />
-            </LinearLayout>
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#8C081428"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_ink"
+                android:textSize="15sp" />
         </LinearLayout>
-        <!-- how it opens: "Open", an eye in the corner (then only it opens it), or "Swipe up" -->
+        <!-- only when it's needed: the eye in the corner (then only it opens it), or what to press while email is off -->
         <FrameLayout
             android:id="@+id/shr"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:paddingStart="13dp"
-            android:paddingEnd="13dp">
+            android:paddingStart="8dp"
+            android:paddingEnd="6dp">
             <TextView
                 android:id="@+id/shrt"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:background="@drawable/w_label"
+                android:layout_marginEnd="10dp"
                 android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingStart="13dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="13dp"
-                android:paddingBottom="8dp"
-                android:textColor="@color/w_soft"
+                android:shadowColor="#8C081428"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/w_gold"
                 android:textSize="15sp"
                 android:visibility="gone" />
             <ImageView
                 android:id="@+id/shri"
                 android:layout_width="44dp"
-                android:layout_height="34dp"
+                android:layout_height="44dp"
                 android:layout_gravity="center"
-                android:background="@drawable/w_label"
                 android:importantForAccessibility="no"
-                android:padding="7dp"
+                android:padding="11dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/wi_eye"
                 android:visibility="gone" />

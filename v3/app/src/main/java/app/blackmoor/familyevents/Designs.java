@@ -97,6 +97,14 @@ final class Designs {
 
     /** THE TIME (and the next alarm beside it), THE DATE AND THE WEATHER, each its own tap: his clock, his calendar and his weather app. The
      *  widest way to say the date that fits is used: `room` is what it has, in dp. */
+    // 3.10: on a wide hill the high and the low stand beside the temperature, small, in two lines: under it they covered the farmhouse. In full where
+    // there's room beside the alarm, else H and L; tomorrow's high once what's next is tomorrow
+    private boolean beside, brief;
+    private String hilo(JSONObject x, boolean f) {
+        JSONObject tm = EventsWidget.dayAt(m.optJSONArray("days"), today + 1), tx = tm == null ? null : tm.optJSONObject("x"); boolean late = clock >= 1080 && lead != null && lead.optLong("d", today) > today && tx != null;
+        return late ? (brief ? "Tmrw" : "Tomorrow") + "\n" + EventsWidget.deg(tx.optDouble("hi"), f) : (brief ? "H " : "High ") + EventsWidget.deg(x.optDouble("hi"), f) + "\n" + (brief ? "L " : "Low ") + EventsWidget.deg(x.optDouble("lo"), f);
+    }
+    private float besideWide(float tempSp) { float z = hi(12.5f, 1.3f); return 36 + wd("40°", tempSp, true) + 9 + wd(brief ? "Tmrw" : "Tomorrow", z, true); }
     private void head(float clockSp, float tempSp, float dateSp, float condSp, float room, boolean alarmFits, boolean level) {
         JSONObject x = day == null ? null : day.optJSONObject("x"), nw = m.optJSONObject("now"); boolean f = !"C".equals(m.optString("unit", "F")); long age = now - m.optLong("data", 0);
         String clk = m.optString("clk", "auto"), to = Taps.label(c, "date"), hol = day == null ? "" : day.optString("hol"), school = day == null ? "" : day.optString("school");
@@ -117,8 +125,9 @@ final class Designs {
             boolean late = clock >= 1080 && lead != null && lead.optLong("d", today) > today && tx != null; cond = late ? EventsWidget.deg(tx.optDouble("hi"), f) + (wide ? " tomorrow" : " tmrw") : wide ? "High " + hi + ", low " + lo : hi + " / " + lo;
             said = (hasNow ? "Now " : "High ") + temp + ", " + x.optString("long") + ", high " + hi + ", low " + lo + ". " + (late ? "Tomorrow, high " + EventsWidget.deg(tx.optDouble("hi"), f) + ". " : "");
         } else { show(R.id.sky, false); if (wide) cond = "No forecast yet"; }
+        if (beside) { v.setTextViewText(R.id.hilo, x == null ? "" : hilo(x, f)); size(R.id.hilo, hi(12.5f, 1.3f)); show(R.id.hilo, x != null); show(R.id.cond, x == null); }
         v.setTextViewText(R.id.cond, cond); size(R.id.cond, condSp); v.setTextViewText(R.id.temp, temp); size(R.id.temp, tempSp); v.setOnClickPendingIntent(R.id.wx, EventsWidget.weather(c)); v.setContentDescription(R.id.wx, said + c.getString(R.string.widget_weather));
-        if (level) v.setViewPadding(R.id.wxr, 0, 0, 0, px(Math.max(2, lh(clockSp, true) * .512f + lh(dateSp, true) - lh(condSp, false) - Math.max(30, lh(tempSp, true)) * .5f)));   // the middle of its numbers at the middle of the time's
+        if (level) v.setViewPadding(R.id.wxr, 0, 0, 0, px(Math.max(2, lh(clockSp, true) * .512f + lh(dateSp, true) + (beside && x != null ? 14 : -lh(condSp, false)) - Math.max(30, lh(tempSp, true)) * .5f)));   // the middle of its numbers at the middle of the time's
         v.setOnClickPendingIntent(R.id.whead, EventsWidget.openApp(c, "head/" + today, null, today, null));
     }
     /** How wide the weather is, in dp (its two lines, whichever is wider). */
@@ -143,7 +152,8 @@ final class Designs {
     /** THE NEXT THINGS, the most useful ones there's room for, a row each. */
     private int rows(int box, int n, float rowH) {
         List<EventsWidget.Line> L = new ArrayList<>(rest); L.sort((a, b) -> a.rank - b.rank); if (L.size() > n) L = new ArrayList<>(L.subList(0, Math.max(0, n))); L.sort((a, b) -> a.order - b.order);
-        v.removeAllViews(box); for (EventsWidget.Line l : L) v.addView(box, EventsWidget.lineView(c, l, rowH, wide)); show(box, !L.isEmpty() || box == R.id.wrows);
+        v.removeAllViews(box); float col = 56; if (wide) for (EventsWidget.Line l : L) if (l.icon == 0) col = Math.max(col, Math.min(96, 10 + wd(l.a, hi(14.5f, 1.3f), true)));   // 3.10: "Jan 16" in bold needs more than "Tue"
+        for (EventsWidget.Line l : L) v.addView(box, EventsWidget.lineView(c, l, rowH, wide, col)); show(box, !L.isEmpty() || box == R.id.wrows);
         boolean chip = off != null && !has(L, 30) && (wide || h >= w + 90 && box == R.id.wrows && small); chipOn = chip; show(R.id.offchip, chip);   // her days off with nothing planned, and no room for their row: a few gold words
         if (chip) { v.setTextViewText(R.id.offchip, "Plan " + off.optString("w", "her") + " day off"); v.setOnClickPendingIntent(R.id.offchip, EventsWidget.openPage(c, "offdays")); v.setContentDescription(R.id.offchip, EventsWidget.offSay(off)); }
         return L.size();
@@ -164,13 +174,16 @@ final class Designs {
     /** The shutter's picture in his look (Shutter.java), lit when something new has come. Frost shows the hour's sky through it, if the painted sky is on. */
     private android.graphics.Bitmap cover(float wDp, float hDp, float corner, boolean lit) { return Shutter.draw(c, wDp, hDp, corner, lit, look, skyNow()); }
 
-    /** Shut: the cover, how many are new, and how it opens. inList: a page of the swipe's list, which has its own height. */
+    /** Shut: the cover and how many are new, a third of the way in. 3.10: no box around it and no "Open" (28 Dec): the whole strip opens it, or the eye in
+     *  the corner when he picked that; only email that's off says what to press. inList: a page of the swipe's list, which has its own height. */
     private RemoteViews shutter(float wDp, float hDp, boolean inList) {
         RemoteViews r = new RemoteViews(pkg, R.layout.w_shut); tall(r, R.id.shut, hDp); float hh = Build.VERSION.SDK_INT >= 31 ? hDp : 60, ls = hi(15, 1.5f); boolean lit = mail.access && mail.fresh > 0;
-        r.setImageViewBitmap(R.id.shpic, cover(wDp, hh, Math.min(18, hh * .32f), lit)); r.setInt(R.id.shi, "setColorFilter", lit ? GOLD : INK);   // gold, like the light: something new
-        boolean corner = mail.access && "corner".equals(mail.how) && !inList; String left = count(), right = !mail.access ? (mail.gneed ? "Sign in" : "Turn it on") : inList ? "Swipe up" : "Open";
-        r.setTextViewText(R.id.sht, left); r.setTextViewTextSize(R.id.sht, TypedValue.COMPLEX_UNIT_SP, ls); r.setTextViewText(R.id.shrt, right); r.setTextViewTextSize(R.id.shrt, TypedValue.COMPLEX_UNIT_SP, ls); r.setTextColor(R.id.shrt, mail.access ? SOFT : GOLD);
-        boolean fits = 13 + 50 + wd(left, ls, true) + 8 + 52 + wd(right, ls, true) <= wDp; r.setViewVisibility(R.id.shr, corner || fits ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.shrt, !corner && fits ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.shri, corner ? View.VISIBLE : View.GONE);
+        boolean corner = mail.access && "corner".equals(mail.how) && !inList; String left = count(), right = mail.access ? "" : mail.gneed ? "Sign in" : "Turn it on";
+        float ww = 27 + wd(left, ls, true), end = corner ? 58 : right.isEmpty() ? 14 : 26 + wd(right, ls, true); boolean fits = 14 + ww + end <= wDp; if (!corner && !fits) { right = ""; end = 14; }
+        float x = Math.max(14, Math.min(wDp * .37f - ww / 2, wDp - end - ww));   // its middle a little left of the strip's
+        r.setImageViewBitmap(R.id.shpic, Shutter.draw(c, wDp, hh, Math.min(18, hh * .32f), lit, look, skyNow(), x + ww / 2, ww)); r.setInt(R.id.shi, "setColorFilter", lit ? GOLD : INK);   // gold, like the light: something new
+        r.setViewPadding(R.id.shl, px(x), 0, 0, 0); r.setTextViewText(R.id.sht, left); r.setTextViewTextSize(R.id.sht, TypedValue.COMPLEX_UNIT_SP, ls); r.setTextViewText(R.id.shrt, right); r.setTextViewTextSize(R.id.shrt, TypedValue.COMPLEX_UNIT_SP, ls);
+        r.setViewVisibility(R.id.shr, corner || !right.isEmpty() ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.shrt, right.isEmpty() ? View.GONE : View.VISIBLE); r.setViewVisibility(R.id.shri, corner ? View.VISIBLE : View.GONE);
         if (inList) r.setContentDescription(R.id.shut, mailSay() + "Swipe up to show them.");
         else if (!mail.access) { r.setOnClickPendingIntent(R.id.shut, EventsWidget.openPage(c, "mail")); r.setContentDescription(R.id.shut, mailSay()); }
         else if (corner) { r.setOnClickPendingIntent(R.id.shr, EventsWidget.mailCover(c, true)); r.setContentDescription(R.id.shr, "Show the emails"); r.setOnClickPendingIntent(R.id.shut, EventsWidget.mailCover(c, null)); r.setContentDescription(R.id.shut, mailSay() + "The corner button shows them."); }
@@ -235,8 +248,9 @@ final class Designs {
         v = new RemoteViews(pkg, R.layout.w_main); boolean full = wide && h >= 540, low = wide && h < 236, mid = wide && !low && h < 330, big = wide && !low && !mid, bar1 = !wide && h < 108;
         // THE TOP: how large the time is goes by how tall the widget is
         float cl = hi(big ? 40 : mid ? 34 : low ? 29 : 22, big ? 1.15f : 1.2f), te = hi(big ? 28 : mid ? 25 : low ? 23 : 19, big ? 1.15f : 1.2f), da = hi(low ? 14 : wide ? 15 : 12.5f, wide ? 1.5f : 1.1f), co = hi(low ? 13 : wide ? 14 : 12, wide ? 1.5f : 1.1f), padT = low ? 8 : wide ? 12 : 9;
-        if (!wide && Build.VERSION.SDK_INT >= 31) { tall(v, R.id.sky, 22); v.setViewLayoutWidth(R.id.sky, 22, TypedValue.COMPLEX_UNIT_DIP); } v.setViewPadding(R.id.wclk, px(6), px(padT), px(wide ? 10 : 0), 0); v.setViewPadding(R.id.wal, px(low ? 8 : 10), 0, 0, px(big ? 12 : mid ? 10 : 8)); float wxw = wxWide(te, co) - (wide ? 0 : 8), left = w - 28 - 16 - wxw; if (!wide) while (cl > 14 && 6 + wd("00:00", cl, true) > left) cl -= 1;
-        head(cl, te, da, co, left - 14, wide && 6 + wd("00:00", cl, true) + alarmWide(14) + 10 <= left, true);
+        if (!wide && Build.VERSION.SDK_INT >= 31) { tall(v, R.id.sky, 22); v.setViewLayoutWidth(R.id.sky, 22, TypedValue.COMPLEX_UNIT_DIP); } v.setViewPadding(R.id.wclk, px(6), px(padT), px(wide ? 10 : 0), 0); v.setViewPadding(R.id.wal, px(low ? 8 : 10), 0, 0, px(big ? 12 : mid ? 10 : 8)); beside = wide; float al = 6 + wd("00:00", cl, true) + alarmWide(14) + 10; if (wide) { brief = false; brief = w - 28 - 16 - besideWide(te) < al || low; }
+        float wxw = wide ? besideWide(te) : wxWide(te, co) - 8, left = w - 28 - 16 - wxw; if (!wide) while (cl > 14 && 6 + wd("00:00", cl, true) > left) cl -= 1;
+        head(cl, te, da, co, left - 14, wide && al <= left, true);
         float headH = padT + lh(cl, true) + lh(da, true) + 4;
         if (bar1) { show(R.id.wbody, false); return v; }
         // WHAT COMES FIRST. On a short one it shares its row with the round shutter
@@ -250,7 +264,7 @@ final class Designs {
         if (!pic) picMin = headH + 10; float room = h - picMin - leadH - pad, rowH = (wide ? 36 : 45) * Math.max(1, fs * .92f);
         float mailH = 0; int n = 0; boolean foot = false, aside = false;   // aside: the open emails take the answer's place
         if (mail != null && !low && (wide || h >= 330)) {
-            float shut = (big ? 60 : h >= 285 ? 52 : 44) * (fs > 1.3f ? 1.1f : 1);
+            float shut = (big ? 50 : h >= 285 ? 48 : 44) * (fs > 1.3f ? 1.1f : 1);
             if (mail.swipe()) { n = fitOf(Math.max(shut, room - gap - rowH), false); mailH = gap + Math.max(shut, Math.min(room - gap, openH(n, false))); }
             else if (op) { if (openH(Math.min(2, mail.count), false) + gap > room) { aside = true; room += leadH - 2; } foot = footIn(room - gap); n = fitOf(room - gap, foot); mailH = gap + openH(n, foot); }
             else mailH = gap + shut;
@@ -430,10 +444,10 @@ final class Designs {
         show(R.id.sqshut, !op); show(R.id.sqopen, op); v.removeAllViews(R.id.sqopen);
         if (op) { boolean foot = footIn(hh); v.addView(R.id.sqopen, emails(in, hh, fitOf(hh, foot), foot, false)); return v; }
         boolean on = mail != null && mail.access, lit = on && mail.fresh > 0, corner = on && "corner".equals(mail.how);
-        v.setImageViewBitmap(R.id.sqpic, cover(in, hh, 18, lit)); v.setInt(R.id.sqi, "setColorFilter", lit ? GOLD : INK);
+        v.setImageViewBitmap(R.id.sqpic, Shutter.draw(c, in, hh, 18, lit, look, skyNow(), in / 2, Math.min(in * .7f, 27 + wd(mail == null ? "Emails are off" : count(), ls, true)))); v.setInt(R.id.sqi, "setColorFilter", lit ? GOLD : INK);
         String words = mail == null ? "Emails are off" : count(); float room = in - 66, tw = wd(words, ls, true);   // on one line where it can be: a little smaller first
-        v.setTextViewText(R.id.sqt, words); size(R.id.sqt, tw > room ? Math.max(13, ls * room / tw) : ls); show(R.id.sqo, !corner); show(R.id.sqe, corner);
-        v.setTextViewText(R.id.sqo, on ? "Open" : mail != null && mail.gneed ? "Sign in" : "Turn them on"); size(R.id.sqo, ls); v.setTextColor(R.id.sqo, on ? SOFT : GOLD);
+        v.setTextViewText(R.id.sqt, words); size(R.id.sqt, tw > room ? Math.max(13, ls * room / tw) : ls); show(R.id.sqo, !on); show(R.id.sqe, corner);
+        v.setTextViewText(R.id.sqo, mail != null && mail.gneed ? "Sign in" : "Turn them on"); size(R.id.sqo, ls); v.setTextColor(R.id.sqo, GOLD);
         if (!on) { v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.openPage(c, "mail")); v.setContentDescription(R.id.sqshut, mail == null ? "Emails are off. Opens the app to turn them on." : mailSay()); }
         else if (corner) { v.setOnClickPendingIntent(R.id.sqe, EventsWidget.mailCover(c, true)); v.setContentDescription(R.id.sqe, "Show the emails"); v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.mailCover(c, null)); v.setContentDescription(R.id.sqshut, mailSay() + "The corner button shows them."); }
         else { v.setOnClickPendingIntent(R.id.sqshut, EventsWidget.mailCover(c, true)); v.setContentDescription(R.id.sqshut, mailSay() + "Tap to show them."); }

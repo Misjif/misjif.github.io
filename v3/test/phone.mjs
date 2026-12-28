@@ -30,7 +30,7 @@ await step('first start', async () => {
   await shot('01-home', 1500);
   console.log('room', await js('FamilyAndroid.room()'), '| screen', await js('[innerWidth, innerHeight, devicePixelRatio].join(" x ")'), '| ' + await js('navigator.userAgent'));
   yes('knows the bar at the top', +(await js('FamilyAndroid.room()')).split(',')[0] > 10);
-  is('version', await js('FamilyAndroid.version()'), '3.9');
+  is('version', await js('FamilyAndroid.version()'), '3.10');
   console.log('events', await js('FE.S.events.length'), '| library', await js('FE.S.events.filter(r => r.src === "L").length'), '| first', await js('JSON.stringify(FE.S.events[0])'));
   yes('the library keeps only events for children and families', await js('!FE.S.events.some(r => /Adult Book Talk/.test(r.title))') && await js('FE.S.events.some(r => /Library Baby Time/.test(r.title))'));
   yes('the forecast is in: ' + await text('.hh .wx'), await js('!!FE.S.wx && FE.S.wx.days.length === 16') && /\d°/.test(await text('.hh .wx') ?? ''));
@@ -152,7 +152,8 @@ await step('explore', async () => {
   await tap('#fsay [data-act=fwho]', .5, .5, 800); await tap('#pnl [data-act=flag][data-k=free]', .5, .5, 700); await shot('08b-find-filters'); await js('FE.S.pnl && FE.back()'); await wait(500);
   const free = await js('exploreList().length'); console.log('any day', every, '| free', free); yes('Free narrows the list, and the sentence says so: ' + await text('#fsay'), free > 0 && free < every && /free/.test(await text('#fsay') ?? ''));
   await js('FE.ACTS.fclear?.({ dataset: {} })'); await wait(500);
-  for (const [k, w] of [['day', 'Day'], ['near', 'Near'], ['kind', 'Kind'], ['best', 'Best']]) { await tap(`#fseg [data-act=fsort][data-k=${k}]`, .5, .5, 900); yes('sorted by ' + w, await js(`FE.S.fsort === '${k}'`) && await count(k === 'kind' ? '#results [data-act=findlike], #results [data-act=fkind], #results button' : '#results [data-act=open]') > 0); if (k !== 'best') await shot('08c-find-' + k); }
+  for (const [k, w] of [['day', 'Day'], ['near', 'Near'], ['kind', 'Kind'], ['best', 'Best']]) { await tap(`#fseg [data-act=fsort][data-k=${k}]`, .5, .5, 900); yes('sorted by ' + w, await js(`FE.S.fsort === '${k}'`) && await count(k === 'kind' ? '#results [data-act=findlike], #results [data-act=fkind], #results button' : '#results [data-act=open]') > 0); if (k !== 'best') await shot('08c-find-' + k); if (k === 'near') { const low = (await text('#results') ?? '').match(/\b(january|february|march \d|april|may \d|june|july|august|september|october|november|december)\b/); yes('3.10: …its months start with a capital' + (low ? ': ' + low[0] : ''), !low); } }
+  yes('3.10: Start over is there once anything’s changed, and one tap is everything this week again', await count('#fcount [data-act=fover]') === 1 && (await tap('#fcount [data-act=fover]', .5, .5, 900), /this week/.test(await text('#fsay') ?? '')) && await count('#fcount [data-act=fover]') === 0); await js('FE.ACTS.when({ dataset: { w: "all" } })'); await js('FE.S.pnl && FE.back()'); await wait(400);
   const names = () => js('[...new Set([...document.querySelectorAll("#results [data-act=open]")].map(e => find(e.dataset.id)?.title).filter(Boolean))]');
   await js('scrollTo(0, 0)'); await tap('#q', .5, .5, 900); sh('input text puppet'); await wait(1400); await shot('09-search');
   const t = await names(); console.log('found', t); yes('the search finds the puppet show', t.length >= 1 && t.every(x => /puppet/i.test(x)));
@@ -218,6 +219,8 @@ await step('find: places, a shared link, the map', async () => {
 // 3.0: Ideas is a line from home, nearest and best first; a place's page is the same answer and line as an event's
 await step('ideas: places to go any day', async () => {
   await tap('#tabs [data-tab=ideas]', .5, .5, 1500); is('the Ideas tab', await js('location.hash'), '#ideas'); await shot('08d-ideas');
+  yes('3.10: the farm stands above the curved line: ' + await js('Math.round((g => 260 - g.y - .7 * g.h)(skyGeo(412, 260)))') + ' px of it', await js('(g => 260 - g.y - .7 * g.h)(skyGeo(412, 260))') >= 45);
+  { const rows = JSON.parse(await js('JSON.stringify([...document.querySelectorAll("#view ol.th li")].slice(0, 8).map(e => e.innerText))')), q = rows.filter(t => /quiet/i.test(t)).length; yes('3.10: “quiet” isn’t said on row after row: ' + q + ' of ' + rows.length + ' · ' + (await text('#view .in > .s') ?? ''), rows.length > 0 && q <= rows.length * .7); }
   yes('it says what it’s showing: ' + await text('#view .isay'), /open/.test(await text('#view .isay') ?? '') && await count('#view [data-act=idea], #view [data-act=wplace]') >= 1);
   for (const k of ['near', 'quiet', 'late', 'kind']) { await tap(`#view [data-act=isort][data-k=${k}]`, .5, .5, 800); yes('sorted: ' + k, await js(`FE.S.isort === '${k}'`)); }
   const L = await js('[...document.querySelectorAll("#view [data-act=ikind]")].map(e => e.innerText.replace(/\\s+/g, " "))'); await shot('08e-ideas-by-kind');
@@ -466,6 +469,9 @@ await step('refresh and the info page', async () => {
   await tab('today'); const before = await js('[FE.S.at, FE.S.wxAt, FE.S.cal ? FE.S.cal.at : 0]');
   await tap('.top [data-act=refresh]', .5, .5, 800); yes('refreshes', await until(`!FE.S.loading && FE.S.at > ${before[0]}`, 30000));
   yes('the refresh button gets the forecast and reads the calendar again', await until(`FE.S.wxAt > ${before[1]} && !!FE.S.cal && FE.S.cal.at > ${before[2]}`, 10000));
+  // 3.10: a pull down from the top does the same, and a short one doesn't
+  { await tab('ideas', 700); const w = await js('innerWidth'), r = await js('devicePixelRatio'), pull = async to => { sh(`input swipe ${Math.round(w * .3 * r)} ${Math.round(150 * r)} ${Math.round(w * .3 * r)} ${Math.round(to * r)} 600`); await wait(500); }, was = await js('FE.S.at');
+    await pull(190); await wait(1500); yes('3.10: a small pull down does nothing', await js('FE.S.at') === was && !(await js('FE.S.loading'))); await pull(560); yes('…a long one gets the newest, from any tab', await until(`FE.S.loading || FE.S.at > ${was}`, 4000) && await until(`!FE.S.loading && FE.S.at > ${was}`, 30000)); await until("!document.querySelector('#pull.spin')", 4000); await tab('today', 500); }
   await openSettings(); await shot('13-settings'); is('Settings', await text('#panel h1'), 'Settings');
   // 2.0: the three looks and the Time setting
   await tap('#fives [data-k=look]', .5, .5, 1000); yes('3.1: three pictures of Home to pick from', await until('[...document.querySelectorAll("#looks img")].filter(i => i.complete && i.naturalWidth > 100).length === 3', 5000));
@@ -606,6 +612,9 @@ await step('the widget’s three designs', async () => {
     await key('HOME', 700); await lab(d + ':' + size, 2200); let xml = ui(); if (size === '374x419' || d === 'line') fs.writeFileSync(`${OUT}/ui-design-${d}.xml`, xml); await shot('60-' + d + '-' + size); const n = re => findAll(xml, re).length, say = 'the ' + d + ', ' + size.replace('x', ' × ') + ': ';
     yes('3.2: ' + say + 'the time, the date and the weather', n(TIME) >= 1 && n(DATE) >= 1 && n(WX) >= 1); yes('…the day, and a tap on it is there: ' + (d === 'line' ? findAll(xml, /Opens it\.$/).slice(0, 4).map(x => x.t.slice(0, 40)).join(' | ') : ''), d === 'line' ? n(/^\d{1,2}:\d{2}, .+Opens it\.$/) >= (size === '374x419' ? 2 : 1) : n(/Opens Our week\.$/) === 1); if (d !== 'line') yes('…what comes first: ' + findAll(xml, LEAD)[0]?.t, n(LEAD) >= 1);
     yes('…the emails, covered, and none of their words', n(SHUT) === 1 && n(/^Email from /) === 0); if (d === 'dial' || (d === 'line' && !n(/Tomorrow/))) yes('…directions', n(/^Directions( to |\.)/) >= 1);
+    // 3.10: his words, 28 Dec: no box, no big Open; the words nearer the middle, and not in it
+    const cv = findAll(xml, SHUT)[0]; is('3.10: …no “Open” on the cover', n(/^Open$/), 0);
+    if (d === 'hill') { const wd = findAll(xml, /^(No new email|\d+ new)$/).find(o => cv && o.b[1] >= cv.b[1] && o.b[3] <= cv.b[3]), mid = cv && wd ? ((wd.b[0] + wd.b[2]) / 2 - cv.b[0]) / (cv.b[2] - cv.b[0]) : 0; yes('3.10: …its words sit a little left of the middle: ' + (wd?.t ?? 'not found') + ', at ' + Math.round(100 * mid) + '%', mid > .3 && mid < .47); }
     const s = findAll(xml, SHUT)[0]; if (s) { sh(`input tap ${s.x} ${s.y}`); await wait(2000); xml = ui(); yes('…a tap opens the shutter', n(SHUT) === 0 && n(/^(No new email yet|Email from )/) >= 1 && n(/^Cover the emails$/) >= 1); await shot('60-' + d + '-' + size + '-open'); const e = findAll(xml, /^Cover the emails$/)[0]; if (e) { sh(`input tap ${e.x} ${e.y}`); await wait(2000); xml = ui(); yes('…and the eye shuts it', n(SHUT) === 1 && n(/^Email from /) === 0); } }
   }
   await key('HOME', 700); await lab('hill:374x419', 2000); const al = findAll(ui(), /^(Next alarm )?6:30( [A-Z][a-z]{2})?$/)[0]; if (!nextA || nextA === 'null') skip('the next alarm: this phone’s clock app didn’t set one'); else yes('3.2: the next alarm, beside the time: ' + al?.t, !!al);
@@ -722,7 +731,7 @@ await step('leave at another time', async () => {
   if (P === 'null') return skip('leave at another time: no storytime tomorrow');
   const widgetLv = async () => { await wait(1500); const m = FAKE ? JSON.parse(await js('window.__widget ?? "null"')) : model(); return (m?.lead ?? []).find(o => o.pg === JSON.parse(P))?.lv ?? null; };
   await js(`FE.ACTS.outing({ dataset: { p: ${P} } })`); await wait(1200); const own = await js(`leaveAt(FE.S.plans[${P}])`);
-  await tap('#panel [data-act=oleave]', .5, .5, 1000); await at('#pnl #lvr'); await shot('31a-leave-at');
+  await tap('#panel [data-act=oleave]', .5, .5, 1000); await at('#pnl #lvr'); await shot('31a-leave-at'); is('3.10: its title doesn’t say the time’s own words', await text('#pnl h2'), 'When to leave');
   const xy = JSON.parse(await js(`JSON.stringify((() => { const i = document.querySelector('#pnl #lvr'), r = i.getBoundingClientRect(), x = m => (r.left + 22 + (r.width - 44) * (m - i.min) / (i.max - i.min)) * devicePixelRatio; return [x(${own}), x(${own} - 30), (r.top + r.height / 2) * devicePixelRatio].map(Math.round); })())`));
   sh(`input swipe ${xy[0]} ${xy[2]} ${xy[1]} ${xy[2]} 700`); await wait(1500);
   const lv = await js(`FE.S.plans[${P}].leave ?? null`), want = JSON.parse(await js(`JSON.stringify([leaveAt(FE.S.plans[${P}]), ('Leave at ' + hmS(${lv ?? 0})).replace(/\\s+/g, ' '), D.msOf(FE.today() + 1, ${lv ?? 0})])`));
@@ -765,19 +774,21 @@ await step('tickets, parking and the walk in', async () => {
   // itself when the garage is the closer one (moved on this phone only, then put back)
   const after = t => js(`(l => l?.nextElementSibling?.querySelector('h3')?.textContent ?? '')([...document.querySelectorAll('#pnl .lab')].find(e => e.textContent === ${JSON.stringify(t)}))`), limit = () => js('document.querySelector("#pnl [data-act=parkmaxp]")?.parentElement?.textContent ?? ""');
   yes('3.7: Where to park has Free and Paid, each led by its best: Free ' + await after('Free') + ', Paid ' + await after('Paid') + ' · ' + await limit(), await after('Free') === 'Free Lot' && await after('Paid') === 'Test Garage' && /Most you’ll pay: No limit/.test(await limit()));
+  const once = (await text('#pnl .lots') ?? '').replace(/\s+/g, ' '); yes('3.10: each spot’s line says only what its heading doesn’t: ' + once.slice(0, 140), !!once && !/Nothing busy to cross|\bFree\.|Paid, price/.test(once));
   await tap('#pnl [data-act=parkmaxp]', .5, .5, 1000); await tap('#pnl [data-act=parkmaxset][data-v="0"]', .5, .5, 1400); const only = await lots(), line = await limit(); await shot('31d2b-free-only');
   await tap('#pnl [data-act=parkmaxp]', .5, .5, 1000); await tap('#pnl [data-act=parkmaxset][data-v="-1"]', .5, .5, 1400);
   yes('3.7: Most you’ll pay, Free only: the garage is left out, and the line says so (' + only + ' · ' + line + '); No limit brings it back: ' + await lots(), only === 'Free Lot' && /^Free only: one paid spot is left out/.test(line) && await lots() === 'Free Lot, Test Garage' && await js('FE.S.prefs.parkMax === undefined && FE.S.pnl?.k === "lots"'));
   const K = JSON.stringify(await js(`parkKey(FE.destOf(FE.S.plans[${P}]).at)`));
   await js(`(() => { const a = PARK2[${K}], v = FE.destOf(FE.S.plans[${P}]).at; window.__p2 = JSON.stringify(a); a.L = a.L.map(x => x.n === 'Test Garage' ? { ...x, at: [+(v[0] + .0003).toFixed(5), v[1]] } : x.n === 'Free Lot' ? { ...x, at: [+(v[0] + .003).toFixed(5), v[1]] } : x); S.parkV++; paintPnl(); })()`); await wait(700);
   const weigh = await js('[...document.querySelectorAll("#pnl .vs")].at(-1)?.nextElementSibling?.textContent ?? ""'); await js('document.querySelector("#pnl .vs")?.scrollIntoView({ block: "center" })'); await wait(400); await shot('31d2c-cost-benefit');
-  yes('3.7: the garage closer (on this phone only): the cost/benefit card comes up by itself, in place, and weighs them: ' + weigh, await js('document.querySelectorAll("#pnl .vs").length') >= 6 && /Cost\/benefit/.test(await text('#pnl .sheet') ?? '') && /^Test Garage saves \d+ minutes on foot, \d+ each way, but its price isn’t known\./.test(weigh));
+  yes('3.7: the garage closer (on this phone only): the cost/benefit card comes up by itself, in place, and weighs them: ' + weigh, await js('document.querySelectorAll("#pnl .vs").length') >= 4 && /Cost\/benefit/.test(await text('#pnl .sheet') ?? '') && /^Test Garage saves \d+ minutes on foot, \d+ each way, but its price isn’t known\./.test(weigh));
+  const twins = await js('[...document.querySelectorAll("#pnl .vs")].map(e => [...e.querySelectorAll("b")].map(b => b.textContent)).filter(b => b.length === 2 && b[0] === b[1]).map(b => b[0]).join(", ")'), both = await js('[...document.querySelectorAll("#pnl .m")].map(e => e.textContent).find(t => t.startsWith("Both: ")) ?? ""'); yes('3.10: …only what differs is side by side, and what’s the same is said once under it: ' + both, !twins && !!both);
   await js(`(() => { PARK2[${K}] = JSON.parse(window.__p2); S.parkV++; paintPnl(); })()`); await wait(600);
   // 3.6: Not this one never comes up again for the place; his own spot, from coordinates pasted in, is the plan's lot from then on
   await tap('#pnl [data-act=parkno]', .5, .5, 1200); const left = await lots(); yes('3.6: Not this one: the first lot is gone from the place’s list for good, the next one stays: ' + left, left === 'Test Garage' && await js(`PARKME.x.some(y => y.n === 'Free Lot')`));
   const spot = await js(`(v => [+(v[0] + .0009).toFixed(5), +(v[1] - .0012).toFixed(5)])(FE.destOf(FE.S.plans[${P}]).at)`);
   await tap('#pnl [data-act=spotadd]', .5, .5, 1000); await typeIn('spotq', spot.join(',')); await tap('#pnl [data-act=spotfind]', .5, .5, 1000); await shot('31d3-own-spot'); await tap('#pnl [data-act=spotkeep]', .5, .5, 1200);
-  yes('3.6: his own spot, pasted as coordinates, is the plan’s lot: ' + await js(`JSON.stringify(FE.S.plans[${P}].lot ?? null)`), await js(`(k => !!k && !k.auto && k.at[0] === ${spot[0]} && k.at[1] === ${spot[1]})(FE.S.plans[${P}].lot)`) && /Park at Your spot/.test(await body()));
+  yes('3.6: his own spot, pasted as coordinates, is the plan’s lot: ' + await js(`JSON.stringify(FE.S.plans[${P}].lot ?? null)`), await js(`(k => !!k && !k.auto && k.at[0] === ${spot[0]} && k.at[1] === ${spot[1]})(FE.S.plans[${P}].lot)`) && /Park at your spot/i.test(await body()));
   // 3.6: Directions go to the lot until We've parked, then to the door (in his directions app: on the test phone, the stand-in for Waze)
   if (!FAKE) { try { adb('install', '-r', process.env.WAZE ?? 'out/waze.apk'); } catch (e) { console.log('the stand-in for Waze: ' + String(e.message).slice(0, 200)); } await js('FamilyAndroid.widgetTap("gps", "com.waze")'); }
   const went = async () => { if (FAKE) { const o = JSON.parse(await js('window.__opened ?? "{}"')); return o.ll ? 'll=' + o.ll.map(v => (+v).toFixed(6)).join(',') : 'q=' + (o.q ?? ''); } const d = sh('dumpsys activity activities | grep -o -m1 -E "dat=https://waze.com/ul[^ ]+" || true').match(/[?&](ll|q)=([^&]+)/); return d ? d[1] + '=' + decodeURIComponent(d[2]) : ''; }, toSpot = 'll=' + spot.map(v => v.toFixed(6)).join(',');

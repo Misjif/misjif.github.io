@@ -202,7 +202,7 @@ PANELS.leave = ({ p }) => {
   const pl = S.plans[p], lv = pl && !pl.gone ? leaveAt(pl) : null; if (lv == null) return '';
   const ev = pl.src !== 'idea', base = ev ? leaveOf(pl) : lv, lo = Math.max(0, Math.min(base - 90, lv)), hi = Math.min(1435, Math.max(base + 90, lv));
   const ax = accessOf({ pl }), wk = ax.lot && ax.walk > 1 ? ', then ' + walkWords(ax.walk) + ' from ' + (ax.lot.n || 'the car') : '';
-  return U.hd('Leave at', ev && (pl.leave != null || pl.late) ? '<button' + U.act('lvusual', { p }) + '>Reset</button>' : '') + '<p class="s" style="margin-top:-10px">' + esc(pl.title + (ev && pl.start >= 0 ? ' starts at ' + hmB(pl.start) : '') + '. ' + cap(durSay(driveOf(pl))) + ' in the car' + wk + '.') + '</p>' +
+  return U.hd('When to leave', ev && (pl.leave != null || pl.late) ? '<button' + U.act('lvusual', { p }) + '>Reset</button>' : '') + '<p class="s" style="margin-top:-10px">' + esc(pl.title + (ev && pl.start >= 0 ? ' starts at ' + hmB(pl.start) : '') + '. ' + cap(durSay(driveOf(pl))) + ' in the car' + wk + '.') + '</p>' +
     leaveSlide(pl, lv, lo, hi) + '<p class="s lvo"><span class="tm"><u>Another time</u><input type="time" data-lvt="' + esc(p) + '" value="' + hhmm(lv) + '" aria-label="Leave at another time"></span></p><div class="foot">' + U.btn('Done', 'pnlx') + '</div>';
 };
 if (!BG) {

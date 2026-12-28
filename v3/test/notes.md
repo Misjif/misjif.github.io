@@ -1,13 +1,12 @@
-**Lexington Family Events 3.9: colors that mean one thing each, and underlines you can see.**
+**Lexington Family Events 3.10: the farm back in view, a cleaner cover for your emails, and fewer words.**
 
-It goes over 3.8.1, 3.8, 3.7, 3.6 or 3.2. Nothing on your phone is cleared.
+This is the one after 3.9 (three-ten, not three-one). It goes over 3.9, 3.8.1, 3.8, 3.7, 3.6 or 3.2. Nothing on your phone is cleared.
 
-- **One color, one job.** Coral now only means it needs you: act now or by a deadline, this won't work, or something broke or would be lost. Plain facts like Closed Mondays are bold instead, and a stack of deadlines shows coral once. Mint only means good news; times and New are plain.
-- **Underlines only on what you can tap,** thicker, a little lower and growing with bigger text. A dotted underline means "why?". The temperature has one now, too.
-- **Faded words you can still read.** Past days and paused lines use a lighter ink instead of going see-through, so they stay readable in the Light look.
-- **Her shift's tan** is clearly apart from coral, also for color-blind eyes. And the Light look's colors are a step deeper.
-- **Type:** bold for one key phrase, no italics or capitals for emphasis, and sentence case throughout.
-
-The research behind each change, with its sources, is in the plan (v3/plan/11-color-and-type.md).
+- **The farm shows.** The curved day line stays, and the picture sits higher behind it, so the whole farmhouse, its hill and the fence show on Home, Our week, Plans and Ideas. On the widget, the high and low moved up beside the temperature, off the house.
+- **The widget's emails.** No box around them and no Open button: tap anywhere on the strip. The words sit closer to the middle. All five covers are still there, and the light still comes on for new email.
+- **Each thing said once.** Parking doesn't repeat "Free" under Free, or say there's nothing to cross. Cost/benefit shows only what differs. Ideas says "quiet" once when most places are.
+- **Pull down for the newest,** from the top of any tab.
+- **Start over, in Find:** one tap back to everything this week.
+- **Fixed:** a month in lower case under Near, a crowded When to leave panel, and Android's Bold text pushing the widget's dates into the names.
 
 **To go back to 2.13**, uninstall this app, then install 2.13.2 from its own release. Uninstalling clears what the app saved on your phone, so 2.13 starts fresh.

@@ -274,6 +274,26 @@ BOOT.lap('scripts');
 BOOT.step('setRoom', () => { if (!WEB) setRoom(A?.room?.() ?? '24,16,0'); });   // her iPhone's room at the top and bottom comes from web.css
 // once the page or an event's panel scrolls, the clock and icons get a backing
 addEventListener('scroll', () => { document.documentElement.classList.toggle('scrolled', scrollY > 4); tone(); }, { passive: true });
+// 3.10: PULL DOWN FOR THE NEWEST, on any tab, from its very top. A sideways swipe, a panel, an open event and the map keep their own drags
+if (!WEB) BOOT.step('pull', () => {
+  const P = document.createElement('div'); P.id = 'pull'; P.setAttribute('aria-hidden', 'true'); P.innerHTML = ic('refresh'); document.body.append(P); let y0 = null, x0 = 0, d = 0;
+  const put = (y, on) => { P.style.opacity = on; P.style.transform = 'translateY(' + y + 'px)'; }, home = () => { P.classList.add('go'); P.classList.remove('spin'); put(-64, 0); };
+  // only a touch that starts at the very top is followed, and only then with a listener that can hold the page still (or the WebView would
+  // send its moves five times a second, and the arrow would jump)
+  const stop = () => { y0 = null; removeEventListener('touchmove', move); }, move = e => {
+    if (y0 == null) return; const t = e.touches[0], dy = t.clientY - y0; if (scrollY > 0 || heldAt?.on || dy < -4 || (dy < 24 && Math.abs(t.clientX - x0) > Math.abs(dy) + 6)) { stop(); home(); return; }
+    if (dy > 0 && e.cancelable) e.preventDefault(); d = Math.max(0, dy); put(Math.min(96, d * .5) - 40, Math.min(1, Math.max(0, (d - 20) / 60))); P.firstElementChild.style.transform = 'rotate(' + Math.round(d * 2) + 'deg)';
+  };
+  addEventListener('touchstart', e => {
+    stop(); d = 0; if (e.touches.length !== 1 || scrollY > 0 || !SHEET.hidden || S.pnl || S.fmap || S.imap || S.loading || e.target.closest?.('#deck, .slide, .map, .lmap, input, [data-drag], .hdrag')) return;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; P.classList.remove('go'); addEventListener('touchmove', move, { passive: false });
+  }, { passive: true });
+  addEventListener('touchcancel', () => { if (y0 != null) { stop(); home(); } }, { passive: true });
+  addEventListener('touchend', async () => {
+    if (y0 == null) return; stop(); P.classList.add('go'); if (d < 130) { home(); return; }
+    P.firstElementChild.style.transform = ''; P.classList.add('spin'); put(24, 1); try { await refresh(); toast(S.err ? 'Couldn’t reach every site' : 'Up to date'); } catch { } home();
+  }, { passive: true });
+});
 PANEL.addEventListener('scroll', () => { SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200); tone(); }, { passive: true });
 for (const [k, f] of [['takeWidgetSkips', () => takeWidgetSkips()], ['takeWidgetStars', () => takeWidgetStars()], ['takeRest', () => takeRest()], ['takeRates', () => takeRates()], ['takeLeft', () => takeLeft()], ['takeLate', () => takeLate()], ['tidyPlans', () => tidyPlans()], ['tixMigrate', () => tixMigrate()], ['tixTidy', () => tixTidy()]]) BOOT.step(k, f);
 S.tab = { saved: 'plan', now: 'today', find: 'explore', week: 'plan' }[location.hash.slice(1)] ?? (['today', 'explore', 'ideas', 'plan', ...(WEB ? [] : ['plans'])].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');

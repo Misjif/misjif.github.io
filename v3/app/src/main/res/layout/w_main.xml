@@ -169,6 +169,22 @@
                             android:shadowRadius="6"
                             android:textColor="#FFFFFF"
                             android:textSize="28sp" />
+                        <!-- 3.10: the high and the low beside it, small, so nothing covers the house and the trees under them -->
+                        <TextView
+                            android:id="@+id/hilo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="9dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:includeFontPadding="false"
+                            android:lineSpacingMultiplier="1.05"
+                            android:maxLines="2"
+                            android:shadowColor="#8C081428"
+                            android:shadowDy="1"
+                            android:shadowRadius="5"
+                            android:textColor="#F0FFFFFF"
+                            android:textSize="12.5sp"
+                            android:visibility="gone" />
                     </LinearLayout>
                     <TextView
                         android:id="@+id/cond"

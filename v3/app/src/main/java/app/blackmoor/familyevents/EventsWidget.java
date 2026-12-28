@@ -563,9 +563,15 @@ public class EventsWidget extends AppWidgetProvider {
         TextPaint p = paint(c, sp, medium); int px = Math.max(40, Math.round(dp * c.getResources().getDisplayMetrics().density));
         return StaticLayout.Builder.obtain(t, 0, t.length(), p, px).setIncludePad(false).build().getLineCount();
     }
+    /** 3.10: the type as the widget really shows it: with Android's "Bold text" on (his), every weight is heavier and wider, and measured at the usual one a date
+     *  ran into the name beside it. */
+    static Typeface face(Context c, boolean medium) {
+        int more = Build.VERSION.SDK_INT >= 31 ? c.getResources().getConfiguration().fontWeightAdjustment : 0; Typeface t = Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
+        return more <= 0 || more > 900 ? t : Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), Math.min(1000, (medium ? 500 : 400) + more), false);
+    }
     private static TextPaint paint(Context c, float sp, boolean medium) {
         TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        p.setTypeface(face(c, medium));
         p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, c.getResources().getDisplayMetrics()));
         return p;
     }
@@ -667,7 +673,8 @@ public class EventsWidget extends AppWidgetProvider {
         x.rtap = swapTap(c, id, slot, key); x.rsay = (x.again ? "Tap again for another idea: " : "Another idea, with two quick taps: ") + label;
     }
 
-    static RemoteViews lineView(Context c, Line x, float minH, boolean wide) {
+    /** @param col how wide its first column is, in dp: the same for every row beside it */
+    static RemoteViews lineView(Context c, Line x, float minH, boolean wide, float col) {
         RemoteViews r = new RemoteViews(c.getPackageName(), wide ? R.layout.w_line : R.layout.w_line2);
         if (!wide) {   // two cells wide: when it is over what it is, each with the whole width
             String over = x.icon == 0 ? x.a + (x.r.isEmpty() ? "" : ", " + x.r.substring(0, 1).toLowerCase(Locale.US) + x.r.substring(1)) : x.r;
@@ -677,7 +684,8 @@ public class EventsWidget extends AppWidgetProvider {
             return r;
         }
         r.setViewVisibility(R.id.la, x.icon == 0 ? View.VISIBLE : View.GONE); r.setViewVisibility(R.id.li, x.icon == 0 ? View.GONE : View.VISIBLE);
-        float fs = c.getResources().getConfiguration().fontScale; if (fs > 1.3f) r.setTextViewTextSize(R.id.la, TypedValue.COMPLEX_UNIT_SP, 14.5f * 1.3f / fs);   // its column keeps its width
+        float fs = c.getResources().getConfiguration().fontScale; if (fs > 1.3f) r.setTextViewTextSize(R.id.la, TypedValue.COMPLEX_UNIT_SP, 14.5f * 1.3f / fs);   // no wider than 1.3 times
+        if (Build.VERSION.SDK_INT >= 31 && col > 56) r.setViewLayoutWidth(R.id.lc, col, TypedValue.COMPLEX_UNIT_DIP);
         if (x.icon == 0) { r.setTextViewText(R.id.la, x.a); r.setTextColor(R.id.la, x.atint); } else { r.setImageViewResource(R.id.li, x.icon); r.setInt(R.id.li, "setColorFilter", x.rtint == GOLD ? GOLD : INK); }
         r.setTextViewText(R.id.lt, x.t);
         String end = x.again ? "Again" : x.r;

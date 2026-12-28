@@ -65,8 +65,8 @@ final class Hill {
         } else { p.setShader(new LinearGradient(0, 0, 0, gh, 0xFF1B3A56, 0xFF12293C, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, gh, p); p.setShader(null); }
         // a soft shade behind the words at the top (the time and date on the left, the weather on the right), and into the ground at the bottom:
         // where a sunset's bright band is right behind them, the words still read, and the middle keeps its light
-        p.setShader(new LinearGradient(0, 0, 0, gh, new int[]{0x6E081446, 0x2E081446, 0x12081446, 0x3D080E28}, new float[]{0, .4f, .66f, 1}, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, gh, p);
-        shade(cv, p, w * .16f, 34, Math.min(w * .62f, 230), 52, w, gh); shade(cv, p, w - w * .1f, 34, Math.min(w * .5f, 170), 52, w, gh); p.setShader(null);
+        p.setShader(new LinearGradient(0, 0, 0, gh, new int[]{0x6E081446, 0x2E081446, 0x0A081446, 0x14080E28}, new float[]{0, .4f, .66f, 1}, Shader.TileMode.CLAMP)); cv.drawRect(0, 0, w, gh, p);
+        shade(cv, p, w * .16f, 34, Math.min(w * .62f, 230), 52, w, gh); shade(cv, p, w - w * .16f, 26, Math.min(w * .5f, 190), 40, w, gh); p.setShader(null);   // 3.10: the weather is one line now, so the shade stops over the farmhouse
         cv.restore();
         // THE LINE: before now, what's left of the day, and after dark
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
@@ -89,7 +89,7 @@ final class Hill {
             JSONArray M = line.optJSONArray("M"); List<JSONArray> L = new ArrayList<>();
             for (int i = 0; i < M.length(); i++) if (M.optJSONArray(i) != null) L.add(M.optJSONArray(i));
             L.sort((m, n) -> n.optInt(4, 1) - m.optInt(4, 1));
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.setTextSize(12.5f * fs);
+            p.setTypeface(EventsWidget.face(c, true)); p.setTextSize(12.5f * fs);
             List<float[]> placed = new ArrayList<>(); float asc = -p.ascent();
             for (JSONArray o : L) {
                 String t = o.optString(1), al = o.optString(2, "c"); if (t.startsWith("Dark") && dark > 0 && at5 > dark + 5) continue;   // it's dark: nobody needs to know when

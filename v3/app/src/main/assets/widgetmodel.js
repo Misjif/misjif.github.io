@@ -17,7 +17,7 @@ const widgetTips = () => {
 };
 // a long name cut where it can be: before its colon or dash, then before its place ("Light Up Lex: drive-in Christmas light show" is
 // "Light Up Lex"). The phone uses it where the whole one doesn't fit
-const nameShort = t => { const s = String(t ?? ''); if (s.length <= 26) return s; let a = s.split(/: | [-–—] | \(/)[0]; if (a.length > 30) a = a.split(/ (?:at|in|@) /)[0]; return a.length >= 6 ? a : s; };
+const nameShort = t => { const s = String(t ?? ''); if (s.length <= 26) return s; let a = s.split(/: | [-–—|] | \(/)[0]; if (a.length > 30) a = a.split(/ (?:at|in|@) /)[0]; return a.length >= 6 ? a : s; };
 const shorter = t => (n => n === t ? {} : { ts: n })(nameShort(t));
 // a name that says its own place, or enough of it: "Storytime at Joseph-Beth" is at Joseph-Beth Booksellers
 const saysPlace = (t, pl) => t.includes(pl) || (w => w.length > 4 && !/^(Central|Kentucky|Lexington|Bluegrass|Fayette|North|South|Eastside|Northside|Downtown|Public)$/i.test(w) && t.includes(w))(pl.split(/\s+/)[0]);
