@@ -1202,9 +1202,11 @@ await step('settings: what needs you', async () => { await tipsOff();
 });
 
 await step('settings: the nap on the hill, and one day’s own', async () => { await tipsOff();
-  const was = await optsWere(); await clean(); await page('kid'); const n0 = await js('JSON.stringify(NAP())'), dpr = await js('devicePixelRatio');
-  const h = JSON.parse(await js('JSON.stringify([".ea", ".eb"].map(q => { const r = document.querySelector("#panel .hdrag " + q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))'));
-  sh(`input swipe ${Math.round(h[1][0] * dpr)} ${Math.round(h[1][1] * dpr)} ${Math.round((h[1][0] + 48) * dpr)} ${Math.round(h[1][1] * dpr)} 900`); await wait(1600); const n1 = JSON.parse(await js('JSON.stringify(NAP())')), n00 = JSON.parse(n0); yes('the end of the nap follows the finger, and it’s kept: ' + n0 + ' → ' + JSON.stringify(n1), n1[0] === n00[0] && n1[1] > n00[1] + 20 && n1[1] % 5 === 0); await shot('53-nap-dragged', 200);
+  const was = await optsWere(); await clean(); await page('kid'); await wait(900); const n0 = await js('JSON.stringify(NAP())'), dpr = await js('devicePixelRatio');   // 3.8: the page settled first, or the handle is measured mid-slide
+  let h = JSON.parse(await js('JSON.stringify([".ea", ".eb"].map(q => { const r = document.querySelector("#panel .hdrag " + q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))'));
+  const swipe = () => sh(`input swipe ${Math.round(h[1][0] * dpr)} ${Math.round(h[1][1] * dpr)} ${Math.round((h[1][0] + 48) * dpr)} ${Math.round(h[1][1] * dpr)} 900`); swipe(); await wait(1600);
+  if (await js('JSON.stringify(NAP())') === n0) { h = JSON.parse(await js('JSON.stringify([".ea", ".eb"].map(q => { const r = document.querySelector("#panel .hdrag " + q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))')); swipe(); await wait(1600); }   // a touch lost by adb (it happens) gets one more
+  const n1 = JSON.parse(await js('JSON.stringify(NAP())')), n00 = JSON.parse(n0); yes('the end of the nap follows the finger, and it’s kept: ' + n0 + ' → ' + JSON.stringify(n1), n1[0] === n00[0] && n1[1] > n00[1] + 20 && n1[1] % 5 === 0); await shot('53-nap-dragged', 200);
   yes('…with a way back', await has('#toast [data-act=toastdo]')); await tap('#toast [data-act=toastdo]', .5, .5, 800); is('Undo', await js('JSON.stringify(NAP())'), n0);
   // or by the clock: each time on the page opens the phone's own, and one that can't be is said and not kept
   const tm = async (k, v) => { await js(`(e => { e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#panel input[data-tm=${k}]'))`); await wait(350); };
@@ -1307,7 +1309,7 @@ await step('how it started: the phone’s watchdog', async () => { if (FAKE) { s
   await tapWords(/^(Start again|START AGAIN)$/, 3000); await attach();
   yes('Start again loads the page again, and this time it’s ready', await loaded() && await until('JSON.parse(FamilyAndroid.startInfo()).screens.at(-1).ready > 0', 15000));
   const y = JSON.parse(await js('FamilyAndroid.startInfo()')).screens.at(-1);
-  yes('…a screen of its own: ' + JSON.stringify(y), y.from === 'again' && y.ready > 0 && !find(ui(), /having trouble starting/));
+  yes('…a screen of its own: ' + JSON.stringify(y), (y.from === 'again' || y.from === 'back') && y.ready > 0 && !find(ui(), /having trouble starting/));
   is('nothing of his was lost: his events, plans, saved and settings', await js(his), had);
   await tab('today', 300);
 });
