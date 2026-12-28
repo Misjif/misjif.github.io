@@ -398,12 +398,16 @@ await step('our week, day by day', async () => {
 // 1.12: planning the week, my Saturday (planned, or empty on purpose), and a nudge's "Keep it empty" with the app closed
 await step('the weekly check-in and this weekend', async () => {
   await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; FE.S.wkplan = null; FE.S.checkin.last = 0; FE.paint()'); await tab('today');
-  yes('Home has Plan the week and Plan my Saturday: ' + await text('#view [data-act=mysat]') + ' · ' + await text('#view [data-act=checkin]'), await has('#view [data-act=mysat]') && await has('#view [data-act=checkin]'));
-  await tap('#view [data-act=mysat]', .5, .5, 1200); const prop = await text('#panel h1'); yes('Plan my Saturday proposes one: ' + prop, !!prop && await has('#panel [data-act=wkok]')); await shot('12g-weekend-proposal');
-  await tap('#panel [data-act=wkok]', .5, .5, 1000); yes('Plan it: the weekend is planned', await js('Object.keys(FE.S.plans).length === 1'));
-  await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; FE.S.wkplan = null'); await tab('today');
-  await tap('#view [data-act=mysat]', .5, .5, 1200); await tap('#panel [data-act=wkrest]', .5, .5, 1000); yes('Keep it empty: a rest weekend, on purpose', await js('Object.keys(FE.S.rest).length === 1')); await shot('12g2-rest');
-  await js('for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; FE.S.wkplan = null; FE.paint()'); await tab('today');
+  // 3.7: Plan my Saturday is on Home from Thursday to Sunday, while the weekend is open (home.js); on other days only Plan the week is
+  const satDay = await js('(w => w >= 4 || w === 0 || w === 6)(D.partsOf(FE.today()).weekday)');
+  yes('Home has Plan the week' + (satDay ? ' and Plan my Saturday: ' : ', and Plan my Saturday waits for Thursday: ') + await text('#view [data-act=mysat]') + ' · ' + await text('#view [data-act=checkin]'), await has('#view [data-act=checkin]') && (await has('#view [data-act=mysat]')) === satDay);
+  if (satDay) {
+    await tap('#view [data-act=mysat]', .5, .5, 1200); const prop = await text('#panel h1'); yes('Plan my Saturday proposes one: ' + prop, !!prop && await has('#panel [data-act=wkok]')); await shot('12g-weekend-proposal');
+    await tap('#panel [data-act=wkok]', .5, .5, 1000); yes('Plan it: the weekend is planned', await js('Object.keys(FE.S.plans).length === 1'));
+    await js('for (const k of Object.keys(FE.S.plans)) delete FE.S.plans[k]; FE.S.wkplan = null'); await tab('today');
+    await tap('#view [data-act=mysat]', .5, .5, 1200); await tap('#panel [data-act=wkrest]', .5, .5, 1000); yes('Keep it empty: a rest weekend, on purpose', await js('Object.keys(FE.S.rest).length === 1')); await shot('12g2-rest');
+    await js('for (const k of Object.keys(FE.S.rest)) delete FE.S.rest[k]; FE.S.wkplan = null; FE.paint()'); await tab('today');
+  } else console.log('   (Plan my Saturday: not on Home before Thursday; its checks wait for a run on Thursday to Sunday)');
   await tap('#view [data-act=checkin]', .5, .5, 1000); is('Plan the week opens on its first step', await text('#panel h1'), 'Your week');
   for (const want of [/^Book now$/, /energy/, /^Something for /, /^Send it/]) { await tap('#panel [data-act=cinext]', .5, .5, 800); const h = await text('#panel h1'); yes('next: ' + h, want.test(h ?? '')); }
   await shot('12h-checkin-send');
