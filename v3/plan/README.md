@@ -1,6 +1,6 @@
 # The 3.0 plan: what's next, and how to build all of it
 
-Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **The first two parts are built** (the options menu, 3.1, and the widget, 3.2); the rest isn't yet. The newest version is [family-events-v3.2](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.2).
+Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Parts 1 to 7, 10 and 11 are built and released** (3.1 to 3.9); the icon and the opening animation wait on him, and so does most of part 8. The newest version is [family-events-v3.9](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.9) (28 Dec 2026; he says it opens). What's still to do, in one list: [What's left](#whats-left).
 
 The owner asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
 
@@ -22,7 +22,8 @@ The app is about 1.4 MB of its own code, roughly three novels, and this plan and
 5. **Let scripts check what scripts can.** The handoff's tools: `dup.sh` (a name defined twice), `scan.py` (private words), the stand-in phone (`t.sh 'step name'`), the widget drawn in seconds (`w.sh`). The phone test runs on GitHub. They cost nothing to run; read only their last lines.
 6. **Don't rediscover what's known.** The newest version's entry in PLAN.md says what was fixed and what's still open. Add to it.
 7. **Helpers only for separate, narrow jobs,** each given the exact files and the exact question, never "read everything".
-8. **Before the chat ends:** tick the boxes here, update PLAN.md's Status and Next and the handoff page, so the next chat starts from there.
+8. **Before the chat ends:** tick the boxes here, update [What's left](#whats-left), PLAN.md's Status and Next, and the handoff page, so the next chat starts from there.
+9. **When something goes wrong on his phone,** ask him first for Settings, About, **How it started**, **Copy for Claude** (since 3.8). It names the failing step, its error and its line. It found the bug that kept 3.6 to 3.8 from starting, which neither the stand-in phone nor the emulator showed.
 
 ## The parts
 
@@ -109,7 +110,7 @@ Tips and answers point at real buttons, so they come after the buttons. [How](6-
 - [x] A reminder when it's time to leave
 - [x] A plan opens from the calendar
 
-### 3.6: everything since 3.2, in one update (built 27 Dec; not yet tested on the phone or released)
+### 3.6: everything since 3.2, in one update (released 27 Dec: 658 of 658)
 
 He asked (27 Dec) for all of 3.3 to 3.5 to be built, then parking ([10-parking.md](10-parking.md)), his own parking spots and his own leave time, and for one testing and polishing pass before anything goes to his phone. So 3.3 to 3.6 go out together as **3.6** (version code 66, way back 67), and What's new has one entry, "since 3.2".
 
@@ -120,16 +121,50 @@ He asked (27 Dec) for all of 3.3 to 3.5 to be built, then parking ([10-parking.m
 - [ ] He checks the venue picks in [v3/tools/park/picks.md](../tools/park/picks.md) and answers the two parking numbers (5 and 10 assumed)
 - [x] The testing and polishing pass, then the release (27 Dec: 658 of 658)
 
-**What the phone test must learn** (it was written for 3.2; fix these before the full run, in `v3/test/`):
-- PERMS in phone.mjs and release.mjs: add `android.permission.USE_EXACT_ALARM` after RECEIVE_BOOT_COMPLETED.
-- The work list's title is now "Outside family time" (it expected one ending "shift").
-- Gmail's fake answers: 6 requests, the second the UNREAD list (phone.mjs ~826), and 2 where it expected 1 (~830).
-- Shortcuts: `pick`, `week`, `link` and the dynamic `leavenow` (it expected `leave`).
-- Learn the app: seven `lpart` stops and one `lresume` (it expected "of N"). After an update, What's new opens before the first tip.
-- Parking: the map query is `around:900` with 4 decimals; the p7 lots are "Free Lot, Test Garage" (the store's lot is left out), the first one "Going here".
-- New checks for 3.6 (each from its part's plan): the split pages at 998×448 and 800×360; What's new once; How do I's Show me; the Park stop, Change, Not this one, his own spot (paste, short link, I'm here now, Keep this spot), the walk on the Leave at line, Reset, the lot until We've parked, invitations silent until tapped, at most 20 lookups a day, and the way to 2.13.2 and back with plans and spots.
-- Replace the made-up full name in the test files with a stand-in.
-- phone.sh's `[tested]` message must contain " 0 failed", or a `[tested]` commit never releases.
+**What the phone test had to learn for 3.6** was done before its release; the list is in this page's git history.
+
+### 3.7: Free and Paid parking, and Going · Maybe · Not going (released 28 Dec: 637 of 637)
+
+- [x] The best Free and the best Paid spot, with the most he'll pay, and a Cost/benefit card only when it matters (27 Dec)
+- [x] Going · Maybe · Not going on every plan: one tap, Undo, and Changed your mind? until its day (27 Dec: "a much better more fluid and less confusing way of cancelling an event")
+- [x] The trip to 2.13.2 and back ends (his choice: going back is a fresh install of 2.13.2's own release)
+- [x] The countdown's 24-hour times as 00:21; the phone test steady at any hour
+
+### 3.8: Plan a day, and How it started (released 28 Dec: 654 of 654)
+
+- [x] Plan a day: any day this week, with only what really works that day (28 Dec: "Change Plan my Saturday to be able to be any day of the week")
+- [x] How it started: each start step on its own, the app always opens, About says what happened with Copy for Claude, a watchdog with Start again at 40 s
+- [x] The phone test: a pinned clock (a Thursday, 9:30 AM), `[retest <commit>]`, the restart only when its code changed, fewer widget pictures
+
+### 3.9: the start fix, and color and type (released 28 Dec: 655 of 655; 3.8.1 was folded into it, his choice)
+
+- [x] The start fix from his How it started report: parking for a place whose map point wasn't known yet threw, and stopped every screen from drawing since 3.6
+- [x] Colors that mean one thing each, deeper in Light, underlines only on what can be tapped, one bold phrase, no italics or capitals for emphasis ([part 11](11-color-and-type.md))
+
+### What's left
+
+Checked against the code on 28 Dec 2026, after 3.9. **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
+
+**His to decide or do** (nothing below waits for these, except where it says so):
+- The parking picks for 17 venues in [`../tools/park/picks.md`](../tools/park/picks.md), and two numbers: how many minutes of walking free parking is worth (5 assumed) and the longest walk with the little one (10 assumed). Both are `PARKASK` in `tix.js`.
+- The icon: he kept the original (27 Dec). The three drawn ones are on board 53 if he changes his mind. No opening animation until he says so.
+- Gmail's one-time registration ([part 8, B](8-everything-else.md#b-gmail-on-the-widget-the-one-time-registration)); until then the widget's emails come from Android's alerts, which works.
+- The Firebase setup, for the two phones together ([part 8, C](8-everything-else.md#c-the-two-phones-together)).
+- When her iPhone app may move to 3.x (it's still 2.x; `[her phone]` only when he says).
+- Privacy taps only his login can do: make the older public copies private, delete old releases whose text or files still have details, and decide whether to wipe the repo's old history after a private backup.
+
+**Not built yet:**
+- The widget ([part 2](2-widget.md#as-built)): the slats turning as the cover opens (no `ViewFlipper` yet); a countdown in the cover's foot ("0:48"); the line's "Leave home" counting down within the hour (only the small Next widget and the countdown notification use a `Chronometer`); real pictures in Android's widget list (they're layouts now, `previewLayout`); the three designs looked at over the twelve wallpapers on a phone.
+- Parking ([part 10](10-parking.md)): a "busier than usual" note; the widget's background refresh looking up parking for the week's plans (today that runs only while the app is open); his own lot weighed by closeness; the organizer's own parking sentence read from an event's description.
+- [Part 8](8-everything-else.md): her iPhone app on 3.x, the two phones together, paintings (his Gemini pieces, more kinds of events), any town, and the small ideas at its end (three strengths of color, a photo of where you parked, favorites in Our year, compare two, a press on a fact shows its source).
+- The facts to check again each year: hours, prices, school days, and the parking list (the Transit Center garage's prices were expected to change in January 2027).
+- Part 9's "What to watch for" questions ([under Thread](9-how-we-got-here.md#4-thread)), to ask him once he's lived with the look.
+
+**The phone test:**
+- Three emulators at once would take a run from about 37 minutes to about 15. Offered to him on 28 Dec; not decided.
+- `[retest <commit>]` ran the whole test on its first use (8dd7966): `test/phone.sh` runs from `v3/`, and `git ls-tree` read `runs/` from there, so it never found the earlier results. Fixed after 3.9 with `--full-tree`; not yet used on GitHub.
+- A look at the checks that lean on the date: the pinned clock covers the hour and the day of the week, not every date (holidays, the turn of the year).
+- A shared screenshot can't be handed to the app on the test phone (always skipped). He tries it once on his own.
 
 ### Then
 
@@ -140,7 +175,7 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 - **A part can move up** if he'd rather have it first. The one real tie: the widget's page (W9) needs the option list (S1), and holding the nap (S12) is best with the new Settings.
 - **If a release grows past 10 changes, or drags, split it.** Good places: 3.1 without finding and holding (S10, S12), which then come as 3.1.1; 3.2 with only the hill, the shutter and the alarm (W1 to W4), the line and the dial as 3.2.1.
 - **A bug on his phone goes first,** as its own small release, whatever is under way.
-- **Version codes:** each release takes two, its own and one higher for the way back. 3.0 was 60 and 61, so 3.1 is 62 and 63, 3.2 is 64 and 65, and so on. A small release in between takes the next two.
+- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, so **the next is 76**. The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
 
 ## What waits on the owner
 
@@ -152,7 +187,7 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 
 **To do, whenever he likes.** Nothing above waits for these.
 
-- [ ] Install 3.2, pick a widget, and say what's wrong or missing. It comes before all of this.
+- [x] Install 3.2, pick a widget, and say what's wrong or missing (done: that became 3.6 to 3.9).
 - [ ] The one-time Google registration, so Gmail can feed the widget: [five steps](8-everything-else.md#b-gmail-on-the-widget-the-one-time-registration).
 - [ ] Say when her iPhone app may move to 3.x: [how](8-everything-else.md#a-her-iphone-app-on-3x).
 - [ ] The Firebase setup, for the two phones together: [the steps](8-everything-else.md#c-the-two-phones-together).
@@ -183,7 +218,7 @@ What that comes down to: **nothing gets lost, the artwork stays, it's easy to ta
 5. **Write its test with it,** as steps in `test/phone.mjs`. Each new check has to fail on the version before.
 6. **Look at it yourself** in Dark, Light and Phone colors, at 360 and 448 wide, with big text, upright and on its side.
 7. **After an update:** the test plays one (the app's record says another version came before) and checks What's new opens once. The trip to 2.13.2 and back ended in 3.7, by his choice.
-8. **Release:** `test/notes.md` (short, in his words), the version and code in `app/build.gradle.kts`, a commit with `[sign]`. It builds, signs, runs the phone test and the check of the signed app and the way back, and posts the release only if all of it passes (about 33 minutes).
+8. **Release:** `test/notes.md` (short, in his words), the version and code in `app/build.gradle.kts`, a commit with `[sign]`. It builds, signs, runs the phone test and the check of the signed app, and posts the release only if all of it passes (about 40 minutes: the phone test itself takes about 37).
 9. **Afterwards,** in a push of its own with `[skip ci]`: tick the boxes here, and update the Status table and "Next" in `PLAN.md`.
 
 **Words in a commit message:**
@@ -198,8 +233,10 @@ What that comes down to: **nothing gets lost, the artwork stays, it's easy to ta
 | `[retest <commit>]` | Only the steps that failed in that commit's run, with the first start and the steps they lean on, if the app's code is the same. The rest count as they passed there, so with `[sign]` it can release. Anything unclear runs the whole test |
 | `[tested <commit>]` | With `[sign]`: that commit's passed test counts, if the code is the same |
 | `[her phone]` | With `[sign]`: her iPhone app moves to this version too. **Only when he says** |
+| `[repro]` | Instead of the test: the real 3.2, the moving wallpaper, then the real 3.6 over it, as on his phone (`test/repro.mjs`) |
+| `[parking answers]` | Also fetches the map's real parking answers again for `tools/park/answers` (`tools/park/ask.mjs`) |
 
-Never push `PLAN.md`, a README or this folder in the same push as a `[sign]` commit. Builds wait for each other, and only the newest waiting one is kept, so don't push twice while one is waiting.
+Never push `PLAN.md`, a README or this folder in the same push as a `[sign]` commit. Builds wait for each other, and only the newest waiting one is kept, so don't push twice while one is waiting. To start a new one sooner, cancel the running one: `gh api -X POST repos/Misjif/misjif.github.io/actions/runs/<id>/cancel`.
 
 **Where things are.** The app's pages: `../app/src/main/assets/`. What only the phone can do: `../app/src/main/java/`. The test: `../test/`. Its results land on the branch `family-events-android-3-out`. The map of every file is in [`README.md`](../../README.md) and in `PLAN.md` ("3.0: the whole app, redone").
 
@@ -222,7 +259,7 @@ From the owner and from what we learned. They hold for every part.
 
 | Where | What |
 |---|---|
-| `1-options.md` to `9-how-we-got-here.md` | The parts |
+| `1-options.md` to `11-color-and-type.md` | The parts |
 | [`pictures/`](pictures/README.md) | All 178 pictures, with an index |
 | [`drawings/`](drawings/README.md) | The code behind the newest mockups. It runs, so new ones can be drawn with the app's own pieces. [Starting code](drawings/start) for the trickiest parts, the icon as SVG and as Android's files, and the earlier looks' code |
 | [`research/`](research) | [What was wrong with 2.13's look](research/audit-of-2.13.md), and what other apps, studies, designers and the platform guides say |

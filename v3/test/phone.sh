@@ -44,7 +44,7 @@ RE=$(printf '%s' "$MSG" | sed -n 's/.*\[retest \([0-9a-f]\{7,40\}\)\].*/\1/p' | 
 if [ -n "$RE" ]; then
   why="its results aren't on the results branch"
   if git fetch -q --depth=1 origin family-events-android-3-out 2> /dev/null; then
-    OF=$(git ls-tree --name-only FETCH_HEAD runs/ | sed -n "s#^runs/\($RE[0-9a-f]*\)\.txt\$#\1#p")
+    OF=$(git ls-tree --full-tree --name-only FETCH_HEAD runs/ | sed -n "s#^runs/\($RE[0-9a-f]*\)\.txt\$#\1#p")
     if [ "$(printf '%s' "$OF" | grep -c .)" = 1 ] && git show "FETCH_HEAD:runs/$OF.txt" > out/earlier.txt 2> /dev/null; then
       why="the app's code isn't the same as there"
       if git fetch -q --depth=1 origin "$OF" 2> /dev/null && git diff --quiet "$OF" HEAD -- . ':(exclude)test' ':(exclude)*.md'; then
