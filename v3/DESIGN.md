@@ -13,7 +13,7 @@ be in a box: space, size and the line do the grouping.
 - **One main button a screen**, in gold. Everything else is quiet.
 - **Say the answer first**, in a sentence: "Leave in 50 minutes. You're home an hour before the nap." The facts come after it.
 - **Each thing is listed once** on a page.
-- **Three picks, then stop.** No endless lists on Home.
+- **One pick on the screen, up to eight behind it, then stop** (three until 3.10; his words: "surely there are more available"). A mix, not the top of a list: `mixOf` in `next.js`. Things that score the same take turns by the half day (`turnOf`), and what was first lately counts less for three days (`ledLess`). No endless lists on Home.
 
 ## Type
 Inter for reading, Inter Display (the same letters, drawn for large sizes) for headlines. Six sizes only:
@@ -118,7 +118,8 @@ What stands up catches light on top and falls into shade below, as in the painti
 Paintings are made at three times a phone's width (1344 px) and never enlarged. A painting is whole: it fades into the page at the
 bottom, and the words on it sit on its darkest part, with a soft veil under them so they stay readable over a cloud. In lists they are
 small, with rounded corners. Skies are deep at the top on purpose, so one light text color reads on every one, and when the real sun
-sits behind the words at the top it's drawn veiled, as through cloud (3.9). In each: warm lights
+sits behind the words at the top it's drawn veiled, as through cloud (3.9). The curved line never hides what the picture is of (3.10): the
+farm stands above it, house, hill and fence (`SKYUP` in `sky.js`), and on the widget no words stand over the house. In each: warm lights
 against a cool field, three depths of trees and hills (each paler and nearer the sky's color), and one thing to look at.
 
 The sky on Home moves: the sun and moon are where they really are over Lexington, clouds drift, rain falls, stars twinkle. When the phone
@@ -130,6 +131,10 @@ asks for less motion, it all holds still.
 
 ## Words
 Plain and kind. Whole sentences where a sentence helps. No guilt, no streaks, no exclamation marks. "Kept free, on purpose" counts.
+
+Say it once (3.10): not "Free" under a heading that says Free, not the same word on every row (the count above says it, and only a row that
+differs says so), not what isn't there ("nothing busy to cross"). When two things stand side by side, show only what differs, and what's the
+same once under them. Links after a line of facts get their own line.
 
 ## Settings
 Every option is one line in `OPTS` (`options.js`): its name, what it does, its page, how it's read and set, and other words people use for
@@ -153,6 +158,8 @@ it does has another way that isn't one.
 
 - The same dark page (`w_panel`), ink, soft and gold as the app at night, in every look. Gold is for the one thing to do: directions when it's time to go, an empty day off, signing in.
 - The slats are the page's own blue (hue 240). Warm light means new mail and nothing else.
+- The email strip has no box and no button (3.10, his words): the cover is the picture, and the whole strip opens it. Its words sit with their middle at 37% of the way across, over a soft shade, never in the middle.
+- On a wide hill the high and low stand beside the temperature, small, so nothing covers the house (3.10).
 - Large type grows with the phone's text size only so far (`hi`): the time and the weather to 1.15, labels to 1.5. Rows go before words get cut.
 - What goes first when it's small: the third row, the second, the high and low, the day's name. Never the time, the weather, what's next, the shutter.
 - Something to press is 48 points, even where it looks smaller.

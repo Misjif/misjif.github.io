@@ -1,6 +1,6 @@
 # The 3.0 plan: what's next, and how to build all of it
 
-Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Parts 1 to 7, 10 and 11 are built and released** (3.1 to 3.9); the icon and the opening animation wait on him, and so does most of part 8. The newest version is [family-events-v3.9](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.9) (28 Dec 2026; he says it opens). What's still to do, in one list: [What's left](#whats-left).
+Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Parts 1 to 7, 10 and 11 are built and released** (3.1 to 3.9), and 3.10 is a polish of all of it; the icon and the opening animation wait on him, and so does most of part 8. The newest version is [family-events-v3.10](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.10) (28 Dec 2026; 3.9 opened and ran fine on his phone). What's still to do, in one list: [What's left](#whats-left).
 
 The owner asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
 
@@ -141,9 +141,20 @@ He asked (27 Dec) for all of 3.3 to 3.5 to be built, then parking ([10-parking.m
 - [x] The start fix from his How it started report: parking for a place whose map point wasn't known yet threw, and stopped every screen from drawing since 3.6
 - [x] Colors that mean one thing each, deeper in Light, underlines only on what can be tapped, one bold phrase, no italics or capitals for emphasis ([part 11](11-color-and-type.md))
 
+### 3.10: a polish of the whole app (released 28 Dec: 671 of 671)
+
+His words, 28 Dec: "do a UI polishing pass, look at for excess wording, look for missing conveniences, look at text format as well as how UI elements are organized"; the art "is kinda covered up by the UI ... but don't remove the curved timeline"; the widget's emails: "remove the border line box ... and remove the giant "open" button, keep the themed images ... Offset the "no mail" message on the widget a little more, bringing it closer to center but not centered". And at 13:35: "it only ever shows two "events" or ideas or the library as ideas, surely there are more available".
+
+- [x] Home's picks: up to eight, a mix that takes turns (it was two or three: one of each kind, and nine tries that six library branches in a row used up). Tomorrow's follow when little is left today
+- [x] The farm stands above the curved line on Home, Our week, Plans and Ideas; on the widget the high and low moved off the house
+- [x] The widget's email strip: no box, no Open, tap anywhere, words nearer the middle; all five covers kept
+- [x] Each thing said once: parking, Ideas, a plan's calendar line; Cost/benefit shows only what differs
+- [x] Pull down for the newest, on any tab; Start over, in Find
+- [x] Fixed: a month in lower case under Near; the When to leave panel; Android's Bold text against the widget's names
+
 ### What's left
 
-Checked against the code on 28 Dec 2026, after 3.9. **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
+Checked against the code on 28 Dec 2026, after 3.9 (3.10 changed nothing in this list). **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
 
 **His to decide or do** (nothing below waits for these, except where it says so):
 - The parking picks for 17 venues in [`../tools/park/picks.md`](../tools/park/picks.md), and two numbers: how many minutes of walking free parking is worth (5 assumed) and the longest walk with the little one (10 assumed). Both are `PARKASK` in `tix.js`.
@@ -175,7 +186,7 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 - **A part can move up** if he'd rather have it first. The one real tie: the widget's page (W9) needs the option list (S1), and holding the nap (S12) is best with the new Settings.
 - **If a release grows past 10 changes, or drags, split it.** Good places: 3.1 without finding and holding (S10, S12), which then come as 3.1.1; 3.2 with only the hill, the shutter and the alarm (W1 to W4), the line and the dial as 3.2.1.
 - **A bug on his phone goes first,** as its own small release, whatever is under way.
-- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, so **the next is 76**. The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
+- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, 3.10 76, so **the next is 78**. (The app compares versions by number, so 3.10 comes after 3.9: `verN` in `options.js`.) The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
 
 ## What waits on the owner
 
