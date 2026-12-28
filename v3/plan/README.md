@@ -117,7 +117,7 @@ He asked (27 Dec) for all of 3.3 to 3.5 to be built, then parking ([10-parking.m
 - [x] Leave at another time: the car on the morning's line, the time he sets stays his, and Reset
 - [x] Parking P1 to P7, his own spots, and the real-map checks (`node v3/tools/park/check.mjs`: 14 of 14; 11 fail on 3.5's code)
 - [ ] He checks the venue picks in [v3/tools/park/picks.md](../tools/park/picks.md) and answers the two parking numbers (5 and 10 assumed)
-- [ ] The testing and polishing pass, then the release
+- [x] The testing and polishing pass, then the release (27 Dec: 658 of 658)
 
 **What the phone test must learn** (it was written for 3.2; fix these before the full run, in `v3/test/`):
 - PERMS in phone.mjs and release.mjs: add `android.permission.USE_EXACT_ALARM` after RECEIVE_BOOT_COMPLETED.
