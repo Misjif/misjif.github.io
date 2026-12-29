@@ -29,7 +29,7 @@ await step('first start', async () => {
   sh('logcat -c'); const o = await start(); console.log(o.match(/TotalTime: \d+/)?.[0]); await attach();
   yes('the events load from the stand-in sites', await loaded());
   // 1.15: the tips start by themselves on Home; the very first is the “?” at the top, and points at it (2.7.2)
-  console.log(await js('BOOT.text()'));   // 3.11: the second full look at 3.11 found Home saying that the first start hit a snag: what it was
+  console.log(await js('BOOT.text()'));   // 3.11: how the first start went, so a line on Home that it hit a snag can be explained (once of nine first starts, never again)
   yes('the tips start on Home: ' + await text('#tour .tipw h2'), await until('!!document.querySelector("#tour .tipw")', 9000)); await shot('00-tips');
   const q0 = await js('(() => { const s = document.querySelector("#tour .tipr")?.getBoundingClientRect(), b = document.querySelector("#view .qb")?.getBoundingClientRect(); return !!s && !!b && s.left <= b.left && s.right >= b.right && s.top <= b.top && s.bottom >= b.bottom; })()');
   yes('2.7.2: the first tip is the “?” at the top, pointed at: ' + await text('#tour .tipw h2'), await text('#tour .tipw h2') === 'Tips for any page' && q0 === true);
@@ -452,10 +452,6 @@ await step('our month', async () => {
   for (const k of ['light', 'phone']) { await js(`FE.ACTS.look({ dataset: { k: '${k}' } })`); for (const v of ['cal', 'hills', 'days']) { await js(`FE.ACTS.mstyle({ dataset: { v: '${v}' } }); scrollTo(0, 0)`); await shot('12o-' + k + '-' + v, 2600); } } await js('FE.ACTS.look({ dataset: { k: "dark" } }); delete FE.S.prefs.mstyle; store.set("prefs", FE.S.prefs)'); await clean(); await tab('today', 300);
 });
 
-await step('first starts, again and again', async () => { if (FAKE) return;
-  for (let k = 0; k < 6; k++) { sh(`pm clear ${PKG}`); await wait(800); sh('logcat -c'); await start(); await attach(); await loaded(); await wait(1500);
-    const t = await js('BOOT.text()'), n = await js('!!document.getElementById("snag")'); console.log('start ' + (k + 1) + ', the line on Home: ' + n + '\n' + t); if (n || k === 0) console.log(sh('logcat -d | grep -E "ActivityTaskManager|ActivityManager|WindowManager|chromium|familyevents|relaunch|Relaunch|lowmemory" | cut -c1-220 | tail -60 || true')); }
-});
 // 2.2: Our week, day by day; "two ideas" on an open stretch opens Decide
 await step('our week, day by day', async () => {
   await tap('#tabs [data-tab=plan]', .5, .5, 1000); is('2.2: Our week has the week’s seven days', await js('new Set([...document.querySelectorAll("#view .wd [data-act=wday]")].map(e => e.dataset.d)).size'), 7); await shot('12k-our-week', 2600);
