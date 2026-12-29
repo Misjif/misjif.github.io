@@ -57,7 +57,7 @@ PANELS.loc = () => { const s = locState(); return U.hd('Location') + '<p class="
 const PARTS = [
   ['now', 'Now', 'sun', ['today'], 'The hill, and the one good answer'],
   ['find', 'Find', 'search', ['explore'], 'Say it, or tap a word'],
-  ['week', 'Our week', 'calendar', ['plan', 'plans', 'checkin', 'offdays', 'decide'], 'Each day, and what to book'],
+  ['week', 'Our week', 'calendar', ['plan', 'month', 'plans', 'checkin', 'decide'], 'Each day, the month, and what to book'],
   ['ideas', 'Ideas', 'ideas', ['ideas', 'idea'], 'The road from home'],
   ['event', 'An event’s page', 'star', ['event'], 'How to read the line'],
   ['outing', 'Outing day', 'car', ['outing', 'rate'], 'Packing to parking to home'],
@@ -118,7 +118,8 @@ const HOWTO = [
   { q: ['see what needs booking', 'book ahead', 'sign up', 'register', 'sold out'], a: 'Tap Book ahead, on Our week.', x: 'The soonest to run out comes first.', go: 'plan', at: '#view [data-act=bsortp]' },
   { q: ['see when we’re all free', 'family time', 'all of us free'], a: 'Our week shows it on her work days.', x: 'Drag the ends to change it.', go: 'plan', at: '#view .win', no: 'once her shifts are in your calendar', w: 'his' },
   { q: ['see what I saved', 'saved for later', 'starred', 'favorites', 'star something'], a: 'Tap Saved for later, on Our week.', x: 'The star on any event or place keeps it there.', go: 'plan', at: '#view [data-act=saved]' },
-  { q: ['see her days off', 'days off', 'her day off', 'ask for a day off'], a: 'Open her days off, from Our week.', x: 'Plan one, or keep it free on purpose.', go: 'offdays', at: '#panel [data-act=oplan]', no: 'once her shifts are in your calendar', w: 'his' },
+  { q: ['our month', 'the month', 'four weeks', 'the next few weeks', 'her work days', 'her shifts', 'her schedule', 'how far ahead'], a: 'Open Our week, then tap Month.', x: 'A calendar, a hill for each week, or only her days off. Dots mean her schedule isn’t out yet.', go: 'month', at: '#view .seg', w: 'his' },   // 3.11
+  { q: ['see her days off', 'days off', 'her day off', 'ask for a day off'], a: 'Open Our week, tap Month, then Days off.', x: 'Plan one, or keep it free on purpose.', go: 'offdays', at: '#view [data-act=oplan]', no: 'once her shifts are in your calendar', w: 'his' },
   { q: ['add a plan', 'we’re invited', 'a party', 'a playdate', 'an invitation'], a: 'On Plans, tap Add your own.', x: 'From Find, a link, or an invitation.', go: 'plans', at: '#view [data-act=planadd]', w: 'his' },
   { q: ['change our plans', 'edit plans', 'remove a plan', 'delete a plan', 'say maybe', 'pencil it in'], a: 'On Plans, each one has Going, Maybe and Not going.', x: 'One tap, and your calendar follows. Change adds Get ready and Move it.', go: 'plans', at: '#view .rsvp', no: 'once you have a plan', w: 'his' },
   { q: ['move a plan', 'another day', 'change the day', 'reschedule', 'postpone'], a: 'Open the plan, then tap another day under its name.', x: 'Its calendar entry and tickets go with it.', go: 'aplan', at: '#panel .dt[data-act=move]', no: 'once a plan has another day', w: 'his' },
@@ -160,7 +161,7 @@ const howFind = q => {
 };
 // nothing has every word: the nearest by their first letters
 const howNear = q => { const W = plainW(q).filter(x => x.length > 2 && !howSmall().has(x)); return HOWTO.map((h, i) => ({ i, s: howOn(h) ? Math.max(0, ...W.flatMap(x => plainW(h.q.join(' ')).map(y => { let n = 0; while (n < x.length && n < y.length && x[n] === y[n]) n++; return n / Math.max(4, x.length); }))) : 0 })).filter(x => x.s >= .5).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.i); };
-const howWhere = w => !w ? 'The app’s icon' : w.startsWith('opt:') ? OPTPG[OPT.get(w.slice(4))?.pg]?.() ?? 'Settings' : ({ today: 'Now', explore: 'Find', ideas: 'Ideas', plan: 'Our week', plans: 'Plans', settings: 'Settings', event: 'An event’s page', aplan: 'A plan’s page', outing: 'Outing day', idea: 'A place’s page', offdays: 'Her days off', learn: 'Learn the app', srcadd: 'Add a source' }[w] ?? OPTPG[w]?.() ?? 'Settings');
+const howWhere = w => !w ? 'The app’s icon' : w.startsWith('opt:') ? OPTPG[OPT.get(w.slice(4))?.pg]?.() ?? 'Settings' : ({ today: 'Now', explore: 'Find', ideas: 'Ideas', plan: 'Our week', plans: 'Plans', settings: 'Settings', event: 'An event’s page', aplan: 'A plan’s page', outing: 'Outing day', idea: 'A place’s page', month: 'Our month', offdays: 'Her days off', learn: 'Learn the app', srcadd: 'Add a source' }[w] ?? OPTPG[w]?.() ?? 'Settings');
 const howRow = i => { const h = HOWTO[i]; return U.row(esc(cap(h.q[0])), esc(howWhere(h.go)), { act: 'howpick', d: { i } }); };
 const howIn = () => {
   const q = S.howq ?? '', box = x => '<div class="in" style="margin-top:26px">' + x + '</div>';
@@ -183,13 +184,14 @@ if (!BG) {
 const howGo = w => {   // false: nothing to open it on yet
   closePnl(); if (tour) endTour(); const t0 = !SHEET.hidden;
   if (['today', 'explore', 'ideas', 'plan', 'plans'].includes(w)) { if (WEB && w === 'plans') return false; remember(); if (t0) closeSheet(); go(w); scrollTo(0, 0); return true; }
+  if (w === 'month' || w === 'offdays') { if (WEB) return false; openMonth(w === 'month' ? null : 'days'); return true; }   // 3.11
   if (w === 'settings') { remember(); openInfo(); return true; }
   if (w === 'event') { const r = live().find(x => !x.deal) ?? S.events[0]; if (!r) return false; remember(); openSheet(r.id); return true; }
   if (w === 'idea') { const p = IDS.LIST[0]; if (!p) return false; remember(); S.iday = null; openIdea(p.id); return true; }
   if (w === 'aplan') { const pl = WEB ? null : upPlans().find(p => !p.maybe && (srcOf(p).r || srcOf(p).p)), s = pl && srcOf(pl); if (!pl) return false; remember(); if (s.r) openSheet(s.r.id); else { S.iday = pl.day; openIdea(s.p.id); } return true; }
   if (w === 'outing') { const pl = WEB ? null : outingNow() ?? upPlans().find(p => !p.maybe); if (!pl) return false; openOuting(pl.id); return true; }
   if (w.startsWith('opt:')) { const o = OPT.get(w.slice(4)); if (!o || !optThere(o)) return false; openPage(o.pg); return true; }
-  if (w === 'srcadd') S.sa = { state: 'enter', url: '' }; else if (w === 'optfind') S.ofq = ''; else if (w === 'offdays') S.oplan = null; else if (w === 'news') S.newsOpen = null;
+  if (w === 'srcadd') S.sa = { state: 'enter', url: '' }; else if (w === 'optfind') S.ofq = ''; else if (w === 'news') S.newsOpen = null;
   if (!PAGES[w]) return false; openPage(w); return true;
 };
 const showMe = (o, t, x) => {

@@ -1,13 +1,14 @@
-**Lexington Family Events 3.10: more to pick from on Home, the farm back in view, and a cleaner cover for your emails.**
+**Lexington Family Events 3.11: her days off stand out in Our week, and Our month looks four weeks ahead.**
 
-This is the one after 3.9 (three-ten, not three-one). It goes over 3.9, 3.8.1, 3.8, 3.7, 3.6 or 3.2. Nothing on your phone is cleared.
+It goes over 3.10, 3.9, 3.8.1, 3.8, 3.7, 3.6 or 3.2. Nothing on your phone is cleared.
 
-- **Home has more to pick from.** It showed two or three, often the same ones. Now it's up to eight, a mix of parks, museums, shops, shows and libraries, with an event early on when one fits. They take turns: a new mix each morning and after the nap, and what was first yesterday isn't first again today. When little is left today, tomorrow's best come next, and say so.
-- **The farm shows.** The curved day line stays, and the picture sits higher behind it, so the whole farmhouse, its hill and the fence show on Home, Our week, Plans and Ideas. On the widget, the high and low moved up beside the temperature, off the house.
-- **The widget's emails.** No box around them and no Open button: tap anywhere on the strip. The words sit closer to the middle. All five covers are still there, and the light still comes on for new email.
-- **Each thing said once.** Parking doesn't repeat "Free" under Free, or say there's nothing to cross. Cost/benefit shows only what differs. Ideas says "quiet" once when most places are.
-- **Pull down for the newest,** from the top of any tab.
-- **Start over, in Find:** one tap back to everything this week.
-- **Fixed:** a month in lower case under Near, a crowded When to leave panel, and Android's Bold text pushing the widget's dates into the names.
+- **Every work day says so.** A day you'd kept free used to hide her shift, and a day with a plan said it last. Now each day in Our week opens its second line with her: a small briefcase and her hours, or a white house and "off". Always in the same spot.
+- **Days off are lit.** They get their own bright panel, and days off in a row share one, so a long weekend looks like one. Nothing else in Our week moved.
+- **On the hill, too.** A white house stands on each day off, and the sentence at the top names them.
+- **Our month.** Tap Month, beside the ?, for four weeks of her shifts, her days off and your plans. Week brings you back.
+- **Three ways to see it:** a calendar from Sunday to Saturday, a hill for each week, or only her days off. It opens the way you left it.
+- **Tap any day** and it opens right there: her hours, what's on your calendar, when you're all free, Plan something and Keep it free.
+- **No more guessing.** After the last shift in your calendar, a day says "not out yet". Before, any day with no shift counted as a day off.
+- **Two older pages moved in:** her days off and the list of all her work days are part of Our month now, with everything they could do. Keeping several days free has an Undo.
 
 **To go back to 2.13**, uninstall this app, then install 2.13.2 from its own release. Uninstalling clears what the app saved on your phone, so 2.13 starts fresh.

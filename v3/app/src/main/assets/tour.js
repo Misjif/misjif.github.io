@@ -34,7 +34,9 @@ const TIPS = [
   { id: 'i-hill', s: 'ideas', q: '#view .gr svg', t: 'The road from home', x: 'Each dot is a place, by how many minutes away. Settings says where home is.' },
   { id: 'i-map3', s: 'ideas', q: '[data-act=ideamap]', w: 'his', t: 'On a map', x: 'The same places as pins.' },
   // Our week
-  { id: 'p-week', s: 'plan', q: '#view .wd', t: 'Each day, lying down', x: '8 AM to 8 PM: your plans in bold, the nap in violet, her shift in tan. What’s left is open.' },
+  { id: 'p-weekw', s: 'plan', q: '#view .wd', w: 'web', t: 'Each day, lying down', x: '8 AM to 8 PM: the plans in bold, your shift in tan. What’s left is open.' },
+  { id: 'p-week', s: 'plan', q: '#view .wd', w: 'his', t: 'Each day, lying down', x: '8 AM to 8 PM: your plans in bold, the nap in violet, her shift in tan. A lit day is her day off.' },
+  { id: 'p-month', s: 'plan', q: '#view [data-act=month]', w: 'his', t: 'Four weeks ahead', x: 'Our month has her work days and days off, as far as her schedule is out.' },   // 3.11
   { id: 'p-ideas', s: 'plan', q: '#view [data-act=decide]', w: 'his', t: 'An open stretch', x: 'Tap it for two good ideas, side by side.' },
   { id: 'p-ci3', s: 'plan', q: '#view [data-act=checkin]', w: 'his', t: 'Plan the week', x: 'Five minutes, one step at a time, and a summary to send her.' },
   { id: 'p-book3', s: 'plan', q: '#view [data-act=bsortp]', t: 'Book ahead', x: 'What needs a ticket or a sign-up, soonest to run out first.' },
@@ -69,7 +71,10 @@ const TIPS = [
   { id: 'o-leave', s: 'outing', q: '#panel [data-act=oleave]', w: 'his', t: 'Leave at another time', x: 'Tap the time to leave earlier or later.' },
   { id: 'o-late3', s: 'outing', q: '#panel [data-act=olate]', w: 'his', t: 'Running late?', x: 'One tap moves everything 10 minutes.' },
   { id: 'o-park4', s: 'outing', q: '#panel [data-act=lots], #panel [data-act=spotset], #panel .bar [data-act=opark]', w: 'his', t: 'Where to park', x: 'The walk from the lot is in the time to leave. Tap Park for the best free and paid spots, what each costs, or your own spot. Once there, We’ve parked.' },   // 3.7: o-park3 before Free and Paid
-  { id: 'f-days3', s: 'offdays', q: '#panel [data-act=oplan]', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” finds one outing. “Keep it free” says it’s open on purpose, and the reminder goes.' },
+  // Our month (3.11; her days off were a page of their own before)
+  { id: 'm-look', s: 'month', q: '#view .seg', w: 'his', t: 'Three ways to see it', x: 'A calendar, a hill for each week, or only her days off. It opens the way you left it.' },
+  { id: 'm-day', s: 'month', q: '#view [data-act=mday].off, #view [data-act=mday].on', w: 'his', t: 'Tap any day', x: 'It opens right here, hours and all. Dots mean her schedule isn’t out that far.' },
+  { id: 'f-days3', s: 'month', q: '#view [data-act=oplan]', w: 'his', t: 'Plan one, or keep it free', x: '“Plan something” finds one outing. “Keep it free” says it’s open on purpose, and the reminder goes.' },
   { id: 'r-ten3', s: 'rate', q: '#panel .slide', w: 'his', t: 'One drag, 1 to 10', x: 'Then a few quick taps for next time. What you liked comes up more, and busier or quieter moves the guess.' },
   { id: 'a-fam', s: 'settings', q: '#panel .fam .fp', t: 'Sorted by who it’s about', x: WEB ? 'Tap one of you. What’s set shows right under the name.' : 'Tap one of you: the nap, her shifts, your calendar. What’s set shows right under the name.' },
   { id: 'a-rows', s: 'settings', q: '#fives', t: 'And the app itself', x: 'Each row says how it’s set, so most days you won’t have to open it.' },
@@ -99,8 +104,8 @@ const saveTips = () => store.set('tips', S.tips);
 // the phone had the app before 3.0: it has seen tips that aren't here any more (the three that went with 3.1 don't say that)
 const upgraded = () => Object.keys(S.tips.seen ?? {}).some(k => !TIPS.some(t => t.id === k) && !['a-look3', 'a-srcs3', 'a-widget3'].includes(k));
 const tipOK = t => (!t.w || (t.w === 'web') === WEB) && (!t.up || upgraded());
-const TIPPAGES = ['checkin', 'mysat', 'outing', 'decide', 'offdays', 'rate', 'learn', 'wtaps', 'year', 'srcs', 'srcadd', 'kid', 'her', 'you', 'notif', 'look', 'knows'];
-const screenNow = () => (S.info === true ? 'settings' : S.info ? (TIPPAGES.includes(S.info) ? S.info : null) : S.idea ? 'idea' : S.open ? 'event' : S.tab);
+const TIPPAGES = ['checkin', 'mysat', 'outing', 'decide', 'rate', 'learn', 'wtaps', 'year', 'srcs', 'srcadd', 'kid', 'her', 'you', 'notif', 'look', 'knows'];
+const screenNow = () => (S.info === true ? 'settings' : S.info ? (TIPPAGES.includes(S.info) ? S.info : null) : S.idea ? 'idea' : S.open ? 'event' : S.tab === 'plan' && S.mon ? 'month' : S.tab);
 const shown = q => { for (const e of document.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) return e; } return null; };
 const tipsHere = all => { const s = screenNow(); return s ? TIPS.filter(t => t.s === s && tipOK(t) && (all || !S.tips.seen[t.id]) && shown(t.q)) : []; };
 const tipsAllowed = () => !BG && !(WEB && !P?.paired());

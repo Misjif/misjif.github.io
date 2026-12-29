@@ -15,6 +15,18 @@ be in a box: space, size and the line do the grouping.
 - **Each thing is listed once** on a page.
 - **One pick on the screen, up to eight behind it, then stop** (three until 3.10; his words: "surely there are more available"). A mix, not the top of a list: `mixOf` in `next.js`. Things that score the same take turns by the half day (`turnOf`), and what was first lately counts less for three days (`ledLess`). No endless lists on Home.
 
+### Her work days and days off (3.11)
+"I just need her work days to be more apparent, and not something I have to discover alone, through text."
+
+- **Her day comes first, in one spot.** Every day's second line opens with it (`herDay`, week.js), whatever else the day holds: a small
+  briefcase and her hours in tan, a white house and "off" in bold ink, or a dotted ring and "not out yet". Never only a color: a picture and words too.
+- **A day off is lit.** `.dlit` is the one panel that isn't something to press: it's her day off, and nothing else gets one. Days off in a
+  row share it. A white house (`.hs`) is a day off everywhere: a row, the hill, the calendar.
+- **Never guess a day off.** `dayOff` is a day with no shift that comes before her last one in the calendar; after that it's `dayUnk`, "not
+  out yet", drawn as dots. While her shifts aren't marked, weekends and holidays stand in, and the page says so.
+- **Our week stays seven days in the same layout.** Farther out is Our month (month.js), the other side of the same tab, by the button with
+  its name on it. Its three looks (calendar, hills, days off) show the same days and the same facts, and it opens the way it was left.
+
 ## Type
 Inter for reading, Inter Display (the same letters, drawn for large sizes) for headlines. Six sizes only:
 

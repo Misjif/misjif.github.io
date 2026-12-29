@@ -7,7 +7,8 @@
 const TABS = [['today', 'Now', 'sunset'], ['explore', 'Find', 'search'], ['plan', 'Our week', 'calendar'], ['plans', 'Plans', 'list'], ['ideas', 'Ideas', 'ideas']];
 const tabs = () => { const need = !WEB && bookList().some(o => o.u?.band === 'red' && o.b.state === 'open'); $('#tabs').innerHTML = TABS.filter(([k]) => !(WEB && k === 'plans')).map(([k, l, i]) =>   // 2.11: her app has his plans on Now, and none of its own: no Plans tab
  '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-act="tab" data-tab="' + k + '" aria-current="' + (S.tab === k ? 'page' : 'false') + '" aria-label="' + l + (k === 'plan' && need ? ', something to book today' : '') + '">' + ic(i) + '<span class="lbl">' + l + '</span>' + (k === 'plan' && need && S.tab !== k ? '<i class="bdg"></i>' : '') + '</button>').join(''); };
-const VIEWS = { today: () => todayView(), plan: () => ourWeekView(), plans: () => plansPage(), ideas: () => ideasView() };
+// 3.11: Our week's tab has two sides: Our week, and Our month (S.mon, month.js)
+const VIEWS = { today: () => todayView(), plan: () => (S.mon ? ourMonthView() : ourWeekView()), plans: () => plansPage(), ideas: () => ideasView() };
 // 3.1: WHAT YOU'RE TYPING OR DRAGGING ISN'T LOST WHEN NEWS COMES IN: the page over the tab, and its panel, wait to be drawn again until you're
 // done. A tap or Enter of yours still draws them at once. (A half-typed note went when a refresh finished; so did a slider under a finger)
 let dragged = false, owed = false, tapAt = -1e9;
@@ -45,7 +46,7 @@ const snagLine = () => {
 // the phone turned on its side, or a folding one opened: every picture and hill is drawn to the screen's width, so they're drawn again. Not while he's typing
 // 3.4: and turned back, the page is where it was that way up: where each way up was scrolled is kept (not while it turns), for the page it was on
 if (!BG) {
-  const wide = () => document.documentElement.clientWidth, pgSig = () => [S.tab, S.sel, S.open, S.idea, S.info].join('|'), was = {}; let w = wide(), rz = 0, up0 = onSide(), turning = false;
+  const wide = () => document.documentElement.clientWidth, pgSig = () => [S.tab, S.mon, S.sel, S.open, S.idea, S.info].join('|'), was = {}; let w = wide(), rz = 0, up0 = onSide(), turning = false;
   const keepAt = () => { if (!turning) was[up0] = { k: pgSig(), y: scrollY, py: SHEET.hidden ? 0 : PANEL.scrollTop }; };
   addEventListener('scroll', keepAt, { passive: true }); PANEL.addEventListener('scroll', keepAt, { passive: true });
   addEventListener('resize', () => { if (onSide() !== up0) turning = true; clearTimeout(rz); rz = setTimeout(() => {
@@ -53,13 +54,14 @@ if (!BG) {
     const b = was[up0]; if (turned && b && b.k === pgSig()) { scrollTo(0, b.y); if (!SHEET.hidden) PANEL.scrollTop = b.py; } turning = false; }, 90); });
 }
 // the pages over a tab, by S.info
-const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), offdays: () => offView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), her: () => herView(), you: () => youView(), notif: () => notifView(), look: () => lookView(), hidden: () => hiddenView(), news: () => newsView(), optfind: () => optFindView(), shiftsee: () => shiftSeeView(), srcone: () => srcOneView(), times: () => lookView(), nudges: () => notifView(), apps: () => youView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), works: () => worksView(), saved: () => savedView(), undo: () => undoView(), howto: () => howView(), started: () => startedView() };
+const PAGES = { checkin: () => checkinView(), outing: () => outingView(), decide: () => decideView(), link: () => linkView(), rate: () => rateView(), learn: () => learnView(), wtaps: () => wtapsView(), wtapfor: () => wtapForView(), knows: () => knowsView(), setup: () => setupView(), year: () => yearView(), srcs: () => srcsView(), srcadd: () => srcAddView(), tix: () => tixView(), kid: () => kidView(), her: () => herView(), you: () => youView(), notif: () => notifView(), look: () => lookView(), hidden: () => hiddenView(), news: () => newsView(), optfind: () => optFindView(), shiftsee: () => shiftSeeView(), srcone: () => srcOneView(), times: () => lookView(), nudges: () => notifView(), apps: () => youView(), about: () => aboutView(), pairs: () => pairsView(), invite: () => inviteView(), tixshow: () => tixShowView(), tixin: () => tixInView(), mailset: () => mailSetView(), shifts: () => shiftsView(), mailcheck: () => mailCheckView(), calpick: () => calPickView(), dial: () => dialView(), one: () => oneView(), mysat: () => mysatView(), hlist: () => hlistView(), send: () => sendView(), bookall: () => bookAllView(), saved: () => savedView(), undo: () => undoView(), howto: () => howView(), started: () => startedView() };
 const paintSheet = (fresh = false) => {
   if (S.info === 'pair') return; if (S.info === 'optfind' && !fresh && $('#ofres')) { $('#ofres').innerHTML = foundIn(); if (S.pnl) paintPnl(); return; }   // 3.1: what he's typing stays
   const oldSky = fresh ? null : PANEL.querySelector('.psky:not(.wgp .psky)'), y = PANEL.scrollTop, side = fresh ? [] : [...PANEL.querySelectorAll('.chs.run, .dts')].map(e => e.scrollLeft);
   PANEL.innerHTML = S.info ? (PAGES[S.info] ?? settingsView)() : S.idea ? ideaSheet(S.idea) : S.open ? sheetView(S.open) : ''; tint(SHEET); keepSky(oldSky, PANEL);
   PANEL.scrollTop = y; [...PANEL.querySelectorAll('.chs.run, .dts')].forEach((e, i) => { if (side[i]) e.scrollLeft = side[i]; }); if (S.pnl) paintPnl(); tixAfter();
 };
+const repaint = () => (SHEET.hidden ? paint() : paintSheet());   // whichever is on top: the tab, or the page over it
 // open the sheet on what S says, from its top
 const showSheet = () => { if (S.pnl) closePnl(); const was = SHEET.hidden; SHEET.hidden = false; document.documentElement.classList.add('locked'); paintSheet(true); PANEL.scrollTop = 0; SHEET.classList.remove('scrolled'); PANEL.classList.remove('opn'); if (!still()) { void PANEL.offsetWidth; PANEL.classList.add('opn'); } deep(); };
 const openPage = (info, keep = false) => { if (!keep) remember(); S.info = info; S.open = null; S.idea = null; showSheet(); };
@@ -73,11 +75,11 @@ const deep = () => { tone(); try { A?.deep(!!(tour || S.pnl || H.length || S.ope
 // BACK: the pages he went through, newest last. Back returns to the one before, scrolled where he left it. Today is the start:
 // the last page before the app closes, and its tab starts the trail over
 const H = [];
-const here = () => ({ tab: S.tab, sel: S.sel, open: S.open, idea: S.idea, info: S.info, fromIdea: S.fromIdea, y: scrollY, py: SHEET.hidden ? 0 : PANEL.scrollTop });
+const here = () => ({ tab: S.tab, mon: S.mon, mlook: S.mlook, mday: S.mday, mopen: S.mopen, sel: S.sel, open: S.open, idea: S.idea, info: S.info, fromIdea: S.fromIdea, y: scrollY, py: SHEET.hidden ? 0 : PANEL.scrollTop });
 const remember = () => { H.push(here()); if (H.length > 40) H.shift(); };
 const restore = p => {
-  const moved = S.tab !== p.tab;
-  S.tab = p.tab; S.sel = p.sel; history.replaceState(null, '', '#' + S.tab);
+  const moved = S.tab !== p.tab || S.mon !== !!p.mon;
+  S.tab = p.tab; S.mon = !!p.mon; S.mlook = p.mlook ?? null; S.mday = p.mday ?? null; S.mopen = p.mopen ?? []; S.oplan = null; S.sel = p.sel; history.replaceState(null, '', '#' + S.tab);
   S.open = null; S.info = false; S.idea = null; S.fromIdea = null; S.pnl = null; paintPnl();
   if (p.open && find(p.open)) { S.open = p.open; S.fromIdea = p.fromIdea; } else if (p.idea && ideaById(p.idea)) S.idea = p.idea; else if (p.info) S.info = p.info === 'pair' ? true : p.info;
   const sheet = !!(S.open || S.idea || S.info);
@@ -98,7 +100,7 @@ const closeSheet = () => {
   if (backTo) { openIdea(backTo); return; }   // an event opened from a place goes back to the place
   SHEET.hidden = true; PANEL.innerHTML = ''; document.documentElement.classList.remove('locked'); paint();
 };
-const go = tab => { if (S.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; } S.tab = tab; history.replaceState(null, '', '#' + tab); VIEW.innerHTML = ''; paint(); scrollTo(0, 0); };
+const go = tab => { const mon = S.mon; S.mon = false; S.oplan = null; if (S.tab === tab && !mon) { scrollTo({ top: 0, behavior: 'smooth' }); return; } S.tab = tab; history.replaceState(null, '', '#' + tab); VIEW.innerHTML = ''; paint(); scrollTo(0, 0); };
 const back = () => {
   if (tour) { tourNap = screenNow(); endTour(); return true; }   // 1.15: Back closes a tip first (2.1: and the rest of that screen's tips wait)
   if (closePnl()) return true;   // then a panel
@@ -107,6 +109,7 @@ const back = () => {
   if (H.length) { restore(H.pop()); return true; }
   // nothing remembered (the app opened from the widget, say): close what is open, then Today, then out
   if (S.open || S.info || S.idea) { closeSheet(); return true; }
+  if (S.mon && S.tab === 'plan') { go('plan'); return true; }   // 3.11: Our month, back to Our week
   if (S.tab !== 'today') { go('today'); return true; }
   if (S.sel != null && S.sel !== today()) { S.sel = null; paint(); scrollTo(0, 0); return true; }
   return false;
@@ -122,6 +125,7 @@ const ACTS = {
   ...HOME_ACTS,   // 3.0: Home, the dial, one at a time, and Plan it's arrow (home.js)
   ...FIND_ACTS,   // 3.0: the sentence, the sorts, the panels (find.js)
   ...PLACE_ACTS,   // 3.0: Ideas, a place's page, where home is (places.js)
+  ...MONTH_ACTS,   // 3.11: Our month, the switch, a day tapped, her days off (month.js)
   ...WEEK_ACTS,   // 3.0: Our week and its lists, and the way back from everything (week.js)
   ...OUT_ACTS,   // 3.0: outing day (outing.js)
   ...PLAN_ACTS,   // 3.0: Plans, and Plan the week (plans.js)
@@ -135,7 +139,8 @@ const ACTS = {
   ...SRC_ACTS,   // 2.6: Event sources, and adding his own (sources.js)
   ...DETAIL_ACTS,   // 2.9: Entry (tickets, sign-up), Did you book it?, I booked it (detail.js)
   ...TIX_ACTS,   // 2.12: tickets and bookings, parking, the steps after leaving, your apps, the widget's email (tix.js)
-  tab: b => { const to = b.dataset.tab; if (to === 'today' && S.tab === 'today' && S.sel != null && S.sel !== today()) { S.sel = null; S.nextI = 0; H.length = 0; paint(); scrollTo(0, 0); return; }   // 3.0: from another day's page, Now is today again
+  tab: b => { const to = b.dataset.tab; if (to === 'plan' && S.tab === 'plan' && S.mon) { MONTH_ACTS.mweek(); return; }   // 3.11: from Our month, Our week is Our week again
+    if (to === 'today' && S.tab === 'today' && S.sel != null && S.sel !== today()) { S.sel = null; S.nextI = 0; H.length = 0; paint(); scrollTo(0, 0); return; }   // 3.0: from another day's page, Now is today again
     if (to !== S.tab) { if (to === 'today') H.length = 0; else remember(); } go(to); },
   // hopping from day to day is one step: back returns to where the hopping started
   day: b => ACTS.wday(b),
@@ -186,15 +191,13 @@ const ACTS = {
   tskip: () => { if (!tour) return; const s = screenNow(); for (const t of TIPS) if (t.s === s) S.tips.seen[t.id] = 1; if (tour.part) partDone(tour.part); saveTips(); endTour(); },
   toff: () => { S.tips.on = false; saveTips(); endTour(); toast('Off. The ? at the top of a page still plays them'); if (!SHEET.hidden) paintSheet(); },
   tipq: () => { if (tour) { endTour(); return; } const L = tipsHere(true).filter(t => t.id !== 'q-help3'); if (L.length) startTour(L); else toast('No tips for this page'); },   // 2.7.2: the "?": a second tap stops them
-  offdays: () => openOffdays(),
-  oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; paintSheet(); },
-  oomore: () => { const o = S.oplan; if (!o) return; const skip = [...(o.skip ?? []), o.key].filter(Boolean), pick = planMyDay(o.day, 'ok', skip); S.oplan = pick ? { ...pick, day: o.day, skip } : { none: true, day: o.day, skip }; paintSheet(); },
-  oook: () => { const o = S.oplan; if (!o || o.none) return; addPlan(pickPlan(o)); S.oplan = null; toast('Planned for ' + inDay(o.day)); paintSheet(); paint(); },
+  oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; repaint(); },
+  oomore: () => { const o = S.oplan; if (!o) return; const skip = [...(o.skip ?? []), o.key].filter(Boolean), pick = planMyDay(o.day, 'ok', skip); S.oplan = pick ? { ...pick, day: o.day, skip } : { none: true, day: o.day, skip }; repaint(); },
+  oook: () => { const o = S.oplan; if (!o || o.none) return; addPlan(pickPlan(o)); S.oplan = null; toast('Planned for ' + inDay(o.day)); paint(); },
   ofree: b => { const d = +b.dataset.d; S.off[d] = { at: now() }; saveOff(); S.oplan = null; if (S.info === 'one') closeSheet(); toast((d === today() ? 'Today’s' : D.sayDay(d, { weekday: 'long' }) + '’s') + ' kept free, on purpose', 'Undo', () => ACTS.ounfree({ dataset: { d: String(d) } })); paint(); },
   ounfree: b => { const d = +b.dataset.d; delete S.off[d]; if (S.rest[d] || S.rest[d - 1]) { delete S.rest[D.partsOf(d).weekday === 0 ? d - 1 : d]; savePlans(); } saveOff(); paint(); },
-  oallfree: () => { for (const d of offDays()) if (!plansOn(d).length && !keptFree(d)) S.off[d] = { at: now() }; saveOff(); S.oplan = null; toast('Kept free, on purpose'); paintSheet(); paint(); },
   rtap: b => { if (!S.rate) return; S.rate.note = $('#rnote')?.value ?? S.rate.note; const k = b.dataset.k, v = S.rate.taps?.[k] ?? 0; S.rate.taps = { ...S.rate.taps, [k]: v === 0 ? 1 : v === 1 ? -1 : 0 }; paintSheet(); },
-  ratex: b => { ACTS.rateno(b); closeSheet(); }, oplanx: () => { S.oplan = null; paintSheet(); },
+  ratex: b => { ACTS.rateno(b); closeSheet(); }, oplanx: () => { S.oplan = null; repaint(); },
   rpick: b => { if (!S.rate) return; S.rate.note = $('#rnote')?.value ?? S.rate.note; const k = b.dataset.k; S.rate[k] = S.rate[k] === b.dataset.v ? null : b.dataset.v; paintSheet(); },
   rsave: () => { rateSave(); toast('Saved. The picks learn from it'); closeSheet(); },
   rateit: b => openRate(b.dataset.p),

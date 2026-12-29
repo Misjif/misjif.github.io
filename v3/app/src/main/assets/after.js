@@ -52,7 +52,7 @@ const calIn = id => {
   if (BG || WEB || typeof id !== 'string') return;
   if (S.plans[id]) { window.FEnative.go({ plan: id }); return; }
   H.length = 0; if (S.pnl) closePnl(); if (S.open || S.info || S.idea) closeSheet();
-  const t = today(), d = +id.split('|').pop(); if (S.tab !== 'plan') go('plan'); else paint();
+  const t = today(), d = +id.split('|').pop(); if (S.tab !== 'plan' || S.mon) go('plan'); else paint();
   toast('That plan isn’t here any more');
   if (Number.isInteger(d) && d >= t && d < t + 7) setTimeout(() => document.querySelectorAll('#view .wd')[d - t]?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
 };
@@ -97,22 +97,14 @@ const knownWork = () => !!S.prefs.shift && !!S.cal;
 // the holidays most workplaces close (not the likes of Halloween or Christmas Eve), and the Friday or Monday kept for one on a weekend
 const WORKOFF = { x: ['01-01', 'memorial', '07-04', 'labor', 'thx', 'thx+1', '12-25'] }, WORKOFF1 = { x: ['01-01', '07-04', '12-25'] };
 const workOff = d => { const wd = D.partsOf(d).weekday; return IDS.closedOn(WORKOFF, d) || (wd === 5 && IDS.closedOn(WORKOFF1, d + 1)) || (wd === 1 && IDS.closedOn(WORKOFF1, d - 1)); };
-const offDays = () => { const t = today(), L = []; for (let d = t; d < t + OFFWIN; d++) { const wd = D.partsOf(d).weekday, off = knownWork() ? !isWork(d) : wd === 0 || wd === 6 || workOff(d); if (off && !(d === t && clock() >= 1080)) L.push(d); } return L; };
+const offDays = (n = OFFWIN) => { const t = today(), L = []; for (let d = t; d < t + n; d++) { const off = knownWork() ? dayOff(d) : isOffish(d); if (off && !(d === t && clock() >= 1080)) L.push(d); } return L; };
 const keptFree = d => !!S.off[d] || !!S.rest[d] || (D.partsOf(d).weekday === 0 && !!S.rest[d - 1]);
 const offNudge = () => { if (WEB || S.prefs.offNudge === false) return null;   // 2.0: Settings' "Nothing planned nudge" switch (on by default)
   const L = offDays(); return L.length && !L.some(d => plansOn(d).length || keptFree(d)) ? L : null; };
 const saveOff = () => store.set('off', S.off);
-const openOffdays = () => { S.oplan = null; openPage('offdays'); };
 // one proposal for a day off, under that day
-const offPick = q => { const v = visitOfPick(q), free = q.r ? q.r.free : q.p.cost === 0; return '<div style="margin-top:18px">' + U.row(esc(titleOf(q)), esc(cap(span0(v.s, v.e)) + '. ' + cap(awaySay(v.dr)) + (free ? ', free.' : '.')), { act: q.r ? 'open' : 'wplace', d: { id: q.key, d: q.day }, pic: U.pic(pickArt(q)[0]) }) + '<div class="acts">' + U.sm('Another', 'oomore', null, { i: 'shuffle' }) + U.sm('Not now', 'oplanx') + '</div></div>'; };
-const offView = () => {
-  const t = today(), L = offDays(), open = L.filter(d => !plansOn(d).length && !keptFree(d)), nm = cap(hers()), d0 = S.oplan?.day ?? open.find(d => d !== t || picksFor(d, 1).length) ?? open[0], known = knownWork(), named = d => (d === t ? 'today' : d === t + 1 ? 'tomorrow' : wdLong(d));
-  const rows = L.map(d => { const o = dayInfo(d, { ideas: false }), q = S.oplan?.day === d ? S.oplan : null, is = open.includes(d), A1 = [['Plan something', 'oplan', { d }, 'sparkle'], ['Keep it free', 'ofree', { d }, '']];
-    const x = q ? (q.none ? '<p class="s" style="margin-top:14px">Nothing fits that day. ' + U.a('Look in Find', 'allday', { d }) + ', or ' + U.a('keep it free', 'ofree', { d }) + '.</p>' : offPick(q)) : !is ? (keptFree(d) ? '<p class="links">' + U.a('Plan something after all', S.rest[d] ? 'unrest' : S.rest[d - 1] && !S.off[d] ? 'unrest' : 'ounfree', { d: S.rest[d - 1] && !S.off[d] ? d - 1 : d }) + '</p>' : '') : d === d0 ? '<div class="acts" style="margin-top:18px">' + A1.map(([w, a, x1, i]) => U.sm(w, a, x1, { i })).join('') + '</div>' : '<p class="links">' + A1.map(([w, a, x1]) => U.a(w, a, x1, '', w + ', ' + shortDay(d))).join('') + '</p>';
-    return dayRow(o, x); }).join('');
-  const say = !L.length ? 'None in the next ten days.' : !open.length ? U.Y('Every one is planned,') + ' or free on purpose.' : U.B(cap(plur(open.length, 'is', 'are')) + ' open.') + ' Plan one, or keep it free.';
-  return U.plain(esc(known ? nm + ' days off' : 'Days off'), (L.length ? '<div style="height:28px"></div>' + U.hrsl() + '<div style="height:14px"></div>' + rows : '<div style="height:28px"></div>') + '<div class="in">' + U.rows([open.length > 1 ? U.row('Keep them all free', 'Rest counts, too', { act: 'oallfree', r: 'moon' }) : '', known ? '' : U.row('Mark her work days', 'Until then, these are weekends and holidays', { act: 'shiftfind', r: 'brief' })]) + '</div>', { say, b: U.btn('Plan the week', 'checkin') + (d0 != null && !S.oplan ? U.gold('Plan ' + named(d0), 'oplan', { d: d0 }, { i: 'sparkle' }) : S.oplan && !S.oplan.none ? U.gold('Plan it', 'oook', null, { i: 'calplus' }) : '') });
-};
+const offPick = q => { const v = visitOfPick(q), free = q.r ? q.r.free : q.p.cost === 0; return '<div style="margin-top:18px">' + U.row(esc(titleOf(q)), esc(cap(span0(v.s, v.e)) + '. ' + cap(awaySay(v.dr)) + (free ? ', free.' : '.')), { act: q.r ? 'open' : 'wplace', d: { id: q.key, d: q.day }, pic: U.pic(pickArt(q)[0]) }) + '<div class="acts">' + U.btn('Plan it', 'oook', null, { i: 'calplus', c: 'go sm' }) + U.sm('Another', 'oomore', null, { i: 'shuffle' }) + U.sm('Not now', 'oplanx') + '</div></div>'; };
+// 3.11: the days off themselves are on Our month (month.js), four weeks of them, and only the days her schedule is out for
 // the widget's date opens Nori (his family calendar); see EventsWidget.nori
 
 // 1.17: HOW WAS IT? ONLY AFTER HE LEAVES. Today's and tomorrow's outings, with their places, go to Android, which looks where the

@@ -105,7 +105,7 @@ window.FEnative = {
     if (typeof to.plan === 'string' && S.plans[to.plan]) { const p = S.plans[to.plan]; if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); if (p.src === 'invite') { S.inv = p.id; openPage('invite'); } else openOuting(p.id); return; }   // 3.0: a plan on the widget
     if (to.page === 'kid') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); openInfo(); openPage('kid'); return; }   // 3.2: the nap, on the widget's line
     if (to.page === 'nodrive') { if (S.open || S.info || S.idea) closeSheet(); if (S.imap) mapClose(); if (S.tab !== 'explore') go('explore'); if (!S.fmap) MAP_ACTS.fmap(); toast('Nothing to drive to yet. Plan something, and this takes you there'); return; }   // 3.2: the widget's Directions, with no plan ahead
-    if (to.page === 'week') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'plan') go('plan'); return; }   // 3.0: the widget's line
+    if (to.page === 'week') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'plan' || S.mon) go('plan'); return; }   // 3.0: the widget's line
     if (to.page === 'checkin') { if (S.tab !== 'today') go('today'); openCheckin(0); return; }
     if (to.page === 'pick') { if (S.open || S.info || S.idea) closeSheet(); if (S.tab !== 'today') go('today'); for (let d = today(); d <= today() + 6; d++) { const L = openOf(d).filter(([, b]) => d !== today() || b - 45 > clock()); if (L.length) { const [a, b] = L[0]; openDecide(d, d === today() ? Math.max(a, Math.ceil(clock() / 15) * 15) : a, b); return; } } toast('No open stretch this week: it’s all planned'); return; }   // 2.4: the app icon's Pick for me
     if (to.page === 'search' || to.page === 'map') { if (S.open || S.info || S.idea) closeSheet(); if (to.page === 'search' ? S.fmap : S.imap) mapClose(); if (S.tab !== 'explore') go('explore'); if (to.page === 'map' && !S.fmap) MAP_ACTS.fmap(); else paint(); if (to.page === 'search') setTimeout(() => { const q = $('#q'); if (q) { scrollTo(0, 0); q.focus(); A?.showKeys?.(); } }, 300); return; }   // 2.4: the search bar widget (3.2.1: a map left open gives way: any map for the search, the Ideas one for the map)
@@ -124,7 +124,8 @@ const readCalendar = async () => {
   try {
     const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)), hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
     S.cal = { from, to, busy: D.busyOf(list.filter(e => !hers(e))), work: S.prefs.shift ? D.shiftDays(list, hers) : {}, win: S.wins, w0: famWin(), n: list.length, at: now(), guess: S.prefs.shift == null ? D.shiftGuess(list) : null };
-    const wk = Object.keys(S.cal.work).map(Number), last = wk.length ? Math.max(...wk) : null, was = S.prefs.knownTo;   // her schedule, known through
+    const wk = Object.keys(S.cal.work).map(Number), last = wk.length ? Math.max(...wk) : null; if (S.prefs.shift && S.prefs.knownBy !== S.prefs.shift) { if (S.prefs.knownBy != null) delete S.prefs.knownTo; S.prefs.knownBy = S.prefs.shift; store.set('prefs', S.prefs); }   // 3.11: other entries picked as hers: what was known of the old ones goes
+    const was = S.prefs.knownTo;   // her schedule, known through
     if (last != null && (was == null || last > was)) { if (was != null && last > was) S.prefs.newSched = { from: Math.max(was + 1, from), to: last }; S.prefs.knownTo = last; store.set('prefs', S.prefs); }
   }
   catch (e) { console.log('calendar: ' + e.message); S.cal = null; }
@@ -263,6 +264,11 @@ const hers = () => (WEB ? 'your' : herName() ? herName() + '’s' : 'her');
 const partner = () => S.partner || '';
 const theirs = () => (partner() ? partner() + '’s' : 'his');
 const winOf = d => S.cal?.win?.[d] ?? famWin(), isWork = d => !!S.cal?.work?.[d];
+// 3.11: A DAY OFF IS ONE THE APP KNOWS. Until now any day with no shift counted as off, and past the end of her schedule that was a guess. A
+// day is off when her shifts are marked, none is on it, and a later one is in the calendar (or was: knownTo); after her last shift her schedule
+// isn't out yet, and that's what the app says. (Her own app keeps its words: the events there already say what fits)
+const lastShift = () => Math.max(-1, S.prefs.knownTo ?? -1, ...Object.keys(S.cal?.work ?? {}).map(Number));
+const dayOff = d => !WEB && knownWork() && !isWork(d) && d <= lastShift(), dayUnk = d => !WEB && knownWork() && !isWork(d) && d > lastShift();
 const placeLine = r => (r.place || '').replace(/^The /, '') + (r.town ? ', ' + r.town : '');
 const whereTo = r => { const kn = D.knownOf(r); if (kn) return kn.addr; const a = aboutOf(r);   // 1.20: a known place's right entrance first
   if (r.src === 'L') return 'Lexington Public Library ' + r.place.replace(/ Branch$/i, '') + ', Lexington, KY'; return a?.addr || [r.place, r.town || 'Lexington', 'KY'].filter(Boolean).join(', '); };

@@ -111,40 +111,63 @@ const openSay = d => {
   if (am.length) return amAll ? (d === t ? 'Open this morning' : 'Open all morning') : part(am[0]); if (pm.length) return pmAll ? (kid ? 'Open after the nap' : 'Open all afternoon') : part(pm[0]);
   return part(L[0]);
 };
+// what else is on your calendar that day: Dentist from 10 to 11
+const busySay = d => { const busy = busyOf(d), bz = busy[0]; return bz ? (bz[0] <= 0 && bz[1] >= 1440 ? bz[2] : bz[2] + (bz[0] >= 0 ? ' from ' + hmN(bz[0]) + ' to ' + hmN(bz[1]) : '')) + (busy.length > 1 ? ', and ' + nw(busy.length - 1) + ' more' : '') + '.' : ''; };
 const plansOf7 = d => (WEB ? (S.rplans ?? []).filter(p => p.day === d).sort((a, b) => a.start - b.start) : plansOn(d));
-const dayInfo = (d, { ideas = true } = {}) => {
+// 3.11: HER DAY, SAID FIRST. Asked for 29 Dec: her work days are to be "more apparent, and not something I have to discover alone, through
+// text". A day kept free hid her shift, a plan's day said it last, and a day off was only a thin tan bar that wasn't there. Now every day's
+// second line opens with it, in one spot: a small briefcase and her hours in tan, a white house and that she's off, or a dotted ring when her
+// schedule isn't out that far. full: said whole, for a day by itself (in a list only the first one is)
+const herDay = (d, full = false) => {
+  if (WEB || !knownWork()) return null; const nm = theirNm();
+  if (isWork(d)) return { k: 'work', i: ic('brief'), w: U.W(nm + ' works' + (S.cal.work[d].s == null ? '.' : ' ' + span0(...shiftOf(d)) + '.')) };
+  if (dayOff(d)) return { k: 'off', i: '<span class="hs">' + ic('home') + '</span>', w: U.B(nm + '’s off.') };
+  return { k: 'unk', i: '<span class="hu"></span>', w: full || d === Math.max(today(), lastShift() + 1) ? esc(cap(hers())) + ' shifts aren’t out yet.' : 'Not out yet.' };
+};
+const dayInfo = (d, { ideas = true, full = false } = {}) => {
   const t = today(), PL = plansOf7(d), work = isWork(d), w = winOf(d), [from, to] = shiftOf(d), nm = theirNm(), [n0, n1] = NAP(d), hol = D.holidayOn(d), busy = busyOf(d), care = WEB ? null : S.prefs.kid?.care, cd = !!care?.days?.includes(D.partsOf(d).weekday) && care.from != null, op = WEB ? [] : openOf(d), S0 = [];
   if (work) S0.push([from, to, 'work']); if (cd) S0.push([care.from, care.to, 'soft']); for (const [a, b] of busy) if (a > 0 || b < 1440) S0.push([a, b, 'soft']);
   if (little() && !(cd && care.from <= n0 && care.to >= n1)) S0.push([n0, n1, 'nap']);
   for (const q of PL) if (q.start >= 0) S0.push([WEB ? q.start : leaveAt(q) ?? q.start, WEB ? endOf(q) : homeOf(q), q.maybe ? 'maybe' : 'ink']);
-  const works = work ? nm + (WEB ? ' work ' : ' works ') + span0(from, to) + '.' : '', dayc = cd ? 'Daycare ' + span0(care.from, care.to) + '.' : '', bz = busy[0], bzw = bz ? (bz[0] <= 0 && bz[1] >= 1440 ? bz[2] : bz[2] + (bz[0] >= 0 ? ' from ' + hmN(bz[0]) + ' to ' + hmN(bz[1]) : '')) + (busy.length > 1 ? ', and ' + nw(busy.length - 1) + ' more' : '') + '.' : '';
-  const main = PL.find(q => !q.maybe) ?? PL[0], more = PL.length - 1; let h, p = '', open = ['wday', { d }], k = 'none';
+  const works = work ? nm + (WEB ? ' work ' : ' works ') + span0(from, to) + '.' : '', dayc = cd ? 'Daycare ' + span0(care.from, care.to) + '.' : '', bzw = busySay(d);
+  const main = PL.find(q => !q.maybe) ?? PL[0], more = PL.length - 1, her = herDay(d, full), quiet = w1 => (her?.k === 'off' ? w1 : '<span class="s">' + w1 + '</span>'); let h, p = '', open = ['wday', { d }], k = 'none';
   if (main) {
     const s = WEB ? {} : srcOf(main), over = d === t && main.start >= 0 && endOf(main) < clock(), lv = WEB || main.start < 0 ? null : leaveAt(main); k = main.maybe ? 'maybe' : 'plan'; h = esc(main.title) + (more > 0 ? '<span class="s">, and ' + nw(more) + ' more</span>' : '');
     p = over ? 'Done.' : main.maybe ? 'A maybe' + (main.start >= 0 ? ', at ' + hmN(main.start) : '') + '.' : main.start < 0 ? 'Any time.' : lv == null ? 'At ' + hmS(main.start) + '.' : 'Leave ' + hmN(lv) + ', home by ' + hmN(Math.ceil((endOf(main) + driveOf(main)) / 5) * 5) + '.'; p = esc(p);
-    if (!WEB && !over && !main.maybe && needsBook(main) && !bookedOf(main)) p += ' ' + U.N('Not booked yet.'); if (work) p += ' ' + U.W(nm + (WEB ? ' work.' : ' works.')); if (main.own) p += ' ' + esc(mine(main) ? 'You’ve got this one.' : (main.own.name || askName() || (WEB ? 'He' : 'She')) + '’s got this one.');
+    if (!WEB && !over && !main.maybe && needsBook(main) && !bookedOf(main)) p += ' ' + U.N('Not booked yet.'); if (work && !her) p += ' ' + U.W(nm + (WEB ? ' work.' : ' works.')); if (main.own) p += ' ' + esc(mine(main) ? 'You’ve got this one.' : (main.own.name || askName() || (WEB ? 'He' : 'She')) + '’s got this one.');
     if (!WEB) open = s.r ? ['open', { id: s.r.id }] : s.p ? ['wplace', { id: s.p.id, d }] : [main.src === 'invite' ? 'invite' : 'outing', { p: main.id }];
   } else {
     const two = ideas && op.length ? ' ' + U.a(work ? 'Two ideas for after' : 'Two ideas', 'decide', { d, a: op[0][0], e: op[0][1] }, '', 'Two ideas for ' + longDay(d)) : '', say = !work && !WEB ? openSay(d) : '';
-    if (keptFree(d)) { k = 'free'; h = '<span class="s">Kept free, on purpose</span>'; p = esc(hol ? hol + '.' : ''); }
-    else if (work) { k = 'work'; h = '<span class="s">' + esc(WEB ? 'You work' : cd ? nm + ' works' : youTwo() + ' until ' + hmB(w[0])) + '</span>'; p = U.W(WEB || cd ? cap(span0(from, to)) + '.' : works) + esc((dayc ? ' ' + dayc : '') + (hol ? ' ' + hol + '.' : '')) + two; }
+    if (keptFree(d)) { k = 'free'; h = quiet('Kept free, on purpose'); p = esc(hol ? hol + '.' : ''); }
+    else if (work) { k = 'work'; h = '<span class="s">' + esc(WEB ? 'You work' : cd ? dayc.slice(0, -1) : youTwo() + ' until ' + hmB(w[0])) + '</span>'; p = (her ? '' : U.W(WEB ? cap(span0(from, to)) + '.' : works)) + esc((dayc && !cd ? ' ' + dayc : '') + (hol ? ' ' + hol + '.' : '')) + two; }
     else if (say) { k = 'open'; h = esc(say); p = esc([hol ? hol + '.' : '', bzw, dayc].filter(Boolean).join(' ')) + two; }
     else { h = '<span class="s">' + (WEB ? 'Nothing planned' : 'Nothing open') + '</span>'; p = esc([hol ? hol + '.' : '', bzw, dayc].filter(Boolean).join(' ')); }
   }
-  return { d, k, h, p: p.trim(), open, S: S0, main, work, op };
+  return { d, k, h, p: [her?.w, p.trim()].filter(Boolean).join(' '), open, S: S0, main, work, op, her };
 };
 const dayRow = (o, x = '') => { const t = today(), g = D.wxDay(S.wx, o.d) ? I.sky(D.dayStory(S.wx, o.d, t, clock())?.glyph ?? D.skyOf(D.wxDay(S.wx, o.d).code)) : '';
-  return '<div class="wd">' + (o.open ? '<button class="hit"' + U.act(...o.open) + ' aria-label="' + esc(longDay(o.d) + (o.main ? ', ' + o.main.title : '')) + '"></button>' : '') + '<div class="t">' + (o.d === t ? 'Today' : esc(wdShort(o.d))) + '<small>' + esc(monDay(o.d)) + '</small></div><i>' + g + '</i><div><h3>' + o.h + '</h3>' + (o.p ? '<p>' + o.p + '</p>' : '') + U.hl(o.S, o.d === t ? clock() : null) + x + '</div></div>'; };
+  return '<div class="wd">' + (o.open ? '<button class="hit"' + U.act(...o.open) + ' aria-label="' + esc(longDay(o.d) + (o.main ? ', ' + o.main.title : '')) + '"></button>' : '') + '<div class="t">' + (o.d === t ? 'Today' : esc(wdShort(o.d))) + '<small>' + esc(monDay(o.d)) + '</small></div><i>' + g + '</i><div><h3>' + o.h + '</h3>' + (o.p ? '<p>' + (o.her ? '<i class="hi ' + o.her.k + '" aria-hidden="true">' + o.her.i + '</i>' : '') + o.p + '</p>' : '') + U.hl(o.S, o.d === t ? clock() : null) + x + '</div></div>'; };
+// days off are lit, and days off in a row share one panel, so a long weekend looks like one (3.11). F draws a row
+const litRows = (L, F = o => dayRow(o)) => { let h = '', on = false; for (const o of L) { const off = o.her?.k === 'off'; if (off !== on) h += off ? '<div class="dlit">' : '</div>'; on = off; h += F(o); } return h + (on ? '</div>' : ''); };
 // the week in a sentence
 const weekSay = L => {
   const n = L.reduce((s, o) => s + plansOf7(o.d).filter(p => !p.maybe).length, 0), m = L.reduce((s, o) => s + plansOf7(o.d).filter(p => p.maybe).length, 0), op = L.filter(o => o.k === 'open').map(o => (o.d === today() ? 'today' : wdLong(o.d)));
   const a = n || m ? cap([n ? plur(n, 'outing') : '', m ? (m === 1 ? 'a maybe' : nw(m) + ' maybes') : ''].filter(Boolean).join(' and ')) + '.' : 'Nothing planned yet.';
+  // 3.11: which days she's off comes first; how many are open, only when her shifts aren't marked (the rows say it either way)
+  if (L.some(o => o.her)) { const nm = theirNm(), F = L.filter(o => o.her?.k === 'off'), W1 = L.filter(o => o.work), day = o => (o.d === today() ? 'today' : wdLong(o.d)), u = L.find(o => o.her?.k === 'unk'); return [a, F.length === L.length ? nm + '’s off all week.' : F.length > 4 ? nm + '’s off ' + nw(F.length) + ' days.' : F.length ? nm + '’s off ' + andList(F.map(day)) + '.' : W1.length === L.length ? nm + ' works every day.' : !W1.length ? cap(hers()) + ' shifts aren’t out yet.' : nm + ' works through ' + day(W1.at(-1)) + '.']; }
   return [a, !op.length ? '' : op.length === 1 ? cap(op[0]) + ' is open.' : op.length < 4 ? cap(andList(op)) + ' are open.' : cap(nw(op.length)) + ' days are open.'];
 };
+// the head of Our week and Our month: its name, one sentence, and beside the ? a button with its name on it that turns one into the other (3.11).
+// Where the name and the button don't fit side by side (a small phone, big text), the button goes without its picture, then the name is a size smaller
+const headTop = (h, say, b) => {
+  const z = textZoom(), small = gW() < 400, room = gW() - 82 - gE() - 47 * z, nameW = (small ? 148 : 161) * z, pic = room - 59 >= nameW, fits = pic || room - 28 >= nameW;
+  return U.top([b ? '<button class="rb mb"' + U.act(b[1]) + U.lab(b[2]) + '>' + (pic ? ic('calendar') : '') + '<span>' + esc(b[0]) + '</span></button>' : '', U.help()]) + '<div class="hh wide hm"><h1' + (fits ? '' : ' class="long"') + '>' + esc(h) + '</h1><p class="isay">' + say + '</p></div>';
+};
 const weekGround = L => {   // 3.4: alone in the left column on its side, as tall as it
-  const t = today(), H = onSide() && splitNow() ? Math.max(250, vhNow() - 74) : 250, w = skyNow(t), S0 = [], pts = [], marks = [], at = Math.max(.1, Math.min(.9, (clock() - 420) / 780));
-  L.forEach((o, i) => { if (o.work) S0.push([i + .05, i + .95, 'work']); if (o.main && !(i === 0 && o.main.start >= 0 && endOf(o.main) < clock())) pts.push([i === 0 ? Math.min(.92, at + .36) : i + .5, o.k === 'maybe' ? 'gh' : 'ink']); marks.push([i + .5, wdShort(o.d), 'c', o.work ? 'w' : '', 7 - i]); });
-  return { art: skyArt(w.phase, w.kind), html: ground({ H, inner: paintedSky({ phase: w.phase, kind: w.kind, day: t, H }), scale: [0, 7], S: S0, pts, marks, at, veil: /^(snow|cloud)/.test(skyFile(w.phase, w.kind)) ? 'sn' : 'pt', head: U.top([U.help()]) + '<div class="hh wide"><h1>Our week</h1><p class="isay">' + esc(weekSay(L).filter(Boolean).join(' ')) + '</p></div>' }) };
+  const t = today(), H = onSide() && splitNow() ? Math.max(250, vhNow() - 74) : 250, w = skyNow(t), S0 = [], pts = [], marks = [], at = Math.max(.1, Math.min(.9, (clock() - 420) / 780)), houses = [], u = L.findIndex(o => o.her?.k === 'unk');   // 3.11: a white house on each day off (the dot that says now stands for today's), and dots where her schedule isn't out yet
+  L.forEach((o, i) => { if (o.work) S0.push([i + .05, i + .95, 'work']); const off = o.her?.k === 'off', dot = o.main && !(i === 0 && o.main.start >= 0 && endOf(o.main) < clock()) ? (o.k === 'maybe' ? 'gh' : 'ink') : '';
+    if (off && i) houses.push([i + .5, dot]); else if (dot) pts.push([i === 0 ? Math.min(.92, at + .36) : i + .5, dot]); marks.push([i + .5, wdShort(o.d), 'c', o.work ? 'w' : off ? 'b' : '', 7 - i]); });
+  return { art: skyArt(w.phase, w.kind), html: ground({ H, inner: paintedSky({ phase: w.phase, kind: w.kind, day: t, H }), scale: [0, 7], S: S0, pts, marks, houses, unk: u < 0 ? null : u, at, veil: /^(snow|cloud)/.test(skyFile(w.phase, w.kind)) ? 'sn' : 'pt', head: headTop('Our week', esc(weekSay(L).filter(Boolean).join(' ')), WEB ? null : ['Month', 'month', 'Our month, four weeks ahead']) }) };
 };
 
 // ---------- OUR WEEK ----------
@@ -165,7 +188,6 @@ const workPart = () => {
   const d = L[0], w = winOf(d), rest = L.slice(1).filter(x => x < t + 7);
   return U.sec(esc(nm) + ' work days', '<h3>' + esc((d === t ? 'Today' : d === t + 1 ? 'Tomorrow' : d < t + 7 ? wdLong(d) : shortDay(d)) + ', ' + span0(...shiftOf(d))) + '</h3><p class="s" style="margin-top:2px">Drag the ends to when all of you could go out.' + (S.wins[d] ? ' ' + U.a('Reset', 'wreset', { d }) : '') + '</p>' + winSlide(d) + (rest.length ? '<div style="margin-top:28px">' + U.rows(rest.map(workRow)) + '</div>' : '') + (L.length > 1 + rest.length ? '<div style="margin-top:22px">' + U.chs([U.ch('All ' + nw(L.length) + ' work days', 'works')]) + '</div>' : ''), wk ? cap(nw(wk)) + ' this week' : '');
 };
-const worksView = () => { const L = workDays(), by = new Map(); for (const d of L) { const m = D.sayDay(d, { month: 'long' }); if (!by.has(m)) by.set(m, []); by.get(m).push(d); } return U.plain(esc(cap(hers())) + ' work days', [...by].map(([m, G]) => U.sec(esc(m), U.rows(G.map(workRow)), String(G.length))).join(''), { say: 'On the right, when all of you could go out. Tap a day to change it.' }); };
 const offPart = () => { const L = askOff(); if (!L.length) return ''; return U.sec('Good days to ask off', '<p class="s" style="margin-top:-12px">Each has something that needs booking soon, and ' + esc(hers()) + ' schedule isn’t out yet. ' + U.a('Send ' + (herName() ? esc(herName()) : 'her') + ' the list', 'askoff') + '</p><div class="dts">' + L.slice(0, 10).map(o => '<button class="dt"' + U.act('open', { id: o.r.id }) + '>' + esc(shortDay(o.r.day)) + '<small>' + esc(o.r.title.length > 22 ? o.r.title.slice(0, 22).replace(/\s+\S*$/, '') : o.r.title) + '</small></button>').join('') + '</div>'); };
 const keptPart = () => {
   const t = today(), T = [...Object.values(S.saved).filter(r => r.day >= t).sort(byTime).map(r => r.title), ...Object.values(S.someday ?? {}).map(s => s.title), ...IDS.LIST.filter(p => S.ideas[p.id]).map(p => p.n)], n = T.length, ny = WEB ? 0 : yearList().length;
@@ -173,7 +195,7 @@ const keptPart = () => {
 };
 const ourWeekView = () => {
   textZoom(); const t = today(), L = Array.from({ length: 7 }, (_, i) => dayInfo(t + i)), g = weekGround(L), K = [['ink', 'Your plans', L.some(o => o.main)], ['nap', 'Nap', !WEB && little()], ['work', (WEB ? 'You work' : (herName() || 'She') + ' works'), L.some(o => o.work)], ['soft', 'On your calendar', L.some(o => o.S.some(s => s[2] === 'soft'))]].filter(k => k[2]), done = S.checkin.last === ciWeek(), sn = WEB ? null : schedNote(), asks = asksAll();
-  let h = '<div style="height:18px"></div>' + U.hrsl() + '<div style="height:14px"></div>' + L.map(o => dayRow(o)).join('') + '<div class="in"><p class="key">' + K.map(([k, w]) => '<span><i class="sg-' + k + '"></i>' + esc(w) + '</span>').join('') + '</p>' +
+  let h = '<div style="height:18px"></div>' + U.hrsl() + '<div style="height:14px"></div>' + litRows(L) + '<div class="in"><p class="key">' + K.map(([k, w]) => '<span><i class="sg-' + k + '"></i>' + esc(w) + '</span>').join('') + '</p>' +
     (WEB ? '' : '<div class="hrow" style="margin-top:24px">' + (done ? U.btn('Look at the week again', 'checkin', null, { i: 'check', c: 'w1' }) : U.gold('Plan the week', 'checkin', null, { i: 'sparkle' })) + '</div>' + (done || weeksPlanned() > 1 ? '<p class="s" style="margin-top:12px;text-align:center">' + esc((done ? 'Done for this week. ' : '') + (weeksPlanned() > 1 ? cap(nw(weeksPlanned())) + ' weeks planned so far.' : '')) + '</p>' : '')) + '</div>';
   if (sn) h += '<div class="in" style="margin-top:32px"><div class="warn">' + ic('calendar') + '<div><h3>' + sn.h + '</h3><p class="s">' + sn.p + '</p><div class="acts">' + sn.x + '</div></div></div></div>';
   if (asks.length) h += U.head('Between you two') + U.line(endLast(asks.slice(0, 6).map(askLineOf)));
@@ -208,7 +230,7 @@ const undoView = () => { const L = undoList(); return U.plain('Changed your mind
 PANELS.bsort = () => U.hd('What comes first?') + U.rows(BSORTS.map(([k, w, s]) => choice(w, s, 'bsort', { v: k }, (S.prefs.bsort ?? 'urgent') === k ? 'check' : '')), 'tight');
 const WEEK_ACTS = {
   bsortp: () => openPnl('bsort'), bsort: b => { S.prefs.bsort = b.dataset.v; store.set('prefs', S.prefs); closePnl(); paint(); },
-  bookall: () => openPage('bookall'), works: () => openPage('works'), saved: () => openPage('saved'), undo: () => openPage('undo'),
+  bookall: () => openPage('bookall'), saved: () => openPage('saved'), undo: () => openPage('undo'),
   unrest: b => { delete S.rest[+b.dataset.d]; delete S.off[+b.dataset.d]; delete S.off[+b.dataset.d + 1]; saveOff(); savePlans(); paint(); },
   mineoff: b => { const id = b.dataset.id, r = S.mine[id], star = S.saved[id]; if (!r) return; delete S.mine[id]; saveMine(); S.events = S.events.filter(e => e.id !== id); delete S.saved[id]; store.set('saved', S.saved); fresh(); toast('Taken out', 'Undo', () => { S.mine[id] = r; saveMine(); addMine(); if (star) { S.saved[id] = star; store.set('saved', S.saved); } fresh(); paint(); }); paint(); },   // Undo brings its star back, too
 };
