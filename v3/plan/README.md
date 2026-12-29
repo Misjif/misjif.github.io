@@ -1,6 +1,6 @@
 # The 3.0 plan: what's next, and how to build all of it
 
-Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Parts 1 to 7, 10 and 11 are built and released** (3.1 to 3.9), and 3.10 is a polish of all of it; the icon and the opening animation wait on him, and so does most of part 8. The newest version is [family-events-v3.10](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.10) (28 Dec 2026; 3.9 opened and ran fine on his phone). What's still to do, in one list: [What's left](#whats-left).
+Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Parts 1 to 7, 10 and 11 are built and released** (3.1 to 3.9), 3.10 is a polish of all of it, and 3.11 added Our month; the icon and the opening animation wait on him, and so does most of part 8. The newest version is [family-events-v3.11](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.11) (29 Dec 2026; 3.9 opened and ran fine on his phone). What's still to do, in one list: [What's left](#whats-left).
 
 The owner asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
 
@@ -152,9 +152,24 @@ His words, 28 Dec: "do a UI polishing pass, look at for excess wording, look for
 - [x] Pull down for the newest, on any tab; Start over, in Find
 - [x] Fixed: a month in lower case under Near; the When to leave panel; Android's Bold text against the widget's names
 
+### 3.11: her work days and days off, and Our month (released 29 Dec: 728 of 728)
+
+Asked for on 29 Dec: "it's hard to tell what days off" she has; "I want the ability to see up to 4 weeks out, not just 1 week in 'our week' But don't mess up 'our week'"; "I just need her work days to be more apparent, and not something I have to discover alone, through text"; and of the three ways Our month was drawn, "perhaps the different styles you just now suggested can all be included somehow? I like it all."
+
+- [x] Her shift said on every work day, kept free or not, plan or not (a day kept free hid it)
+- [x] One fixed spot for her: the second line of every day opens with it, beside a small briefcase or house
+- [x] Days off lit; days off in a row share one panel
+- [x] A house on the hill for each day off, and the sentence at the top names them
+- [x] Month, a button beside the ?, and Our month: four weeks as a calendar, Sunday to Saturday
+- [x] A day tapped opens right there: her hours, family time, Plan something, Keep it free; days off by stretch
+- [x] Never a guessed day off: after the last shift in the calendar, "not out yet"
+- [x] The other two ways, by a switch that remembers: a hill for each week, and only her days off (which took in the days off page and the list of all work days)
+
+The rules it goes by are in [`../DESIGN.md`](../DESIGN.md#her-work-days-and-days-off-311).
+
 ### What's left
 
-Checked against the code on 28 Dec 2026, after 3.9 (3.10 changed nothing in this list). **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
+Checked against the code on 28 Dec 2026, after 3.9 (3.10 and 3.11 changed nothing in this list). **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
 
 **His to decide or do** (nothing below waits for these, except where it says so):
 - The parking picks for 17 venues in [`../tools/park/picks.md`](../tools/park/picks.md), and two numbers: how many minutes of walking free parking is worth (5 assumed) and the longest walk with the little one (10 assumed). Both are `PARKASK` in `tix.js`.
@@ -186,7 +201,7 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 - **A part can move up** if he'd rather have it first. The one real tie: the widget's page (W9) needs the option list (S1), and holding the nap (S12) is best with the new Settings.
 - **If a release grows past 10 changes, or drags, split it.** Good places: 3.1 without finding and holding (S10, S12), which then come as 3.1.1; 3.2 with only the hill, the shutter and the alarm (W1 to W4), the line and the dial as 3.2.1.
 - **A bug on his phone goes first,** as its own small release, whatever is under way.
-- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, 3.10 76, so **the next is 78**. (The app compares versions by number, so 3.10 comes after 3.9: `verN` in `options.js`.) The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
+- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, 3.10 76, 3.11 78, so **the next is 80**. (The app compares versions by number, so 3.10 comes after 3.9: `verN` in `options.js`.) The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
 
 ## What waits on the owner
 
