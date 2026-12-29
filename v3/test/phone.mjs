@@ -451,6 +451,16 @@ await step('our month', async () => {
   for (const k of ['light', 'phone']) { await js(`FE.ACTS.look({ dataset: { k: '${k}' } })`); for (const v of ['cal', 'hills', 'days']) { await js(`FE.ACTS.mstyle({ dataset: { v: '${v}' } }); scrollTo(0, 0)`); await shot('12o-' + k + '-' + v); } } await js('FE.ACTS.look({ dataset: { k: "dark" } }); delete FE.S.prefs.mstyle; store.set("prefs", FE.S.prefs)'); await clean(); await tab('today', 300);
 });
 
+// how soon a page is on the screen once it's asked for: the screen itself, below the sky, against what it showed before
+const rawScreen = () => execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1e8 }), onScreen = async code => { const a = rawScreen(), w = a.readUInt32LE(0), h = a.readUInt32LE(4), P = []; for (let y = Math.round(h * .46); y < h * .84; y += 23) for (let x = 40; x < w - 40; x += 29) P.push(16 + (y * w + x) * 4); const t0 = Date.now(); await js(code); const t1 = Date.now(); for (let i = 0; i < 40; i++) { const b = rawScreen(); let n = 0; for (const p of P) if (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2]) > 24) n++; if (n > P.length * .02) return [t1 - t0, Date.now() - t0]; } return [t1 - t0, -1]; };
+await step('draw times', async () => {
+  if (FAKE) return; await clean(); await js('FE.readCalendar().then(() => FE.paint())'); await wait(1500);
+  const V = { 'as is': '', 'no blur': '.rb{backdrop-filter:none!important}', 'no panels': '.dlit,.md{isolation:auto!important}.dlit::before,.md.off::before{display:none!important}', 'no halos': '.hs,.md em,.mhl em,.hsp{box-shadow:none!important}', 'still sky': '.psky *{animation:none!important}', 'all four': '.rb{backdrop-filter:none!important}.dlit,.md{isolation:auto!important}.dlit::before,.md.off::before{display:none!important}.hs,.md em,.mhl em,.hsp{box-shadow:none!important}.psky *{animation:none!important}' };
+  const G = { plans: 'FE.ACTS.tab({ dataset: { tab: "plans" } })', ideas: 'FE.ACTS.tab({ dataset: { tab: "ideas" } })', week: 'FE.ACTS.tab({ dataset: { tab: "plan" } })', month: 'FE.ACTS.month()', hills: 'FE.ACTS.mstyle({ dataset: { v: "hills" } })', days: 'FE.ACTS.mstyle({ dataset: { v: "days" } })', cal: 'FE.ACTS.mstyle({ dataset: { v: "cal" } })' };
+  for (const [v, css] of Object.entries(V)) { await js(`(() => { let e = document.getElementById('dbg'); if (!e) { e = document.createElement('style'); e.id = 'dbg'; document.head.append(e); } e.textContent = ${JSON.stringify(css)}; })()`); for (let k = 0; k < 2; k++) { const out = []; for (const [n, c] of Object.entries(G)) { await wait(1500); out.push(n + ' ' + (await onScreen(c)).join('/')); } console.log(v + ': ' + out.join(', ')); await tab('today', 1500); } }
+  await js('document.getElementById("dbg").remove(); delete FE.S.prefs.mstyle; store.set("prefs", FE.S.prefs)');
+});
+
 // 2.2: Our week, day by day; "two ideas" on an open stretch opens Decide
 await step('our week, day by day', async () => {
   await tap('#tabs [data-tab=plan]', .5, .5, 1000); is('2.2: Our week has the week’s seven days', await js('new Set([...document.querySelectorAll("#view .wd [data-act=wday]")].map(e => e.dataset.d)).size'), 7); await shot('12k-our-week');

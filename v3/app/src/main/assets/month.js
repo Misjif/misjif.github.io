@@ -57,7 +57,7 @@ const monCal = () => {
   const cell = d => {
     if (d < t) return '<span class="md gone"><b>' + D.partsOf(d).n + '</b></span>';
     const k = monKind(d), wd = D.partsOf(d).weekday, a1 = wd === 0 || d === t || monKind(d - 1) !== k, z1 = wd === 6 || monKind(d + 1) !== k, n = D.partsOf(d).n, h = k === 'work' ? hrs(d) : null;
-    return '<button class="md ' + k + (a1 ? ' a1' + (wd === 0 && d > t && monKind(d - 1) === k ? ' ca' : '') : '') + (z1 ? ' z1' + (wd === 6 && d < d9 && monKind(d + 1) === k ? ' cz' : '') : '') + (d === t ? ' now' : '') + (d === sel ? ' on' : '') + '"' + U.act('mday', { d }) + ' aria-pressed="' + (d === sel) + '" aria-label="' + esc(daySaid(d)) + '"><b>' + (n === 1 ? esc(monDay(d)) : n) + '</b>' + (k === 'work' ? '<s>' + (h ? esc(h[0]) + ' to' + (long(h) ? '<br>' : ' ') + esc(h[1]) : 'Works') + '</s>' : '') + (k === 'off' && d !== t ? '<span class="hs">' + ic('home') + '</span>' : '') + (k === 'work' || k === 'unk' ? '<u></u>' : '') + (d === t ? '<em></em>' : '') + dayDot(d) + '</button>';
+    return '<button class="md ' + k + (a1 ? ' a1' + (wd === 0 && d > t && monKind(d - 1) === k ? ' ca' : '') : '') + (z1 ? ' z1' + (wd === 6 && d < d9 && monKind(d + 1) === k ? ' cz' : '') : '') + (n === 1 ? ' m1' : '') + (d === sel ? ' on' : '') + '"' + U.act('mday', { d }) + ' aria-pressed="' + (d === sel) + '" aria-label="' + esc(daySaid(d)) + '"><b>' + (n === 1 ? esc(monDay(d)) : n) + '</b>' + (k === 'work' ? '<s>' + (h ? esc(h[0]) + ' to' + (long(h) ? '<br>' : ' ') + esc(h[1]) : 'Works') + '</s>' : '') + (k === 'off' && d !== t ? '<span class="hs">' + ic('home') + '</span>' : '') + (k === 'work' || k === 'unk' ? '<u></u>' : '') + (d === t ? '<em></em>' : '') + dayDot(d) + '</button>';
   };
   const all = daysOf({ a: d0, b: d9 }), kinds = new Set(all.filter(d => d >= t).map(monKind)), now0 = offDays(MDAYS), R = monRuns(t, z).filter(r => r.k === 'off').map(r => (r.a === t && now0[0] !== t ? { ...r, a: t + 1 } : r)).filter(r => r.b >= r.a);   // today counts until the evening
   return '<div class="in"><div class="mg" role="group" aria-label="' + esc(dateSpan(t, z)) + '">' + daysOf({ a: d0, b: d0 + 6 }).map(d => '<i aria-hidden="true">' + esc(wdShort(d)) + '</i>').join('') + all.map(cell).join('') + '</div>' + monKey(kinds, all.filter(d => d >= t)) + '</div><div class="mdc">' + dayCard(sel) + '</div>' +
@@ -66,9 +66,9 @@ const monCal = () => {
 const monKey = (K, L) => '<p class="key mk">' + [K.has('work') ? ['<i class="sg-work"></i>', theirNm() + ' works'] : '', K.has('off') ? ['<span class="hs">' + ic('home') + '</span>', 'Off'] : '', L.some(d => plansOn(d).length) ? ['<i class="pd"></i>', 'Plans'] : '', L.some(d => !plansOn(d).length && busyOf(d).length) ? ['<i class="pd so"></i>', 'On your calendar'] : '', K.has('unk') ? ['<i class="dq"></i>', 'Not out yet'] : ''].filter(Boolean).map(([i, w]) => '<span>' + i + esc(w) + '</span>').join('') + '</p>';
 // what's on a stretch of days off, in a few words
 const offSay = (r, short = false) => {
-  const L = daysOf(r), one = L.length === 1, on = d => (one ? '' : ' on ' + wdLong(d)), P1 = L.flatMap(d => plansOn(d).map(p => p.title + on(d))), K1 = L.filter(keptFree), H1 = L.filter(d => D.holidayOn(d)).map(d => (one ? 'It’s ' : wdLong(d) + ' is ') + D.holidayOn(d) + '.');
+  const L = daysOf(r), one = L.length === 1, on = d => (one ? '' : ' on ' + wdLong(d)), P1 = L.flatMap(d => plansOn(d).map(p => p.title + on(d))), K1 = L.filter(keptFree), H1 = L.filter(d => D.holidayOn(d)).map(d => (one ? 'It’s ' : wdLong(d) + ' is ') + D.holidayOn(d));
   const a = P1.length ? andList(P1.length > 2 ? [P1[0], nw(P1.length - 1) + ' more'] : P1) + '.' : K1.length === L.length ? 'Kept free, on purpose.' : K1.length ? andList(K1.map(wdLong)) + (K1.length === 1 ? '’s' : ' are') + ' kept free.' : one ? (busySay(r.a) || 'Nothing planned yet.') : cap(nw(L.length)) + (short ? '' : ' days off') + ' in a row.';
-  return [cap(a), ...H1.slice(0, 1)].join(' ');
+  return cap(a) + (H1.length ? ' ' + andList(H1.slice(0, 2)) + '.' : '');
 };
 
 // ---------- 2. HILLS: Our week's own line, one for each week from today. A tap on a day opens it right under its hill, hours and all ----------
@@ -104,6 +104,7 @@ const monList = () => {
 
 // ---------- THE PAGE ----------
 const ourMonthView = () => {
+  if (S.mday != null && S.mday < today()) S.mday = null;   // left open past midnight
   textZoom(); const g = monGround(), k = monLook();
   return U.page([g.html, '<div class="in" style="margin-top:14px;margin-bottom:26px">' + U.seg(MLOOKS, k, 'mstyle', { label: 'How to see the month' }) + '</div>' + (k === 'hills' ? monHills() : k === 'days' ? monList() : monCal()) +
     (knownWork() ? '' : '<div class="in" style="margin-top:34px">' + U.rows([S.calState === 'granted' ? U.row('Mark her work days', 'Until then, these are weekends and holidays', { act: 'shiftfind', r: 'brief' }) : U.row('Let it read my calendar', 'Her shifts come from there. It never leaves this phone', { act: S.calState === 'blocked' ? 'settings' : 'askcal', r: 'calendar' })]) + '</div>')], { art: g.art });
