@@ -302,7 +302,7 @@ const NEWS = [
     { t: 'A text, ready to send', s: 'Asking for help is one tap. It opens your share screen, and nothing goes until you send it.' },
     { t: 'Two other ways to do it', s: 'One idea at a time, or only a countdown. Pick it in Settings, Look.', go: { h: 'look', at: '#lowstyle' } },
     { t: 'An empty day looks empty', s: 'Keep today empty, and Now stops offering things until tomorrow. So do the reminders.' },
-    { t: 'Plan a day, with her shifts', s: 'The week’s on top, and it opens on her next day off. Not quite right? Tap Closer, Indoors, Shorter or After the nap.', go: { h: 'today', at: '#view [data-act=mysat]' } },
+    { t: 'Plan a day, with her shifts', s: 'The week’s on top. If nothing fits today, it opens on her next day off. Not quite right? Tap Closer, Indoors, Shorter or After the nap.', go: { h: 'today', at: '#view [data-act=mysat]' } },
   ] },
   { v: '3.12', d: '2026-12-29', say: 'Now has four looks, your week on one line, and three buttons where you can reach them.', L: [   // asked for 29 Dec: "Go with your pick, and implement the other three you drew as well"
     { pic: 'family', h: 'Your week, on one line', p: 'Her shifts, her days off and what you kept free, at a glance. Tap a day, and it opens underneath.', go: 'today', at: '#view .hhl', w: 'his' },
