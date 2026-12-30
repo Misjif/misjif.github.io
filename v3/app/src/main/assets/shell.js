@@ -125,6 +125,7 @@ const ACTS = {
   ...HOME_ACTS,   // 3.0: Home, the dial, one at a time, and Plan it's arrow (home.js)
   ...FIND_ACTS,   // 3.0: the sentence, the sorts, the panels (find.js)
   ...PLACE_ACTS,   // 3.0: Ideas, a place's page, where home is (places.js)
+  ...HOMES_ACTS,   // 3.12: Home's four layouts, the week's day opened, One screen's week (homes.js)
   ...MONTH_ACTS,   // 3.11: Our month, the switch, a day tapped, her days off (month.js)
   ...WEEK_ACTS,   // 3.0: Our week and its lists, and the way back from everything (week.js)
   ...OUT_ACTS,   // 3.0: outing day (outing.js)

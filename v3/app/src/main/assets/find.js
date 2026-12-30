@@ -117,6 +117,15 @@ const dayView = (list, Q, range) => {
   }
   return h;
 };
+// 3.12: the day's meal deals (Kids eat free). They aren't events, so the lists leave them out; Home's chip was the only way to them, and it went.
+// One row for each kind, for the first of those days that has it; with words typed, only when they're about eating
+const DEALWORDS = /\b(eats?|eating|dinners?|lunch|suppers?|food|meals?|deals?|restaurants?|kids eat)\b/i;
+const dealName = r => (/eat/i.test(r.title) ? 'Kids eat free' : r.title);
+const dealRows = (Q, [a, b]) => {
+  if (S.flags.size || S.kind >= 0 || S.pack || S.fsort === 'near' || S.fsort === 'kind' ? !DEALWORDS.test(Q.q) : Q.words.length && !DEALWORDS.test(Q.q)) return ''; const had = new Set(), t = today();
+  const L = live().filter(r => r.deal && !r.town && r.day >= a && r.day <= b).sort(byTime).filter(r => !had.has(dealName(r)) && had.add(dealName(r))).slice(0, 2);
+  return L.length ? '<div class="in sec" id="deals">' + U.hd('Dinner out') + U.rows(L.map(r => U.row(esc(dealName(r)), esc((r.day === t ? 'Today' : r.day === t + 1 ? 'Tomorrow' : wdLong(r.day)) + '. The restaurants with a deal for kids.'), { act: 'open', d: { id: r.id }, i: 'tag' }))) + '</div>' : '';
+};
 // near: the map, and the same line measured in minutes from home
 const nearView = (list, Q) => {
   const N = nearGroups(onceEach(list), Q), L = N.slice(0, S.fmore ? 60 : 14), trip = m => m >= 40;
@@ -165,7 +174,7 @@ const exploreParts = () => {
   else { S.qinfo.none = false; h = ({ day: () => dayView(list, Q, range), near: () => nearView(list, Q), kind: () => kindView(list, Q) }[S.fsort] ?? (() => bestView(G, Q)))(); count = U.B(cap(plur(n, 'thing')).replace(/^(\w+)/, x => (n > 12 ? String(n) : x)) + ',') + ' and ' + (ok === n ? (n === 1 ? 'it fits just as it is.' : 'they all fit just as they are.') : ok ? nw(ok) + (ok === 1 ? ' fits just as it is.' : ' fit just as they are.') : 'each needs a small change.'); }
   if (!typed && (S.kind >= 0 || S.pack || S.flags.size || S.fwho || S.when !== 'week')) count += ' ' + U.a('Start over', 'fover');   // 3.10: back to everything this week in one tap
   $('#fsay').innerHTML = findSay(Q); $('#fcount').innerHTML = count; $('#fseg').innerHTML = typed ? '' : U.seg([['best', 'Best'], ['day', 'Day'], ['near', 'Near'], ['kind', 'Kind']], S.fsort, 'fsort', { key: 'k', label: 'Sort by' }); $('#fseg').style.marginTop = typed ? 0 : '20px';
-  v.innerHTML = h; keepWhole(v); for (const e of [...v.querySelectorAll('.rk, .row, .st, .tls > button')].slice(0, 2)) e.classList.add('f2');   // 3.4: on its side with the keyboard up, only these two show (app.css)
+  h += dealRows(Q, range); v.innerHTML = h; keepWhole(v); for (const e of [...v.querySelectorAll('.rk, .row, .st, .tls > button')].slice(0, 2)) e.classList.add('f2');   // 3.4: on its side with the keyboard up, only these two show (app.css)
   if (v.querySelector('.wk')) v.querySelector('.wk').scrollLeft = side; if ($('#fnear')) nearMap();
 };
 const paintFind = () => { exploreView(); if (S.pnl) paintPnl(); };

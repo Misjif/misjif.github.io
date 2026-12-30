@@ -16,9 +16,9 @@ const TIPS = [
   { id: 'h-plans3', s: 'today', q: '#view .herp', w: 'web', t: 'What’s planned', x: 'Who’s got it, and how far along it is. “I’ve got this” takes one.' },
   { id: 'n-line', s: 'today', q: '#view ol.th .st', t: 'The rest of it, in order', x: 'Top to bottom is how the day goes. Tap anything for all about it.' },
   { id: 'n-who', s: 'today', q: '#view [data-act=who]', w: 'his', t: 'Who’s going', x: 'All of you, or just you and your little one. What fits changes with it.' },
-  { id: 'n-low', s: 'today', q: '#view .chs [data-act=oneone]', w: 'his', t: 'Low on energy?', x: 'One easy thing at a time, and then it stops. Just for today.' },
-  { id: 'n-week', s: 'today', q: '#view [data-act=allweek]', t: 'The best thing each day', x: 'One for each day ahead. This shows everything.' },
-  { id: 'n-easy', s: 'today', q: '#wkend .rows', w: 'his', t: 'Make it easy', x: 'One outing on the day you pick, or the whole week in five minutes. Keeping a day empty counts, too.' },   // 3.8: it said one weekend outing
+  { id: 'n-bar', s: 'today', q: '#view .b3', w: 'his', t: 'Or something else', x: 'Plan a day picks one for you. Low energy asks less of you, just for today. Empty keeps a day free, on purpose.' },   // 3.12: it was three rows at the foot of the page
+  { id: 'n-hill7', s: 'today', q: '#view .hhl', w: 'his', t: 'Your week, on one line', x: 'Tan is her shift, and a white house is her day off. Tap a day, and it opens underneath.' },
+  { id: 'n-week', s: 'today', q: '#view [data-act=allweek]', t: 'Everything this week', x: 'All of it, by day, in Find.' },
   { id: 'n-tabs', s: 'today', q: '#tabs', t: 'Tabs that never move', x: 'Now, everything there is, your week, your plans, and places to go any day.' },
   { id: 'n-set', s: 'today', q: '#view [data-act=info]', t: 'Settings', x: 'A page for each of you, and one for each part of the app. A coral dot here means something needs you.' },
   { id: 'n-hold', s: 'today', q: '#view .st.nap[data-hold], #view .hz[data-hold=nap]', w: 'his', t: 'Hold the nap to move it', x: 'Press and hold it, here or on any page, for just that day or every day. Hold the weather or an event, too.' },
@@ -88,6 +88,7 @@ const TIPS = [
   { id: 'nt-line', s: 'notif', q: '#panel ol.th', w: 'his', t: 'When each one comes', x: 'Each has a switch of its own. Two a day at most, whatever is on.' },
   { id: 'nt-pause', s: 'notif', q: '#panel [data-opt=pause]', w: 'his', t: 'A break from all of them', x: 'For today, this week, or until you say.' },
   { id: 'lk-three', s: 'look', q: '#looks', t: 'Three looks', x: 'Dark, light, or your wallpaper’s color. The app changes as you tap.' },
+  { id: 'lk-homes', s: 'look', q: '#homes', w: 'his', t: 'Four ways to see Now', x: 'The sky and the pick stay. What’s under them changes.' },   // 3.12
   { id: 'lk-day3', s: 'look', q: '#panel [data-opt=dreamset]', w: 'his', t: 'Your day, on the counter', x: 'Stand the phone up while it charges: a clock with your day. Pick Family Events in Android’s screen saver settings.' },
   { id: 's-line', s: 'srcs', q: '#panel ol.th', w: 'his', t: 'When each one last answered', x: 'Tap one for what’s next from it, or to stop using one of yours.' },
   { id: 's-add3', s: 'srcs', q: '#panel .bar .go', w: 'his', t: 'Add your own', x: 'Paste a place’s calendar link or events page. It’s read with the rest, and nothing shows twice.' },

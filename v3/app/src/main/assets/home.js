@@ -17,8 +17,8 @@ const homeHead = (day, w, { night = false, back = false } = {}) => {
   } else a = S.wx ? 'No forecast this far out yet' : S.loading ? 'Getting the forecast' : 'No forecast yet';
   return '<div class="hh' + (back ? ' back' : '') + '"><h1>' + esc(h1) + '</h1><p>' + esc(sub) + '</p><p class="wx" data-hold="wx">' + a + '</p>' + (b ? '<p data-hold="wx">' + esc(b) + '</p>' : '') + '</div>';
 };
-const homeSky = (day, { night = false, pick = null, back = false, under = 216 } = {}) => {
-  const w = skyNow(night ? day - 1 : day), wd = night ? skyNow(day) : w, g = groundOf(day, { pick }), f = skyFile(w.phase, w.kind), H = sideH(back ? 300 : 284, under);   // 3.4: on its side, short enough for the answer under it
+const homeSky = (day, { night = false, pick = null, back = false, under = 216, H: tall = null } = {}) => {
+  const w = skyNow(night ? day - 1 : day), wd = night ? skyNow(day) : w, g = groundOf(day, { pick }), f = skyFile(w.phase, w.kind), H = tall ?? sideH(back ? 300 : 284, under);   // 3.4: on its side, short enough for the answer under it
   return { art: skyArt(w.phase, w.kind), html: ground({ H, inner: paintedSky({ phase: w.phase, kind: w.kind, day: night ? day - 1 : day, H }), S: g.S, marks: g.marks, dark: g.dark, at: night ? null : g.at, hold: WEB ? null : day, act: U.act('dial', { d: day }), label: 'Your day as a dial, with what’s left of it', veil: /^snow/.test(f) || /^cloud/.test(f) ? 'sn' : 'hm',
     head: U.top(back ? [U.help()] : [U.help(), WEB ? '' : U.rb('refresh', 'refresh', null, 'Get the newest events', S.loading ? 'busy' : ''), (n => U.rb('users', 'info', null, 'Settings' + (n ? ', where something needs you' : ''), n ? 'need' : ''))(needsOf().length)], { l: back ? 'left' : '' }) + homeHead(day, wd, { night, back }) }) };
 };
@@ -29,21 +29,23 @@ const solo = (k, photo, act, label) => '<div class="deck solo"><button' + act + 
 const titleOf = o => (o.r ? o.r.title : o.p.n), openOfPick = o => (o.r ? U.act('open', { id: o.r.id }) : U.act('wplace', { id: o.p.id, d: o.day })), pickArt = o => [o.r ? artOf(o.r) : artOfP(o.p), ''];   // the paintings here; a thing's own photo is on its page
 // a pick you've already penciled in keeps the time you gave it
 const visitOfPick = o => { const pl = WEB ? null : S.plans[o.r ? planIdOf('ev', o.r.id, o.r.day) : planIdOf('idea', o.p.id, o.day)]; return visitOf(pl?.maybe && pl.start >= 0 ? { pl } : o.r ? { r: o.r } : { p: o.p, day: o.day, start: o.start, end: o.end }); };
-const pickLabel = v => { const who = v.who === 'kid' ? ' for ' + (kidName() ? 'you and ' + kidName() : 'the two of you') : '', wet = !v.outd && ['rain', 'drizzle', 'storm'].includes(D.dayStory(S.wx, v.day, today(), clock())?.glyph); if (v.day !== today()) { const d = v.day === today() + 1 ? 'tomorrow' : D.sayDay(v.day, { weekday: 'long' }); return !who ? 'Best for ' + d : S.sel === v.day ? 'Best' + who : cap(d) + ', best' + who; } const p = v.s >= 1020 ? ' for tonight' : v.nap === 'after' && clock() < v.n1 ? ' after the nap' : ' for ' + (wet ? 'a rainy ' : 'this ') + partOf(v.s); return 'Best' + p + who; };
+const pickLabel = v => { const who = v.who === 'kid' ? ' for ' + (kidName() ? 'you and ' + kidName() : 'the two of you') : '', wet = !v.outd && ['rain', 'drizzle', 'storm'].includes(D.dayStory(S.wx, v.day, today(), clock())?.glyph); if (v.day !== today()) { const d = v.day === today() + 1 ? 'tomorrow' : D.sayDay(v.day, { weekday: 'long' }); return !who ? 'Best for ' + d : 'Best' + who; } const p = v.s >= 1020 ? ' for tonight' : v.nap === 'after' && clock() < v.n1 ? ' after the nap' : ' for ' + (wet ? 'a rainy ' : 'this ') + partOf(v.s); return 'Best' + p + who; };
 const planOfKey = o => Object.values(S.plans).find(p => p.ref === (o.r ? o.r.id : o.p.id) && p.day === o.day);
 // Plan it and its other ways, or what's true once it's planned
-const planBtns = (o, v) => {
+const planBtns = (o, v, words = 'Plan it') => {
   const key = o.r ? o.r.id : o.p.id, pp = planOfKey(o); if (WEB) return o.r ? U.gold('Add to calendar', 'addcal', { id: key }, { i: 'calplus' }) : '';
   if (pp && !pp.maybe) return U.gold(o.day - today() <= 1 ? 'Get ready' : 'You’re going', o.day - today() <= 1 ? 'outing' : o.r ? 'open' : 'wplace', { p: pp.id, id: key, d: o.day }, { i: o.day - today() <= 1 ? 'bag' : 'check' });
   if (pp) return U.gold('Going', 'rsvp', { p: pp.id, v: 'yes' }, { i: 'check' });   // 3.7: a maybe: its yes is Going, as everywhere
-  return U.split('Plan it', o.r ? 'plan' : 'planidea', { id: key, d: o.day, ...(o.p ? { a: v.s, e: v.e } : {}) }, 'planhow', { k: o.r ? 'ev' : 'idea', id: key, d: o.day, a: v.s, e: v.e });
+  return U.split(words, o.r ? 'plan' : 'planidea', { id: key, d: o.day, ...(o.p ? { a: v.s, e: v.e } : {}) }, 'planhow', { k: o.r ? 'ev' : 'idea', id: key, d: o.day, a: v.s, e: v.e });
 };
-const pickText = (o, v = visitOfPick(o)) => { const [k, a] = leaveSay(v), q = answerOf(v); return '<div class="big">' + esc(titleOf(o)) + '</div><p class="say" style="margin-top:7px">' + (q.k === 'n' ? answerHtml(q) : U.c(k, a) + ' ' + esc(homeSay(v))) + '</p><p class="s" style="margin-top:6px">' + esc(factsOf(v)) + (o.backup ? ' If it rains, ' + esc(titleOf(o.backup)) + '.' : '') + '</p>'; };
+const pickText = (o, v = visitOfPick(o)) => { const [k, a] = leaveOn(v), q = answerOf(v); return '<div class="big">' + esc(titleOf(o)) + '</div><p class="say" style="margin-top:7px">' + (q.k === 'n' ? answerHtml(q) : U.c(k, a) + ' ' + esc(homeSay(v))) + '</p><p class="s" style="margin-top:6px">' + esc(factsOf(v)) + (o.backup ? ' If it rains, ' + esc(titleOf(o.backup)) + '.' : '') + '</p>'; };
+// 3.12: a pick for another day says which day in the big line itself ("Leave tomorrow at 2:30"); on that day's own page it's said already
+const leaveOn = v => { const [k, a] = leaveSay(v), t = today(); return [k, v.day === t || S.sel === v.day ? a : a.replace(/^Leave at /, 'Leave ' + (v.day === t + 1 ? 'tomorrow' : wdLong(v.day)) + ' at ')]; };
 const deckOf = (L, i) => '<div class="deck" id="deck" data-n="' + L.length + '" data-i="' + i + '">' + L.map(o => { const [k, ph] = pickArt(o); return '<button' + openOfPick(o) + ' aria-label="' + esc(titleOf(o) + ', opens its page') + '">' + U.pic(k, ph) + '</button>'; }).join('') + '</div>';
 const picksLead = L => { const i = Math.min(S.nextI ?? 0, L.length - 1), o = L[i], v = visitOfPick(o); return '<div id="picks">' + lead({ k: '<span id="pkk">' + esc(pickLabel(v)) + '</span>', right: L.length > 1 ? '<span id="pkd">' + U.dots(L.length, i) + '</span>' : '', deck: L.length > 1 ? deckOf(L, i) : '<div class="deck solo"><button' + openOfPick(o) + ' aria-label="' + esc(titleOf(o)) + '">' + U.pic(...pickArt(o)) + '</button></div>', h: '', id: 'pkt' }).replace('<div class="big"></div>', pickText(o, v)) + '<div class="in" id="pkb" style="margin-top:18px"><div class="hrow">' + pickBtns(L, i, v) + '</div></div></div>'; };
-const pickBtns = (L, i, v) => (L.length > 1 ? U.btn('Another', 'nxanother', null, { i: 'shuffle' }) : '') + planBtns(L[i], v);
+const pickBtns = (L, i, v, words) => (L.length > 1 ? U.btn('Another', 'nxanother', null, { i: 'shuffle' }) : '') + planBtns(L[i], v, words);
 // the deck and the words under it move together: swipe it, or tap Another
-let deckT = 0; const homePicks = () => (S.sel == null || S.sel === today() ? nextList() : picksFor(S.sel, DECK)).filter(o => !o.pl);
+let deckT = 0; const homePicks = () => (S.sel == null || S.sel === today() ? nextList() : dayPicks(S.sel)).filter(o => !o.pl);
 const deckTo = i => { const L = homePicks(), o = L[i]; if (!o || !$('#pkt')) return; S.nextI = i; const v = visitOfPick(o); $('#pkk').textContent = pickLabel(v); $('#pkd').innerHTML = U.dots(L.length, i); $('#pkt').innerHTML = pickText(o, v); $('#pkb').innerHTML = '<div class="hrow">' + pickBtns(L, i, v) + '</div>'; };
 const deckLeft = i => { const d = $('#deck'), b = d?.children[i]; return b ? b.offsetLeft - gE() : 0; };
 if (!BG) document.addEventListener('scroll', e => { const d = e.target; if (d.id !== 'deck') return; clearTimeout(deckT); deckT = setTimeout(() => { const L = [...d.children].map((_, i) => Math.abs(deckLeft(i) - d.scrollLeft)), i = L.indexOf(Math.min(...L)); if (i !== (S.nextI ?? 0)) deckTo(i); if (d.isConnected && +d.dataset.i !== (S.nextI ?? 0)) paint(); }, 90); }, true);   // once it's still, the page is drawn again: the day's line leaves out the one now showing
@@ -122,39 +124,42 @@ const bookSoon = r => { const b = bookedOfEv(r, S.plans[planIdOf('ev', r.id, r.d
 const bestEvent = (d, used) => { const who = modeOf(d); let best = null; for (const r of live().filter(r => r.day === d && !r.deal && !r.town && !farEv(r) && !used.has(D.seriesOf(r)) && taste(D.seriesOf(r)) > -100)) { const v = visitOf({ r }, who), q = answerOf(v); if (q.k !== 'y') continue; const n = seriesCount(r), s = evRank(r, v) + (n <= 1 ? 18 : n <= 3 ? 10 : n <= 8 ? 3 : 0) + (r.kind === 2 ? 4 : 0) - (v.car ? 14 : 0); if (!best || s > best.s) best = { s, key: r.id, r, day: d, start: v.s, end: v.e, hz: hassleOf({ r }), outd: v.outd }; } return best && best.s >= 8 ? best : null; };
 let wkMemo = { k: '', v: null };
 const weekBest = (from, n) => {
-  const k = worldKey() + '|' + from + '|' + n + '|' + Object.keys(S.off).length + JSON.stringify(S.rest) + JSON.stringify(S.book).length; if (wkMemo.k === k && wkMemo.v) return wkMemo.v;
-  const used = new Set(homePicks().slice(0, 1).map(o => o.r ? D.seriesOf(o.r) : o.p.id)), out = [];
-  for (let d = from; d < from + n; d++) { const pl = (WEB ? (S.rplans ?? []).filter(p => p.day === d) : plansOn(d))[0]; if (pl) { out.push({ d, pl }); if (pl.ref) used.add(pl.ref); continue; } if (keptFree(d)) { out.push({ d, free: true }); continue; } const ev = bestEvent(d, used), L = ev ? [] : picksFor(d, 3).filter(o => !used.has(o.r ? D.seriesOf(o.r) : o.p.id)), o = ev ?? L.find(x => x.r) ?? L[0] ?? picksFor(d, 3)[0]; if (o) used.add(o.r ? D.seriesOf(o.r) : o.p.id); out.push({ d, o }); }
+  const k = worldKey() + '|' + from + '|' + n + '|' + (S.htop ? S.htop.day + S.htop.key : '') + '|' + Object.keys(S.off).length + JSON.stringify(S.rest) + JSON.stringify(S.book).length; if (wkMemo.k === k && wkMemo.v) return wkMemo.v;
+  const used = new Set((S.htop ? [S.htop] : homePicks().slice(0, 1)).map(o => o.r ? D.seriesOf(o.r) : o.p.id)), out = [];   // 3.12: the day the pick at the top is for has that pick, so a day never has two answers
+  for (let d = from; d < from + n; d++) { const pl = (WEB ? (S.rplans ?? []).filter(p => p.day === d) : plansOn(d))[0]; if (pl) { out.push({ d, pl }); if (pl.ref) used.add(pl.ref); continue; } if (keptFree(d)) { out.push({ d, free: true }); continue; } if (isTop(d)) { out.push({ d, o: S.htop, top: true }); continue; } const ev = bestEvent(d, used), L = ev ? [] : picksFor(d, 3).filter(o => !used.has(o.r ? D.seriesOf(o.r) : o.p.id)), o = ev ?? L.find(x => x.r) ?? L[0] ?? picksFor(d, 3)[0]; if (o) used.add(o.r ? D.seriesOf(o.r) : o.p.id); out.push({ d, o }); }
   wkMemo = { k, v: out }; return out;
 };
 const wxGlyph = d => { const x = D.wxDay(S.wx, d); return x ? '<span class="wxi">' + I.sky(D.dayStory(S.wx, d, today(), clock())?.glyph ?? D.skyOf(x.code)) + '</span>' : 'ring'; };
-const weekStop = ({ d, pl, free, o }, i, L) => {
-  const x = D.wxDay(S.wx, d), work = isWork(d), hol = D.holidayOn(d), kn = kidName(), c = 'dy' + (work ? ' work' : '') + (i === L.length - 1 ? ' end' : ''), base = { t: esc(D.sayDay(d, { weekday: 'short' }) + ' ' + D.partsOf(d).n), t2: x ? deg(x.hi) : '', i: wxGlyph(d), c };
-  const wk = work ? U.W((WEB ? 'You work' : (herName() || 'She') + ' works') + ',') + ' ' : '', day = '<button class="hit day" style="right:auto;width:calc(var(--ct) + var(--cl));z-index:2"' + U.act('wday', { d }) + ' aria-label="' + esc(longDay(d) + ', the whole day') + '"></button>';
-  if (pl) { const p2 = pl.maybe ? 'A maybe' + (pl.start >= 0 ? ', at ' + hmS(pl.start) : '') + '.' : U.Y('You’re going.') + (WEB || pl.start < 0 ? '' : ' Leave at ' + hmS(leaveAt(pl)) + '.'), s = WEB ? {} : srcOf(pl); return { ...base, h: esc(pl.title), p: p2, r: U.tn(WEB ? 'family' : artOfPlan(pl), '', pl.id), open: WEB ? null : s.r ? ['open', { id: s.r.id }] : s.p ? ['wplace', { id: s.p.id, d }] : [pl.src === 'invite' ? 'invite' : 'outing', { p: pl.id }], label: pl.title, x: day }; }
-  if (free) return { ...base, h: '<span class="s">Kept free, on purpose</span>', p: esc(hol ? hol + '.' : ''), x: day, open: ['wday', { d }], label: longDay(d) };
-  if (!o) return { ...base, h: '<span class="s">' + (hol ? esc(hol) : 'Nothing listed yet') + '</span>', p: wk ? wk + 'a quiet day.' : '', x: day, open: ['wday', { d }], label: longDay(d) };
+const weekStop = ({ d, pl, free, o, top = false }, i, L) => {
+  // 3.12: her first on every one of them, kept free or planned, as in Our week (herDay, week.js): a day kept free used to hide her shift
+  const x = D.wxDay(S.wx, d), work = isWork(d), hol = D.holidayOn(d), kn = kidName(), her = herDay(d), off = her?.k === 'off', c = 'dy' + (work ? ' work' : off ? ' lt' : '') + (i === L.length - 1 ? ' end' : ''), base = { t: esc(D.sayDay(d, { weekday: 'short' }) + ' ' + D.partsOf(d).n), t2: x ? deg(x.hi) : '', i: wxGlyph(d), c };
+  const hw = her ? (off ? herMark(her) : '') + her.w + ' ' : work ? U.W(WEB ? 'You work.' : (herName() || 'She') + ' works.') + ' ' : '', wk = work ? U.W((WEB ? 'You work' : (herName() || 'She') + ' works') + ',') + ' ' : '', day = '<button class="hit day" style="right:auto;width:calc(var(--ct) + var(--cl));z-index:2"' + U.act('wday', { d }) + ' aria-label="' + esc(longDay(d) + ', the whole day') + '"></button>';
+  if (pl) { const p2 = pl.maybe ? 'A maybe' + (pl.start >= 0 ? ', at ' + hmS(pl.start) : '') + '.' : U.Y('You’re going.') + (WEB || pl.start < 0 ? '' : ' Leave at ' + hmS(leaveAt(pl)) + '.'), s = WEB ? {} : srcOf(pl); return { ...base, h: esc(pl.title), p: hw + p2, r: U.tn(WEB ? 'family' : artOfPlan(pl), '', pl.id), open: WEB ? null : s.r ? ['open', { id: s.r.id }] : s.p ? ['wplace', { id: s.p.id, d }] : [pl.src === 'invite' ? 'invite' : 'outing', { p: pl.id }], label: pl.title, x: day }; }
+  if (free) return { ...base, h: '<span class="s">Kept free, on purpose</span>', p: hw + esc(hol ? hol + '.' : ''), x: day, open: ['wday', { d }], label: longDay(d) };
+  if (!o) return { ...base, h: '<span class="s">' + (hol ? esc(hol) : 'Nothing listed yet') + '</span>', p: wk ? wk + 'a quiet day.' : hw, x: day, open: ['wday', { d }], label: longDay(d) };
+  if (top) return { ...base, h: esc(titleOf(o)), p: hw + 'It’s the pick above.', x: day, open: o.r ? ['open', { id: o.r.id }] : ['wplace', { id: o.p.id, d }], label: titleOf(o) + ', ' + longDay(d) };
   const v = visitOfPick(o), b = o.r && bookSoon(o.r), at = v.flex || o.p ? '' : hmS(v.s) + '. ', wet = !v.outd && ['rain', 'storm', 'snow'].includes(D.dayStory(S.wx, d, today(), clock())?.glyph);
-  const p = b ? U.N(b.how === 'Tickets' ? 'Book today.' : 'Sign up today.') + ' ' + esc(at || cap(when(o.r)) + '.') : work ? wk + esc(v.who === 'kid' && v.s < winOf(d)[0] ? 'so ' + (kn ? 'you and ' + kn : 'just the two of you') + '.' : 'so after ' + hmS(winOf(d)[0]) + '.') : esc(at + (wet ? 'Out of the ' + (D.dayStory(S.wx, d, today(), clock()).glyph === 'snow' ? 'snow' : 'rain') + '.' : v.p ? cap(awaySay(v.dr)) + '.' : hol ? hol + '.' : o.r.free ? 'Free.' : cap(awaySay(v.dr)) + '.'));
+  const p = b ? hw + U.N(b.how === 'Tickets' ? 'Book today.' : 'Sign up today.') + ' ' + esc(cap(at) || cap(when(o.r)) + '.') : work ? wk + esc(v.who === 'kid' && v.s < winOf(d)[0] ? 'so ' + (kn ? 'you and ' + kn : 'just the two of you') + '.' : 'so after ' + hmS(winOf(d)[0]) + '.') : hw + esc(cap(at) + (wet ? 'Out of the ' + (D.dayStory(S.wx, d, today(), clock()).glyph === 'snow' ? 'snow' : 'rain') + '.' : v.p ? cap(awaySay(v.dr)) + '.' : hol ? hol + '.' : o.r.free ? 'Free.' : cap(awaySay(v.dr)) + '.'));
   return { ...base, h: esc(titleOf(o)), p, r: U.tn(...pickArt(o), o.key), open: o.r ? ['open', { id: o.r.id }] : ['wplace', { id: o.p.id, d }], label: titleOf(o) + ', ' + longDay(d), x: day };
 };
-// later: a sign-up that opens, a big one coming, last year's favorite, a day worth asking off
-const laterStops = from => {
-  const L = [], had = new Set(), put = (d, o, key) => { if (had.has(key)) return; had.add(key); L.push({ at: d, t: esc(D.sayDay(d, { month: 'short', day: 'numeric' })), ...o }); };
-  const tr = WEB ? null : tradNow(); if (tr) put(tr.r.day, { i: 'star', h: esc(tr.r.title), p: U.Y('A favorite is back.') + (tr.h.score != null ? ' You gave it ' + tr.h.score + ' last year.' : ''), r: esc(priceR(tr.r)), open: ['open', { id: tr.r.id }], label: tr.r.title }, D.seriesOf(tr.r));
-  for (const o of bookList()) { if (L.length >= 5) break; if (o.b.state === 'soon' && D.dayOf(o.b.opens) >= today()) put(D.dayOf(o.b.opens), { i: 'bell', h: esc(o.r.title) + ' opens', p: esc('Sign up at ' + hmS(D.clockOf(o.b.opens)) + '. It’s on ' + D.sayDay(o.r.day, { month: 'long', day: 'numeric' }) + '.'), r: esc(priceR(o.r)), open: ['open', { id: o.r.id }], label: o.r.title }, o.k); }
-  for (const o of askOff().slice(0, 1)) put(o.r.day, { i: icOf(o.r), h: esc(o.r.title), p: esc('A good one for ' + (herName() || 'her') + ' to ask off.'), r: esc(priceR(o.r)), open: ['open', { id: o.r.id }], label: o.r.title }, o.k);
-  for (const r of S.events.filter(r => r.day >= from && r.day <= from + 21 && !r.deal && !r.town && !hidEv(r) && !farEv(r) && seriesCount(r) <= 2 && !hardFor(r) && !['out', 'clash'].includes(D.fitOf(r, S.cal).s)).sort((a, b) => evRank(b, visitOf({ r: b })) - evRank(a, visitOf({ r: a }))).slice(0, 6)) { if (L.length >= 4) break; const b = bookSoon(r); put(r.day, { i: icOf(r), h: esc(r.title), p: b ? U.N(b.how === 'Tickets' ? 'Book today.' : 'Sign up today.') : esc((r.start >= 0 ? hmS(r.start).replace(/^noon$/, 'Noon') + '. ' : '') + (D.bookOf(r, aboutOf(r), r.src === 'L' ? S.reg[r.lid] : null, today(), now()) ? 'No rush to book.' : 'Just show up.')), r: esc(priceR(r)), open: ['open', { id: r.id }], label: r.title }, D.seriesOf(r)); }
-  L.sort((a, b) => a.at - b.at); if (L.length) L[L.length - 1].c = 'end'; return L.slice(0, 5);
+// later: a sign-up that opens, a big one coming, last year's favorite, a day worth asking off. In the order they happen (3.12: a day's own
+// were out of order), each as { d, m its minute or -1, h, p what's special about it, just: no need to book, free, price } (drawn in homes.js)
+const laterItems = from => {
+  const L = [], had = new Set(), put = (d, o, key) => { if (had.has(key)) return; had.add(key); L.push({ d, m: -1, p: '', just: false, ...o }); }, of = r => ({ m: r.start, i: icOf(r), h: r.title, price: priceR(r), free: priceR(r) === 'Free', open: ['open', { id: r.id }] });
+  const tr = WEB ? null : tradNow(); if (tr) put(tr.r.day, { ...of(tr.r), i: 'star', p: U.Y('A favorite is back.') + (tr.h.score != null ? ' You gave it ' + tr.h.score + ' last year.' : '') }, D.seriesOf(tr.r));
+  for (const o of bookList()) { if (L.length >= 5) break; if (o.b.state === 'soon' && D.dayOf(o.b.opens) >= today()) put(D.dayOf(o.b.opens), { ...of(o.r), m: D.clockOf(o.b.opens), i: 'bell', h: o.r.title + ' opens', p: esc('Sign up then. It’s on ' + D.sayDay(o.r.day, { month: 'long', day: 'numeric' }) + '.') }, o.k); }
+  for (const o of askOff().slice(0, 1)) put(o.r.day, { ...of(o.r), p: esc('A good one for ' + (herName() || 'her') + ' to ask off.') }, o.k);
+  for (const r of S.events.filter(r => r.day >= from && r.day <= from + 21 && !r.deal && !r.town && !hidEv(r) && !farEv(r) && seriesCount(r) <= 2 && !hardFor(r) && !['out', 'clash'].includes(D.fitOf(r, S.cal).s)).sort((a, b) => evRank(b, visitOf({ r: b })) - evRank(a, visitOf({ r: a }))).slice(0, 6)) { if (L.length >= 4) break; const b = bookSoon(r), nb = D.bookOf(r, aboutOf(r), r.src === 'L' ? S.reg[r.lid] : null, today(), now()); put(r.day, { ...of(r), p: b ? U.N(b.how === 'Tickets' ? 'Book today.' : 'Sign up today.') : nb ? 'No rush to book.' : '', just: !b && !nb }, D.seriesOf(r)); }
+  return L.sort((a, b) => a.d - b.d || a.m - b.m).slice(0, 5);
 };
-// the lists behind Home: what doesn't fit, and why
+// the lists behind a day's page: what doesn't fit, and why (3.12: Home's own "Everything else" went; each of these is on its day's page and in Find)
 const HLISTS = { trips: ['Day trips nearby', 'A drive, and worth it.'], risk: ['Weather risk', 'Outdoors, with rain, snow or real cold likely.'], big: ['', 'Hikes, sports and older kids’ programs.'], clash: ['Clash with your plans', 'Something’s on your calendar then.'], out: ['', 'Too early or too late for all of you that day.'], care: ['', 'On while daycare is.'], bed: ['Too close to bedtime', 'They’d end late.'], soon: ['Coming up', 'The next two weeks, one of each.'] };
 const hlistRows = (k, d) => { const m = dayModel(d), kd = kidDay(d); return k === 'trips' ? m.trips.map(o => o.r) : k === 'risk' ? m.risky.map(o => o.r) : k === 'big' ? m.big.map(o => o.r) : k === 'clash' ? m.clash.map(o => o.r) : k === 'out' ? m.out.map(o => o.r) : k === 'care' ? kd.care.map(o => o.r) : k === 'bed' ? kd.bed.map(o => o.r) : m.coming; };
 const hlistName = k => k === 'big' ? 'When ' + kidOr('they') + (kidName() ? '’s' : '’re') + ' older' : k === 'out' ? 'Outside family time' : k === 'care' ? 'While ' + kidOr() + '’s at daycare' : HLISTS[k][0];
 const hlistView = () => { const { k, d } = S.hl, L = hlistRows(k, d), multi = k === 'soon'; return U.plain(esc(hlistName(k)), '<div style="height:28px"></div>' + (L.length ? U.line(L.map((r, i) => { const s = evStop(r, { day: multi }); return { ...s, c: i === L.length - 1 ? 'end' : '' }; })) : '<div class="in">' + U.note('Nothing here any more.') + '<div style="margin-top:18px">' + (multi ? U.btn('Everything this week', 'allweek', null, { i: 'search' }) : U.btn('Everything that day', 'allday', { d }, { i: 'search' })) + '</div></div>'), { say: esc(HLISTS[k][1]), k: multi ? '' : esc(longDay(d)), art: skyArt('day', 'partly') }); };
 const chipsFor = (day, who) => {
-  const m = dayModel(day), kd = who === 'kid' ? kidDay(day) : null, hl = (k, n, w) => n ? U.ch(esc(w ?? hlistName(k)), 'hlist', { k, d: day }, { n }) : '', nNew = new Set(live().filter(isNew).map(D.seriesOf)).size;
-  return [kd ? hl('care', kd.care.length) : '', kd ? hl('bed', kd.bed.length) : '', hl('trips', m.trips.length, 'Day trips'), hl('risk', m.risky.length), hl('big', m.big.length), hl('clash', m.clash.length), hl('out', m.out.length), ...m.deals.slice(0, 2).map(r => U.ch(/eat/i.test(r.title) ? 'Kids eat free' : esc(r.title.slice(0, 26)), 'url', { url: r.url }, { n: day === today() ? 'today' : '' })), nNew && day === today() ? U.ch('New this week', 'newones', null, { n: nNew }) : '', U.ch('Places open ' + (day === today() ? 'now' : 'that day'), 'openplaces', { d: day }), hl('soon', m.coming.length)].filter(Boolean);
+  const m = dayModel(day), kd = who === 'kid' ? kidDay(day) : null, hl = (k, n, w) => n ? U.ch(esc(w ?? hlistName(k)), 'hlist', { k, d: day }, { n }) : '';
+  return [kd ? hl('care', kd.care.length) : '', kd ? hl('bed', kd.bed.length) : '', hl('trips', m.trips.length, 'Day trips'), hl('risk', m.risky.length), hl('big', m.big.length), hl('clash', m.clash.length), hl('out', m.out.length), ...m.deals.slice(0, 2).map(r => U.ch(/eat/i.test(r.title) ? 'Kids eat free' : esc(r.title.slice(0, 26)), 'url', { url: r.url }, { n: day === today() ? 'today' : '' })), U.ch('Places open that day', 'openplaces', { d: day }), hl('soon', m.coming.length)].filter(Boolean);
 };
 
 // ---------- WHAT NEEDS YOU (one or two lines, never a wall of them) ----------
@@ -172,18 +177,14 @@ const homeNotes = () => {
 const notesPart = L => (L.length ? '<div class="in" style="margin-top:32px"><div class="rows" style="gap:22px">' + L.join('') + '</div></div>' : '');
 
 // ---------- HOME ----------
-const easyRows = day => {
-  if (WEB) return ''; const t = today(), off = offDays().filter(d => !plansOn(d).length && !keptFree(d)), done = S.checkin.last === ciWeek();   // 3.8: Plan a day, every day (it was Plan my Saturday, Thursday to Sunday)
-  return U.sec('Make it easy', U.rows([U.row('Plan a day', 'One outing, around the nap', { act: 'mysat' }), U.row('Plan the week', done ? 'Done for this week. Look again any time' : 'Five minutes, one step at a time', { act: 'checkin', r: done ? 'check' : 'right' }),
-    off.length ? U.row(esc(knownWork() ? cap(hers()) + ' days off' : 'Weekends and holidays'), esc(cap(plur(off.length, 'has', 'have')) + ' nothing planned'), { act: 'offdays' }) : '',
-    !lowOn() ? U.row('Low on energy?', 'One easy thing at a time, just for today', { act: 'oneone', r: 'batt' }) : '', !plansOn(t).length ? (keptFree(t) ? U.row('Today’s kept free', 'On purpose. It counts', { act: 'ounfree', d: { d: t }, r: 'check', label: 'Today’s kept free. Tap to undo' }) : U.row('Keep today empty', 'Rest counts, too', { act: 'ofree', d: { d: t }, r: 'moon' })) : '']), '', 'wkend');
-};
 const todayView = () => {
   if (WEB && !P?.paired()) return webWelcome();
   const t = today(), sel = S.sel != null && S.sel > t ? S.sel : t, isT = sel === t; if (!isT) return dayPage(sel);
   textZoom(); const night = nightOn(), c = clock(), who = modeOf(t), asks = P?.ready && P.paired() ? asksAll().filter(a => askNew(a) && a.by !== P.me().id && a.state === 'asked') : [], pl = WEB ? null : outingNow(), hp = WEB && !night ? herNow() : null, rate0 = WEB ? null : toRate(), low = lowOn() && !WEB;
   const picks = asks.length || pl || hp || night ? [] : nextList().filter(o => !o.pl), L = low ? picks.slice(0, 1 + (S.nextI ?? 0) % Math.max(1, picks.length)).slice(-1) : picks, i = Math.min(S.nextI ?? 0, Math.max(0, picks.length - 1)), first = asks[0] ? visitOf({ r: find(asks[0].ev.id) ?? asks[0].ev }) : picks.length && picks[i].day === t ? visitOfPick(picks[i]) : null;
-  const sky = homeSky(night ? t + 1 : t, { night, pick: first && first.day === t && !night ? [first.lv, first.hm] : null, under: asks.length || night || pl || hp || rate0 || low || !picks.length ? 251 : 216 });   // 3.4: a pick has no label over it on its side; the rest do
+  const kind = homeKind(), alone = !night && !low && !onSide() && picks.length > 0 && !rate0, one = kind === 'one' && alone, boxes = kind === 'boxes' && alone;
+  S.htop = WEB || low || rate0 ? null : picks.length ? picks[i] : night && !plansOn(t + 1).some(p => !p.maybe) ? picksFor(t + 1, 1)[0] ?? null : null;   // what the week's own day repeats as "the pick above" (homes.js)
+  const sky = homeSky(night ? t + 1 : t, { night, H: one ? oneFits().H : null, pick: first && first.day === t && !night ? [first.lv, first.hm] : null, under: asks.length || night || pl || hp || rate0 || low || !picks.length ? 251 : 216 });   // 3.4: a pick has no label over it on its side; the rest do
   const leads = new Set([...(!rate0 && picks[i]?.day === t ? [picks[i].key] : []), ...(asks[0] ? [asks[0].ev.id] : []), ...(WEB ? (S.rplans ?? []).filter(p => p.day === t).map(p => herEvent(p)?.id) : [])]);
   let h = sky.html;
   if (asks.length) h += askLead(asks[0]);
@@ -193,24 +194,13 @@ const todayView = () => {
   else if (rate0) h += rateLead(rate0);
   else if (!S.events.length && !picks.length) h += S.loading ? '<div class="in" style="margin-top:22px"><div class="k">Getting the newest events</div><div style="height:14px"></div><div class="sk" style="height:176px;border-radius:26px"></div><div class="sk" style="width:70%;height:30px;margin-top:16px"></div><div class="sk" style="height:26px"></div></div>' : lead({ k: 'Nothing to show yet', h: WEB ? 'Waiting for the events' : 'No events yet', say: WEB ? esc('They come from ' + theirs() + ' phone each time it opens the app.') : 'Get the newest ones, and this page fills in.', btns: WEB ? '' : U.gold('Get events', 'refresh', null, { i: 'refresh' }) });
   else if (low) h += lowLead(L[0]);
-  else if (picks.length) { h += picksLead(picks); if (!BG) ledNow(picks[0]); }
+  else if (picks.length) { h += one ? oneLead(picks, i, who) : boxes ? boxLead(picks, i) : picksLead(picks); if (!BG) ledNow(picks[0]); }
   else h += lead({ k: esc(partOf(c) === 'evening' ? 'Tonight' : 'Today'), h: 'Nothing left that fits', say: 'Rest counts. ' + U.a('See tomorrow', 'wday', { d: t + 1 }), btns: '' });
   const top = h; h = '';   // 3.4: the sky and the answer; on its side the rest of the day is beside them
   if (rate0 && (asks.length || pl)) h += '<div class="in" style="margin-top:28px">' + U.row('How was ' + esc(rate0.title) + '?', 'One drag, 1 to 10', { act: 'rateit', d: { p: rate0.id } }) + '</div>';
   if (low) return U.page([top, h + foldLow()], { art: sky.art });
-  h += notesPart(homeNotes()); if (WEB) h += herPlans(asks.length ? null : hp?.id);
-  if (WEB && S.week?.text && wkKey(t) <= S.week.wk) h += weekNote();
-  if (!night && S.events.length) {
-    const dl = dayLine(t, who, leads), n = dl.n, hol = D.holidayOn(t), closed = /Christmas Day|Thanksgiving/.test(hol ?? '');
-    h += U.head(pl ? 'Today' : c >= 1020 ? 'Tonight' : 'Also today', WEB ? '' : whoBtn(t, who), closed ? 'It’s ' + esc(hol) + ', so most places are closed.' : '') + (dl.L.length ? U.line(dl.L) : '<div class="in">' + U.note('Nothing else today.', 'moon') + '</div>');
-    h += '<div class="in" style="margin-top:28px">' + U.chs([dl.more || n > 3 ? U.ch('All ' + nw(live().filter(r => r.day === t && !r.deal).length) + ' today', 'allday', { d: t }) : '', WEB ? '' : U.ch('Low on energy?', 'oneone', null, { i: 'batt' })]) + '</div>';
-  }
-  const from = night ? t + 2 : t + 1, wb = S.events.length ? weekBest(from, night ? 5 : 6) : [];
-  if (c >= 1080 && !night && wb.length) { const [a, ...rest] = wb; h += U.head('Tomorrow') + U.line([weekStop(a, 0, [a])]) + (a.pl || a.free || WEB ? '' : '<div class="in" style="margin-top:18px"><div class="hrow">' + U.sm('Keep it empty', 'ofree', { d: a.d }) + U.sm('Plan my ' + D.sayDay(a.d, { weekday: 'long' }), 'wday', { d: a.d }, { i: 'sparkle' }) + '</div></div>') + (rest.length ? U.head('After that', allBtn(), weekTip()) + U.line(rest.map(weekStop)) : ''); }
-  else if (wb.length) h += U.head(night ? 'After that' : 'This week', allBtn(), weekTip()) + U.line(wb.map(weekStop));
-  const lt = S.events.length ? laterStops(t + 7) : []; if (lt.length) h += U.head('Later') + U.line(lt);   // from the day after the week's last
-  if (!night) h += easyRows(t);
-  if (S.events.length) h += U.sec('Everything else', U.chs(chipsFor(t, who)));
+  const notes = notesPart(homeNotes()) + (WEB ? herPlans(asks.length ? null : hp?.id) + (S.week?.text && wkKey(t) <= S.week.wk ? weekNote() : '') : '');
+  h += homeUnder({ t, who, leads, pl, night, one, boxes, notes });   // 3.12: the bar, then the rest in the layout he picked (homes.js)
   return U.page([top, h], { art: sky.art });
 };
 const allBtn = () => { const n = live().filter(r => r.day <= today() + 6 && !r.deal).length; return '<button' + U.act('allweek') + '>All ' + n + '</button>'; };
@@ -222,7 +212,7 @@ const foldLow = () => '<div class="in" style="margin-top:44px">' + U.rows([U.row
 
 // ANOTHER DAY: the same page, for that day
 const dayPage = d => {
-  textZoom(); const t = today(), who = modeOf(d), L = picksFor(d, DECK), pl = plansOn(d).find(p => !p.maybe), i = Math.min(S.nextI ?? 0, Math.max(0, L.length - 1)), v = !pl && L.length ? visitOfPick(L[i]) : null, sky = homeSky(d, { back: true, pick: v ? [v.lv, v.hm] : null, under: v && !keptFree(d) ? 216 : 251 }), leads = new Set(!pl && !keptFree(d) && L.length ? [L[i].key] : []);
+  textZoom(); const t = today(), who = modeOf(d), L = dayPicks(d), pl = plansOn(d).find(p => !p.maybe), i = Math.min(S.nextI ?? 0, Math.max(0, L.length - 1)), v = !pl && L.length ? visitOfPick(L[i]) : null, sky = homeSky(d, { back: true, pick: v ? [v.lv, v.hm] : null, under: v && !keptFree(d) ? 216 : 251 }), leads = new Set(!pl && !keptFree(d) && L.length ? [L[i].key] : []);
   let h = sky.html;
   if (pl) { const lv = leaveAt(pl), n = packLeft(pl), o = srcOf(pl); h += lead({ k: 'You’re going', deck: solo(artOfPlan(pl), o.r ? photoOf(o.r) : o.p ? photoOfP(o.p) : '', o.r ? U.act('open', { id: o.r.id }) : o.p ? U.act('wplace', { id: o.p.id, d }) : U.act('outing', { p: pl.id }), pl.title), h: esc(pl.title), say: (lv != null ? U.B('Leave at ' + hmS(lv) + '.') + ' ' : '') + (d - t <= 1 && n ? esc(cap(plur(n, 'thing')) + ' to pack.') : ''), s: esc([pl.place, pl.start >= 0 ? hmS(pl.start) : 'any time'].filter(Boolean).join(', ')), btns: U.gold('Get ready', 'outing', { p: pl.id }, { i: 'bag' }) }); }
   else if (keptFree(d)) h += lead({ k: 'On purpose', h: 'Kept free', say: 'Nothing to plan, and nothing to pack.', btns: U.btn('Plan something after all', 'ounfree', { d }) });
@@ -304,7 +294,7 @@ PANELS.write = ({ id }) => { const r = find(id); return U.hd('Write back') + '<p
 const HOME_ACTS = {   // nxanother: on its side (3.4) the deck isn't shown, so the page is drawn again with the next one
   nxanother: () => { const L = homePicks(), n = L.length; if (!n) return; const i = ((S.nextI ?? 0) + 1) % n, d = $('#deck'); if (!d || !d.offsetParent) { S.nextI = i; paint(); return; } deckTo(i); d.scrollTo({ left: deckLeft(i), behavior: still() ? 'auto' : 'smooth' }); },
   // a day, from anywhere: Home, for that day. Hopping from day to day is one step: Back returns to where it started
-  wday: b => { const d = +b.dataset.d; if (S.pnl) closePnl(); if (!b.dataset.hop) remember(); S.sel = d <= today() ? null : d; S.nextI = 0; if (S.open || S.info || S.idea) { S.open = null; S.info = false; S.idea = null; S.fromIdea = null; SHEET.hidden = true; PANEL.innerHTML = ''; document.documentElement.classList.remove('locked'); } S.tab = 'today'; history.replaceState(null, '', '#today'); VIEW.innerHTML = ''; paint(); scrollTo(0, 0); },
+  wday: b => { const d = +b.dataset.d; if (S.pnl) closePnl(); if (!b.dataset.hop) remember(); if (S.dlead?.day !== d) S.dlead = null; S.sel = d <= today() ? null : d; S.nextI = 0; if (S.open || S.info || S.idea) { S.open = null; S.info = false; S.idea = null; S.fromIdea = null; SHEET.hidden = true; PANEL.innerHTML = ''; document.documentElement.classList.remove('locked'); } S.tab = 'today'; history.replaceState(null, '', '#today'); VIEW.innerHTML = ''; paint(); scrollTo(0, 0); },
   dial: b => { S.dialD = +b.dataset.d || today(); openPage('dial'); },
   onefits: b => { const d = +b.dataset.d; if (d === today()) { closeSheet(); go('today'); scrollTo(0, 0); } else ACTS.wday({ dataset: { d: String(d) } }); },
   oneone: () => { S.one = 0; if (!lowOn()) { S.low = today(); store.set('low', S.low); } openPage('one'); },
@@ -318,7 +308,7 @@ const HOME_ACTS = {   // nxanother: on its side (3.4) the deck isn't shown, so t
   planhow: b => openPnl('planhow', { t: b.dataset.k, id: b.dataset.id, d: +b.dataset.d, a: +b.dataset.a, e: +b.dataset.e }),
   whours: b => openPnl('whours', { d: +b.dataset.d }), writeback: b => { openPnl('write', { id: b.dataset.id }); setTimeout(() => $('#askmsg')?.focus(), 260); }, pnlx: () => closePnl(),
   hlist: b => { S.hl = { k: b.dataset.k, d: +b.dataset.d }; openPage('hlist'); },
-  allday: b => { S.fsort = 'day'; S.when = 'day'; S.wday = +b.dataset.d; resetFind(); go2('explore'); }, allweek: () => { S.fsort = 'day'; S.when = 'week'; resetFind(); go2('explore'); }, newones: () => { S.when = 'all'; resetFind(); S.flags.add('new'); S.fsort = 'day'; go2('explore'); },
+  allday: b => { S.fsort = 'day'; S.when = 'day'; S.wday = +b.dataset.d; resetFind(); go2('explore'); }, allweek: () => { S.fsort = 'day'; S.when = 'week'; resetFind(); go2('explore'); },
   openplaces: b => { S.iday = +b.dataset.d; S.iflags = new Set(); S.isort = 'near'; go2('ideas'); },
   nightx: () => { S.nightx = today(); paint(); scrollTo(0, 0); },
   hrkeep: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; const k = rateKey(pl), n = S.hrate?.id === pl.id ? S.hrate.n : 8; S.rate = { id: pl.id, score: n, kid: null, busy: null, again: null, taps: { ...(k ? S.taps[k] ?? {} : {}) }, note: k ? S.notes[k] ?? '' : '' }; rateSave(); S.rate = null; S.hrate = null; toast('Kept. The picks learn from it'); paint(); },
