@@ -118,21 +118,23 @@ const hassleOf = o => {
 // ratio, so what was at the top is in the middle the next time. The same on the widget and in the app, and still while he looks
 const turnOf = (key, day) => { let h = 7; for (const c of key) h = (h * 31 + c.charCodeAt(0)) % 100003; const half = day * 2 + (day === today() && clock() >= NAP(day)[1] ? 1 : 0); return 10 * ((h / 100003 + half * .6180339887) % 1); };
 // everything that fits a day, the best first
-const dayRank = (day, energy = 'ok', strict = false) => {
+// 3.13: from: not before that minute (After the nap)
+const easyGo = (o, v) => v.dr <= 20 && (o.r ? D.actOf(o.r, aboutOf(o.r)).n : o.p.act?.[0] ?? 2) <= 1 && !(o.r && (crowd(o.r).level > 1 || bookSoon(o.r)));   // 3.13: for a low day: close, sitting down, no crowd, nothing to book
+const dayRank = (day, energy = 'ok', strict = false, from = -1) => {
   const two = modeOf(day) === 'kid', limit = energy === 'low' ? 1 : energy === 'ok' ? 2 : 3, t = today(), w = IDS.dayWeather(S.wx, day, t, clock()), wet = !!w && (w.wet || (w.x?.p ?? 0) >= 40), out = [];
   for (const r of S.events) {
     if (r.day !== day || r.deal || hidEv(r) || hardFor(r) || farEv(r)) continue;
     const f = D.fitOf(r, S.cal); if (two ? kidFit(r)?.s !== 'ok' : f.s === 'out' || f.s === 'clash') continue;   // 3.0: on her work day, what's good for the two of you
     if (strict) { if (dayNo(visitOf({ r }), two)) continue; }
     else { if (day === t && r.start >= 0 && r.start < clock() + 60) continue; if (little() && !r.deal && answerOf(visitOf({ r })).k === 'n') continue; }   // 3.0: one that cuts into the nap or runs past bedtime isn't a best pick
-    if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit) continue;
+    if (taste(D.seriesOf(r)) <= -100) continue; const hz = hassleOf({ r }); if (hz.n > limit || (energy === 'low' && !easyGo({ r }, visitOf({ r }))) || (r.start >= 0 && r.start < from)) continue;
     const outd = D.isOutdoor(r, aboutOf(r)), a = r.start < 0 ? SLOTS(day)[0][0] : r.start, e = r.start < 0 ? SLOTS(day)[0][1] : r.end > r.start ? r.end : r.start + 60;
     out.push({ key: r.id, r, hz, outd, day, start: a, end: e, s: 60 - hz.n * 10 + (S.saved[r.id] ? 15 : 0) + (r.tots ? 8 : 0) - (f.s === 'iffy' ? 10 : 0) - crowd(r).level * 3 - (wet && outd ? 25 : 0) + taste(D.seriesOf(r)) + turnOf(D.seriesOf(r), day) - ledLess(D.seriesOf(r), day) });
   }
   for (const p of placesOn()) {
     if (hardP(p) || farP(p) || taste('i|' + p.id) <= -100) continue;
-    const hz = hassleOf({ p }); if (hz.n > limit) continue;
-    const sl = strict ? placeDay(p, day, two) : slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1);
+    const hz = hassleOf({ p }); if (hz.n > limit || (energy === 'low' && !easyGo({ p }, { dr: minsToPl(p) }))) continue;
+    const sl = strict ? placeDay(p, day, two, from) : slotFor(p, day, day === t ? Math.ceil((clock() + 30) / 15) * 15 : -1);
     if (sl) {
       const [a, e] = sl, sc = IDS.scoreOf(p, day, a, S.wx, w, strict && !two && isWork(day) ? winOf(day) : null, true); if (!sc) continue;
       const outd = ['park', 'nature', 'horse'].includes(p.c);
@@ -143,7 +145,11 @@ const dayRank = (day, energy = 'ok', strict = false) => {
   return { out, rain: wet || (w?.x?.p ?? 0) >= 30 };
 };
 const withBackup = (o, { out, rain }) => ({ ...o, backup: o.outd && rain ? out.find(x => !x.outd && x.key !== o.key) ?? null : null });
-const planMyDay = (day, energy = 'ok', skip = [], strict = false) => { const R = dayRank(day, energy, strict), best = R.out.find(o => !skip.includes(o.key)); return best ? withBackup(best, { ...R, out: R.out.filter(o => !skip.includes(o.key)) }) : null; };
+// 3.13: CHANGE ONE THING, on Plan a day: what the next one has to be. near, a quarter of an hour's drive at most; in, indoors; short, home again
+// within two and a half hours; nap, after the nap (dayRank's from)
+const WANTS = [['near', 'Closer'], ['in', 'Indoors'], ['short', 'Shorter'], ['nap', 'After the nap']];
+const wantOk = (o, w) => { if (w.in && o.outd) return false; if (!w.near && !w.short) return true; const v = visitOfPick(o); return (!w.near || v.dr <= 15) && (!w.short || v.hm - v.lv <= 150); };
+const planMyDay = (day, energy = 'ok', skip = [], strict = false, want = null) => { const w = want ?? {}, R = dayRank(day, energy, strict, w.nap ? (little() ? NAP(day)[1] + 30 : 720) : -1), left = R.out.filter(o => !skip.includes(o.key)), best = left.find(o => wantOk(o, w)); return best ? withBackup(best, { ...R, out: left }) : null; };
 // the weekend's proposal: Saturday if it's still open (and has time left), else Sunday
 const planWeekend = () => {
   const t = today(), sat = satOf(t), skip = S.wkplan?.sat === sat ? S.wkplan.skip ?? [] : [], energy = S.ci?.energy ?? 'ok';
@@ -167,8 +173,8 @@ const dayNo = (v, two) => {
 };
 // a place's time that day that really works: open then (slotFor: its hours, its season, a holiday, his calendar), today from when he
 // could be there, and clear of dayNo; else the next stretch around the nap. Hours nobody lists end by the closing its note gives (lateOf)
-const placeDay = (p, day, two) => {
-  const c = day === today() ? clock() : -1; let from = c < 0 ? -1 : Math.ceil((c + READY + minsToPl(p) + 10) / 15) * 15;
+const placeDay = (p, day, two, after = -1) => {
+  const c = day === today() ? clock() : -1; let from = c < 0 ? -1 : Math.ceil((c + READY + minsToPl(p) + 10) / 15) * 15; from = Math.max(from, after);
   for (let i = 0; i < 4; i++) {
     let sl = slotFor(p, day, from); if (!sl) return null;
     const st = IDS.statusOf(p, day, sl[0], S.wx); if (st.k === 'unknown') sl = [sl[0], Math.min(sl[1], IDS.lateOf(st.note))];
@@ -180,17 +186,18 @@ const placeDay = (p, day, two) => {
 // the days. A planned one, or one kept free, has nothing to pick; the rest are worked out once per change of the world, as Home's picks are
 const dayOpen = d => !plansOn(d).length && !keptFree(d);
 let dayMemo = { k: '', v: new Map() };
-const dayPick = (d, skip = [], energy = S.ci?.energy ?? 'ok') => {
+const wantKey = () => Object.keys(S.want ?? {}).filter(k => S.want[k]).sort().join('+');
+const dayPick = (d, skip = [], energy = S.ci?.energy ?? 'ok', want = null) => {
   const k = worldKey() + '|' + JSON.stringify([S.off, S.rest]); if (dayMemo.k !== k) dayMemo = { k, v: new Map() };
-  const q = d + '|' + energy + '|' + skip.join(); if (!dayMemo.v.has(q)) dayMemo.v.set(q, dayOpen(d) ? planMyDay(d, energy, skip, true) : null);
+  const q = d + '|' + energy + '|' + skip.join() + '|' + (want ? wantKey() : ''); if (!dayMemo.v.has(q)) dayMemo.v.set(q, dayOpen(d) ? planMyDay(d, energy, skip, true, want) : null);
   return dayMemo.v.get(q);
 };
-// the day it opens on: today while something still fits, else tomorrow, else the weekend's days first (as Plan my Saturday did), then the
-// rest of the week; with nothing anywhere, the first open day
-const dayFirst = () => { const t = today(), L = [2, 3, 4, 5, 6].map(i => t + i), we = L.filter(d => [0, 6].includes(D.partsOf(d).weekday)); return [t, t + 1, ...we, ...L.filter(d => !we.includes(d))].find(d => dayPick(d)) ?? [t, t + 1, ...L].find(dayOpen) ?? t; };
+// the day it opens on: today while something still fits, else (3.13) her next day off, else tomorrow, the weekend's days, then the rest of
+// the week; with nothing anywhere, the first open day
+const dayFirst = () => { const t = today(), L = [2, 3, 4, 5, 6].map(i => t + i), we = L.filter(d => [0, 6].includes(D.partsOf(d).weekday)), off = [t + 1, ...L].filter(dayOff); return [t, ...off, t + 1, ...we, ...L.filter(d => !we.includes(d))].find(d => dayPick(d)) ?? [t, t + 1, ...L].find(dayOpen) ?? t; };
 // for a day with nothing: the next one that has something (then the ones before it)
 const dayNext = d => { const L = [0, 1, 2, 3, 4, 5, 6].map(i => today() + i); return [...L.filter(x => x > d), ...L.filter(x => x < d)].find(x => dayPick(x)) ?? null; };
-const planDayOf = d => { S.wkday = d; const skip = S.wkplan?.d === d ? S.wkplan.skip ?? [] : [], o = dayPick(d, skip); S.wkplan = o ? { ...o, d, skip } : { none: true, d, skip }; };
+const planDayOf = d => { S.wkday = d; const skip = S.wkplan?.d === d ? S.wkplan.skip ?? [] : [], o = dayPick(d, skip, S.ci?.energy ?? 'ok', S.want); S.wkplan = o ? { ...o, d, skip } : { none: true, d, skip }; };
 // 2.3: NAP-SMART DAY TRIPS (idea 5). A drive of 40 minutes or more, with a little one: time it so the nap happens in the car. Morning there and
 // the nap on the way home, or the nap on the way there. Each is a choice on the place's page, with when to leave: never a time that's past,
 // and half an hour to get going
@@ -311,13 +318,13 @@ const inviteView = () => {
 // an answer that's due, her asks), and only leaving interrupts: "Leave in 15 minutes". The 1.x nudges fold into the brief
 const BRIEF = 480;
 const briefOf = d => {
-  const t = today(), wd = D.partsOf(d).weekday, pl = plansOn(d).filter(p => !p.st?.done && !p.maybe), need = [];
-  if (wd === 0 && nOn('plan7') && S.checkin.last !== wkKey(d + 1)) need.push(['Plan the week tonight', 'Five minutes, one step at a time.']);
-  const rest = wd === 4 && nOn('open6') && weekendOf(d + 2).s === 'open' ? d + 2 : null;
+  const t = today(), quiet = quietDay(d), wd = D.partsOf(d).weekday, pl = plansOn(d).filter(p => !p.st?.done && !p.maybe), need = [];
+  if (!quiet && wd === 0 && nOn('plan7') && S.checkin.last !== wkKey(d + 1)) need.push(['Plan the week tonight', 'Five minutes, one step at a time.']);
+  const rest = !quiet && wd === 4 && nOn('open6') && weekendOf(d + 2).s === 'open' ? d + 2 : null;
   if (rest) need.push(['This weekend is open', 'Plan something, or keep it empty on purpose.']);
-  if (d <= t + 1) { const bk = bookList().find(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.b.risk >= 3 && o.b.by <= d); if (bk) need.push(['Book soon: ' + bk.r.title, bk.b.why + '.']); }
-  for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp != null && (p.rsvp === d || p.rsvp - 1 === d)) need.push(['Answer ' + p.title + ' by ' + (p.rsvp === d ? 'tonight' : 'tomorrow'), D.sayDay(p.day, { weekday: 'long' }) + (p.start >= 0 ? ' at ' + hmS(p.start) : '') + '.']);
-  if (d === t && P?.ready && P.paired()) { const n = asksAll().filter(a => a.by !== P.me().id && a.state === 'asked').length; if (n) need.push([(askName() || 'She') + ' asked about ' + (n === 1 ? 'an event' : nw(n) + ' events'), 'Yes, no, or a message.']); }
+  if (!quiet && d <= t + 1) { const bk = bookList().find(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.b.risk >= 3 && o.b.by <= d); if (bk) need.push(['Book soon: ' + bk.r.title, bk.b.why + '.']); }
+  for (const p of Object.values(S.plans)) if (p.src === 'invite' && p.rsvp != null && (p.rsvp === d || (!quiet && p.rsvp - 1 === d))) need.push(['Answer ' + p.title + ' by ' + (p.rsvp === d ? 'tonight' : 'tomorrow'), D.sayDay(p.day, { weekday: 'long' }) + (p.start >= 0 ? ' at ' + hmS(p.start) : '') + '.']);
+  if (!quiet && d === t && P?.ready && P.paired()) { const n = asksAll().filter(a => a.by !== P.me().id && a.state === 'asked').length; if (n) need.push([(askName() || 'She') + ' asked about ' + (n === 1 ? 'an event' : nw(n) + ' events'), 'Yes, no, or a message.']); }
   if (!pl.length && !need.length) return null;   // nothing planned and nothing needs him: no brief
   const x = D.wxDay(S.wx, d), sk = x ? D.skyOf(x.code) : '', wetSky = ['rain', 'drizzle', 'storm', 'snow'].includes(sk), wxw = x ? D.SKYWORD[sk] + ', up to ' + deg(x.hi) + (x.p >= 30 ? ', ' + x.p + '% chance' + (wetSky ? '' : ' of ' + (x.hi <= 1 ? 'snow' : 'rain')) : '') + '.' : '';
   let title, text = [];
@@ -325,7 +332,7 @@ const briefOf = d => {
   else { const [h, x2] = need.shift(); title = h; text.push(x2); }
   for (const [h, x2] of need) text.push(h + '. ' + x2);
   if (wxw) text.push(wxw);
-  return { pri: 2, k: 'b' + d, at: D.msOf(d, briefAt()), title, text: text.join(' '), page: pl.length ? 'outing' : rest ? 'weekend' : wd === 0 && nOn('plan7') && S.checkin.last !== wkKey(d + 1) ? 'checkin' : 'today', ...(rest && !pl.length ? { rest } : {}) };
+  return { pri: 2, k: 'b' + d, at: D.msOf(d, briefAt()), title, text: text.join(' '), page: pl.length ? 'outing' : rest ? 'weekend' : !quiet && wd === 0 && nOn('plan7') && S.checkin.last !== wkKey(d + 1) ? 'checkin' : 'today', ...(rest && !pl.length ? { rest } : {}) };
 };
 // with the brief off, Sunday's and Thursday's come by themselves, late in the afternoon
 const soloOf = d => {
@@ -337,7 +344,7 @@ const soloOf = d => {
 const nudgesOf = () => {
   const t = today(), n = now(), out = [], pz = pauseEnd(), lead = leadMin(); if (pz === Infinity) return [];
   for (let d = t; d < t + 8; d++) {
-    const b = nOn('brief') ? briefOf(d) : soloOf(d); if (b) out.push(b);
+    const b = nOn('brief') ? briefOf(d) : quietDay(d) ? null : soloOf(d); if (b) out.push(b);   // 3.13: a low day or an empty one is quiet: only leaving, and an answer that's due that day (briefOf)
     if (nOn('leave')) for (const p of plansOn(d)) {   // leaving is the one thing that interrupts
       if (p.st?.done || p.maybe || p.gone) continue;
       const lv = leaveAt(p); if (lv != null) out.push({ pri: 1, k: 'ol' + p.id + ':' + lv, at: D.msOf(d, lv - lead), title: 'Leave in ' + lead + ' minutes', text: p.title + (p.start >= 0 ? ', at ' + hmB(p.start) : '') + (lead > 10 ? '. Coats at ' + hmB(lv - 10) + '.' : '. Coats on.'), page: 'outing' });

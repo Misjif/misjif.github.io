@@ -1,14 +1,15 @@
-**Lexington Family Events 3.12: Now has four layouts, your week on one line, and three buttons where you can reach them.**
+**Lexington Family Events 3.13: a low-energy day is a shorter day, an empty day looks empty, and Plan a day starts with her shifts.**
 
-It goes over 3.11, 3.10, 3.9, 3.8.1, 3.8, 3.7, 3.6 or 3.2. Nothing on your phone is cleared.
+It goes over 3.12, 3.11, 3.10, 3.9, 3.8.1, 3.8, 3.7, 3.6 or 3.2. Nothing on your phone is cleared.
 
-- **Your week, on one line.** The next seven days sit on a hill under the pick. Tan is her shift, a white house is her day off. Tap a day, and it opens right there with her hours, the best idea and its buttons.
-- **Four ways to see Now.** The hill, Tidy, One screen or Boxes. Pick one in Settings, Look. Any of them works with any look.
-- **Three buttons, right under Plan it:** Plan a day, Low energy and Empty today. After 5 PM the last one is about tomorrow. They were at the bottom.
-- **Her shift on every day.** A day you'd kept free used to hide it. The week starts with her next days off, in words.
-- **One answer.** The pick at the top and the same day in the week always agree. They could differ before.
-- **"Everything else" is gone.** What it did is still here: day trips, weather risk and the rest are on each day's own page and in Find.
-- **Kids eat free moved to Find,** under Dinner out, on the days it's on.
-- **Later is in order.** A day's own things are in the order they happen.
+- **A shorter day.** Tap Low energy, and Now says how long until you have help, with one easy idea and the rest of the day in a few lines. There's nothing to answer first, and it turns off by itself tomorrow.
+- **More, or less.** One easy outing, Stay in, or Bare minimum. It starts in the middle.
+- **Ideas for home that ask little of you.** About 25, by age, and each says if you'd be sitting or lying down. During the nap, they're for you.
+- **Easy means easy.** An easy outing is close, sitting down, not busy, with nothing to book. Before, it could be a walk 20 minutes away.
+- **A plan you've already made** can stay, or move to another day with one tap.
+- **A text, ready to send.** It opens your phone's share screen with the words in it. Nothing goes until you send it.
+- **Two other ways to do a low day:** one idea at a time, or only a countdown. Pick one in Settings, Look.
+- **An empty day looks empty.** Keep today empty, and Now stops offering things until tomorrow. Reminders rest too, except leaving for something you planned and an answer that's due that day.
+- **Plan a day has the week on top,** with her shifts, and opens on her next day off when nothing fits today. If an idea isn't right, tap Closer, Indoors, Shorter, After the nap, Easier or A day trip.
 
 **To go back to 2.13**, uninstall this app, then install 2.13.2 from its own release. Uninstalling clears what the app saved on your phone, so 2.13 starts fresh.

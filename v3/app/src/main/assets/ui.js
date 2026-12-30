@@ -92,7 +92,7 @@ const U = (() => {
 // are one column in the middle; the tabs are a column at the right edge (app.css, the same query). A tablet keeps its own wide layout ----------
 const SIDEQ = '(orientation: landscape) and (max-height: 540px) and (min-aspect-ratio: 4/3)', sideMQ = typeof matchMedia === 'function' ? matchMedia(SIDEQ) : null, onSide = () => !!sideMQ?.matches;
 // the pages that come in two (U.page([left, right])): their pictures are drawn for the left column, the others' for the one in the middle
-const SPLITS = new Set(['today', 'plan', 'plans', 'outing', 'rate', 'kid', 'her', 'you', 'invite', 'one', 'mysat', 'checkin']);
+const SPLITS = new Set(['today', 'plan', 'plans', 'outing', 'rate', 'kid', 'her', 'you', 'invite', 'mysat', 'checkin']);
 const splitNow = () => !!(S.open || S.idea) || (S.info ? SPLITS.has(S.info) : SPLITS.has(S.tab) && !(S.tab === 'today' && WEB && !P?.paired?.()));   // her app's welcome is one column
 const sideL = () => Math.min(470, Math.round((document.documentElement.clientWidth || 998) * .48)), sideO = () => Math.min(560, (document.documentElement.clientWidth || 998) - 84);
 // a picture in the left column is short enough for the answer and its buttons to fit under it (under: about how tall they are, its bar too,

@@ -16,6 +16,7 @@ const TIPS = [
   { id: 'h-plans3', s: 'today', q: '#view .herp', w: 'web', t: 'What’s planned', x: 'Who’s got it, and how far along it is. “I’ve got this” takes one.' },
   { id: 'n-line', s: 'today', q: '#view ol.th .st', t: 'The rest of it, in order', x: 'Top to bottom is how the day goes. Tap anything for all about it.' },
   { id: 'n-who', s: 'today', q: '#view [data-act=who]', w: 'his', t: 'Who’s going', x: 'All of you, or just you and your little one. What fits changes with it.' },
+  { id: 'n-low1', s: 'today', q: '#view .lowb .bxa', w: 'his', t: 'Ask for help', x: 'The words are ready. It opens your share screen, and nothing goes until you send it.' },   // 3.13
   { id: 'n-bar', s: 'today', q: '#view .b3', w: 'his', t: 'Or something else', x: 'Plan a day picks one for you. Low energy asks less of you, just for today. Empty keeps a day free, on purpose.' },   // 3.12: it was three rows at the foot of the page
   { id: 'n-hill7', s: 'today', q: '#view .hhl', w: 'his', t: 'Your week, on one line', x: 'Tan is her shift, and a white house is her day off. Tap a day, and it opens underneath.' },
   { id: 'n-week', s: 'today', q: '#view [data-act=allweek]', t: 'Everything this week', x: 'All of it, by day, in Find.' },

@@ -183,6 +183,10 @@ html.bigtext .hh.wide.hm { right: var(--e); }
 .bxr > button { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; width: 100%; min-height: 44px; color: var(--soft); } .bxr > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bxr > button:active { opacity: .7; } .bxr > button + button { border-top: 1px solid var(--hair); }
 /* the four, to pick from in Settings */
 .lks.lk4 { grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; } .lk4 span { background: linear-gradient(180deg, var(--pt), var(--pg)); border-radius: 16px; } .lk4 svg { display: block; width: 100%; height: 100%; } .lk4 b { font-size: 13px; line-height: 18px; text-align: center; }
+/* ---------- A LOW DAY, AND AN EMPTY ONE (3.13) ---------- */
+.lowt { margin-top: 16px; } .lowt .a { color: var(--ink); min-height: 0; } .bxi1 { overflow: hidden; } .bxi1 .pcw { position: relative; display: block; height: 150px; margin: -16px -18px 14px; overflow: hidden; } .bxi1 .lh { margin: 2px 0 1px; font: 600 20px/26px InD, sans-serif; } .bxi1 > p:first-of-type { font-size: 13px; line-height: 18px; }
+.bxa { display: flex; align-items: center; gap: 14px; background: var(--lit); box-shadow: var(--litb); } .bxa > div { flex: 1; min-width: 0; } .bxa .ic { width: 24px; height: 24px; flex: none; } .bxa > .ic:last-child { width: 20px; height: 20px; color: var(--mute); } .btn.full { width: 100%; }
+@media (max-width: 380px) { .bxi1 .pcw { height: 120px; } }
 /* ---------- OUR MONTH (3.11) ---------- */
 /* a calendar: work runs as a tan line under its days, days off share a lit panel, a dotted line is a day her schedule isn't out for */
 .mg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 8px; } .mg > i { font: 500 13px/18px In, sans-serif; color: var(--mute); font-style: normal; text-align: center; margin-bottom: 2px; }

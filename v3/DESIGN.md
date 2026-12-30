@@ -35,6 +35,16 @@ be in a box: space, size and the line do the grouping.
 - One answer: the day the top pick is for shows that same pick in the week.
 - Filters don't live on Home. A group of things that don't fit is on that day's own page and in Find.
 
+### A low day, and an empty one (3.13)
+
+- **Nothing to answer first.** One tap and Home is a shorter day. It starts at Stay in, and slides up or down. It ends by itself.
+- **A finish line on top.** How long until help, the nap or bedtime, whichever is the next real relief.
+- **Each idea says what the grown-up does:** lying down or sitting down. One for lying down is safe with a tired adult beside a toddler: nothing small, hot, wet or high, and nothing to eat.
+- **It stops.** No score, no count of low days, no guilt, nothing about screens, and no reminders until tomorrow.
+- **Asking for help is one tap, and never automatic.** The words open the phone's own share screen. They never say why.
+- **How a low day looks is picked in Settings, Look, and nowhere else.** The low day itself never offers a choice of layouts.
+- **An empty day really is empty:** the sky, the shape of the day, and the way back.
+
 ## Type
 Inter for reading, Inter Display (the same letters, drawn for large sizes) for headlines. Six sizes only:
 

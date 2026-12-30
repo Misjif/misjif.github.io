@@ -84,6 +84,7 @@ const OPTS = [
 
   { id: 'look', pg: 'look', h: 'Dark, light or phone colors', p: '', t: 'seg', v: () => LOOKS.find(x => x[0] === lookNow())[1], f: 'theme color colour night bright mode wallpaper green' },
   { id: 'homes', pg: 'look', n: '3.12', h: 'Home', p: 'What’s under the pick on Now', t: 'seg', v: () => HSTYLES.find(([k]) => k === homeKind())[1], f: 'layout style week hill tidy one screen boxes list now arrange look different', w: 'his' },
+  { id: 'lowstyle', pg: 'look', n: '3.13', h: 'A low-energy day', p: 'What Now turns into, just for that day', t: 'seg', v: () => LOWSTYLES.find(([k]) => k === lowStyle())[1], f: 'low energy tired easy day shorter day one at a time countdown rest', w: 'his' },
   { id: 'time', pg: 'look', h: 'Time', p: '', t: 'seg', v: () => (clockMode() === 'auto' ? 'Like the phone' : clockMode() + '-hour'), f: 'clock 12 24 hour military am pm' },
   { id: 'unit', pg: 'look', h: 'Temperature', p: '', t: 'seg', v: () => (S.prefs.unit === 'C' ? '°C' : '°F'), f: 'degrees fahrenheit celsius weather f c' },
   { id: 'still', pg: 'look', n: '3.1', h: 'The sky moves', p: 'Clouds drift and rain falls, on Home', t: 'sw', get: () => S.prefs.still !== true, set: on => { if (on) delete S.prefs.still; else S.prefs.still = true; calmSky(); }, f: 'animation motion still moving clouds dizzy' },
@@ -279,7 +280,7 @@ const notifView = () => {
 PANELS.quiet = () => U.hd('Quiet hours') + duoSlide('quiet') + '<p class="s" style="margin-top:12px">What would have come then waits in the app. A brief set inside them comes when they end.</p><div class="foot">' + (S.prefs.quiet ? U.btn('Back to 9 to 8', 'quietauto') : '') + U.gold('Done', 'pnlx', null, { i: 'check' }) + '</div>';
 
 // ---------- LOOK: three real pictures of Home to pick from ----------
-const lookView = () => U.plain('Look', '<div class="in opt" data-opt="look" id="looks"><div class="lks" role="group" aria-label="Look">' + LOOKS.map(([k, w]) => '<button class="' + (lookNow() === k ? 'on' : '') + '" aria-pressed="' + (lookNow() === k) + '"' + U.act('look', { k }) + '><span><img src="looks/' + k + '.webp" alt=""></span><b>' + (lookNow() === k ? ic('check') : '') + esc(w) + '</b></button>').join('') + '</div></div>' + homesPick() +
+const lookView = () => U.plain('Look', '<div class="in opt" data-opt="look" id="looks"><div class="lks" role="group" aria-label="Look">' + LOOKS.map(([k, w]) => '<button class="' + (lookNow() === k ? 'on' : '') + '" aria-pressed="' + (lookNow() === k) + '"' + U.act('look', { k }) + '><span><img src="looks/' + k + '.webp" alt=""></span><b>' + (lookNow() === k ? ic('check') : '') + esc(w) + '</b></button>').join('') + '</div></div>' + homesPick() + (WEB ? '' : '<div class="in">' + lowPick() + '</div>') +
   '<div class="in" style="margin-top:34px"><div class="opt" data-opt="time"><p class="lab">Time</p>' + U.seg(CLOCKS.map(([k, n]) => [k, k === 'auto' ? 'Like the phone' : n, k === 'auto' ? (phone24() ? '17:10' : '5:10 PM') : k === '24' ? '17:10' : '5:10 PM']), clockMode(), 'clock', { key: 'k', tall: true, label: 'Time' }) + '</div><div class="opt" data-opt="unit" style="margin-top:24px"><p class="lab">Temperature</p>' + U.seg([['F', '°F'], ['C', '°C']], S.prefs.unit === 'C' ? 'C' : 'F', 'unit', { key: 'u', label: 'Temperature' }) + '</div></div>' +
   '<div class="in" style="margin-top:32px">' + optRow('still') + (WEB ? '<p class="s" style="margin-top:24px">The big clock on your Lock Screen is the iPhone’s own: press and hold the Lock Screen, then Customize.</p>' : '<div style="height:16px"></div>' + U.rows([optThere(OPT.get('wall')) ? '<div class="opt" data-opt="wall">' + U.row('Farm sky wallpaper', 'For your lock screen', { act: 'wallset', pic: '<img class="pt" src="sky/dusk-cloudy.webp" alt="" style="--x:50%;--y:78%;--z:1.1">' }) + '</div>' : '', optRow('wfence'), optRow('wfenceHome'), optRow('lockclock'), optRow('dreamset'), optRow('dream')])) + '</div>', { say: 'Everywhere the app shows' + (WEB ? '.' : ', and on the widget.') });
 const calmSky = () => document.documentElement.classList.toggle('calm', S.prefs.still === true);
@@ -294,6 +295,15 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.13', d: '2026-12-29', say: 'A low-energy day is a shorter day now, an empty day looks empty, and Plan a day starts with her days off.', L: [   // asked for 29 Dec: "improve on it and what it does", and "just make them better"
+    { t: 'A shorter day', s: 'Tap Low energy, and Now says how long until you have help, with one easy idea and the rest of the day in a few lines. It’s off again tomorrow.', go: { h: 'today', at: '#view .b3 [data-act=oneone]' } },
+    { t: 'Ideas for home that ask little of you', s: 'About 25, by age. Each one says if you’d be sitting or lying down.', go: { h: 'today', at: '#view .b3 [data-act=oneone]' } },
+    { t: 'More, or less', s: 'One easy outing, Stay in, or Bare minimum. A plan you’ve made can stay, or move to another day with one tap.' },
+    { t: 'A text, ready to send', s: 'Asking for help is one tap. It opens your share screen, and nothing goes until you send it.' },
+    { t: 'Two other ways to do it', s: 'One idea at a time, or only a countdown. Pick it in Settings, Look.', go: { h: 'look', at: '#lowstyle' } },
+    { t: 'An empty day looks empty', s: 'Keep today empty, and Now stops offering things until tomorrow. So do the reminders.' },
+    { t: 'Plan a day, with her shifts', s: 'The week’s on top, and it opens on her next day off. Not quite right? Tap Closer, Indoors, Shorter or After the nap.', go: { h: 'today', at: '#view [data-act=mysat]' } },
+  ] },
   { v: '3.12', d: '2026-12-29', say: 'Now has four looks, your week on one line, and three buttons where you can reach them.', L: [   // asked for 29 Dec: "Go with your pick, and implement the other three you drew as well"
     { pic: 'family', h: 'Your week, on one line', p: 'Her shifts, her days off and what you kept free, at a glance. Tap a day, and it opens underneath.', go: 'today', at: '#view .hhl', w: 'his' },
     { pic: 'make', h: 'Four ways to see Now', p: 'The hill, Tidy, One screen or Boxes. Pick one in Look; it goes with any of the colors.', go: 'look', at: '#homes', w: 'his' },
