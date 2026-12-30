@@ -28,10 +28,10 @@ const HOMEIDEAS = [
   ['cushions', 'Couch cushions on the floor', 'All of them, flat. You’re the hill they crawl over.', 'lying', 'moving', 12, 48, 'day'],
   ['call', 'Call somebody who loves them', 'On speaker. Ten minutes go by themselves.', 'sitting', 'family', 9, 72],
   ['laundry', 'The clean laundry', 'They pull it all out. Nobody’s folding today.', 'lying', 'shop', 12, 36],
-  ['peekaboo', 'Peekaboo with a blanket', 'You’re already under it.', 'lying', 'party', 12, 30],
+  ['peekaboo', 'Peekaboo with a blanket', 'You’re already under it.', 'lying', 'family', 12, 30],
   ['tent', 'A blanket over the coffee table', 'It’s a tent. You’re the one camping in it.', 'lying', 'trip', 18, 72],
   ['patient', 'You’re the patient', 'Lie still. The doctor will see you now.', 'lying', 'make', 24, 72],
-  ['parade', 'A parade of soft toys', 'They bring them one at a time, and you say hello to each.', 'lying', 'horse', 12, 60],
+  ['parade', 'A parade of soft toys', 'They bring them one at a time, and you say hello to each.', 'lying', 'party', 12, 60],
   ['blocks', 'Big soft blocks', 'You stack them, they knock them down. That’s the whole game.', 'sitting', 'play', 9, 36],
   ['box', 'An empty cardboard box', 'In, out, in, out.', 'sitting', 'train', 12, 60, 'day'],
   ['ball', 'Roll a big soft ball', 'Back and forth, legs out on the floor.', 'sitting', 'moving', 9, 48],
@@ -130,10 +130,10 @@ const lowIdeas = d => {
 };
 // only how long: the day as a dial, closed around what's left until help
 const lowCount = (d, w) => {
-  const t = today(), c = clock(), h = helpAt(), bed = BED(), [n0, n1] = little() ? NAP(t) : [0, 0], to = h ?? (c < bed ? bed : null), g = groundOf(t), dk = sunSet(t);
+  const t = today(), c = clock(), h = helpAt(), bed = BED(), [n0, n1] = little() ? NAP(t) : [0, 0], nap = h == null && c < n0, to = h ?? (nap ? n0 : c < bed ? bed : null), g = groundOf(t), dk = sunSet(t);
   const inner = Df => { const g0 = skyGeo(Df + 60, Df + 59); return '<img src="sky/' + skyFile(w.phase, w.kind) + '.webp" alt="" style="left:' + f1(g0.x - 30) + 'px;top:' + f1(g0.y + 6) + 'px;width:' + f1(g0.w) + 'px;height:' + f1(g0.h) + 'px">'; };
-  const say = to == null ? 'Tomorrow starts fresh.' : c < n0 ? 'The nap’s in ' + durSay(n0 - c) + '.' : c < n1 ? 'They’re asleep. You can rest, too.' : h != null ? 'Then it isn’t all on you.' : 'Nearly there.';
-  return [dial({ inner, at: c, S: g.S, dark: dk, big: esc(to == null ? 'Done' : durNum(to - c)), small: esc(to == null ? 'for today' : 'until ' + (h != null ? theirNm() + '’s home' : 'bedtime')) }) + '<div class="in" style="text-align:center;margin-top:6px"><div class="big">' + (to == null ? 'That’s the day' : 'You’re doing fine') + '</div><p class="say" style="margin-top:4px">' + esc(say) + '</p></div>',
+  const say = to == null ? 'Tomorrow starts fresh.' : nap ? (atHome() ? theirNm() + '’s ' + (dayOff(t) ? 'off' : 'home') + ', so it isn’t all on you.' : 'Then you can rest, too.') : c < n0 ? 'The nap’s in ' + durSay(n0 - c) + '.' : c < n1 ? 'They’re asleep. You can rest, too.' : h != null ? 'Then it isn’t all on you.' : 'Nearly there.';
+  return [dial({ inner, at: c, S: g.S, dark: dk, big: esc(to == null ? 'Done' : durNum(to - c)), small: esc(to == null ? 'for today' : 'until ' + (h != null ? theirNm() + '’s home' : nap ? 'the nap' : 'bedtime')) }) + '<div class="in" style="text-align:center;margin-top:6px"><div class="big">' + (to == null ? 'That’s the day' : 'You’re doing fine') + '</div><p class="say" style="margin-top:4px">' + esc(say) + '</p></div>',
     (d.ask ? homeCard(d) : to == null ? '' : '<div class="in" style="margin-top:22px">' + U.btn('Give me one easy idea', 'lowidea', null, { i: 'sparkle', c: 'full' }) + '</div>') + lowPlanCard() + (to == null ? '' : askRow('in'))];
 };
 const lowView = sky => {

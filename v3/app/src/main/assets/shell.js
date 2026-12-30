@@ -195,7 +195,7 @@ const ACTS = {
   oplan: b => { const d = +b.dataset.d, pick = planMyDay(d, 'ok', []); S.oplan = pick ? { ...pick, day: d, skip: [] } : { none: true, day: d, skip: [] }; repaint(); },
   oomore: () => { const o = S.oplan; if (!o) return; const skip = [...(o.skip ?? []), o.key].filter(Boolean), pick = planMyDay(o.day, 'ok', skip); S.oplan = pick ? { ...pick, day: o.day, skip } : { none: true, day: o.day, skip }; repaint(); },
   oook: () => { const o = S.oplan; if (!o || o.none) return; addPlan(pickPlan(o)); S.oplan = null; toast('Planned for ' + inDay(o.day)); paint(); },
-  ofree: b => { const d = +b.dataset.d; S.off[d] = { at: now() }; saveOff(); S.oplan = null; toast((d === today() ? 'Today’s' : D.sayDay(d, { weekday: 'long' }) + '’s') + ' kept free, on purpose', 'Undo', () => ACTS.ounfree({ dataset: { d: String(d) } })); paint(); },
+  ofree: b => { const d = +b.dataset.d; S.off[d] = { at: now() }; saveOff(); S.oplan = null; if (d === today() && S.tab === 'today' && !S.info && !plansOn(d).length) { paint(); scrollTo(0, 0); return; } toast((d === today() ? 'Today’s' : D.sayDay(d, { weekday: 'long' }) + '’s') + ' kept free, on purpose', 'Undo', () => ACTS.ounfree({ dataset: { d: String(d) } })); paint(); },
   ounfree: b => { const d = +b.dataset.d; delete S.off[d]; if (S.rest[d] || S.rest[d - 1]) { delete S.rest[D.partsOf(d).weekday === 0 ? d - 1 : d]; savePlans(); } saveOff(); paint(); },
   rtap: b => { if (!S.rate) return; S.rate.note = $('#rnote')?.value ?? S.rate.note; const k = b.dataset.k, v = S.rate.taps?.[k] ?? 0; S.rate.taps = { ...S.rate.taps, [k]: v === 0 ? 1 : v === 1 ? -1 : 0 }; paintSheet(); },
   ratex: b => { ACTS.rateno(b); closeSheet(); }, oplanx: () => { S.oplan = null; repaint(); },
