@@ -27,6 +27,14 @@ be in a box: space, size and the line do the grouping.
 - **Our week stays seven days in the same layout.** Farther out is Our month (month.js), the other side of the same tab, by the button with
   its name on it. Its three looks (calendar, hills, days off) show the same days and the same facts, and it opens the way it was left.
 
+### Home, four ways (3.12)
+
+- Home answers one question: what now? The sky, its line and one pick are the same in all four; only what's under them changes. The week on a hill is the default, then Tidy (a list), One screen (nothing to scroll) and Boxes. The choice is in Settings, Look, beside the colors, and the two never depend on each other.
+- One bar of three sits right under Plan it: Plan a day, Low energy, Empty today (tomorrow after 5 PM). They're the other answers to "what now?", so they never move down the page.
+- In every layout her shift comes first on a day, whatever else it holds, and a day after her last known shift says "not out yet".
+- One answer: the day the top pick is for shows that same pick in the week.
+- Filters don't live on Home. A group of things that don't fit is on that day's own page and in Find.
+
 ## Type
 Inter for reading, Inter Display (the same letters, drawn for large sizes) for headlines. Six sizes only:
 

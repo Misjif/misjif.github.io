@@ -88,7 +88,7 @@ const laterList = L => { const s = laterNote(L); return L.length ? U.head('Later
 
 // ---------- ONE SCREEN: more sky, then the next few things in the order they happen ----------
 // how tall its sky is: what the rest leaves over, on this phone, with its text size. A small phone gets two things and less sky
-const oneFits = () => { const z = textZoom(), room = innerHeight - 366 * Math.min(1.25, z) - 60; return room - 3 * 84 * z >= 236 ? { n: 3, H: Math.min(440, Math.round(room - 3 * 84 * z)) } : { n: 2, H: Math.max(232, Math.min(330, Math.round(room - 2 * 84 * z))) }; };
+const oneFits = () => { const z = textZoom(), room = innerHeight - 374 * Math.min(1.25, z) - 60; return room - 3 * 84 * z >= 236 ? { n: 3, H: Math.min(440, Math.round(room - 3 * 84 * z)) } : { n: 2, H: Math.max(232, Math.min(330, Math.round(room - 2 * 84 * z))) }; };
 const lineStop = (dl, ev) => dl.L.find(s => s.open?.[0] === 'open' && s.open[1].id === ev.r.id) ?? evStop(ev.r, { v: ev.v });   // as the day's line says it: a light show is from the car
 const oneLead = (L, i, who) => {
   const o = L[i], v = visitOfPick(o), t = today(), n = oneFits().n, c = clock(), [k, a] = leaveSay(v), her = o.day === t ? '' : herDay(o.day)?.w ?? '', R = [];
@@ -99,7 +99,7 @@ const oneLead = (L, i, who) => {
   const dl = dayLine(t, who, new Set(S.htop?.day === t ? [S.htop.key] : []), 1), ev = dl.evs[0]; if (ev) { const s = lineStop(dl, ev); more.push({ ...s, at: t * 1440 + Math.max(0, ev.r.start), t: c >= 1020 ? 'Tonight' : 'Today', t2: ev.r.start < 0 ? 'any time' : hm0(ev.r.start), r: '' }); }
   if (ev && c >= 1020 && more.length > n - 1) more.unshift(more.pop());   // in the evening, tonight is the next thing
   R.push(...more.slice(0, n - 1)); R.sort((a1, b1) => a1.at - b1.at); R.at(-1).c = ((R.at(-1).c ?? '') + ' end').trim();
-  return '<div class="ones">' + U.line(R, 'margin-top:12px') + '</div><div class="in" id="pkb" style="margin-top:20px"><div class="hrow">' + pickBtns(L, i, v, o.day === t ? 'Plan it' : 'Plan ' + (o.day === t + 1 ? 'tomorrow' : wdLong(o.day))) + '</div></div>';
+  return '<div class="ones">' + U.line(R, 'margin-top:12px') + '</div><div class="in" id="pkb" style="margin-top:28px"><div class="hrow">' + pickBtns(L, i, v, o.day === t ? 'Plan it' : 'Plan ' + (o.day === t + 1 ? 'tomorrow' : wdLong(o.day))) + '</div></div>';
 };
 const oneMore = () => '<div class="in" style="margin-top:8px;text-align:center"><button class="btn sm no hm1"' + U.act('hmore') + ' aria-expanded="' + S.hmore + '"><span>' + (S.hmore ? 'Fold the week' : 'The rest of the week') + '</span>' + ic(S.hmore ? 'up' : 'down') + '</button></div>';
 
