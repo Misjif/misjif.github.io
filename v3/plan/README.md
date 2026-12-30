@@ -1,6 +1,6 @@
 # The 3.0 plan: what's next, and how to build all of it
 
-Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Parts 1 to 7, 10 and 11 are built and released** (3.1 to 3.9), 3.10 is a polish of all of it, 3.11 added Our month, and 3.12 gave Home four layouts; the icon and the opening animation wait on him, and so does most of part 8. The newest version is [family-events-v3.12](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.12) (29 Dec 2026; 3.9 opened and ran fine on his phone). What's still to do, in one list: [What's left](#whats-left).
+Every plan, picture and mockup for Lexington Family Events since 3.0 was first talked about, in one place, with steps for building each part. **Parts 1 to 7, 10 and 11 are built and released** (3.1 to 3.9), 3.10 is a polish of all of it, 3.11 added Our month, 3.12 gave Home four layouts, and 3.13 made the low-energy day a shorter day; the icon and the opening animation wait on him, and so does most of part 8. The newest version is [family-events-v3.13](https://github.com/Misjif/misjif.github.io/releases/tag/family-events-v3.13) (29 Dec 2026; 3.9 opened and ran fine on his phone). What's still to do, in one list: [What's left](#whats-left).
 
 The owner asked for this on 25 December 2026, 22:19: "Save all of this, every talked about plan, photo, mockup, etc. to the 3.0 plan on GitHub with a very detailed action plan on how to implement all of it."
 
@@ -178,9 +178,25 @@ The rules it goes by are in [`../DESIGN.md`](../DESIGN.md#her-work-days-and-days
 
 The rules it goes by are in [`../DESIGN.md`](../DESIGN.md#home-four-ways-312).
 
+### 3.13: a low-energy day, an empty day, Plan a day (released 29 Dec 2026, 10:04 PM (804 passed, 0 failed, 2 skipped))
+
+- [x] One tap and Home is a shorter day, with a finish line; nothing to answer first; off by itself tomorrow
+- [x] One easy outing, Stay in, Bare minimum
+- [x] About 25 ideas for home, by age, each saying if you'd be lying or sitting down; three for you during the nap
+- [x] Easy counts the drive, the activity, the crowd and booking
+- [x] A plan already made: keep it, or move it with one tap
+- [x] A text for her, in the phone's own share screen; the app sends nothing
+- [x] One at a time and A countdown, picked in Settings, Look
+- [x] An empty day looks empty, and reminders rest (leaving and an answer due that day still come)
+- [x] Plan a day: the week on top, her next day off first when nothing fits today, and Change one thing
+
+- [ ] Paintings for the ideas at home: they use the ones the app has, so some don't match (a Ferris wheel over soft toys)
+
+The rules it goes by are in [`../DESIGN.md`](../DESIGN.md#a-low-day-and-an-empty-one-313).
+
 ### What's left
 
-Checked against the code on 28 Dec 2026, after 3.9 (3.10 to 3.12 changed nothing in this list). **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
+Checked against the code on 28 Dec 2026, after 3.9 (3.10 to 3.13 changed nothing in this list). **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
 
 **His to decide or do** (nothing below waits for these, except where it says so):
 - The parking picks for 17 venues in [`../tools/park/picks.md`](../tools/park/picks.md), and two numbers: how many minutes of walking free parking is worth (5 assumed) and the longest walk with the little one (10 assumed). Both are `PARKASK` in `tix.js`.
@@ -212,7 +228,7 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 - **A part can move up** if he'd rather have it first. The one real tie: the widget's page (W9) needs the option list (S1), and holding the nap (S12) is best with the new Settings.
 - **If a release grows past 10 changes, or drags, split it.** Good places: 3.1 without finding and holding (S10, S12), which then come as 3.1.1; 3.2 with only the hill, the shutter and the alarm (W1 to W4), the line and the dial as 3.2.1.
 - **A bug on his phone goes first,** as its own small release, whatever is under way.
-- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, 3.10 76, 3.11 78, 3.12 80, so **the next is 82**. (The app compares versions by number, so 3.10 comes after 3.9: `verN` in `options.js`.) The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
+- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, 3.10 76, 3.11 78, 3.12 80, 3.13 82, so **the next is 84**. (The app compares versions by number, so 3.10 comes after 3.9: `verN` in `options.js`.) The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
 
 ## What waits on the owner
 
