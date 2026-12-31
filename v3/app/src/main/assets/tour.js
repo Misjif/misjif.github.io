@@ -47,7 +47,7 @@ const TIPS = [
   { id: 'l-next', s: 'plans', q: '#view .big', t: 'What’s next', x: 'When to leave, and what’s still to pack or book.' },
   { id: 'l-rsvp3', s: 'plans', q: '#view .rsvp', w: 'his', t: 'Going, Maybe, Not going', x: 'One tap on any plan. Not going takes it off your calendar and keeps the tickets. Undo, or Going, brings it back.' },   // 3.7
   { id: 'l-edit', s: 'plans', q: '#view [data-act=pedit]', w: 'his', t: 'Change them', x: 'Get ready, or move one to another day. Your calendar follows.' },
-  { id: 'l-add', s: 'plans', q: '#view [data-act=planadd]', w: 'his', t: 'Add your own', x: 'Anything, on any day, at any time. An invitation or a link works, too.' },
+  { id: 'l-add', s: 'plans', q: '#view [data-act=planadd]', w: 'his', t: 'Add your own', x: 'An invitation, a link, or something you type.' },
   // an event
   { id: 'v-say', s: 'event', q: '#panel .say', t: 'The answer first', x: 'When it is, if it fits, and the one thing to know. Green works, coral needs a second look.' },
   { id: 'v-two', s: 'event', q: '#panel .two', t: 'Getting in, and getting there', x: 'How you get in on the left, directions on the right. Every page has them here.' },

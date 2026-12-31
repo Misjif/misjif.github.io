@@ -60,13 +60,13 @@ const decPlan = (o, maybe) => {
 };
 const DECIDE_ACTS = {
   decide: b => openDecide(+b.dataset.d, +b.dataset.a, +b.dataset.e),
-  decpick: b => { const o = decTwo()[+b.dataset.i]; if (!o) return; const np = decPlan(o); closeSheet(); toast('Planned: ' + np.title, 'Undo', () => planBack(np.id)); },
-  decany: () => { const L = decTwo(); if (!L.length) return; const o = L[L.length > 1 && Math.random() < .5 ? 1 : 0], np = decPlan(o); closeSheet(); toast('The app picked ' + np.title, 'Undo', () => planBack(np.id)); },
+  decpick: b => { const o = decTwo()[+b.dataset.i]; if (!o) return; const np = decPlan(o); closeSheet(); toast('Planned: ' + np.title); },
+  decany: () => { const L = decTwo(); if (!L.length) return; const o = L[L.length > 1 && Math.random() < .5 ? 1 : 0], np = decPlan(o); closeSheet(); toast('The app picked ' + np.title); },
   decmore: () => { if (!S.dec) return; S.dec.skip = [...S.dec.skip, ...decTwo().map(o => o.key)]; paintSheet(); PANEL.scrollTop = 0; },
   decback: () => { if (!S.dec) return; S.dec.skip = []; paintSheet(); },
   decask: () => { const o = decTwo().find(x => x.r); if (o) ACTS.ask({ dataset: { id: o.r.id } }); },
-  decpencil: () => { const o = decTwo()[0]; if (!o) return; const np = decPlan(o, true); closeSheet(); toast('Penciled in: ' + np.title + ', a maybe', 'Undo', () => planBack(np.id)); },
-  move: b => { const pl = S.plans[b.dataset.p], r = find(b.dataset.id); if (!pl || !r) return; const np = planOfEvent(r), was = pl.ref, back0 = swapUndo(pl, np.id), back = () => { if (S.open === r.id) S.open = was; back0(); }; swapPlan(pl, np, { conf: pl.conf }); S.open = r.id; toast('Moved to ' + inDay(r.day) + (P?.ready && P.paired() ? '. ' + cap(askName() ? askName() + '’s' : 'her') + ' app has it' : ''), 'Undo', back); paint(); },
+  decpencil: () => { const o = decTwo()[0]; if (!o) return; const np = decPlan(o, true); closeSheet(); toast('Penciled in: ' + np.title + ', a maybe'); },
+  move: b => { const pl = S.plans[b.dataset.p], r = find(b.dataset.id); if (!pl || !r) return; const np = planOfEvent(r); swapPlan(pl, np, { conf: pl.conf }); S.open = r.id; toast('Moved to ' + inDay(r.day) + (P?.ready && P.paired() ? '. ' + cap(askName() ? askName() + '’s' : 'her') + ' app has it' : '')); paint(); },
   decrest: () => { const d = S.dec?.day; if (d == null) return; S.off[d] = 1; store.set('off', S.off); closeSheet(); toast('Kept free, on purpose'); },
 };
 

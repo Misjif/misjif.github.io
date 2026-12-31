@@ -542,7 +542,7 @@ const parkPick0 = x => {
 // paint): whatever goes wrong in working out parking is written down, and the screen draws without parking
 const parkPickOf = x => { try { return parkPick0(x); } catch (e) { try { BOOT?.fail?.('parking', e); } catch { } let v = {}; try { v = venueOf(x); } catch { } return { v, st: 'err', pick: null, L: [], sure: '', free: [], paid: [], unk: [] }; } };
 const accessOf = x => {
-  if (WEB || isCar(x) || x.pl?.home) return { lot: null, sure: '', park: 0, walk: 0, back: 0, extra: 0 };
+  if (WEB || isCar(x)) return { lot: null, sure: '', park: 0, walk: 0, back: 0, extra: 0 };
   const pl = x.pl ?? null, lot = pl?.lot ?? null;
   if (lot) { const v = lot.walk == null && lot.at ? venueOf(x) : null, walk = lot.walk ?? (v?.at ? walkMin(distM(v.at, lot.at), little()) : 1), park = lot.park ?? 2; return { lot, sure: lot.sure || 'you', park, walk, back: walk, extra: Math.max(0, park + walk - 3) }; }
   const c = parkPickOf(x), p = c.pick; if (!p) return { lot: null, sure: '', park: 0, walk: 0, back: 0, extra: 0, c };

@@ -223,7 +223,6 @@ const planStopsOf = (plan, k, id, e) => {
 const planRowsOf = plan => {
   const own = plan.own, mineIt = own && mine(plan), nm = askName() || herName(), tx = TIXON ? tixOf(plan.id).length : 0, need = TIXON && tixNeed(plan);
   return '<div class="in" style="margin-top:44px">' + U.rows([
-    offOk(plan) ? U.row('Change the time', esc(whenSaid(plan)), { act: 'retime', d: { p: plan.id }, r: 'clock' }) : '',   // 3.15
     U.row(own ? esc(ownWord(plan)) : 'Who’s got this one?', own ? (mineIt ? 'So ' + esc(nm || 'the other of you') + ' can let it go' : 'You can let this one go') : 'So the other can let it go', { r: own && !mineIt ? '' : U.sm(own ? 'Hand it back' : 'I’ve got it', 'claim', { p: plan.id }) }),
     TIXON ? U.row(tx ? esc(cap(tixCount(tixOf(plan.id)).replace(/^\d+/, q => nw(+q)))) + ' saved' : 'Tickets or a booking', tx ? 'Ready to show at the door' : need ? 'None saved yet. A photo of them works' : 'Nothing needed. You can save one anyway', { act: 'tix', d: { p: plan.id } }) : '',
     locAsk()]) + '</div>';
