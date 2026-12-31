@@ -60,7 +60,7 @@ const widgetStops = d => {
   const L = [], kid = little(), [n0, n1] = NAP(d), T = m => D.msOf(d, Math.max(0, Math.min(1439, m))), put = (m, u, i, h, p, o = {}) => L.push({ t: T(m), u: T(u), i, h, ...(p ? { p } : {}), ...o }), pls = plansOn(d).filter(p => !p.maybe && !p.st?.done), w = isWork(d) ? winOf(d) : null, sh = S.cal?.work?.[d], set = sunSet(d);
   if (w && !WEB) { const a = sh?.s ?? 420, e = sh?.e ?? w[0]; put(a, w[0], 'brief', (herName() || 'She') + ' works ' + (a <= 0 && e >= 1380 ? 'all day' : hmB(a) + ' to ' + hmB(e)), kid ? 'So it’s you and ' + kidOr() + '.' : 'Home at ' + hmB(w[0]) + '.', { k: 'work', n: 'week' }); }
   pls.forEach((pl, i) => {
-    const o = srcOf(pl), nm = nameShort(pl.title), ic1 = o.r ? icOf(o.r) : o.p ? o.p.cat?.icon ?? 'pin' : pl.src === 'invite' ? 'balloon' : 'calendar', g = { g: pl.id }, left = packLeft(pl);
+    const o = srcOf(pl), nm = nameShort(pl.title), ic1 = o.r ? icOf(o.r) : o.p ? o.p.cat?.icon ?? 'pin' : ownPl(pl) ? icOfPlan(pl) : pl.src === 'invite' ? 'balloon' : 'calendar', g = { g: pl.id }, left = packLeft(pl);
     if (pl.start < 0) { put(1, 1200, ic1, nm, 'Any time.', { any: 1, k: 'ink', ...g }); return; }
     const lv = leaveAt(pl), by = thereBy(pl), end = endOf(pl), hm = Math.ceil((end + driveOf(pl)) / 5) * 5, nx = pls.slice(i + 1).map(leaveAt).find(x => x != null);
     if (!pl.gone) put(lv, Math.max(by, lv + 5), 'car', 'Leave home', [coldFor(pl) ? 'Take coats.' : '', left ? cap(nw(left)) + ' to pack.' : ''].find(Boolean) ?? '', { c: 1, ...g });

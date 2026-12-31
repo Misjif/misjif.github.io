@@ -295,6 +295,13 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.15', d: '2026-12-31', say: 'Plan anything, on any day, at any time, and change the time whenever you like.', L: [   // asked for 31 Dec: "add any plan I want to any day at any time I want", "I want to be able to adjust times on the fly!"
+    { pic: 'family', h: 'Tap a plan’s time to change it', p: 'Drag either end, tap 15 minutes earlier or later, or pick another day. Undo puts it back.', go: 'aplan', at: '#panel [data-act=retime]', no: 'once something’s planned', w: 'his' },
+    { pic: 'make', h: 'Add a plan, any day', p: 'Type anything, pick the day and the time. It’s on Now, on every day of Our week and Our month, and at the top of Plans.', go: 'plans', at: '#view [data-act=planadd]', w: 'his' },
+    { pic: 'nature', h: 'It says what a time means', p: 'When you’d leave, when you’re home, and what’s in the way: the nap, her shift, your calendar. It never stops you.', w: 'his' },
+    { pic: 'storytime', h: 'Another time, before you plan it', p: 'The arrow beside Plan it has it, with the times the app would pick.', go: 'event', at: '#panel [data-act=planhow]', w: 'his' },
+    { pic: 'museum', h: 'Undo, after every plan', p: 'However you planned it, or swapped it.', w: 'his' },
+  ] },
   { v: '3.14', d: '2026-12-31', say: 'Four repairs. This page was blank in 3.13, so what came in it is right below.', L: [   // asked for 31 Dec: "Ok sounds great go ahead", to the four repairs
     { pic: 'nature', h: 'The big map has its buttons back', p: 'The close button, and the card for the pin you tap. They were hidden under the map.', go: 'explore', at: '#fseg', w: 'his' },
     { pic: 'family', h: 'One count for the week', p: 'Now, Plans and Find say the same number, with each thing counted once.', go: 'today', at: '#view [data-act=allweek]' },
