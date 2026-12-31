@@ -194,9 +194,16 @@ The rules it goes by are in [`../DESIGN.md`](../DESIGN.md#home-four-ways-312).
 
 The rules it goes by are in [`../DESIGN.md`](../DESIGN.md#a-low-day-and-an-empty-one-313).
 
+### 3.14: four repairs (released 31 Dec 2026, 1:31 PM (813 passed, 0 failed, 2 skipped; one check that looked before a slow first start had drawn was rerun))
+
+- [x] What's new shows its words
+- [x] The big map's buttons and card are over the map
+- [x] One count for the week, each thing once
+- [x] A closed place plans its next open day
+
 ### What's left
 
-Checked against the code on 28 Dec 2026, after 3.9 (3.10 to 3.13 changed nothing in this list). **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
+Checked against the code on 28 Dec 2026, after 3.9 (3.10 to 3.14 changed nothing in this list). **The step lists inside parts 3 to 7 and 10 weren't ticked one by one** when they were built (3.6 and 3.7): read those lists as how each part was meant to be built, not as what's missing. What's missing is here.
 
 **His to decide or do** (nothing below waits for these, except where it says so):
 - The parking picks for 17 venues in [`../tools/park/picks.md`](../tools/park/picks.md), and two numbers: how many minutes of walking free parking is worth (5 assumed) and the longest walk with the little one (10 assumed). Both are `PARKASK` in `tix.js`.
@@ -228,7 +235,7 @@ Her iPhone app on 3.x, the two phones together, paintings, any town. Each waits 
 - **A part can move up** if he'd rather have it first. The one real tie: the widget's page (W9) needs the option list (S1), and holding the nap (S12) is best with the new Settings.
 - **If a release grows past 10 changes, or drags, split it.** Good places: 3.1 without finding and holding (S10, S12), which then come as 3.1.1; 3.2 with only the hill, the shutter and the alarm (W1 to W4), the line and the dial as 3.2.1.
 - **A bug on his phone goes first,** as its own small release, whatever is under way.
-- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, 3.10 76, 3.11 78, 3.12 80, 3.13 82, so **the next is 84**. (The app compares versions by number, so 3.10 comes after 3.9: `verN` in `options.js`.) The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
+- **Version codes:** each release takes two (the second was for the way back to 2.13.2, which ended with 3.7; keep counting by two). 3.6 is 66, 3.7 68, 3.8 70, 3.8.1 72 (never posted), 3.9 74, 3.10 76, 3.11 78, 3.12 80, 3.13 82, 3.14 to 3.14 by one: 83 on, so **the next is 84**. (The app compares versions by number, so 3.10 comes after 3.9: `verN` in `options.js`.) The version is in `app/build.gradle.kts`, `res/values/strings.xml`, the test's `p1` part and `test/release.mjs`, `test/notes.md`, What's new (`NEWS` in `options.js`) and the stand-in phone's `fake.mjs`.
 
 ## What waits on the owner
 
