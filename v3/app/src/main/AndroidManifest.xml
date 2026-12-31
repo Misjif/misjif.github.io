@@ -127,6 +127,13 @@
                 <data android:mimeType="image/*" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
+            <!-- 3.16: several at once, one for each of you -->
+            <intent-filter android:label="@string/share_ticket">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
             <!-- 3.5: a Family Events link (an invitation, a shared event) opens here instead of the browser: the event is in the link, after the #.
                  Android checks the site's /.well-known/assetlinks.json names this app; he can turn it off in the app's own Android settings
                  (Open by default). Only the shared-event pages: her app on the same site still opens in the browser -->

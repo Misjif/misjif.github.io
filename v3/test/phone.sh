@@ -27,6 +27,7 @@ node test/mock.mjs > $OUT/mock.txt 2>&1 &
 MOCK=$!
 sleep 1; adb reverse tcp:9334 tcp:9334
 [ -f out/waze.apk ] || bash test/standin.sh out/waze.apk   # 2.13.1: a stand-in for Waze (the workflow's build makes it)
+[ -f out/sharer.apk ] || bash test/sharer.sh out/sharer.apk > $OUT/sharer.txt 2>&1 || cat $OUT/sharer.txt   # 3.16: one for Photos and Gmail, that shares made-up tickets
 # A signed APK's commit that says "[tested <commit>]" runs the phone test only if its code differs from that commit's, whose test passed
 # (the signed APK itself is still installed and checked below). Notes (*.md) don't count. Anything else, or any doubt, runs the whole test.
 MSG=$(git log -1 --pretty=%B)

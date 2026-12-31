@@ -96,7 +96,7 @@ const knowsView = () => {
     K('users', esc(cap(them)), paired ? 'The events, your plans and what fits go to it, through a place only your two phones can open.' : 'Not linked. Nothing is shared until you link it.')].filter(Boolean);
   return U.plain('Privacy', '<div class="opt" data-opt="knows">' + U.line(endLast(L), 'margin-top:32px').replace('<ol class="th"', '<ol class="th nt"') + '</div>' + (WEB ? '' : U.sec('Clear', U.rows([optRow('forgetkid'), optRow('forgetmap'), optRow('wipe', { h: U.N('Everything') })]))), { say: U.B('It all stays on this phone,') + ' unless a line below says otherwise. There’s no account.' });
 };
-const tixSaved = () => { try { return Object.values(S.tix ?? {}).reduce((n, e) => n + (e.L ?? []).length, 0); } catch { return 0; } };
+const tixSaved = () => { try { return Object.entries(S.tix ?? {}).reduce((n, [id, e]) => n + (id === 'bin' ? 0 : (e.L ?? []).length), 0); } catch { return 0; } };
 PANELS.wipe = () => U.hd('Clear everything?') + '<p class="para" style="margin-top:-6px">Your plans, stars, ratings, notes and settings on this phone. ' + (S.calState === 'granted' ? 'Google Calendar keeps what’s already in it.' : 'The app closes, empty, as if just installed.') + '</p><p class="para" style="margin-top:12px">' + U.B('There’s no way to undo this.') + '</p><div class="foot">' + U.gold('Keep it all', 'pnlx') + U.btn('Clear it', 'forgetall', null, { c: 'n' }) + '</div>';
 Object.assign(WTAP_ACTS, {
   knows: () => openPage('knows'), forgetask: () => openPnl('wipe'),

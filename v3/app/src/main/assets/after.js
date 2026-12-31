@@ -86,6 +86,8 @@ const swapPlan = (pl, np, extra = {}) => {
   tixMove(pl.id, np.id);
   return n;
 };
+// 3.15: what undoes a swap: the plan that was, back in place of the new one, with its entry and its tickets
+const swapUndo = (pl, id) => { const was = JSON.parse(JSON.stringify(pl)); return () => { const p = S.plans[id]; if (!p) return; const { cal, calw, calr, ...o } = was; swapPlan(p, o, { own: o.own, pack: o.pack, st: o.st }); paint(); }; };
 const calTried = new Set();   // 1.18: a plan the calendar didn't take is tried once a session, and again when writing is allowed; not at every paint
 const calSync = () => { if (WEB || BG || !A?.calAdd || S.prefs.calput === false || !S.events.length) return; calFresh(); const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
 const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });
@@ -131,7 +133,7 @@ const TAPQ = [['st', 'stroller', 'Stroller', 'Easy with a stroller', 'Hard with 
 const openRate = id => { const pl = S.plans[id]; if (!pl) return; const k = rateKey(pl); S.rate = { id, score: S.hrate?.id === id ? S.hrate.n : 8, kid: null, busy: null, again: null, taps: { ...(k ? S.taps[k] ?? {} : {}) }, note: k ? S.notes[k] ?? '' : '' }; openPage('rate'); };
 const rateView = () => {
   const pl = S.rate && S.plans[S.rate.id]; if (!pl) return U.plain('How was it?', '', { say: 'This outing isn’t planned any more.', l: 'x' });
-  const o = srcOf(pl), art = artOfPlan(pl), g = groundOf(pl.day), sc = S.rate.score, where = planWhere(pl), out = pl.start >= 0 ? [[leaveAt(pl), homeOf(pl), 'dn']] : [], q = (t, L, k) => '<h3 style="margin:28px 0 12px">' + esc(t) + '</h3>' + U.seg(L, S.rate[k], 'rpick', { label: t, d: { k } });
+  const o = srcOf(pl), art = artOfPlan(pl), g = groundOf(pl.day), sc = S.rate.score, where = planWhere(pl), out = pl.start >= 0 ? [[leaveAt(pl) ?? pl.start, homeOf(pl), 'dn']] : [], q = (t, L, k) => '<h3 style="margin:28px 0 12px">' + esc(t) + '</h3>' + U.seg(L, S.rate[k], 'rpick', { label: t, d: { k } });
   const H = sideH(232, 290); return U.page([ground({ H, sag: 28, inner: sceneOf(art, H), S: [...g.S.filter(x => x[2] === 'nap'), ...out], marks: [...(out.length ? [[(out[0][0] + out[0][1]) / 2, 'Out for ' + durSay(out[0][1] - out[0][0]), 'c', '', 6]] : []), ...g.marks.filter(m => /Nap/.test(m[1]))], at: g.at, veil: 'ev', head: U.top([U.help()], { l: 'x' }) }) +
     '<div class="in"><div class="k">' + ic(o.r ? icOf(o.r) : o.p ? o.p.cat.icon : 'star') + esc(pl.title + (where ? ' at ' + where : '')) + '</div><h1 style="margin-top:5px">How was it?</h1><p class="say" style="margin-top:9px">Four quick answers, so the app knows what to suggest.</p>' +
     slideOne('rr', sc, 1, 10, pl.id) + '<div class="hrow s" style="justify-content:space-between"><span>Not good</span><b id="rrw">' + sc + ', ' + SCORESAY[sc].toLowerCase() + '</b><span>Loved it</span></div>' + (onSide() ? '</div>' : ''), (onSide() ? '<div class="in">' : '') +

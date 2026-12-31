@@ -255,7 +255,7 @@ public class MainActivity extends Activity {
 
     /** A tap on the Home screen widget: one event, a place, or a day (with a section to open). Nothing else comes in this way. */
     private static String targetOf(Intent i) {
-        if (i != null && Intent.ACTION_SEND.equals(i.getAction()) && i.getType() != null && !i.getType().startsWith("text/")) return "";   // 2.12: a ticket (taken in onCreate and onNewIntent)
+        if (i != null && (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) && i.getType() != null && !i.getType().startsWith("text/")) return "";   // 2.12: a ticket (taken in onCreate and onNewIntent)
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) return linkOf(i);   // 2.3: a link shared to the app
         if (i != null && "app.blackmoor.familyevents.SHORTCUT".equals(i.getAction())) {   // 2.4: long-press the app icon
             String page = i.getStringExtra("page");
@@ -296,17 +296,27 @@ public class MainActivity extends Activity {
         } catch (JSONException e) { return ""; }
     }
 
-    /** 2.12: a ticket shared to the app (a screenshot, a photo, a PDF): kept sealed, then the page asks which plan it's for */
+    /** 2.12: tickets shared to the app (a screenshot, a photo, a PDF; 3.16: several at once): kept sealed first, so nothing that happens next
+     *  can lose one, then the page asks which plan they're for */
     private void sharedTicket(Intent i) {
-        if (i == null || !Intent.ACTION_SEND.equals(i.getAction()) || i.getType() == null || i.getType().startsWith("text/")) return;
-        Uri u = content(Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM));
-        String type = i.getType();
-        if (u == null || !(type.startsWith("image/") || "application/pdf".equals(type))) return;
-        Sites.NET.execute(() -> {
-            String got = Tix.keep(getApplicationContext(), u, "application/pdf".equals(type) ? type : null);
-            whenReady("window.FEnative&&FEnative.tixShared(" + (got == null ? "null" : got) + ")");
-        });
+        boolean many = i != null && Intent.ACTION_SEND_MULTIPLE.equals(i.getAction());
+        if (i == null || !(many || Intent.ACTION_SEND.equals(i.getAction())) || i.getType() == null || i.getType().startsWith("text/")) return;
+        java.util.List<Uri> L = new java.util.ArrayList<>();
+        if (many) { java.util.ArrayList<Uri> a = Build.VERSION.SDK_INT >= 33 ? i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri.class) : i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (a != null) L.addAll(a); }
+        else L.add(Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM));
+        keepTickets(L, "tixShared", null);
     }
+
+    /** 3.16: each file kept in turn, off the screen's thread; the page hears how many are coming, then each one as it's kept (or why it wasn't) */
+    private void keepTickets(java.util.List<Uri> L, String fn, String plan) {
+        java.util.List<Uri> ok = new java.util.ArrayList<>(); for (Uri u : L) if (content(u) != null && ok.size() < 20) ok.add(u);
+        String to = plan == null ? "" : JSONObject.quote(plan) + ", ";
+        if (ok.isEmpty()) { whenReady("window.FEnative&&FEnative." + fn + "(" + to + "{\"err\":\"read\"}, 0, 1)"); return; }
+        int n = ok.size();
+        whenReady("window.FEnative&&FEnative.tixBusy&&FEnative.tixBusy(" + n + ", " + (plan == null) + ")");
+        TICKETS.execute(() -> { for (int k = 0; k < n; k++) { Uri u = ok.get(k); String type = null; try { type = getContentResolver().getType(u); } catch (RuntimeException ignored) { } String got = Tix.keep(getApplicationContext(), u, type); whenReady("window.FEnative&&FEnative." + fn + "(" + to + got + ", " + k + ", " + n + ")"); } });
+    }
+    private static final java.util.concurrent.ExecutorService TICKETS = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /** 3.5: what only the page can answer, once it's ready: a Family Events link opened on this phone (…/family-events/e/…, the event after
      *  the #: one of the app's own opens its page, anything else is ready to add; sendIn in send.js), and "Open in Family Events" in his
@@ -407,10 +417,11 @@ public class MainActivity extends Activity {
         // the answers wait for the page: after Android closed the app behind the picker, it's only starting again now
         if (req == TIX && tixFor != null) {   // 2.12: a ticket picked for a plan: kept sealed; the page hears back with FEnative.tix(plan, it or null)
             String plan = tixFor; tixFor = null;
-            Uri u = content(res == RESULT_OK && data != null ? data.getData() : null);
-            if (u == null) { whenReady("FEnative.tix(" + JSONObject.quote(plan) + ", null)"); return; }
-            String type = getContentResolver().getType(u);
-            Sites.NET.execute(() -> { String got = Tix.keep(getApplicationContext(), u, "application/pdf".equals(type) ? type : null); whenReady("FEnative.tix(" + JSONObject.quote(plan) + ", " + (got == null ? "null" : got) + ")"); });
+            if (res != RESULT_OK || data == null) { whenReady("FEnative.tix(" + JSONObject.quote(plan) + ", null, 0, 0)"); return; }   // he picked nothing: that's no mistake, so nothing's said
+            java.util.List<Uri> L = new java.util.ArrayList<>(); android.content.ClipData cd = data.getClipData();
+            if (cd != null) for (int k = 0; k < cd.getItemCount(); k++) L.add(cd.getItemAt(k).getUri());
+            if (L.isEmpty()) L.add(data.getData());
+            keepTickets(L, "tix", plan);
             return;
         }
         if (req != PHOTO || photoFor == null) return;
@@ -508,10 +519,20 @@ public class MainActivity extends Activity {
             if (plan == null || plan.length() > 300) return;
             runOnUiThread(() -> {
                 tixFor = plan;
-                Intent i = "file".equals(kind) ? new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"})
-                        : Build.VERSION.SDK_INT >= 33 ? new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES) : new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-                try { startActivityForResult(i, TIX); } catch (ActivityNotFoundException e) { tixFor = null; js("FEnative.tix(" + JSONObject.quote(plan) + ", null)"); }
+                Intent i = "file".equals(kind) ? new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        : Build.VERSION.SDK_INT >= 33 ? new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(20, android.provider.MediaStore.getPickImagesMaxLimit())) : new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);   // 3.16: everyone's at once
+                try { startActivityForResult(i, TIX); } catch (ActivityNotFoundException e) { tixFor = null; js("FEnative.tix(" + JSONObject.quote(plan) + ", {\"err\":\"picker\"}, 0, 1)"); }
             });
+        }
+        @JavascriptInterface public String tixFiles() { return Tix.all(getApplicationContext()); }   // 3.16: every ticket's pictures there are, to find one no plan has
+        @JavascriptInterface public String sealState(String name) { return "tix".equals(name) ? Sealed.state(getApplicationContext(), name) : ""; }
+        @JavascriptInterface public boolean sealAside(String name) { return "tix".equals(name) && Sealed.aside(getApplicationContext(), name); }
+        /** 3.16: what's still locked the slow way, locked again the new way, once the page is up and has read its list; how many, when done */
+        @JavascriptInterface public void sealUpgrade() { Thread t = new Thread(() -> { int n = Sealed.upgrade(getApplicationContext()); js("window.FEnative&&FEnative.tixUp&&FEnative.tixUp(" + n + ")"); }, "tickets-lock"); t.setPriority(Thread.MIN_PRIORITY); t.start(); }
+        /** Test builds only: a list, or a ticket's picture, locked the way 3.15 did it */
+        @JavascriptInterface public boolean sealOldTest(String name) {
+            if (!testBuild()) return false; android.content.Context c = getApplicationContext(); java.io.File f = name.matches("[0-9a-f]{16}-\\d") ? Tix.file(c, name.substring(0, 16), name.charAt(17) - '0') : new java.io.File(Sealed.dir(c), name + ".sealed");
+            byte[] b = f == null ? null : Sealed.open(c, f); return b != null && Sealed.sealOld(c, f, b);
         }
         @JavascriptInterface public boolean tixDrop(String id) { return Tix.drop(getApplicationContext(), id); }
         /** Full brightness and the screen kept on while a ticket shows (scanners read a bright screen better), and back after */

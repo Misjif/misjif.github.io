@@ -1,150 +1,7 @@
 'use strict';
 // Lexington Family Events 3.0: tickets and bookings, parking, the steps after leaving, the widget's email and which calendar.
 // One of the app's parts: classic scripts that share one scope, loaded in order by index.html (shell.js last).
-// Asked for on 23 Dec 08:29: "save/bank/store any purchased tickets, reservations, booking information inside the app itself, tied to the
-// trip that's planned, and is part of the step by step day of action plan": leaving, driving (with parking: the closest likely open,
-// a pass, change for a meter), parked, then the walk in with every ticket popping up; viewable any time, and a little box on each
-// plan in Plans saying whether they're saved. What the pros say, built in:
-//  - everything for a trip in one place, before the day: screenshots, PDFs, confirmation numbers, links (TripIt's way)
-//  - tickets whose code changes every few seconds (Ticketmaster SafeTix, AXS) only scan in their own app, so a screenshot won't do:
-//    they're kept as "in its app", and opened once before leaving, while there's signal
-//  - at the door: the screen all the way up, each ticket a swipe apart, the confirmation number as a backup, the phone charged
-//  - parking: planned ahead, free or paid and how to pay, and a note of where you parked
-// Only on his phone (his answer, 23 Dec): sealed with a key in its security chip (Sealed.java), never backed up, never sent, not to
-// her phone either. Her app has none of it.
-
-// THE TICKETS: S.tix = { [plan id]: { t: title, d: day, L: [ticket] } }. A ticket: { k: kind (pic, pdf, code, app, link), w: what
-// it is (ticket, res, park), who ('' is all of us), n: its name, c: a confirmation number, app: the app it lives in, url, id and p:
-// its pictures (Tix.java) and how many pages, at }
-const TIXON = !WEB && typeof A?.sealRead === 'function';
-let tixLocked = false;   // sealed but not readable now: nothing is written over it
-const tixLoad = () => {
-  if (!TIXON) return {};
-  const raw = String(A.sealRead('tix') ?? '');
-  if (raw === '!') { tixLocked = true; return {}; }
-  try { const o = raw ? JSON.parse(raw) : {}; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; }
-};
-S.tix = BOOT.step('tixLoad', tixLoad, null) ?? (tixLocked = true, {});   // 3.8: if the phone's seal throws, as when it can't be opened: nothing written over it, and the start goes on
-const tixSave = () => {
-  if (!TIXON) return false;
-  if (tixLocked) { toast('The tickets are locked right now. Close the app and open it again'); return false; }
-  const ok = A.sealWrite('tix', JSON.stringify(S.tix)) === true;
-  if (!ok) toast('Couldn’t lock the tickets away');
-  return ok;
-};
-const tixOf = id => S.tix[id]?.L ?? [];
-const TIXW = [['ticket', 'Ticket', 'ticket'], ['res', 'Reservation', 'calendar'], ['park', 'Parking pass', 'parking']];
-const tixWhat = t => (TIXW.find(x => x[0] === t.w) ?? TIXW[0])[1];
-const tixAdd = (pid, t) => {
-  const pl = S.plans[pid]; if (!pl || !TIXON) return false;
-  const e = S.tix[pid] ??= { t: pl.title, d: pl.day, L: [] };
-  e.t = pl.title; e.d = pl.day; e.L.push({ at: now(), w: 'ticket', who: '', ...t });
-  if (!tixSave()) { e.L.pop(); if (!e.L.length) delete S.tix[pid]; return false; }
-  if (!pl.st?.booked) { pl.st = { ...pl.st, booked: true }; savePlans(); }   // saving one marks it booked (Plans, Your plan)
-  if (pl.cal) reCal(pl);   // 3.5: its calendar entry says the tickets are in the app (never what they are)
-  return true;
-};
-const tixRemove = (pid, i) => {
-  const L = tixOf(pid), t = L[i]; if (!t) return;
-  L.splice(i, 1);
-  if (t.id) try { A.tixDrop(t.id); } catch { }
-  if (!L.length) delete S.tix[pid];
-  tixSave();
-  if (S.plans[pid]?.cal) reCal(S.plans[pid]);   // 3.5: the last one gone: its calendar entry stops saying so
-};
-// a plan that moved or was swapped (another day of it, Plan B): its tickets go with it
-const tixMove = (from, to) => {
-  if (!S.tix[from] || from === to) return;
-  const e = S.tix[from], p = S.plans[to];
-  S.tix[to] = { t: p?.title ?? e.t, d: p?.day ?? e.d, L: [...(S.tix[to]?.L ?? []), ...e.L] };
-  delete S.tix[from]; tixSave();
-  if (p?.cal) reCal(p);   // 3.5: the plan they moved to says so in its calendar entry
-};
-// two months after their day, tickets go (their pictures too)
-const tixTidy = () => {
-  if (!TIXON || tixLocked) return;
-  const t = today(); let n = 0;
-  for (const [id, e] of Object.entries(S.tix)) if ((e?.d ?? t) < t - 60) { for (const x of e.L ?? []) if (x.id) try { A.tixDrop(x.id); } catch { } delete S.tix[id]; n++; }
-  if (n) tixSave();
-};
-// 1.13's "Tickets: a confirmation, or a note" field becomes a saved confirmation number, once
-const tixMigrate = () => {
-  if (!TIXON || tixLocked) return;
-  const L = Object.values(S.plans).filter(pl => pl.conf); if (!L.length) return;
-  for (const pl of L) { const e = S.tix[pl.id] ??= { t: pl.title, d: pl.day, L: [] }; if (!e.L.some(x => x.k === 'code' && x.c === pl.conf)) e.L.push({ at: now(), k: 'code', w: 'ticket', who: '', n: 'Confirmation', c: pl.conf }); }
-  if (A.sealWrite('tix', JSON.stringify(S.tix)) === true) { for (const pl of L) delete pl.conf; store.set('plans', S.plans); }
-};
-// does it need tickets or a booking? Sign-ups, paid entry, a place that charges. He can say a plan doesn't
-const tixNeed = pl => { const o = srcOf(pl); return !pl.maybe && pl.src !== 'invite' && !!(needsBook(pl) || pl.need || (o.r && !o.r.free && !o.r.deal) || (o.p && o.p.cost && !/^free/i.test(o.p.cost))); };
-const tixCount = L => { const by = {}; for (const t of L) by[t.w || 'ticket'] = (by[t.w || 'ticket'] ?? 0) + 1;
-  return Object.entries(by).map(([w, n]) => n + ' ' + (w === 'res' ? (n === 1 ? 'reservation' : 'reservations') : w === 'park' ? (n === 1 ? 'parking pass' : 'parking passes') : n === 1 ? 'ticket' : 'tickets')).join(', '); };
-// THE TICKETS PAGE (S.info = 'tix', S.tixPlan): what you show at the door comes first; then adding one: what it is, whose, and where it is now
-const tixKindIcon = t => t.k === 'code' ? 'tag' : t.k === 'app' ? 'phone' : t.k === 'link' ? 'web' : t.k === 'pdf' ? 'list' : 'camera';
-const tixSub = t => t.k === 'code' ? t.c : t.k === 'app' ? 'Opens in ' + (t.n || 'its app') : t.k === 'link' ? 'Opens ' + (D.hostOf(t.url) || 'its page') : t.k === 'pdf' ? (t.p > 1 ? 'A PDF, ' + nw(t.p) + ' pages' : 'A PDF') : 'A picture';
-const whoChoices = () => { const kid = S.prefs.kid?.name, her = herName() || ''; return [['', 'Everyone’s'], ['Me', 'Mine'], [her || 'Her', her ? her + '’s' : 'Hers'], [kid || 'Little one', kid ? kid + '’s' : 'The little one’s']]; };
-const tixWhose = w => (whoChoices().find(x => x[0] === (w || '')) ?? [w, w + '’s'])[1], tixThing = t => (t.w === 'res' ? 'reservation' : 'ticket'), tixName = t => (t.w === 'park' ? 'Parking pass' : (!t.who ? '' : t.who === 'Me' ? 'My ' : t.who === 'Her' ? 'Her ' : tixWhose(t.who) + ' ') + tixThing(t)), tixNext = t => (t.w === 'park' ? 'the parking pass' : t.who === 'Me' ? 'your ' + tixThing(t) : t.who ? tixWhose(t.who).replace(/^The /, 'the ').replace(/^Hers$/, 'her') + ' ' + tixThing(t) : 'the next ' + tixThing(t));
-const TIXK = [['pic', 'A screenshot or photo', ''], ['link', 'A link to its page', ''], ['file', 'A PDF, or any file', ''], ['code', 'A confirmation number', ''], ['app', 'In an app', 'Ticketmaster, Eventbrite or AXS']];
-const tixChoose = d => '<p class="lab">What is it?</p>' + U.chs(TIXW.map(([k, w]) => U.ch(w, 'tixw', { w: k }, { on: d.w === k }))) + '<p class="lab">Whose is it?</p>' + U.chs(whoChoices().map(([k, w]) => U.ch(esc(w), 'tixwho', { who: k }, { on: d.who === k })));
-const tixFace = t => (t.k === 'pic' || t.k === 'pdf') && t.id ? '<img src="tix/' + esc(t.id) + '-0" alt="">' : t.k === 'code' ? '<b class="tnum">' + esc(t.c) + '</b>' : '<span class="tico">' + ic(tixKindIcon(t)) + '</span>';
-const tixView = () => {
-  const off = offOf(S.tixPlan), pl = S.plans[S.tixPlan] ?? off; if (!pl) return U.plain('Tickets', '', { say: 'This plan isn’t planned any more.' });   // 3.7: or one called off, to see about the money back
-  const L = tixOf(pl.id), d = S.tixD ??= { w: 'ticket', who: '' }, f = S.tixForm, k = esc(pl.title + ', ' + (pl.day < today() + 7 ? dayWord(pl.day).replace(/^To/, 'to') : monDay(pl.day))), art = artOfPlan(pl), W0 = (h, body, say, b) => U.plain(h, '<div class="in" style="margin-top:22px">' + body + '</div>', { k, say, art, b });
-  if (f === 'code') return W0('Its number', '<label class="fld"><input id="tixc" type="text" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="The confirmation or booking number"></label><p class="lab">A note, if you like</p><label class="fld">' + ic('note') + '<input id="tixn" type="text" maxlength="80" placeholder="Whose name it’s under, or the table" autocomplete="off"></label>', 'The confirmation or booking number.', U.btn('Cancel', 'tixadd', { k: '' }) + U.gold('Save it', 'tixsave', { k: 'code' }, { i: 'check' }));
-  if (f === 'link') return W0('Its link', '<label class="fld">' + ic('web') + '<input id="tixu" type="url" maxlength="600" placeholder="https://" autocomplete="off" spellcheck="false" aria-label="The link to the tickets"></label>', 'From the email, or their site.', U.btn('Cancel', 'tixadd', { k: '' }) + U.gold('Save it', 'tixsave', { k: 'link' }, { i: 'check' }));
-  if (f === 'app') {
-    let list = []; try { list = JSON.parse(A?.apps?.('tix') ?? '[]'); } catch { }
-    const fit = list.filter(a => a.fit), rest = list.filter(a => !a.fit), row = a => U.row(esc(a.n), '', { act: 'tixsave', d: { k: 'app', pkg: a.p, n: a.n }, pic: '<span class="appl">' + esc(a.n.charAt(0)) + '</span><img class="appi" src="appicon/' + encodeURIComponent(a.p) + '.png" alt="" loading="lazy">' });
-    return W0('Which app is it in?', (fit.length ? U.rows(fit.map(row), 'apps') : '<p class="para">No ticket or wallet apps found. Pick it from all your apps.</p>') + (rest.length ? (S.tixAll || !fit.length ? '<div style="margin-top:24px">' + U.rows(rest.map(row), 'apps') + '</div>' : '<div style="margin-top:24px">' + U.chs([U.ch('Every other app', 'tixall', null, { n: rest.length })]) + '</div>') : ''), 'Codes that change every few seconds only scan there, so a screenshot won’t work.', U.btn('Cancel', 'tixadd', { k: '' }, { c: 'w1' }));
-  }
-  let h = '';
-  if (tixLocked) h += '<div class="in" style="margin-top:24px"><div class="warn">' + ic('alert') + '<div><h3>Locked right now</h3><p class="s">The phone couldn’t open the tickets’ lock. Close the app, and open it again.</p></div></div></div>';
-  if (L.length) {
-    const t0 = L[0], e = S.tixEdit, row = (t, i) => { const drop = S.tixDrop === pl.id + ':' + i; return U.row(esc(cap(tixName(t))), esc(tixSub(t)), { act: e ? null : 'tixshow', d: { p: pl.id, i }, r: e ? U.sm(drop ? 'Tap again' : 'Remove', 'tixdrop', { p: pl.id, i }, { c: drop ? 'n' : '', label: 'Remove ' + tixName(t) }) : 'right', label: tixName(t) + ', ' + tixSub(t) + '. Shows it' }); };
-    h += '<div class="in" style="margin-top:22px"><button class="qrc"' + U.act('tixshow', { p: pl.id, i: 0 }) + ' aria-label="' + esc(tixName(t0) + ', full screen and bright') + '">' + tixFace(t0) + '<b>' + esc(cap(tixName(t0))) + '</b>' + (t0.k === 'code' ? (t0.n ? '<small>' + esc(t0.n) + '</small>' : '') : '<small>' + esc(tixSub(t0)) + '</small>') + '</button><p class="m" style="text-align:center;margin-top:12px">Tap it for full brightness.</p></div>' +
-      '<div class="in" style="margin-top:28px">' + (L.length > 1 || e ? U.rows((e ? L : L.slice(1)).map((t, i) => row(t, e ? i : i + 1))) : '') + '<p class="links" style="margin-top:' + (L.length > 1 || e ? 20 : 0) + 'px !important">' + U.a(e ? 'Done' : L.length > 1 ? 'Take one off' : 'Take it off', 'tixedit') + '</p></div>';
-  }
-  const url = off ? srcOf(off).r?.url || srcOf(off).p?.url || '' : '';
-  if (off) h += url ? '<div class="in" style="margin-top:28px">' + U.rows([U.row('Their page', esc(D.hostOf(url) || ''), { act: 'url', d: { url }, r: 'web' })]) + '</div>' : '';
-  else h += '<div class="in' + (L.length ? ' sec' : '') + '"' + (L.length ? '' : ' style="margin-top:20px"') + '>' + (L.length ? U.hd('Add another') : '') + tixChoose(d) + '<p class="lab">Where is it now?</p>' + U.rows(TIXK.map(([k1, w, s]) => U.row(w, s, { act: 'tixadd', d: { k: k1 } })), 'tight') + '</div>';
-  if (!L.length && !off) h += U.head('What helps at the door') + U.line([{ t: 'Now', i: 'ticket', h: 'Save them here', p: 'Screenshots and files work with no signal.' }, { t: 'Before', i: 'phone', h: 'Open app tickets once', p: 'So they’re loaded. And charge your phone.' }, { t: 'There', i: 'sun', h: 'The screen goes all the way up', p: 'Swipe to the next person’s.', c: 'end' }]);
-  h += '<div class="in" style="margin-top:32px">' + (!L.length && !off && tixNeed(pl) ? '<p style="margin-bottom:18px">' + (pl.tixNo ? 'Marked as not needed. ' + U.a('Undo', 'tixno', { p: pl.id }) : U.a('No tickets needed for this one', 'tixno', { p: pl.id })) + '</p>' : '') + U.note('Locked on this phone. Never backed up or sent, not even to ' + esc(herName() ? herName() + '’s' : 'her') + ' phone.', 'lock') + '</div>';
-  return U.plain('Tickets', h, { k, say: off ? 'You’re not going. Where you got them says if you can get your money back: the email, the app or their page.' : L.length ? '' : 'Save them now, so you’re not looking in line.', art });
-};
-
-// THE VIEWER (S.info = 'tixshow', S.tixS = { p, i }): one ticket a screen on black, the screen all the way up, swipe to the next
-const tixOrder = (pid, only) => { const L = tixOf(pid).map((t, i) => ({ t, i })); return only === 'park' ? [...L.filter(x => x.t.w === 'park'), ...L.filter(x => x.t.w !== 'park')] : only === 'in' ? [...L.filter(x => x.t.w !== 'park'), ...L.filter(x => x.t.w === 'park')] : L; };
-const tixPage = ({ t, i }) => {
-  const nm = cap(tixName(t)), img = n => '<img src="tix/' + esc(t.id) + '-' + n + '" alt="' + esc(nm + (t.p > 1 ? ', page ' + (n + 1) : '')) + '">', open = (icon, h, p, btn) => '<div class="code"><span class="tico">' + ic(icon) + '</span><b>' + h + '</b><small>' + p + '</small>' + btn + '</div>';
-  const body = (t.k === 'pic' || t.k === 'pdf') && t.id ? Array.from({ length: t.k === 'pic' ? 1 : Math.max(1, Math.min(6, t.p || 1)) }, (_, n) => '<div class="tpaper">' + img(n) + '</div>').join('')
-    : t.k === 'code' ? '<div class="code"><small>' + esc(t.n && t.n !== 'Confirmation' ? t.n : nm) + '</small><b class="tnum' + (t.c.length > 14 ? ' long' : '') + '">' + esc(t.c) + '</b><small>Show this at the door or the box office.</small></div>'
-    : t.k === 'app' ? open('phone', esc('It’s in ' + (t.n || 'its app')), 'Its code changes every few seconds, so it only scans there.', U.gold(esc('Open ' + (t.n || 'the app')), 'tixapp', { pkg: t.app, n: t.n || '' }))
-    : t.k === 'link' ? open('web', esc(D.hostOf(t.url) || 'Its page'), 'The tickets are on their page.', U.gold('Open it', 'url', { url: t.url })) : open('alert', 'This one can’t be shown', 'Its picture is missing. Remove it, and save it again.', '');
-  return '<section class="tpage" data-i="' + i + '" data-n="' + esc(tixNext(t)) + '" aria-label="' + esc(nm) + '">' + body + '</section>';
-};
-const tixShowView = () => {
-  const s = S.tixS ?? {}, pl = S.plans[s.p] ?? offOf(s.p), L = pl ? tixOrder(pl.id, s.only) : [], t = today(), c = clock(), m = pl && pl.day === t && pl.start >= 0 ? pl.start - c : null, sub = !pl ? '' : m == null ? shortDay(pl.day) + (pl.start >= 0 ? ', ' + D.hm(pl.start) : '') : m > 0 && m < 240 ? cap(hmS(pl.start)) + ', starts in ' + (m < 20 ? plur(m, 'minute') : durSay(m)) : hmS(pl.start);
-  const top = '<div class="tv-top">' + U.rb('x', 'close', null, 'Close') + '<div><h3>' + esc(pl ? pl.title : 'Tickets') + '</h3><p class="s tv-n" aria-live="polite">' + esc(sub) + '</p></div>' + (pl ? U.rb('adjust', 'tix', { p: pl.id }, 'Change the tickets') : '<i></i>') + '</div>';
-  if (!L.length) return '<div class="pg tshow" data-h="250" data-c=".02">' + top + '<p class="s" style="text-align:center;margin-top:80px">No tickets saved for this plan.</p></div>';
-  const many = L.length > 1, inn = !!S.plans[pl.id] && pl.day === t && !pl.inside && !pl.left && pl.start >= 0 && c < endOf(pl);
-  const own = L.some(x => x.t.k === 'app' || x.t.k === 'link'), we = own ? U.btn('We’re in', 'oin', { p: pl.id }, { i: 'check', c: 'w1' }) : U.gold('We’re in', 'oin', { p: pl.id }, { i: 'check' });   // one gold button a screen: a ticket with its own (Open it) keeps it, and We're in is a plain one
-  return '<div class="pg tshow" data-h="250" data-c=".02">' + top + '<div class="tstrip" tabindex="0" aria-label="Tickets, swipe for the next">' + L.map(tixPage).join('') + '</div>' + (many ? '<div class="tfoot">' + U.dots(L.length, 0) + '<p class="s" id="tixnx">Swipe for ' + esc(tixNext(L[1].t)) + '.</p></div>' : '') + '<div class="bar">' + (many ? U.btn('Next one', 'tixstep', { d: 1 }, { i: 'right', c: inn ? '' : 'w1' }) : '') + (inn ? we : many ? '' : U.btn('Done', 'close', null, { c: 'w1' })) + '</div></div>';
-};
-// the screen at full brightness and kept on while the viewer is open, and back to normal after, whichever way it closes
-let brightNow = false;
-const tixBright = () => {
-  const want = !BG && !SHEET.hidden && S.info === 'tixshow';
-  if (want === brightNow || !A?.bright) return;
-  brightNow = want; try { A.bright(want); } catch { }
-};
-const tixAt = () => { const st = $('.tstrip'); return st ? Math.round(st.scrollLeft / Math.max(1, st.clientWidth)) : 0; };
-const tixGo = k => { const st = $('.tstrip'); if (!st) return; const n = st.children.length, i = ((k % n) + n) % n; st.scrollTo({ left: i * st.clientWidth, behavior: still() ? 'auto' : 'smooth' }); tixMark(i); };
-const tixMark = i => { const st = $('.tstrip'), n = st?.children.length ?? 0, nx = $('#tixnx'); document.querySelectorAll('.tshow .dds i').forEach((e, k) => e.classList.toggle('on', k === i)); if (nx && n > 1) nx.textContent = (i + 1) + ' of ' + n + (i < n - 1 ? '. Swipe for ' + st.children[i + 1].dataset.n + '.' : '.'); if (S.tixS) S.tixS.at = i; };
-document.addEventListener('scroll', e => { if (e.target?.classList?.contains('tstrip')) tixMark(tixAt()); }, true);
-// after a repaint, the viewer stays on the ticket it was on
-const tixAfter = () => { tixBright(); if (S.info === 'tixshow' && S.tixS?.at) { const st = $('.tstrip'); if (st && tixAt() !== S.tixS.at) { st.scrollLeft = S.tixS.at * st.clientWidth; tixMark(S.tixS.at); } } };
-const openTix = (pid, only = null) => { if (!tixOf(pid).length) { openTixPage(pid); return; } S.tixS = { p: pid, only, at: 0 }; openPage('tixshow'); };
-const openTixPage = pid => { S.tixPlan = pid; S.tixForm = null; S.tixDrop = null; S.tixAll = false; S.tixEdit = false; openPage('tix'); };
-
+// Since 3.16 the tickets themselves are in tickets.js, loaded just before this.
 // DIRECTIONS IN HIS APP (Settings, Your apps: Waze for him). Nav.java opens it; with no pick, Google Maps as before
 const navTo = (q, at = null, label = '') => {
   if (!q && !at) return;
@@ -542,7 +399,7 @@ const parkPick0 = x => {
 // paint): whatever goes wrong in working out parking is written down, and the screen draws without parking
 const parkPickOf = x => { try { return parkPick0(x); } catch (e) { try { BOOT?.fail?.('parking', e); } catch { } let v = {}; try { v = venueOf(x); } catch { } return { v, st: 'err', pick: null, L: [], sure: '', free: [], paid: [], unk: [] }; } };
 const accessOf = x => {
-  if (WEB || isCar(x)) return { lot: null, sure: '', park: 0, walk: 0, back: 0, extra: 0 };
+  if (WEB || isCar(x) || x.pl?.home) return { lot: null, sure: '', park: 0, walk: 0, back: 0, extra: 0 };
   const pl = x.pl ?? null, lot = pl?.lot ?? null;
   if (lot) { const v = lot.walk == null && lot.at ? venueOf(x) : null, walk = lot.walk ?? (v?.at ? walkMin(distM(v.at, lot.at), little()) : 1), park = lot.park ?? 2; return { lot, sure: lot.sure || 'you', park, walk, back: walk, extra: Math.max(0, park + walk - 3) }; }
   const c = parkPickOf(x), p = c.pick; if (!p) return { lot: null, sure: '', park: 0, walk: 0, back: 0, extra: 0, c };
@@ -851,58 +708,11 @@ Object.assign(window.FEnative, {
     if (S.info === 'mailcheck') { S.mailChk = mailChk(); S.mailChkAt = Date.now(); }
     if (S.info === 'mailset' || S.info === 'mailcheck') paintSheet();
   },
-  // a ticket picked for a plan (or null): kept with what he chose it is and who it's for
-  tix: (pid, it) => {
-    if (!it?.id) { if (it === null) toast('No ticket saved'); return; }
-    const d = S.tixD ?? { w: 'ticket', who: '' };
-    if (tixAdd(pid, { k: it.kind === 'pdf' ? 'pdf' : 'pic', id: String(it.id), p: +it.pages || 1, n: String(it.name || '').slice(0, 80), w: d.w, who: d.who })) toast(tixWhat(d) + ' saved');
-    else try { A.tixDrop(String(it.id)); } catch { }
-    S.tixForm = null; if (S.info === 'tix') paintSheet();
-  },
-  // a picture or PDF shared to the app from another app (Gmail's attachment, a screenshot): which plan is it for?
-  tixShared: it => {
-    if (!it?.id || BG) { if (!BG) toast('Couldn’t take that file'); return; }
-    S.tixIn = { id: String(it.id), kind: it.kind === 'pdf' ? 'pdf' : 'pic', p: +it.pages || 1, n: String(it.name || '').slice(0, 80) };
-    H.length = 0; if (S.tab !== 'today') go('today'); openPage('tixin');
-  },
 });
-// SAVE TO WHICH PLAN (a shared ticket): the plans from today on, the soonest first
-const tixInView = () => {
-  const x = S.tixIn, L = Object.values(S.plans).filter(p => p.day >= today() && !p.maybe).sort((a, b) => a.day - b.day || a.start - b.start).slice(0, 20); if (!x) return U.plain('Save it to which plan?', '', { l: 'x', act: 'tixinno' });
-  const d = S.tixD ??= { w: 'ticket', who: '' }, pic = '<div class="in" style="margin-top:22px"><div class="qrc"><img src="tix/' + esc(x.id) + '-0" alt="The one you shared"></div></div>';
-  if (!L.length) return U.plain('No plans to save it to', pic, { say: 'Plan the event first, then share this again.', l: 'x', act: 'tixinno', b: U.btn('Not now', 'tixinno', null, { c: 'w1' }) });
-  return U.plain('Save it to which plan?', pic + '<div class="in" style="margin-top:8px">' + tixChoose(d) + '<p class="lab">Which plan?</p>' + U.rows(L.map(p => U.row(esc(p.title), esc(longDay(p.day) + (p.start >= 0 ? ' at ' + hmS(p.start) : '') + (tixOf(p.id).length ? '. ' + cap(plur(tixOf(p.id).length, 'saved', 'saved')) : '')), { act: 'tixinto', d: { p: p.id }, pic: U.pic(artOfPlan(p)) }))) + '</div>', { l: 'x', act: 'tixinno', b: U.btn('Not now', 'tixinno', null, { c: 'w1' }) });
-};
 
 const TIX_ACTS = {
   ...SPOT_ACTS,   // 3.6: his own parking spot
-  tix: b => openTixPage(b.dataset.p),
-  tixshow: b => { const pid = b.dataset.p; if (!tixOf(pid).length) return; const i = +b.dataset.i || 0; if (S.info === 'tixshow') { tixGo(i); return; } openTix(pid); if (i) setTimeout(() => tixGo(tixOrder(pid, null).findIndex(x => x.i === i)), 60); },
-  tixin: b => openTix(b.dataset.p, 'in'),
-  tixpark: b => openTix(b.dataset.p, 'park'),
-  tixstep: b => tixGo(tixAt() + (+b.dataset.d || 0)),
-  tixw: b => { (S.tixD ??= { w: 'ticket', who: '' }).w = b.dataset.w; paintSheet(); },
-  tixwho: b => { (S.tixD ??= { w: 'ticket', who: '' }).who = b.dataset.who; paintSheet(); },
-  tixall: () => { S.tixAll = true; paintSheet(); }, tixedit: () => { S.tixEdit = !S.tixEdit; S.tixDrop = null; paintSheet(); },
-  tixadd: b => {
-    const k = b.dataset.k, pid = S.tixPlan;
-    if (k === 'pic' || k === 'file') { S.tixForm = null; try { A?.tixPick?.(k, pid); } catch (e) { toast('Couldn’t open the picker'); } return; }
-    S.tixForm = S.tixForm === k || !k ? null : k; S.tixAll = false; paintSheet(); PANEL.scrollTop = 0;
-    if (S.tixForm === 'code') setTimeout(() => $('#tixc')?.focus(), 80); else if (S.tixForm === 'link') setTimeout(() => $('#tixu')?.focus(), 80);
-  },
-  tixsave: b => {
-    const k = b.dataset.k, pid = S.tixPlan, d = S.tixD ?? { w: 'ticket', who: '' }; let t = null;
-    if (k === 'code') { const c = ($('#tixc')?.value ?? '').trim().slice(0, 60), n = ($('#tixn')?.value ?? '').trim().slice(0, 80); if (!c) { toast('Type the number first'); return; } t = { k: 'code', c, n }; }
-    else if (k === 'link') { const u = ($('#tixu')?.value ?? '').trim(); if (!/^https:\/\/[^\s]+\.[^\s]+/i.test(u)) { toast('That doesn’t look like a link (https://…)'); return; } t = { k: 'link', url: u.slice(0, 600) }; }
-    else if (k === 'app') { const p = b.dataset.pkg; if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(p ?? '')) return; t = { k: 'app', app: p, n: String(b.dataset.n || '').slice(0, 40) }; }
-    if (!t) return;
-    if (tixAdd(pid, { ...t, w: d.w, who: d.who })) { S.tixForm = null; S.tixAll = false; toast(tixWhat(d) + ' saved'); paintSheet(); }
-  },
-  tixdrop: b => { const key = b.dataset.p + ':' + b.dataset.i; if (S.tixDrop !== key) { S.tixDrop = key; paintSheet(); setTimeout(() => { if (S.tixDrop === key) { S.tixDrop = null; if (S.info === 'tix') paintSheet(); } }, 5000); return; } S.tixDrop = null; tixRemove(b.dataset.p, +b.dataset.i); toast('Removed'); paintSheet(); },
-  tixno: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.tixNo = !pl.tixNo; savePlans(); paintSheet(); },
-  tixapp: b => { const ok = A?.openApp?.(b.dataset.pkg) === true; if (!ok) toast((b.dataset.n || 'That app') + ' isn’t on this phone anymore'); },
-  tixinto: b => { const x = S.tixIn, d = S.tixD ?? { w: 'ticket', who: '' }; if (!x) return; if (tixAdd(b.dataset.p, { k: x.kind, id: x.id, p: x.p, n: x.n, w: d.w, who: d.who })) { S.tixIn = null; toast(tixWhat(d) + ' saved to ' + (S.plans[b.dataset.p]?.title ?? 'the plan')); openTixPage(b.dataset.p); H.length = 0; } },
-  tixinno: () => { const x = S.tixIn; if (x?.id) try { A.tixDrop(x.id); } catch { } S.tixIn = null; closeSheet(); },
+  ...TIXP_ACTS,   // 3.16: the tickets (tickets.js)
   // parking
   parkagain: b => { const x = parkX(b.dataset); if (!x) return; const v = venueOf(x); PARKQ.delete(v.at ? parkKey(v.at) : 'q:' + v.q); parkLoad(x, true); paintSheet(); if (S.pnl) paintPnl(); },   // Look again: a new answer (still 20 a day at most)
   parkask: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.parkAsk = 1; savePlans(); parkLoad({ pl }); paintSheet(); if (S.pnl) paintPnl(); },   // an invitation: only when he taps

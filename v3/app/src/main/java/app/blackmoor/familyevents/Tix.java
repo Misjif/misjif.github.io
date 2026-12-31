@@ -23,11 +23,11 @@ import java.util.regex.Pattern;
 /**
  * 2.12: A SAVED TICKET'S PICTURES: a screenshot or photo of a ticket, or each page of a PDF ticket, kept sealed (Sealed) in a folder
  * Android never backs up, and shown only inside the app (Sites: /tix/&lt;id&gt;-&lt;page&gt;). A screenshot or a PNG keeps every
- * pixel (a QR code scans better that way); a camera photo becomes a sharp JPEG; a PDF's pages are drawn as pictures, up to six.
+ * pixel (a QR code scans better that way); a camera photo becomes a sharp JPEG; a PDF's pages are drawn as pictures, up to twelve.
  */
 final class Tix {
     private static final Pattern ID = Pattern.compile("[0-9a-f]{16}");
-    private static final int MOST = 15 << 20, PAGES = 6, PAGE_W = 1500;
+    private static final int MOST = 30 << 20, PAGES = 12, PAGE_W = 2000;   // 3.16: a page a person, up to twelve, and sharper, for a small code
 
     private Tix() { }
 
@@ -37,49 +37,58 @@ final class Tix {
 
     private static String newId() { byte[] b = new byte[8]; new SecureRandom().nextBytes(b); StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); return s.toString(); }
 
-    /** Keep a picked or shared file: {id, kind: "pic" or "pdf", pages, name} as JSON, or null. */
+    /** 3.16: what went wrong, so the page can say it: big, pass (a PDF with a password), read (it wouldn't hand the file over), kind (not a picture or a PDF), lock */
+    private static String no(String why) { return "{\"err\":\"" + why + "\"}"; }
+
+    /** Every ticket's pictures in the folder: id and how many pages, for the page to find one no plan has */
+    static String all(Context c) {
+        java.util.TreeMap<String, Integer> m = new java.util.TreeMap<>();
+        File[] L = dir(c).listFiles();
+        if (L != null) for (File f : L) { java.util.regex.Matcher x = Pattern.compile("([0-9a-f]{16})-(\\d{1,2})\\.sealed").matcher(f.getName()); if (x.matches()) m.merge(x.group(1), 1, Integer::sum); }
+        return new JSONObject(m).toString();
+    }
+
+    /** Keep a picked or shared file: {id, kind: "pic" or "pdf", pages, name} as JSON, or {err: why}. */
     static String keep(Context c, Uri uri, String type) {
-        if (uri == null) return null;
+        if (uri == null) return no("read");
         ContentResolver cr = c.getContentResolver();
-        String mime = type != null ? type : cr.getType(uri);
         String id = newId();
         try {
-            if ("application/pdf".equals(mime)) {
+            byte[] raw;
+            try (InputStream in = cr.openInputStream(uri)) { if (in == null) return no("read"); raw = Sealed.bytes(in, MOST); }
+            catch (IOException e) { return no("too big".equals(e.getMessage()) ? "big" : "read"); }
+            // 3.16: what it is, by its own first bytes: some apps hand a PDF over with no type, or the wrong one
+            if (raw.length > 4 && raw[0] == '%' && raw[1] == 'P' && raw[2] == 'D' && raw[3] == 'F' || "application/pdf".equals(type)) {
                 File tmp = new File(c.getCacheDir(), "tix-" + id + ".pdf");
-                try {   // 3.3: the copy in the cache goes in every case (too big, a read that failed, nothing to read), not only after drawing
-                    try (InputStream in = cr.openInputStream(uri); FileOutputStream out = new FileOutputStream(tmp)) {
-                        if (in == null) return null;
-                        byte[] b = new byte[16384]; long n = 0;
-                        for (int r; (r = in.read(b)) > 0; ) { out.write(b, 0, r); n += r; if (n > MOST) throw new IOException("too big"); }
-                    }
+                try {   // 3.3: the copy in the cache goes in every case, not only after drawing
+                    try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(raw); }
                     int pages = 0;
                     try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY); PdfRenderer pdf = new PdfRenderer(fd)) {
                         for (int p = 0; p < pdf.getPageCount() && p < PAGES; p++) {
                             try (PdfRenderer.Page pg = pdf.openPage(p)) {
                                 int w = PAGE_W, h = Math.max(1, Math.round((float) pg.getHeight() * w / Math.max(1, pg.getWidth())));
-                                if (h > 4 * w) h = 4 * w;
+                                if (h > 3 * w) { w = Math.max(1, w * 3 * w / h); h = 3 * PAGE_W; }   // a very long page, whole and narrower
                                 Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                                 bm.eraseColor(Color.WHITE);   // a PDF page is drawn on white, as on paper
                                 pg.render(bm, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
                                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                                 bm.compress(Bitmap.CompressFormat.PNG, 100, out);
                                 bm.recycle();
-                                if (!Sealed.seal(c, file(c, id, p), out.toByteArray())) throw new IOException("not sealed");
+                                if (!Sealed.seal(c, file(c, id, p), out.toByteArray())) { drop(c, id); return no("lock"); }
                                 pages++;
                             }
                         }
-                    }
-                    return pages == 0 ? null : new JSONObject().put("id", id).put("kind", "pdf").put("pages", pages).put("name", nameOf(c, uri)).toString();
+                    } catch (SecurityException e) { drop(c, id); return no("pass"); }
+                    return pages == 0 ? no("kind") : new JSONObject().put("id", id).put("kind", "pdf").put("pages", pages).put("name", nameOf(c, uri)).toString();
                 } finally { tmp.delete(); }
             }
-            byte[] raw;
-            try (InputStream in = cr.openInputStream(uri)) { if (in == null) return null; raw = Sealed.bytes(in, MOST); }
             byte[] keep = kept(raw) ? raw : jpeg(c, uri);   // PNG, JPEG, WebP and GIF as they are; anything else (HEIC) as a JPEG
-            if (keep == null || !Sealed.seal(c, file(c, id, 0), keep)) return null;
+            if (keep == null) return no("kind");
+            if (!Sealed.seal(c, file(c, id, 0), keep)) return no("lock");
             return new JSONObject().put("id", id).put("kind", "pic").put("pages", 1).put("name", nameOf(c, uri)).toString();
         } catch (IOException | JSONException | RuntimeException | OutOfMemoryError e) {   // 3.3: a page or photo too big to draw: not kept, rather than the app closing
             drop(c, id);
-            return null;
+            return no(e instanceof SecurityException ? "read" : e instanceof OutOfMemoryError ? "big" : "kind");
         }
     }
 

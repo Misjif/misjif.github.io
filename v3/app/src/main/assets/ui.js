@@ -22,7 +22,7 @@ const artOf = r => {
   return ['storytime', 'shows', 'holiday', 'make', 'moving', 'family'][r.kind] ?? 'family';
 };
 const artOfP = p => ({ park: 'park', nature: 'nature', play: 'play', museum: 'museum', library: 'storytime', horse: 'horse', shop: 'shop', trip: 'trip' }[p.c] ?? 'family');
-const artOfPlan = pl => { const o = srcOf(pl); return o.r ? artOf(o.r) : o.p ? artOfP(o.p) : pl.src === 'invite' ? 'party' : artOf({ title: pl.title, place: pl.place, kind: pl.kind ?? 5, day: pl.day }); };
+const artOfPlan = pl => { const o = srcOf(pl); return o.r ? artOf(o.r) : o.p ? artOfP(o.p) : pl.src === 'invite' && !pl.me ? 'party' : artOf({ title: pl.title, place: pl.place, kind: pl.kind ?? 5, day: pl.day }); };
 // a photo of the thing itself, when its page or Wikipedia has one: it sits on top of the painting, and a photo that doesn't load leaves the painting
 const photoOf = r => aboutOf(r)?.img || S.places.map?.[D.placeOf(r)]?.img || '', photoOfP = p => (p.wiki && S.places.map?.[p.wiki]?.img) || '';
 

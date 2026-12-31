@@ -38,9 +38,9 @@ const famRow = d => { const w = winOf(d); return '<div style="margin-top:14px">'
 const dayActs = (o, main = true) => {
   const d = o.d, q = S.oplan?.day === d ? S.oplan : null, fam = o.work ? famRow(d) : '';
   if (q) return q.none ? '<p class="s" style="margin-top:14px">Nothing fits that day. ' + U.a('Look in Find', 'allday', { d }) + ', or ' + U.a('keep it free', 'ofree', { d }) + '.</p>' : offPick(q);
-  if (o.main) return fam;
+  if (o.main) return fam + '<p class="links">' + (offOk(o.main) ? U.a('Change the time', 'retime', { p: o.main.id }) : '') + U.a('Add another plan', 'planown', { d }) + '</p>';
   if (keptFree(d)) return fam + '<p class="links">' + afterAll(d) + '</p>';
-  const A1 = [o.work ? '' : ['Plan something', 'oplan', 'sparkle'], ['Keep it free', 'ofree', '']].filter(Boolean);
+  const A1 = [o.work ? '' : ['Plan something', 'oplan', 'sparkle'], ['Add your own', 'planown', 'add'], ['Keep it free', 'ofree', '']].filter(Boolean);   // 3.15: any plan, on any day
   return fam + (main && !o.work ? '<div class="acts" style="margin-top:18px">' + A1.map(([w, a, i]) => U.sm(w, a, { d }, { i, label: w + ', ' + longDay(d) })).join('') + '</div>' : '<p class="links">' + A1.map(([w, a]) => U.a(w, a, { d }, '', w + ', ' + longDay(d))).join('') + '</p>');
 };
 // a day kept free, planned after all: by itself, or the rest weekend it's part of

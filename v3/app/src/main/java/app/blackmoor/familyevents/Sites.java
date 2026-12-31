@@ -267,7 +267,7 @@ final class Sites {
             try { return new WebResourceResponse("image/jpeg", null, 200, "OK", Collections.singletonMap("Cache-Control", "max-age=31536000"), new FileInputStream(f)); } catch (IOException e) { return gone(); }
         }
         if (p != null && p.startsWith("/tix/")) {   // 2.12: a saved ticket's picture, opened from its sealed file; never kept by the page's cache
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("/tix/([0-9a-f]{16})-(\\d)").matcher(p);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("/tix/([0-9a-f]{16})-(\\d{1,2})").matcher(p);
             byte[] b = m.matches() ? Tix.page(c, m.group(1), Integer.parseInt(m.group(2))) : null;
             return b == null ? gone() : new WebResourceResponse(Tix.typeOf(b), null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(b));
         }

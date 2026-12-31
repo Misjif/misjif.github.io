@@ -295,6 +295,22 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.16', d: '2026-12-31', say: 'Tickets, made over: quick to save, hard to lose, and large at the door. And a new way to plan, right below, in 3.15.', L: [   // asked for 31 Dec: "the whole save my ticket feature kinda sucks … It needs some MAJOR TLC"
+    { pic: 'party', h: 'Its code by itself, large', p: 'The app finds the QR code in a screenshot or a PDF, and shows only that at the door. A code a screen, on white, as bright as it goes.', w: 'his' },
+    { pic: 'family', h: 'All of them at once', p: 'Pick everyone’s screenshots together. Each is saved as you pick it, and you can say whose it is after.', go: 'plans', at: '#view [data-act=tixs]', w: 'his' },
+    { pic: 'storytime', h: 'Saved in a moment', p: 'Each picture used to go through the phone’s security chip, which is slow. Now only the key does. Tickets you have change over by themselves.', w: 'his' },
+    { pic: 'nature', h: 'Share it first, plan it later', p: 'From Photos or Gmail, tap Share, then this app. It’s kept at once, even with no plan yet.', w: 'his' },
+    { pic: 'museum', h: 'Tickets, all in one place', p: 'On Plans: what’s coming up, what’s not with a plan yet, and what still needs one.', go: 'plans', at: '#view [data-act=tixs]', w: 'his' },
+    { pic: 'make', h: 'Two fingers make a picture bigger', p: 'For a bar code, or small print. Keep it like this, and it opens that way.', w: 'his' },
+    { pic: 'park', h: 'It says what went wrong', p: 'A PDF with a password, a file too big, a lock that’s stuck: each says so, and what to do. Remove has Undo.', w: 'his' },
+  ] },
+  { v: '3.15', d: '2026-12-31', say: 'Plan anything, on any day, at any time, and change the time whenever you like.', L: [   // asked for 31 Dec: "add any plan I want to any day at any time I want", "I want to be able to adjust times on the fly!"
+    { pic: 'family', h: 'Tap a plan’s time to change it', p: 'Drag either end, tap 15 minutes earlier or later, or pick another day. Undo puts it back.', go: 'aplan', at: '#panel [data-act=retime]', no: 'once something’s planned', w: 'his' },
+    { pic: 'make', h: 'Add a plan, any day', p: 'Type anything, pick the day and the time. It’s on Now, on every day of Our week and Our month, and at the top of Plans.', go: 'plans', at: '#view [data-act=planadd]', w: 'his' },
+    { pic: 'nature', h: 'It says what a time means', p: 'When you’d leave, when you’re home, and what’s in the way: the nap, her shift, your calendar. It never stops you.', w: 'his' },
+    { pic: 'storytime', h: 'Another time, before you plan it', p: 'The arrow beside Plan it has it, with the times the app would pick.', go: 'event', at: '#panel [data-act=planhow]', w: 'his' },
+    { pic: 'museum', h: 'Undo, after every plan', p: 'However you planned it, or swapped it.', w: 'his' },
+  ] },
   { v: '3.14', d: '2026-12-31', say: 'Four repairs. This page was blank in 3.13, so what came in it is right below.', L: [   // asked for 31 Dec: "Ok sounds great go ahead", to the four repairs
     { pic: 'nature', h: 'The big map has its buttons back', p: 'The close button, and the card for the pin you tap. They were hidden under the map.', go: 'explore', at: '#fseg', w: 'his' },
     { pic: 'family', h: 'One count for the week', p: 'Now, Plans and Find say the same number, with each thing counted once.', go: 'today', at: '#view [data-act=allweek]' },
