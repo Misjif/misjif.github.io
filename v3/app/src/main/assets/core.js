@@ -97,6 +97,7 @@ window.FEnative = {
   photo: (k, id) => { if (id) { (S.photos[k] ??= []).push(id); store.set('photos', S.photos); toast('Added to Our year'); } if (S.info === 'year') paintSheet(); },   // 2.5: a photo picked for an outing (or none)
   room: r => setRoom(r),
   resume: () => resume(),
+  calChanged: () => { if (!BG) calNow(); },
   notify: () => paint(),   // the answer to the notifications question
   calWrite: () => { calTried.clear(); calSync(); paint(); },   // 1.16: writing to his calendar, allowed (or not)
   loc: () => { toLeave(); hereAfter(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered (3.6: and I'm here now goes on)
@@ -116,20 +117,24 @@ const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // th
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
 
 // HIS CALENDAR, read on the phone; nothing leaves it. Her shifts in it (once he says which entries they are) mark her work days
+let calTurn = 0;
 const readCalendar = async () => {
   if (WEB) { S.calState = S.cal ? 'shared' : 'none'; return; }   // her app: what fits the family comes with the events
   S.calState = A ? A.calendarState() : 'none';
   if (S.calState !== 'granted') { S.cal = null; return; }
-  const from = today(), to = from + D.AHEAD + 1;
+  const from = today(), to = from + D.AHEAD + 1, turn = ++calTurn;
   try {
-    const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)), hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
+    const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)); if (turn !== calTurn) return;   // 3.16: a newer read has started, and it's the one that counts
+    calFollow(); const hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
     S.cal = { from, to, busy: D.busyOf(list.filter(e => !hers(e))), work: S.prefs.shift ? D.shiftDays(list, hers) : {}, win: S.wins, w0: famWin(), n: list.length, at: now(), guess: S.prefs.shift == null ? D.shiftGuess(list) : null };
     const wk = Object.keys(S.cal.work).map(Number), last = wk.length ? Math.max(...wk) : null; if (S.prefs.shift && S.prefs.knownBy !== S.prefs.shift) { if (S.prefs.knownBy != null) delete S.prefs.knownTo; S.prefs.knownBy = S.prefs.shift; store.set('prefs', S.prefs); }   // 3.11: other entries picked as hers: what was known of the old ones goes
     const was = S.prefs.knownTo;   // her schedule, known through
     if (last != null && (was == null || last > was)) { if (was != null && last > was) S.prefs.newSched = { from: Math.max(was + 1, from), to: last }; S.prefs.knownTo = last; store.set('prefs', S.prefs); }
   }
-  catch (e) { console.log('calendar: ' + e.message); S.cal = null; }
+  catch (e) { console.log('calendar: ' + e.message); }   // 3.16: a slow or failed read keeps what was known; before, her work days and everything on it went blank until the next one
 };
+// 3.16: his calendar changed while the app is open (MainActivity watches it), or he asked for the newest: read again, and drawn, whatever page is open
+const calNow = () => (WEB ? Promise.resolve() : readCalendar().then(() => { fresh(); paint(); share(); }));
 
 // LOADING
 const save = () => { store.set('events', S.events); store.set('at', S.at); };
@@ -161,8 +166,29 @@ const healthWords = () => {
 };
 const refresh = async () => {
   if (WEB) return webRefresh();
-  if (S.loading) return;
-  S.loading = true; S.err = ''; paint();
+  // 3.16: his calendar first, and at once. It used to come last, after every event site had answered or given up (up to half a minute each),
+  // and a refresh pressed while one was running did nothing at all, not even that. His press also asks Google for its newest (askGoogle)
+  if (S.loading) { calNow(); return refreshing; }
+  refreshing = refreshAll(); return refreshing;
+};
+let refreshing = null;
+// 3.16: a planned event that's cancelled, or gone from its list, is said when the list is read. Only the morning of the plan said so before
+S.offs = store.get('offs', {});   // event id → { w: 'cancelled' | 'postponed' | 'gone', at, day }
+const planOffs = (got, had) => {
+  const t = today(), said = [], live = new Set(S.events.map(r => r.id));
+  for (const p of Object.values(S.plans)) {
+    if (p.src !== 'ev' || p.day < t) continue; if (live.has(p.ref) || live.has(S.twinOf[p.ref])) { delete S.offs[p.ref]; continue; }
+    const w = got.find(r => r.id === p.ref && r.off)?.off ?? (had.has(p.ref) ? 'gone' : ''); if (!w || S.offs[p.ref]?.w === w) continue;
+    S.offs[p.ref] = { w, at: now(), day: p.day }; said.push([p, w]);
+  }
+  for (const r of got) if (r.off === 'cancelled' && S.saved[r.id]) delete S.saved[r.id];   // a star on something cancelled goes, too
+  for (const k in S.offs) if (S.offs[k].day < t) delete S.offs[k];
+  store.set('offs', S.offs); if (BG || !said.length) return;
+  const [p, w] = said[0]; setTimeout(() => toast(said.length > 1 ? cap(nw(said.length)) + ' of your plans changed in the listings' : p.title + (w === 'gone' ? ' isn’t in the listings any more' : ' is ' + w + ', its listing says'), 'See it', () => go2('plans')), 80);
+};
+const planOffWord = p => { const o = p.src === 'ev' ? S.offs[p.ref] : null; return !o ? '' : o.w === 'gone' ? 'It isn’t in the listings any more.' : cap(o.w) + ', its listing says.'; };
+const refreshAll = async () => {
+  S.loading = true; S.err = ''; paint(); if (!BG) calNow();   // the widget's page has just read it (shell.js)
   let done = false;
   try {   // 3.2.1: whatever goes wrong, loading ends, or every refresh after it would stop at the line above
   const t = today();
@@ -178,11 +204,12 @@ const refresh = async () => {
   for (const [id, x] of Object.entries(mine.res)) if (x.status !== 'later') noteHealth('H:' + id, x);   // 2.7: out of time isn't a problem with the site
   for (const key of Object.keys(S.health)) if (key.startsWith('H:') && !S.srcs.some(x => x.id === key.slice(2))) delete S.health[key];
   store.set('health', S.health); S.err = healthWords();
+  const had = new Set(S.events.map(r => r.id));
   S.events = D.merge(S.events, got, t, r => (r.src === 'H' ? okH.has(r.sid) || !S.srcs.some(x => x.id === r.sid) : r.src === 'G' ? false : r.src === 'K' ? kUp >= 0 && r.day <= kUp : blocks.has(Math.floor(r.day / D.BLOCK))));
   if (got.length) S.at = now();
   addLights();
   for (const id in S.saved) { const r = S.events.find(x => x.id === id); if (r) S.saved[id] = r; }
-  markSeen(); fresh(); save(); store.set('saved', S.saved); tidyAbout();
+  markSeen(); fresh(); planOffs(got, had); save(); store.set('saved', S.saved); tidyAbout();
   done = true;
   } finally { S.loading = false; if (!done) paint(); }
   await readCalendar(); paint(); share();
@@ -246,7 +273,7 @@ const resume = () => {
   if (wxAt > S.wxAt) { S.wx = store.get('wx', S.wx); S.wxAt = wxAt; }
   if (S.sel != null && S.sel < today()) S.sel = null;
   fresh();
-  if (stale()) refresh(); else readCalendar().then(() => { fresh(); paint(); });
+  if (stale()) refresh(); else calNow();   // 3.16: refresh reads his calendar first, too
 };
 
 // WORDS

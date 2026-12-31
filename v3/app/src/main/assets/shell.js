@@ -117,6 +117,10 @@ const back = () => {
 };
 let tt, toastDo = null; const toast = (msg, label = '', fn = null) => { const el = $('#toast'); el.innerHTML = '<span>' + esc(msg) + '</span>' + (fn ? '<button data-act="toastdo">' + esc(label) + '</button>' : ''); toastDo = fn; el.classList.toggle('act', !!fn); el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => { el.classList.remove('show', 'act'); toastDo = null; }, fn ? 5200 : 2400); };
 
+// 3.16: REFRESH, PRESSED OR PULLED: his calendar at once, Google asked for its newest (what comes in shows by itself: calChanged), then the sites. It
+// says when it's done, both ways; the button said nothing before
+const refreshAsked = async () => { try { A?.calSyncNow?.(); } catch { } await refresh(); if (!toastDo) toast(S.err ? 'Couldn’t reach every site' : 'Up to date'); };   // never over a message with an Undo on it
+
 // TAPS
 const find = id => S.events.find(x => x.id === id) ?? (S.twinOf[id] ? S.events.find(x => x.id === S.twinOf[id]) : null) ?? S.saved[id] ?? askOf(id)?.ev ?? null;   // 2.6: an event two sources listed is the one that stayed
 const ACTS = {
@@ -175,7 +179,7 @@ const ACTS = {
   pfind: () => { closeSheet(); go('explore'); },
   pdrop: b => rsvpSet(b.dataset.p, 'no'),   // the older names for Not going, kept for older taps: one tap now
   unplan: b => callOff(b.dataset.p),
-  calback: b => { const p = S.plans[b.dataset.p]; if (!p) return; p.cal = null; toCal(p); store.set('plans', S.plans); toast(p.cal ? 'It’s in your calendar again' : 'Couldn’t add it to your calendar'); paintSheet(); },   // 2.12
+  calback: b => { const p = S.plans[b.dataset.p]; if (!p) return; p.cal = null; delete p.calno; toCal(p); store.set('plans', S.plans); toast(p.cal ? 'It’s in your calendar again' : 'Couldn’t add it to your calendar'); paintSheet(); },   // 2.12
   calask: () => { askedWrite = false; askCalWrite(); },
   outing: b => openOuting(b.dataset.p),
   // 2.0: the outing on one screen: a step ticked, We're leaving (directions open), Running late (it all moves 10 min), Plan B's swap
@@ -223,12 +227,12 @@ const ACTS = {
   unpair: async () => { if (!S.unpair) { S.unpair = true; paintSheet(); setTimeout(() => { if (S.unpair) { S.unpair = false; if (['pairs', 'her'].includes(S.info)) paintSheet(); } }, 5000); return; } S.unpair = false; await P.leave(); memberOff?.(); memberOff = null; S.members = {}; asksOff?.(); asksOff = null; S.asks = {}; plansOff?.(); plansOff = null; sentPlans = {}; S.rplans = null; if (WEB) { feedOff?.(); feedOff = null; } else sharedJ = ''; toast('This phone stopped sharing'); if (S.info) paintSheet(); else paint(); },
   info: () => { remember(); openInfo(); },
   save: b => { const r = find(b.dataset.id); if (!r) return; if (S.saved[r.id]) { const was = S.saved[r.id]; delete S.saved[r.id]; toast('Removed from Saved', 'Undo', () => { S.saved[r.id] = was; store.set('saved', S.saved); paint(); }); } else { S.saved[r.id] = r; toast('Saved'); } store.set('saved', S.saved); paint(); },
-  refresh: () => refresh(),
+  refresh: () => refreshAsked(),
   unit: b => { S.prefs.unit = b.dataset.u || (S.prefs.unit === 'C' ? 'F' : 'C'); store.set('prefs', S.prefs); paint(); },
   askcal: () => { if (S.calState === 'blocked') A?.settings(); else A?.askCalendar(); },
   nocal: () => { S.prefs.calCard = false; store.set('prefs', S.prefs); paint(); toast('You can connect it later, in Settings'); },
   // her shifts: which entries they are lives in the phone's settings only
-  booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); const pid = planIdOf('ev', r.id, r.day); if (S.plans[pid]) { S.plans[pid].st = { ...S.plans[pid].st, booked: true }; savePlans(); toCal(S.plans[pid]); } else addPlan({ ...planOfEvent(r), st: { booked: true, packed: false, done: false } }); paint(); toast('Marked booked, and planned'); },   // 1.16: booked is a plan, and goes on his calendar
+  booked: b => { const r = find(b.dataset.id); if (!r) return; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); const pid = planIdOf('ev', r.id, r.day); if (S.plans[pid]) { S.plans[pid].st = { ...S.plans[pid].st, booked: true }; savePlans(); toCal(S.plans[pid]); } else addPlan({ ...planOfEvent(r), st: { booked: true, packed: false, done: false } }); paint(); bookedSaid(S.plans[pid], 'Marked booked, and planned'); },   // 1.16: booked is a plan, and goes on his calendar
   remind: b => { const r = find(b.dataset.id), o = r && S.reg[r.lid]?.opens; if (!o) return; calAdd({ title: 'Sign-up opens: ' + r.title, begin: o, end: o + 15 * 60000, allDay: false, where: '', about: r.url }); },
   bskip: b => { const k = b.dataset.k, was = S.book[k]; S.book[k] = { s: 'skip', at: now() }; store.set('book', S.book); paint(); toast('Skipped', 'Undo', () => { if (was) S.book[k] = was; else delete S.book[k]; store.set('book', S.book); paint(); }); },
   bunskip: () => { for (const k in S.book) if (S.book[k].s === 'skip') delete S.book[k]; store.set('book', S.book); paint(); },
@@ -264,12 +268,12 @@ document.addEventListener('error', e => { if (e.target?.tagName === 'IMG') e.tar
 let qT = 0; document.addEventListener('input', e => { if (e.target.id !== 'q') return; S.q = e.target.value; $('#clearq').hidden = !S.q; $('#fbtns').hidden = !!S.q; clearTimeout(qT); qT = setTimeout(() => { S.fmore = S.fneed = false; if (S.tab === 'explore') exploreParts(); }, 110); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('a[role=button]')) { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape') back(); if (e.key === 'Enter' && e.target.id === 'q') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'askmsg') { e.preventDefault(); ACTS.asend(e.target); } if (e.key === 'Enter' && e.target.id === 'offnote') { e.preventDefault(); ACTS.offnotesave(e.target); } });
 // left open: every 5 minutes, what is over goes and his calendar is read again; a new day or old news brings a refresh
-setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } readCalendar().then(() => { fresh(); if (!S.open && !S.info && !S.idea) paint(); dayOfRun(); }); }, 5 * 60000);
+setInterval(() => { if (BG || document.visibilityState !== 'visible') return; if (stale()) { refresh(); return; } calNow().then(dayOfRun); }, 5 * 60000);
 
 // START: what was kept shows at once, then the newest
 if (BG) {
   (async () => {
-    try { await readCalendar(); if (FORCE || stale()) await refresh(); await details(); await Promise.race([shareNow(), new Promise(r => setTimeout(r, 10000))]); }
+    try { await readCalendar(); calGone(); if (FORCE || stale()) await refresh(); await details(); await Promise.race([shareNow(), new Promise(r => setTimeout(r, 10000))]); }
     catch (e) { console.log('widget refresh: ' + e.message); BOOT.fail('widget refresh', e); }
     try { A?.widget?.(JSON.stringify(widgetModel())); A?.nudges?.(JSON.stringify(nudgesOf())); A?.leave?.(JSON.stringify(outingsOut())); A?.countdown?.(JSON.stringify(countdownOf())); } catch (e) { BOOT.fail('widget refresh', e); } finally { A?.done?.(); }
   })();
@@ -291,13 +295,13 @@ if (!WEB) BOOT.step('pull', () => {
     if (dy > 0 && e.cancelable) e.preventDefault(); d = Math.max(0, dy); put(Math.min(96, d * .5) - 40, Math.min(1, Math.max(0, (d - 20) / 60))); P.firstElementChild.style.transform = 'rotate(' + Math.round(d * 2) + 'deg)';
   };
   addEventListener('touchstart', e => {
-    stop(); d = 0; if (e.touches.length !== 1 || scrollY > 0 || !SHEET.hidden || S.pnl || S.fmap || S.imap || S.loading || e.target.closest?.('#deck, .slide, .map, .lmap, input, [data-drag], .hdrag')) return;
+    stop(); d = 0; if (e.touches.length !== 1 || scrollY > 0 || !SHEET.hidden || S.pnl || S.fmap || S.imap || e.target.closest?.('#deck, .slide, .map, .lmap, input, [data-drag], .hdrag')) return;
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; P.classList.remove('go'); addEventListener('touchmove', move, { passive: false });
   }, { passive: true });
   addEventListener('touchcancel', () => { if (y0 != null) { stop(); home(); } }, { passive: true });
   addEventListener('touchend', async () => {
     if (y0 == null) return; stop(); P.classList.add('go'); if (d < 130) { home(); return; }
-    P.firstElementChild.style.transform = ''; P.classList.add('spin'); put(24, 1); try { await refresh(); toast(S.err ? 'Couldn’t reach every site' : 'Up to date'); } catch { } home();
+    P.firstElementChild.style.transform = ''; P.classList.add('spin'); put(24, 1); try { await refreshAsked(); } catch { } home();
   }, { passive: true });
 });
 PANEL.addEventListener('scroll', () => { SHEET.classList.toggle('scrolled', PANEL.scrollTop > 200); tone(); }, { passive: true });

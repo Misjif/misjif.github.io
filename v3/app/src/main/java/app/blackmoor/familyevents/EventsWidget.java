@@ -219,9 +219,11 @@ public class EventsWidget extends AppWidgetProvider {
         else calendarLater(c);
         if (nowOld(c)) RefreshJob.weatherNow(c);   // 1.11.1: the temperature now stays within the hour
     }
+    static long dayStart() { return LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli(); }
+
     /** 3.3: whether his calendar changed is a read of it, so it's done off the main thread (Sites.NET), and the broadcast is held open until it's done. */
     private void calendarLater(Context c) {
-        Context app = c.getApplicationContext(); long day0 = LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant().toEpochMilli(); PendingResult done = goAsync();
+        Context app = c.getApplicationContext(); long day0 = dayStart(); PendingResult done = goAsync();
         try { Sites.NET.execute(() -> { try { if (Sites.calendarChanged(app, day0)) RefreshJob.now(app, false); } catch (RuntimeException e) { Log.w(TAG, "calendar: " + e); } finally { done.finish(); } }); }
         catch (RuntimeException e) { done.finish(); }   // no thread for it now: the next half hour asks again
     }

@@ -35,6 +35,23 @@ public final class Files extends ContentProvider {
         return new Uri.Builder().scheme("content").authority(AUTH).appendPath(safe).build();
     }
 
+    /** 3.16: where the phone's camera puts the picture of a paper ticket (the only file here another app may write, and only while it's asked for),
+     *  and a saved ticket on its way to Google Wallet, on his tap. Both go again within minutes (tidy): a ticket is only kept locked (Tix) */
+    static final String CAM = "camera.jpg", TICKET = "Ticket";
+    static Uri camera(Context c) throws IOException {
+        File f = new File(dir(c), CAM); if (f.exists() && !f.delete()) throw new IOException("camera file"); if (!f.createNewFile()) throw new IOException("camera file");
+        return new Uri.Builder().scheme("content").authority(AUTH).appendPath(CAM).build();
+    }
+    static Uri ticket(Context c, byte[] b, String end) throws IOException {
+        File f = new File(dir(c), TICKET + "-" + System.currentTimeMillis() + end);
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(b); }
+        return new Uri.Builder().scheme("content").authority(AUTH).appendPath(f.getName()).build();
+    }
+    static void tidy(Context c, long older) {
+        File[] L = dir(c).listFiles(); if (L == null) return; long t = System.currentTimeMillis();
+        for (File f : L) if ((f.getName().equals(CAM) || f.getName().startsWith(TICKET + "-")) && t - f.lastModified() >= older && !f.delete()) f.deleteOnExit();
+    }
+
     private File fileOf(Uri u) {
         Context c = getContext(); String n = u.getLastPathSegment();
         if (c == null || n == null || n.contains("/") || n.startsWith(".")) return null;
@@ -43,10 +60,11 @@ public final class Files extends ContentProvider {
     }
 
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri u) { return "text/calendar"; }
+    @Override public String getType(Uri u) { String n = String.valueOf(u.getLastPathSegment()); return n.endsWith(".jpg") ? "image/jpeg" : n.endsWith(".png") ? "image/png" : n.endsWith(".webp") ? "image/webp" : "text/calendar"; }
 
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
         File f = fileOf(u);
+        if (f != null && f.getName().equals(CAM)) return ParcelFileDescriptor.open(f, ParcelFileDescriptor.parseMode(mode));   // 3.16: the camera writes it
         if (f == null || !"r".equals(mode)) throw new FileNotFoundException("not shared");
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }

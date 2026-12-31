@@ -295,14 +295,15 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
-  { v: '3.16', d: '2026-12-31', say: 'Tickets, made over: quick to save, hard to lose, and large at the door. And a new way to plan, right below, in 3.15.', L: [   // asked for 31 Dec: "the whole save my ticket feature kinda sucks … It needs some MAJOR TLC"
-    { pic: 'party', h: 'Its code by itself, large', p: 'The app finds the QR code in a screenshot or a PDF, and shows only that at the door. A code a screen, on white, as bright as it goes.', w: 'his' },
-    { pic: 'family', h: 'All of them at once', p: 'Pick everyone’s screenshots together. Each is saved as you pick it, and you can say whose it is after.', go: 'plans', at: '#view [data-act=tixs]', w: 'his' },
-    { pic: 'storytime', h: 'Saved in a moment', p: 'Each picture used to go through the phone’s security chip, which is slow. Now only the key does. Tickets you have change over by themselves.', w: 'his' },
-    { pic: 'nature', h: 'Share it first, plan it later', p: 'From Photos or Gmail, tap Share, then this app. It’s kept at once, even with no plan yet.', w: 'his' },
-    { pic: 'museum', h: 'Tickets, all in one place', p: 'On Plans: what’s coming up, what’s not with a plan yet, and what still needs one.', go: 'plans', at: '#view [data-act=tixs]', w: 'his' },
-    { pic: 'make', h: 'Two fingers make a picture bigger', p: 'For a bar code, or small print. Keep it like this, and it opens that way.', w: 'his' },
-    { pic: 'park', h: 'It says what went wrong', p: 'A PDF with a password, a file too big, a lock that’s stuck: each says so, and what to do. Remove has Undo.', w: 'his' },
+  { v: '3.16', d: '2026-12-31', say: 'Your calendar is heard at once, and tickets are made over: quick to save, and large at the door. A new way to plan is right below, in 3.15.', L: [   // asked for 31 Dec: "the whole save my ticket feature kinda sucks … It needs some MAJOR TLC"; "if I remove an event from my calendar it doesn't refresh in the app"; "saving a picture doesn't work at all"
+    { pic: 'nature', h: 'Your calendar is heard at once', p: 'Delete a plan in Google Calendar and it’s Not going here, with Undo. Move it there, and it moves here.', w: 'his' },
+    { pic: 'train', h: 'Refresh means refresh', p: 'It reads your calendar first and asks Google for the newest. Before, it waited for every event site.', w: 'his' },
+    { pic: 'party', h: 'Not going leaves the page', p: 'It folds away at the end of Plans, and cancelled events leave the lists. A plan for one says so.', go: 'plans', w: 'his' },
+    { pic: 'storytime', h: 'Pictures save in a moment', p: 'Each one used to go through the phone’s security chip, which is slow. Big photos work too, and you can take a picture of a paper ticket.', w: 'his' },
+    { pic: 'shows', h: 'Book it, then save it', p: 'One spot on an event’s page: their page, then I have them, then the ticket, one tap from the door.', w: 'his' },
+    { pic: 'shop', h: 'From Google Wallet, honestly', p: 'Google doesn’t let another app open one ticket in it. So a screenshot brings it here, in three steps.', w: 'his' },
+    { pic: 'family', h: 'Its code by itself, large', p: 'The app finds the QR code in a screenshot or a PDF and shows only that, on white. Two fingers make a picture bigger.', w: 'his' },
+    { pic: 'museum', h: 'Tickets, all in one place', p: 'On Plans: what’s coming up, what’s not with a plan yet, and what still needs one. Remove has Undo.', go: 'plans', at: '#view [data-act=tixs]', w: 'his' },
   ] },
   { v: '3.15', d: '2026-12-31', say: 'Plan anything, on any day, at any time, and change the time whenever you like.', L: [   // asked for 31 Dec: "add any plan I want to any day at any time I want", "I want to be able to adjust times on the fly!"
     { pic: 'family', h: 'Tap a plan’s time to change it', p: 'Drag either end, tap 15 minutes earlier or later, or pick another day. Undo puts it back.', go: 'aplan', at: '#panel [data-act=retime]', no: 'once something’s planned', w: 'his' },

@@ -108,9 +108,9 @@ const tixWhose = w => (whoChoices().find(x => x[0] === (w || '')) ?? [w, w + '�
 const tixName = t => (t.w === 'park' ? 'Parking pass' : (!t.who ? '' : t.who === 'Me' ? 'My ' : t.who === 'Her' ? 'Her ' : tixWhose(t.who) + ' ') + tixThing(t));
 const tixNm = (t, L) => { const b = cap(tixName(t)), same = (L ?? []).filter(x => cap(tixName(x)) === b); return same.length > 1 ? b + ' ' + (same.indexOf(t) + 1) : b; };   // two alike: Ticket 1, Ticket 2
 const tixNext = (t, L) => { const n = tixNm(t, L); return /\d$/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : t.w === 'park' ? 'the parking pass' : t.who === 'Me' ? 'your ' + tixThing(t) : t.who ? tixWhose(t.who).replace(/^The /, 'the ').replace(/^Hers$/, 'her') + ' ' + tixThing(t) : 'the next ' + tixThing(t); };
-const tixKindIcon = t => (t.k === 'code' ? 'tag' : t.k === 'app' ? 'phone' : t.k === 'link' ? 'web' : t.k === 'pdf' ? 'list' : 'camera');
+const tixKindIcon = t => (t.k === 'code' ? 'tag' : t.k === 'app' ? 'phone' : t.k === 'link' ? 'web' : t.k === 'pdf' ? 'list' : 'image');
 const tixNt = t => t.nt || (t.k === 'code' && t.n && t.n !== 'Confirmation' ? t.n : '');   // up to 3.15 a number's note was its n
-const tixKindSay = t => (t.k === 'code' ? t.c : t.k === 'app' ? 'Opens in ' + (t.n || 'its app') : t.k === 'link' ? 'Opens ' + (D.hostOf(t.url) || 'its page') : (t.q?.length ? (t.q.length > 1 ? cap(nw(t.q.length)) + ' codes, large' : 'Its code, large') : t.k === 'pdf' ? (t.p > 1 ? 'A PDF, ' + nw(t.p) + ' pages' : 'A PDF') : 'A picture'));
+const tixKindSay = t => (t.k === 'code' ? t.c : t.k === 'app' ? (t.app === WALLET ? 'In Google Wallet' : 'Opens in ' + (t.n || 'its app')) : t.k === 'link' ? 'Opens ' + (D.hostOf(t.url) || 'its page') : (t.q?.length ? (t.q.length > 1 ? cap(nw(t.q.length)) + ' codes, large' : 'Its code, large') : t.k === 'pdf' ? (t.p > 1 ? 'A PDF, ' + nw(t.p) + ' pages' : 'A PDF') : 'A picture'));
 const tixSub = t => [tixNt(t), tixKindSay(t)].filter(Boolean).join('. ');
 
 // ---------- ITS CODE: found once, on this phone (qr.js, the reader the pairing has), so it can be shown by itself, large ----------
@@ -161,7 +161,7 @@ const tixCrop = (t, c) => '<span class="tqc' + (c[4] ? ' inv' : '') + '"><img da
 const tixThumb = t => '<span class="tth">' + (t.id ? (t.q?.length ? tixCrop(t, t.q[0]) : '<img data-tx="' + esc(t.id) + '-0" src="' + esc(tixSrc(t)) + '" alt="">') : ic(tixKindIcon(t))) + '</span>';
 const tixRow = (t, L, act, d, r = 'right') => U.row(esc(tixNm(t, L)), esc(tixSub(t)), { act, d, r, pic: tixThumb(t), label: tixNm(t, L) + ', ' + tixSub(t) });
 // what a file that wasn't kept was, and what works instead
-const TIXERR = { big: ['That file is too big', 'Over 30 MB. A screenshot of the ticket works.'], pass: ['That PDF has a password', 'Open it in its own app, take a screenshot, and save that.'], read: ['The other app wouldn’t hand it over', 'Take a screenshot of the ticket, and save that.'], kind: ['That isn’t a picture or a PDF', 'Take a screenshot of the ticket, and save that.'], lock: ['The phone couldn’t lock it away', 'Nothing was saved. Try it again.'], picker: ['The picker didn’t open', 'Share the ticket to this app instead, from Photos or Gmail.'] };
+const TIXERR = { big: ['That file is too big', 'Over 30 MB. A screenshot of the ticket works.'], pass: ['That PDF has a password', 'Open it in its own app, take a screenshot, and save that.'], read: ['The other app wouldn’t hand it over', 'Take a screenshot of the ticket, and save that.'], kind: ['That isn’t a picture or a PDF', 'Take a screenshot of the ticket, and save that.'], lock: ['The phone couldn’t lock it away', 'Nothing was saved. Try it again.'], camera: ['The camera didn’t open', 'Android may not let this app use it. Take the picture with your camera, then pick it with Screenshots or photos.'], picker: ['The picker didn’t open', 'Share the ticket to this app instead, from Photos or Gmail.'] };
 const tixWarn = (h, p, btn = '') => '<div class="in" style="margin-top:22px"><div class="warn">' + ic('alert') + '<div><h3>' + h + '</h3><p class="s">' + p + '</p>' + (btn ? '<div class="acts" style="margin-top:12px">' + btn + '</div>' : '') + '</div></div></div>';
 const tixTop = () => {   // what's going on right now, above everything else on the page
   let h = '';
@@ -174,16 +174,22 @@ const tixTop = () => {   // what's going on right now, above everything else on 
 const tixLockNote = () => U.note('Locked on this phone. Never backed up or sent, not even to ' + esc(herName() ? herName() + '’s' : 'her') + ' phone.', 'lock');
 
 // ---------- A PLAN'S TICKETS (S.info = 'tix', S.tixPlan) ----------
-const TIXK = [['pic', 'Screenshots or photos', 'All of them at once', 'camera'], ['file', 'PDFs, or any files', '', 'list'], ['code', 'A confirmation number', '', 'tag'], ['link', 'A link to its page', '', 'web'], ['app', 'It’s in an app', 'Ticketmaster, Eventbrite or AXS', 'phone']];
+const TIXK = [['pic', 'Screenshots or photos', 'All of them at once', 'image'], ['cam', 'Take a picture', 'Of a paper ticket', 'camera'], ['file', 'PDFs, or any files', '', 'list'], ['code', 'A confirmation number', '', 'tag'], ['link', 'A link to its page', '', 'web'], ['app', 'It’s in an app', 'Google Wallet, Ticketmaster or AXS', 'phone']];
+const WALLET = 'com.google.android.apps.walletnfcrel', walletCan = () => { try { return A?.walletCan?.() === true; } catch { return false; } };
 const tixWhatWhose = (t, p) => '<p class="lab">What is it?</p>' + U.chs(TIXW.map(([k, w]) => U.ch(w, 'tixw', { ...p, w: k }, { on: t.w === k }))) + '<p class="lab">Whose is it?</p>' + U.chs(whoChoices().map(([k, w]) => U.ch(esc(w), 'tixwho', { ...p, who: k }, { on: (t.who || '') === k })));
 const tixView = () => {
   const off = offOf(S.tixPlan), pl = S.plans[S.tixPlan] ?? off; if (!pl) return U.plain('Tickets', '', { say: 'This plan isn’t planned any more.' });   // 3.7: or one called off, to see about the money back
   const L = tixOf(pl.id), f = S.tixForm, k = esc(pl.title + ', ' + (pl.day < today() + 7 ? dayWord(pl.day).replace(/^To/, 'to') : monDay(pl.day))), art = artOfPlan(pl), W0 = (h, body, say, b) => U.plain(h, '<div class="in" style="margin-top:22px">' + body + '</div>', { k, say, art, b });
   if (f === 'code') return W0('Its number', '<label class="fld"><input id="tixc" type="text" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="The confirmation or booking number"></label><p class="lab">A note, if you like</p><label class="fld">' + ic('note') + '<input id="tixn" type="text" maxlength="80" placeholder="Whose name it’s under, or the table" autocomplete="off"></label>', 'The confirmation or booking number.', U.btn('Cancel', 'tixadd', { k: '' }) + U.gold('Save it', 'tixsave', { k: 'code' }, { i: 'check' }));
   if (f === 'link') return W0('Its link', '<label class="fld">' + ic('web') + '<input id="tixu" type="url" maxlength="600" placeholder="https://" autocomplete="off" spellcheck="false" aria-label="The link to the tickets"></label>', 'From the email, or their site. It needs a signal at the door, so a screenshot is safer.', U.btn('Cancel', 'tixadd', { k: '' }) + U.gold('Save it', 'tixsave', { k: 'link' }, { i: 'check' }));
+  // 3.16: Google lets an app open Wallet, but not see what's in it or open one ticket there (only whoever issued a pass can link to it), so this says so, and
+  // offers what does work: a screenshot of it (Android allows one unless the ticket's maker blocks it), which opens here straight to its code
+  if (f === 'wallet') return W0('It’s in Google Wallet', U.line([
+    { t: '1', i: 'wallet', h: 'Open Wallet, and the ticket', p: 'Google doesn’t let another app open one ticket in it.' }, { t: '2', i: 'phone', h: 'Take a screenshot', p: 'Hold the power and volume down buttons together for a moment.' }, { t: '3', i: 'image', h: 'Come back here, and add it', p: 'It’s the first picture. Then it opens here, large, with its plan.' }]) +
+    '<p class="links" style="margin-top:22px !important">' + U.a('Only note that it’s in Wallet', 'tixsave', { k: 'app', pkg: WALLET, n: 'Google Wallet' }) + '</p>', 'A screenshot brings it here in three steps.', U.btn('Open Wallet', 'tixapp', { pkg: WALLET, n: 'Google Wallet' }, { i: 'wallet' }) + U.gold('Add it', 'tixadd', { k: 'pic' }, { i: 'image' }));
   if (f === 'app') {
     let list = []; try { list = JSON.parse(A?.apps?.('tix') ?? '[]'); } catch { }
-    const fit = list.filter(a => a.fit), rest = list.filter(a => !a.fit), row = a => U.row(esc(a.n), '', { act: 'tixsave', d: { k: 'app', pkg: a.p, n: a.n }, pic: '<span class="appl">' + esc(a.n.charAt(0)) + '</span><img class="appi" src="appicon/' + encodeURIComponent(a.p) + '.png" alt="" loading="lazy">' });
+    const fit = list.filter(a => a.fit), rest = list.filter(a => !a.fit), row = a => U.row(esc(a.n), a.p === WALLET ? 'Bring a ticket here from it' : '', { act: a.p === WALLET ? 'tixadd' : 'tixsave', d: a.p === WALLET ? { k: 'wallet' } : { k: 'app', pkg: a.p, n: a.n }, pic: '<span class="appl">' + esc(a.n.charAt(0)) + '</span><img class="appi" src="appicon/' + encodeURIComponent(a.p) + '.png" alt="" loading="lazy">' });
     return W0('Which app is it in?', (fit.length ? U.rows(fit.map(row), 'apps') : '<p class="para">No ticket or wallet apps found. Pick it from all your apps.</p>') + (rest.length ? (S.tixAll || !fit.length ? '<div style="margin-top:24px">' + U.rows(rest.map(row), 'apps') + '</div>' : '<div style="margin-top:24px">' + U.chs([U.ch('Every other app', 'tixall', null, { n: rest.length })]) + '</div>') : ''), 'Codes that change every few seconds only scan there, so a screenshot won’t work.', U.btn('Cancel', 'tixadd', { k: '' }, { c: 'w1' }));
   }
   L.forEach(tixScan); let h = tixTop();
@@ -192,14 +198,14 @@ const tixView = () => {
   if (off) h += url ? '<div class="in" style="margin-top:28px">' + U.rows([U.row('Their page', esc(D.hostOf(url) || ''), { act: 'url', d: { url }, r: 'web' })]) + '</div>' : '';
   else if (!tixLocked) h += '<div class="in' + (L.length ? ' sec' : '') + '"' + (L.length ? '' : ' style="margin-top:22px"') + '>' + (L.length ? U.hd('Add more') : '') + add(L.length ? TIXK : TIXK.slice(1)) + '</div><div class="in" style="margin-top:22px">' + U.note('Or from Photos or Gmail: tap Share, then this app. It’s kept at once.', 'share') + '</div>';
   h += '<div class="in" style="margin-top:14px">' + tixLockNote() + (!L.length && !off && !tixLocked && tixNeed(pl) ? '<p style="margin-top:20px">' + (pl.tixNo ? 'Marked as not needed. ' + U.a('Undo', 'tixno', { p: pl.id }) : U.a('No tickets needed for this one', 'tixno', { p: pl.id })) + '</p>' : '') + '</div>';
-  return U.plain('Tickets', h, { k, say: off ? 'You’re not going. Where you got them says if you can get your money back: the email, the app or their page.' : tixLocked ? '' : L.length ? 'They open bright, one a screen, with no signal needed.' : 'Save them now, so you’re not looking in line.', art, b: L.length ? U.gold(L.length > 1 ? 'Show them' : 'Show it', 'tixshow', { p: pl.id, i: 0 }, { i: 'ticket', c: 'w1' }) : off || tixLocked ? '' : U.gold('Add screenshots or photos', 'tixadd', { k: 'pic' }, { i: 'camera', c: 'w1' }) });
+  return U.plain('Tickets', h, { k, say: off ? 'You’re not going. Where you got them says if you can get your money back: the email, the app or their page.' : tixLocked ? '' : L.length ? 'They open bright, one a screen, with no signal needed.' : 'Save them now, so you’re not looking in line.', art, b: L.length ? U.gold(L.length > 1 ? 'Show them' : 'Show it', 'tixshow', { p: pl.id, i: 0 }, { i: 'ticket', c: 'w1' }) : off || tixLocked ? '' : U.gold('Add screenshots or photos', 'tixadd', { k: 'pic' }, { i: 'image', c: 'w1' }) });
 };
 // one ticket, changed whenever he likes: what it is, whose, a note, another plan, or gone
 PANELS.tixed = ({ p, i }) => {
   const L = p === 'in' ? tixIn() : tixOf(p), t = L[+i]; if (!t) return ''; const d = { p, i };
   return U.hd(esc(tixNm(t, L))) + tixWhatWhose(t, d) + (t.k === 'code' ? '<p class="lab">The number</p><label class="fld">' + ic('tag') + '<input id="tixec" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="' + esc(t.c) + '" aria-label="The number"></label>' : t.k === 'link' ? '<p class="lab">The link</p><label class="fld">' + ic('web') + '<input id="tixeu" type="url" maxlength="600" autocomplete="off" spellcheck="false" value="' + esc(t.url) + '" aria-label="The link"></label>' : '') +
     '<p class="lab">A note, if you like</p><label class="fld">' + ic('note') + '<input id="tixen" type="text" maxlength="80" placeholder="A seat, or whose name it’s under" autocomplete="off" value="' + esc(tixNt(t)) + '" aria-label="A note"></label>' +
-    '<p class="links" style="margin-top:22px !important">' + U.a(p === 'in' ? 'Put it with a plan' : 'Move it to another plan', 'tixmv', d) + U.a('Remove it', 'tixdrop', d) + '</p><div class="foot">' + U.gold('Done', 'tixedok', d, { c: 'full' }) + '</div>';
+    '<p class="links" style="margin-top:22px !important">' + U.a(p === 'in' ? 'Put it with a plan' : 'Move it to another plan', 'tixmv', d) + U.a('Remove it', 'tixdrop', d) + '</p>' + (t.id && walletCan() ? '<p class="links">' + U.a('Put it in Google Wallet, too', 'tixwal', d) + '</p>' : '') + '<div class="foot">' + U.gold('Done', 'tixedok', d, { c: 'full' }) + '</div>';
 };
 
 // ---------- WHICH PLAN ARE THEY FOR (S.info = 'tixin', S.tixSel): shared from another app, or moved. They're kept already, whatever he does here ----------
@@ -240,7 +246,7 @@ const tixPage = ({ t, i, c, g, n, of }, L, whole) => {
     : c ? pic(Array.from({ length: tixPages(t) }, (_, q) => q)) + '<p class="tmore">' + U.a('Only its code', 'tixwhole', { k: '' }) + '</p>'
     : g != null ? pic([g]) + '<p class="tmore">' + (sub ? esc(sub) + '. ' : '') + (v ? 'Kept this way. ' + U.a('Show all of it', 'tixkeep', { k: '' }) : '<span class="tz0">Two taps make it bigger.</span>' + U.a('Keep it like this', 'tixkeep', { k: key }, 'tz1')) + '</p>'
     : t.k === 'code' ? '<div class="code"><small>' + esc(nm) + '</small><b class="tnum' + (t.c.length > 14 ? ' long' : '') + '">' + esc(t.c) + '</b><small>' + (tixNt(t) ? esc(tixNt(t)) : 'Show this at the door or the box office.') + '</small></div>'
-    : t.k === 'app' ? open('phone', esc('It’s in ' + (t.n || 'its app')), 'Its code changes every few seconds, so it only scans there.' + (tixNt(t) ? '<br>' + esc(tixNt(t)) : ''), U.gold(esc('Open ' + (t.n || 'the app')), 'tixapp', { pkg: t.app, n: t.n || '' }))
+    : t.k === 'app' ? open(t.app === WALLET ? 'wallet' : 'phone', esc('It’s in ' + (t.n || 'its app')), (t.app === WALLET ? 'This opens Wallet, and you pick the ticket there. A screenshot of it, saved here, opens straight to its code.' : 'Codes that change every few seconds only scan there.') + (tixNt(t) ? '<br>' + esc(tixNt(t)) : ''), U.gold(esc('Open ' + (t.n || 'the app')), 'tixapp', { pkg: t.app, n: t.n || '' }))
     : t.k === 'link' ? open('web', esc(D.hostOf(t.url) || 'Its page'), 'The tickets are on their page.' + (tixNt(t) ? '<br>' + esc(tixNt(t)) : ''), U.gold('Open it', 'url', { url: t.url })) : open('alert', 'This one can’t be shown', 'Its picture is missing. Remove it, and save it again.', '');
   return '<section class="tpage' + (g != null || all ? ' full' : '') + '" data-i="' + i + '" data-n="' + esc((of > 1 && n ? (c ? 'code ' : 'page ') + (n + 1) : tixNext(t, L))) + '" aria-label="' + esc(nm + (sub ? ', ' + sub : '')) + '">' + body + '</section>';
 };
@@ -339,7 +345,7 @@ const TIXP_ACTS = {
   tixnew: () => { S.tixErr = null; try { A?.tixPick?.('file', 'in'); } catch { toast('Couldn’t open the picker'); } },
   tixadd: b => {
     const k = b.dataset.k, pid = S.tixPlan; S.tixErr = null;
-    if (k === 'pic' || k === 'file') { S.tixForm = null; try { A?.tixPick?.(k, pid); } catch { S.tixErr = ['picker']; paintSheet(); } return; }
+    if (k === 'pic' || k === 'cam' || k === 'file') { S.tixForm = null; try { A?.tixPick?.(k, pid); } catch { S.tixErr = ['picker']; paintSheet(); } return; }
     S.tixForm = S.tixForm === k || !k ? null : k; S.tixAll = false; paintSheet(); PANEL.scrollTop = 0;
     if (S.tixForm === 'code') setTimeout(() => $('#tixc')?.focus(), 80); else if (S.tixForm === 'link') setTimeout(() => $('#tixu')?.focus(), 80);
   },
@@ -352,6 +358,7 @@ const TIXP_ACTS = {
     if (tixAdd(pid, t)) { S.tixForm = null; S.tixAll = false; toast('Saved'); paintSheet(); }
   },
   tixno: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.tixNo = !pl.tixNo; savePlans(); paintSheet(); },
+  tixwal: b => { const t = tixOne(b); if (!t?.id) return; closePnl(); let ok = false; try { ok = A?.tixWallet?.(t.id, t.q?.[0]?.[0] ?? 0) === true; } catch { } if (!ok) toast('Couldn’t hand it to Wallet'); },
   tixapp: b => { const ok = A?.openApp?.(b.dataset.pkg) === true; if (!ok) toast((b.dataset.n || 'That app') + ' isn’t on this phone anymore'); },
   tixinto: b => { const L = (S.tixSel ?? []).filter(tixSpot), p = S.plans[b.dataset.p]; if (!L.length || !p) return; if (tixTo(L, p.id)) { S.tixSel = null; toast((L.length > 1 ? cap(plur(L.length, 'ticket')) + ' with ' : 'With ') + p.title); openTixPage(p.id); H.pop(); } },
   tixplan: () => { const L = (S.tixSel ?? []).filter(tixSpot); ACTS.planown({ dataset: { d: String(today()) } }); S.tixWait = L; },   // the sheet that plans anything (when.js); once it's saved, they go with it (tixPlanned)

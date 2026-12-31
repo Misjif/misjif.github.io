@@ -155,11 +155,11 @@ const planPut = (old, np) => {
   if (np.id === old.id) {
     if (np.start !== old.start) for (const k of ['late', 'leave', 'lotMv']) delete old[k];
     Object.assign(old, np); clean(old); savePlans(); reCal(old);
-    return () => { const p = S.plans[was.id]; if (!p) return; const now1 = { cal: p.cal, calw: p.calw, calr: p.calr }; for (const k of Object.keys(p)) delete p[k]; Object.assign(p, was, now1); savePlans(); reCal(p); paint(); };
+    return () => { const p = S.plans[was.id]; if (!p) return; const now1 = { cal: p.cal, calw: p.calw, calr: p.calr, cals: p.cals }; for (const k of Object.keys(p)) delete p[k]; Object.assign(p, was, now1); savePlans(); reCal(p); paint(); };
   }
   if (S.plans[np.id]) return null;
   const n = swapPlan(old, np, pickKeys(was, PLKEEP)); if (n) { clean(n); savePlans(); }
-  return () => { const p = S.plans[np.id]; if (!p) return; const { cal, calw, calr, ...o } = was; swapPlan(p, o, pickKeys(was, [...PLKEEP, 'own', 'pack', 'rain', 'late', 'leave', 'lotMv', 'tm', 'home', 'me', 'rsvp'])); whenFollow(p, S.plans[was.id]); paint(); };
+  return () => { const p = S.plans[np.id]; if (!p) return; const { cal, calw, calr, cals, calno, ...o } = was; swapPlan(p, o, pickKeys(was, [...PLKEEP, 'own', 'pack', 'rain', 'late', 'leave', 'lotMv', 'tm', 'home', 'me', 'rsvp'])); whenFollow(p, S.plans[was.id]); paint(); };
 };
 // the page that's open goes along with its plan
 const whenFollow = (a, b) => { if (!b) return; if (S.idea && b.src === 'idea' && S.idea === b.ref) S.iday = b.day; if (!a) return; if (S.open && a.src === 'ev' && S.open === a.ref && b.src === 'ev') S.open = b.ref; if (S.inv === a.id) S.inv = b.id; if (S.out?.id === a.id) S.out.id = b.id; };

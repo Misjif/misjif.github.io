@@ -60,7 +60,7 @@ final class CalWrite {
 
     /** An id that isn't one of its own entries any more: forgotten, and its row left as it is. */
     private static void forget(Context c, long id) {
-        Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id)); prefs(c).edit().putStringSet("ids", s).apply();
+        Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id)); prefs(c).edit().putStringSet("ids", s).remove("in:" + id).apply();
     }
 
     private static final String WRITABLE = Calendars.VISIBLE + "=1 AND " + Calendars.CALENDAR_ACCESS_LEVEL + ">=" + Calendars.CAL_ACCESS_CONTRIBUTOR;
@@ -150,7 +150,7 @@ final class CalWrite {
         if (u == null) return -1;
         long id = ContentUris.parseId(u);
         Set<String> s = new HashSet<>(ours(c)); s.add(String.valueOf(id));
-        prefs(c).edit().putStringSet("ids", s).apply();
+        prefs(c).edit().putStringSet("ids", s).putLong("in:" + id, cal).apply();   // 3.16: and which calendar it's in (look)
         remind(c, id, p);
         sendSoon(c, cal);
         return id;
@@ -255,6 +255,109 @@ final class CalWrite {
             boolean synced = !k.isNull(0) && !k.getString(0).isEmpty(), dirty = !k.isNull(2) && k.getInt(2) == 1;
             return synced && !dirty ? "sent" : "waiting";
         } catch (RuntimeException e) { return ""; }
+    }
+
+    // ---------- 3.16: HIS CALENDAR IS HEARD, TOO ----------
+    // Asked for on 31 Dec: "if I remove an event from my calendar it doesn't refresh in the app, even when I hit the refresh button". The app wrote
+    // its plans there and never looked at them again: its reading of his calendar leaves its own entries out (they're the plans themselves).
+
+    /** How each of these entries of its own (asked: {id: {p (the plan), a (its start as written, ms), t (its name)}}) is now: {id: {s: "here", a (start, ms), e (end, ms), d (1: all day)}, or {s: "gone"} (he took it
+     *  out), or {s: "id", id} (the same entry under a new number: Google's calendar was read in again, or it was moved to another of his
+     *  calendars)}. One that can't be told, as when its calendar is off this phone or still coming in, isn't in the answer: nothing is
+     *  done about those. */
+    static String look(Context c, String ask) {
+        JSONObject out = new JSONObject(), in; if (!allowed(c) || ask == null) return "{}";
+        try { in = new JSONObject(ask); } catch (org.json.JSONException e) { return "{}"; }
+        java.util.HashMap<Long, Boolean> whole = new java.util.HashMap<>();
+        for (java.util.Iterator<String> i = in.keys(); i.hasNext(); ) { long cal = prefs(c).getLong("in:" + i.next(), target(c)); if (!whole.containsKey(cal)) try { whole.put(cal, whole(c, cal)); } catch (RuntimeException e) { whole.put(cal, false); } }   // each time, so its count is this one's
+        for (java.util.Iterator<String> i = in.keys(); i.hasNext(); ) {
+            String one = i.next(); long id; try { id = Long.parseLong(one); } catch (NumberFormatException e) { continue; }
+            if (id <= 0 || !ours(c).contains(String.valueOf(id))) continue;
+            try {
+                JSONObject o = null;
+                try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Events.CONTENT_URI, id), new String[]{Events.DTSTART, Events.DTEND, Events.ALL_DAY, Events.DELETED, Events.STATUS, Events.CUSTOM_APP_PACKAGE, Events.DESCRIPTION}, null, null, null)) {
+                    if (k == null) continue;
+                    if (k.moveToFirst() && mine(c, k, 5, 6)) {
+                        if ((!k.isNull(3) && k.getInt(3) == 1) || (!k.isNull(4) && k.getInt(4) == Events.STATUS_CANCELED)) o = new JSONObject().put("s", "gone");
+                        else o = new JSONObject().put("s", "here").put("a", k.getLong(0)).put("e", k.isNull(1) ? 0 : k.getLong(1)).put("d", !k.isNull(2) && k.getInt(2) == 1 ? 1 : 0);
+                    }
+                }
+                if (o == null || "gone".equals(o.optString("s"))) {   // not there: somewhere else, taken out, or only not here yet?
+                    long to = twin(c, in.optJSONObject(one));
+                    if (to > 0) {
+                        Set<String> s = new HashSet<>(ours(c)); s.remove(String.valueOf(id)); s.add(String.valueOf(to));
+                        prefs(c).edit().putStringSet("ids", s).remove("in:" + id).putLong("in:" + to, calOf(c, to)).apply();
+                        o = new JSONObject().put("s", "id").put("id", String.valueOf(to));
+                    } else if (o == null) {
+                        long cal = prefs(c).getLong("in:" + id, target(c));
+                        if (Boolean.TRUE.equals(whole.get(cal))) o = new JSONObject().put("s", "gone");
+                    }
+                }
+                if (o != null) out.put(String.valueOf(id), o);
+            } catch (RuntimeException | org.json.JSONException e) { Log.w(TAG, "look: " + e); }
+        }
+        return out.toString();
+    }
+
+    private static long calOf(Context c, long id) {
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Events.CONTENT_URI, id), new String[]{Events.CALENDAR_ID}, null, null, null)) { return k != null && k.moveToFirst() ? k.getLong(0) : -1; }
+        catch (RuntimeException e) { return -1; }
+    }
+
+    /** The same entry under another number: the app's line in its notes, the same plan in its address (or, where that was dropped, the same
+     *  name and start), in a calendar he can see, and not one the app already knows. -1: none */
+    private static long twin(Context c, JSONObject p) {
+        if (p == null || p.optString("p").isEmpty()) return -1;
+        Set<String> known = ours(c);
+        try (Cursor k = c.getContentResolver().query(Events.CONTENT_URI, new String[]{Events._ID, Events.CUSTOM_APP_URI, Events.DTSTART, Events.TITLE}, Events.DELETED + "=0 AND " + Events.VISIBLE + "=1 AND " + Events.DESCRIPTION + " LIKE ?", new String[]{"%" + MARK + "%"}, null)) {
+            while (k != null && k.moveToNext()) {
+                if (known.contains(String.valueOf(k.getLong(0)))) continue;
+                String plan = k.isNull(1) ? "" : planIn(k.getString(1));
+                if (plan.isEmpty() ? k.getLong(2) == p.optLong("a") && p.optString("t").equals(k.getString(3)) : plan.equals(p.optString("p"))) return k.getLong(0);
+            }
+        }
+        return -1;
+    }
+
+    /** Whether a calendar is all here, so that an entry missing from it was taken out: it's on this phone and syncing, and it holds about as
+     *  many entries as when the app last looked. After Google's calendar is read in from nothing, it fills up over a while, and until
+     *  then a missing entry means nothing. */
+    private static boolean whole(Context c, long cal) {
+        if (cal < 0) return false;
+        try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Calendars.CONTENT_URI, cal), new String[]{Calendars.SYNC_EVENTS, Calendars.ACCOUNT_TYPE}, null, null, null)) {
+            if (k == null || !k.moveToFirst() || (k.getInt(0) != 1 && !CalendarContract.ACCOUNT_TYPE_LOCAL.equals(k.getString(1)))) return false;
+        }
+        int n = 0;
+        try (Cursor k = c.getContentResolver().query(Events.CONTENT_URI, new String[]{Events._ID}, Events.CALENDAR_ID + "=? AND " + Events.DELETED + "=0", new String[]{String.valueOf(cal)}, null)) { if (k == null) return false; n = k.getCount(); }
+        int was = prefs(c).getInt("n:" + cal, -1);
+        boolean ok = was < 0 ? n > 0 : n >= was - Math.max(3, was / 5);
+        if (!ok) {   // far fewer than before: read in anew, or he tidied it. When it has held the same number for an hour, that's how it is
+            String low = prefs(c).getString("low:" + cal, ""); long t = System.currentTimeMillis(), at = 0; int m = -1;
+            try { String[] p = low.split(","); m = Integer.parseInt(p[0]); at = Long.parseLong(p[1]); } catch (RuntimeException e) { /* first time */ }
+            if (m != n) { prefs(c).edit().putString("low:" + cal, n + "," + t).apply(); return false; }
+            if (t - at < 3_600_000L) return false;
+        }
+        prefs(c).edit().putInt("n:" + cal, n).remove("low:" + cal).apply();
+        return true;
+    }
+
+    /** Whether any of its own entries changed since this was last asked (moved, taken out): the widget asks, with the app closed */
+    static boolean moved(Context c) {
+        if (!allowed(c)) return false; int h = 7;
+        for (String id : new java.util.TreeSet<>(ours(c))) try (Cursor k = c.getContentResolver().query(ContentUris.withAppendedId(Events.CONTENT_URI, Long.parseLong(id)), new String[]{Events.DTSTART, Events.DTEND, Events.DELETED}, null, null, null)) {
+            boolean there = k != null && k.moveToFirst() && (k.isNull(2) || k.getInt(2) == 0); h = h * 31 + (there ? Long.hashCode(k.getLong(0)) * 7 + Long.hashCode(k.isNull(1) ? 0 : k.getLong(1)) : 1);
+        } catch (RuntimeException e) { return false; }
+        boolean ch = h != prefs(c).getInt("hash", h); prefs(c).edit().putInt("hash", h).apply(); return ch;
+    }
+
+    /** Google asked for its newest, both ways, now: he pressed refresh. Each Google account whose calendar he can see, once */
+    static void syncNow(Context c) {
+        if (!allowed(c)) return; Set<Account> A = new HashSet<>();
+        try (Cursor k = c.getContentResolver().query(Calendars.CONTENT_URI, new String[]{Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE}, Calendars.VISIBLE + "=1 AND " + Calendars.SYNC_EVENTS + "=1", null, null)) {
+            while (k != null && k.moveToNext()) if (!k.isNull(0) && !k.isNull(1) && !CalendarContract.ACCOUNT_TYPE_LOCAL.equals(k.getString(1))) A.add(new Account(k.getString(0), k.getString(1)));
+            Bundle b = new Bundle(); b.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true); b.putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true);
+            for (Account a : A) ContentResolver.requestSync(a, CalendarContract.AUTHORITY, b);
+        } catch (RuntimeException e) { Log.w(TAG, "no sync asked: " + e); }
     }
 
     /** What "On your calendar" opens, and how: "event" (the entry itself), "day" (its day and hour), "gone" (it isn't in the calendar

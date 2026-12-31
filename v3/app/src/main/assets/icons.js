@@ -53,6 +53,8 @@ const P = {
   mail: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.4"/><path d="M4.4 7.2 12 12.6l7.6-5.4"/>',
   eye: '<path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/>',
   eyeoff: '<path d="M9.9 6.1A8.9 8.9 0 0 1 12 5.8c6 0 9.4 6.2 9.4 6.2a15.7 15.7 0 0 1-2.6 3.3M6.4 7.6C3.9 9.3 2.6 12 2.6 12s3.4 6.2 9.4 6.2a8.6 8.6 0 0 0 4.3-1.1M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2M4 4l16 16"/>',
+  // 3.16: pictures picked from the phone, beside the camera that takes one
+  image: '<rect x="4" y="5" width="16" height="14" rx="2.6"/><circle cx="9" cy="10" r="1.4"/><path d="m4.8 17 4.7-4.5 3 2.8 2.9-2.6 4 3.8"/>',
   wallet: '<path d="M4.2 8.2V7a2.2 2.2 0 0 1 2.2-2.2h10.4V8"/><rect x="4.2" y="8" width="16" height="11.2" rx="2.4"/><path d="M15.8 13.6h.1"/>',
   phone: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M10.8 17.8h2.4"/>',
   left: '<path d="M14.8 5.2 8 12l6.8 6.8"/>',

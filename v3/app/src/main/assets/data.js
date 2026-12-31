@@ -53,6 +53,8 @@ const minutesOf = (h, m, half) => (+h % 12 + (/p/i.test(half) ? 12 : 0)) * 60 + 
 const keyOf = s => String(s).toLowerCase().replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 // LEX FUN 4 KIDS: the calendar's table, page by page
+// 3.16: called off, by its own title ("CANCELLED: Story time"). Such a row was listed like any other; now it leaves the lists (merge), and a plan for it says so (core.js, planOffs)
+const OFFTITLE = /\b(cancel+ed|postponed(?! from))\b/i, offTitle = t => (OFFTITLE.exec(t)?.[1] ?? '').toLowerCase().replace(/^cancel+ed$/, 'cancelled');
 const tableOf = html => {
   const rows = [], links = /<a\b[^>]*href=["'](?:https?:\/\/(?:www\.)?lexfun4kids\.com)?\/events\/([\w-]+)\/?["'][^>]*>([\s\S]*?)<\/a>/gi; let from = 0, last = 0;
   for (let m; (m = links.exec(html));) {
@@ -65,7 +67,7 @@ const tableOf = html => {
     if (!/[\p{L}\p{N}]/u.test(t)) continue;   // a link that says only "Click for …" or "Click here for" has no name left to show
     const h = /(\d\d?):(\d\d) ?([ap])m(?: ?[-–] ?(\d\d?):(\d\d) ?([ap])m)?/i.exec(words.slice(words.lastIndexOf('/'))), place = plain(html.slice(from, from + 600).split(/<\/(?:t[dr]|li|article)>|\d\d?\/\d\d?\/\d{4}/i)[0]), at = /^(.*?),?\s*([A-Z][\w .']*?),?\s+K[Yy]\.?$/.exec(place), far = at && !/^lexin/i.test(at[2]) ? at[2].trim() : '';
     const title = t[0].toUpperCase() + t.slice(1), where = (at?.[1] || place).slice(0, 80);
-    for (let day = d; day <= to; day++) rows.push({ id: 'K:' + m[1] + ':' + day, src: 'K', slug: m[1], title, kind: kind(far || !at ? t : t.replace(at[1], ''), place), free: !deal && /categories\/free|1f193|\u{1F193}/iu.test(cell), tots: TOTS.test(t) || /story ?time/i.test(t), deal, day, start: h ? minutesOf(h[1], h[2], h[3]) : -1, end: h?.[4] ? minutesOf(h[4], h[5], h[6]) : -1, place: where, town: far, url: PAGE + m[1] + '/', many: to > d });
+    for (let day = d; day <= to; day++) rows.push({ id: 'K:' + m[1] + ':' + day, src: 'K', slug: m[1], title, kind: kind(far || !at ? t : t.replace(at[1], ''), place), free: !deal && /categories\/free|1f193|\u{1F193}/iu.test(cell), tots: TOTS.test(t) || /story ?time/i.test(t), deal, day, start: h ? minutesOf(h[1], h[2], h[3]) : -1, end: h?.[4] ? minutesOf(h[4], h[5], h[6]) : -1, place: where, town: far, url: PAGE + m[1] + '/', many: to > d, ...(offTitle(title) ? { off: offTitle(title) } : {}) });
   }
   return { rows, last, pages: Math.max(1, ...[...html.matchAll(/pno=(\d+)/g)].map(x => +x[1])) };
 };
@@ -397,7 +399,7 @@ const library = async (get, today) => {
 };
 // keep each event once: the same title, day, time and place from two pages of one source is one event (2.6: two sources' are D.twins')
 const tidy = rows => { const seen = new Set(), out = []; for (const r of rows.sort((a, b) => a.day - b.day || a.start - b.start || a.title.localeCompare(b.title))) { const twin = [r.src + (r.sid ?? ''), keyOf(r.title), r.day, r.start, keyOf(r.place)].join('|'); if (seen.has(twin) || seen.has(r.id)) continue; seen.add(twin); seen.add(r.id); out.push(r); } return out; };
-const merge = (old, fresh, today, covers) => tidy([...(old ?? []).filter(r => r.day >= today && !covers(r)), ...fresh.filter(r => r.day >= today && r.day <= today + AHEAD + 2)]);
+const merge = (old, fresh, today, covers) => tidy([...(old ?? []).filter(r => r.day >= today && !covers(r)), ...fresh.filter(r => !r.off && r.day >= today && r.day <= today + AHEAD + 2)]);
 const seriesOf = r => r.src + '|' + keyOf(r.title) + '|' + keyOf(r.place);
 
 // HOW ACTIVE: 1 low (mostly sitting), 2 medium (on your feet), 3 high (hikes, sports, jumping). The title decides first, then the

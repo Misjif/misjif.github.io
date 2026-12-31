@@ -184,13 +184,23 @@ PANELS.where = ({ id }) => {
 const bookAsked = (k, id, e) => { const t = S.bookTry; return !WEB && !!t && t.k === k && t.id === id && now() - t.at <= 6 * 3600000 && e.st === 'book'; };   // not before sign-up opens
 const bookWhy = (b, r) => (r && /sells? out|sold out (early|fast|last year)|fills? (up )?(fast|quickly)/i.test(aboutOf(r)?.text ?? '') ? 'Its page says it sells out.' : r?.src === 'L' ? 'It’s free, and the library asks for a sign-up.' : b.how === 'Tickets' ? (b.risk >= 3 ? 'Ones like this often sell out.' : 'Paid ones can sell out.') : 'Spots may be limited.');
 const bookStopOf = (k, id, e, plan) => {
-  if (bookAsked(k, id, e)) return { at: -5, ...U.nowStop(e.h === 'Get tickets' ? 'Did you get tickets?' : e.h === 'Sign up' ? 'Did you sign up?' : 'Did you book it?', plan ? '' : 'A yes puts it in your plans, too.', 'far', '<div class="acts" id="bookask">' + U.sm(plan ? 'Yes, booked' : 'Yes, plan it', 'bkyes', { k, id }, { i: 'check' }) + U.sm('Not yet', 'bkno') + '</div>') };
+  if (bookAsked(k, id, e)) return { at: -5, ...U.nowStop(e.h === 'Get tickets' ? 'Did you get tickets?' : e.h === 'Sign up' ? 'Did you sign up?' : 'Did you book it?', plan ? '' : 'A yes puts it in your plans, too.', 'far', '<div class="acts" id="bookask">' + (TIXON && e.h !== 'Sign up' ? U.sm('Yes, save them', 'bkyes', { k, id, sv: 1 }, { i: 'ticket' }) + U.sm('Yes', 'bkyes', { k, id }) : U.sm(plan ? 'Yes, booked' : 'Yes, plan it', 'bkyes', { k, id }, { i: 'check' })) + U.sm('Not yet', 'bkno') + '</div>') };
   if (e.st === 'soon') return { at: -4, t: esc(hm0(D.clockOf(e.b.opens))), t2: esc(monDay(D.dayOf(e.b.opens))), i: 'signup', h: 'Sign-up opens', p: 'Spots can go fast.', c: 'far' };
   if (e.st !== 'book') return null;
-  const b = e.b, urgent = !b || b.by <= today(), what = e.h === 'Get tickets' ? 'Get the tickets' : e.h === 'Sign up' ? 'Sign up' : 'Book it', r = k === 'ev' ? find(id) : null, why = esc(b ? bookWhy(b, r) : dotted(e.why || ''));
-  if (plan) return { at: -4, ...U.nowStop(what, why, 'far', '<div class="acts">' + U.sm('I booked it', 'ibooked', { p: plan.id }, { i: 'check' }) + (TIXON ? U.sm('Save tickets', 'tix', { p: plan.id }, { i: 'ticket' }) : '') + '</div>') };
-  return urgent ? { at: -4, ...U.nowStop(b ? (b.how === 'Tickets' ? 'Book today' : 'Sign up today') : 'Book ahead', why) } : { at: -4, t: 'By', t2: esc(monDay(b.by)), i: 'signup', h: b.how === 'Tickets' ? 'Get tickets' : 'Sign up', p: why, c: 'far' };
+  const b = e.b, urgent = !b || b.by <= today(), what = e.h === 'Get tickets' ? 'Get the tickets' : e.h === 'Sign up' ? 'Sign up' : 'Book it', r = k === 'ev' ? find(id) : null, why = esc(b ? bookWhy(b, r) : dotted(e.why || '')), has = e.h === 'Get tickets' ? 'I have them' : e.h === 'Sign up' ? 'I signed up' : 'I booked it', sv = TIXON && e.h !== 'Sign up' ? { sv: 1 } : {};
+  // 3.16: booking it and saving what came of it are one stop, in one place, one step after the other: their page, then I have them, then the ticket (tixStopOf)
+  const acts = x => '<div class="acts">' + (e.url ? U.sm(e.h === 'Sign up' ? 'Sign up' : 'Their page', 'entry', { u: e.url, st: e.st, k, id }, { i: 'web' }) : '') + x + '</div>';
+  if (plan) return { at: -4, ...U.nowStop(what, why, 'far', acts(U.sm(has, 'ibooked', { p: plan.id, ...sv }, { i: 'check' }))) };
+  return urgent ? { at: -4, ...U.nowStop(b ? (b.how === 'Tickets' ? 'Book today' : 'Sign up today') : 'Book ahead', why, '', acts(U.sm(has, 'bkyes', { k, id, ...sv }, { i: 'check' }))) } : { at: -4, t: 'By', t2: esc(monDay(b.by)), i: 'signup', h: b.how === 'Tickets' ? 'Get tickets' : 'Sign up', p: why, c: 'far', x: acts(U.sm(has, 'bkyes', { k, id, ...sv }, { i: 'check' })) };
 };
+// 3.16: and then: what's saved, one tap from the door, or the ask to save it. In the same place on the line, whatever page of the plan he's on
+const tixStopOf = plan => {
+  if (!TIXON) return null; const L = tixOf(plan.id), n = L.length;
+  if (n) return { at: -4, t: 'Ready', i: 'ticket', h: cap(tixCount(L).replace(/\d+/g, q => nw(+q))) + ' saved', p: 'One tap at the door, with no signal needed.', x: '<div class="acts">' + U.sm(n > 1 ? 'Show them' : 'Show it', 'tixin', { p: plan.id }, { i: 'ticket' }) + U.sm('Add or change', 'tix', { p: plan.id }) + '</div>' };
+  return plan.tixNo || plan.maybe || !bookedOf(plan) || !offPaid(plan) || plan.src === 'invite' ? null : { at: -4, ...U.nowStop('Save your tickets', 'A screenshot, a picture, a PDF or the number, so it’s ready at the door.', 'far', '<div class="acts">' + U.sm('Save them', 'tix', { p: plan.id }, { i: 'ticket' }) + U.sm('None to save', 'tixno', { p: plan.id }) + '</div>') };
+};
+// told it's booked, wherever he says so: the next step comes with it
+const bookedSaid = (pl, msg) => { if (TIXON && pl && offPaid(pl) && !tixOf(pl.id).length) toast(msg, 'Save tickets', () => openTixPage(pl.id)); else toast(msg); };
 const markBooked = (k, id) => {
   if (k === 'ev') { const r = find(id); if (!r) return null; S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); let pl = S.plans[planIdOf('ev', r.id, r.day)]; if (!pl) { addPlan(planOfEvent(r)); pl = S.plans[planIdOf('ev', r.id, r.day)]; } pl.st = { ...pl.st, booked: true }; if (pl.maybe) delete pl.maybe; savePlans(); return pl; }
   const p = ideaById(id), d = ideaDay(); if (!p) return null; let pl = S.plans[planIdOf('idea', p.id, d)];
@@ -214,7 +224,7 @@ const rsvpStopOf = plan => { const ok = offOk(plan), x = ok ? rsvpSeg(plan) : ''
 const planStopsOf = (plan, k, id, e) => {
   const L = [], booked = bookedOf(plan), days = plan.day - today(), n = packLeft(plan), all = packOf(plan);
   L.push(rsvpStopOf(plan));
-  if (!booked || e.st === 'soon') { const b = bookStopOf(k, id, e, plan); if (b) L.push(b); }
+  const ts = tixStopOf(plan); if (ts) L.push(ts); else if (!booked || e.st === 'soon') { const b = bookStopOf(k, id, e, plan); if (b) L.push(b); }
   // packing: the evening before, for an all-day one too (3.2: with no leave time, start -1, it said that day's own evening)
   if (days <= 7 && !plan.gone) { const eve = days <= 0 ? null : plan.day - 1, need = all.filter(i => !(plan.pack ?? []).includes(i.k)); L.push({ at: -3, t: days <= 0 ? (n ? U.N('Now') : 'Done') : eve === today() ? 'Tonight' : esc(D.sayDay(eve ?? plan.day, { weekday: 'short' })), t2: days <= 0 || eve === today() ? '' : 'evening', i: days <= 0 && n ? 'dot' : 'bag', h: n ? (days <= 0 ? U.N('Pack ' + plur(n, 'thing')) : 'Pack') : 'Packed', p: n ? esc(dotted(cap(need.slice(0, 3).map((i, j) => (j ? i.t.charAt(0).toLowerCase() + i.t.slice(1) : i.t)).join(', ') + (need.length > 3 ? ', and ' + nw(need.length - 3) + ' more' : '')))) : 'Everything’s in the bag.', c: n ? 'far' : 'past', open: ['outing', { p: plan.id }], label: 'Pack for it' }); }
   return L;
@@ -225,15 +235,15 @@ const planRowsOf = plan => {
   return '<div class="in" style="margin-top:44px">' + U.rows([
     offOk(plan) ? U.row('Change the time', esc(whenSaid(plan)), { act: 'retime', d: { p: plan.id }, r: 'clock' }) : '',   // 3.15
     U.row(own ? esc(ownWord(plan)) : 'Who’s got this one?', own ? (mineIt ? 'So ' + esc(nm || 'the other of you') + ' can let it go' : 'You can let this one go') : 'So the other can let it go', { r: own && !mineIt ? '' : U.sm(own ? 'Hand it back' : 'I’ve got it', 'claim', { p: plan.id }) }),
-    TIXON ? U.row(tx ? esc(cap(tixCount(tixOf(plan.id)).replace(/^\d+/, q => nw(+q)))) + ' saved' : 'Tickets or a booking', tx ? 'Ready to show at the door' : need ? 'None saved yet. A photo of them works' : 'Nothing needed. You can save one anyway', { act: 'tix', d: { p: plan.id } }) : '',
+    TIXON && !tixStopOf(plan) ? U.row(tx ? esc(cap(tixCount(tixOf(plan.id)).replace(/^\d+/, q => nw(+q)))) + ' saved' : 'Tickets or a booking', tx ? 'Ready to show at the door' : need ? 'None saved yet. A photo of them works' : 'Nothing needed. You can save one anyway', { act: 'tix', d: { p: plan.id } }) : '',
     locAsk()]) + '</div>';
 };
 
 const DETAIL_ACTS = {
   entry: b => { const u = b.dataset.u; if (!u) return; if (b.dataset.st === 'book' && !WEB) { S.bookTry = { k: b.dataset.k, id: b.dataset.id, at: now() }; store.set('bookTry', S.bookTry); } A ? A.open(u) : window.open(u); setTimeout(paintSheet, 400); },
-  bkyes: b => { const had = !!(b.dataset.k === 'ev' ? S.plans[planIdOf('ev', b.dataset.id, find(b.dataset.id)?.day)] : S.plans[planIdOf('idea', b.dataset.id, ideaDay())]); const pl = markBooked(b.dataset.k, b.dataset.id); S.bookTry = null; store.set('bookTry', null); if (pl) toast(had ? 'Booked' : 'Booked, and planned for ' + pickDay(pl.day)); paint(); },
+  bkyes: b => { const had = !!(b.dataset.k === 'ev' ? S.plans[planIdOf('ev', b.dataset.id, find(b.dataset.id)?.day)] : S.plans[planIdOf('idea', b.dataset.id, ideaDay())]); const pl = markBooked(b.dataset.k, b.dataset.id); S.bookTry = null; store.set('bookTry', null); const msg = had ? 'Booked' : 'Booked, and planned for ' + pickDay(pl?.day); if (pl && b.dataset.sv) { paint(); openTixPage(pl.id); toast(msg); return; } if (pl) bookedSaid(pl, msg); paint(); },
   bkno: () => { S.bookTry = null; store.set('bookTry', null); paintSheet(); },
-  ibooked: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, booked: true }; if (pl.src === 'ev') { const r = find(pl.ref); if (r) { S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); } } savePlans(); toast('Booked'); paint(); },
+  ibooked: b => { const pl = S.plans[b.dataset.p]; if (!pl) return; pl.st = { ...pl.st, booked: true }; if (pl.src === 'ev') { const r = find(pl.ref); if (r) { S.book[D.seriesOf(r)] = { s: 'booked', id: r.id, r, at: now() }; store.set('book', S.book); } } savePlans(); if (b.dataset.sv) { paint(); openTixPage(pl.id); toast('Booked'); return; } bookedSaid(pl, 'Booked'); paint(); },
   crowdp: b => openPnl('crowd', { t: b.dataset.k, id: b.dataset.id, d: +b.dataset.d, m: +b.dataset.m }),
   wxp: b => openPnl('wx', { d: +b.dataset.d, m: +b.dataset.m, x: b.dataset.x }),
   wherep: b => openPnl('where', { id: b.dataset.id }),

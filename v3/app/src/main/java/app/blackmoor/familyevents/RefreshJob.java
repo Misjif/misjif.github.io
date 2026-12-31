@@ -29,7 +29,7 @@ import org.json.JSONObject;
  */
 public class RefreshJob extends JobService {
     private static final String TAG = "RefreshJob";
-    private static final int EVERY = 1, NOW = 2, WX = 3;   // WX: the weather now alone, between refreshes
+    private static final int EVERY = 1, NOW = 2, WX = 3, CALW = 4;   // WX: the weather now alone, between refreshes
     private static final long HOUR = 3_600_000L, MOST = 100_000L;
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView web;
@@ -44,11 +44,22 @@ public class RefreshJob extends JobService {
 
     /** Every 4 hours or so, with any network. Kept as it is when it is already there. */
     static void keep(Context c) {
+        watchCalendar(c, false);
         try {
             JobScheduler s = c.getSystemService(JobScheduler.class);
             if (s == null || s.getPendingJob(EVERY) != null) return;
             s.schedule(new JobInfo.Builder(EVERY, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(4 * HOUR, HOUR).build());
         } catch (RuntimeException e) { Log.w(TAG, "not kept: " + e); }   // the widget draws all the same
+    }
+
+    /** 3.16: Android wakes this a few seconds after anything changes in his calendar, so the widget and its reminders follow while the app is
+     *  closed. Such a job runs once, so it's set again each time */
+    static void watchCalendar(Context c, boolean again) {
+        try {
+            JobScheduler s = c.getSystemService(JobScheduler.class);
+            if (s == null || !Sites.calendarOk(c) || (!again && s.getPendingJob(CALW) != null)) return;
+            s.schedule(new JobInfo.Builder(CALW, new ComponentName(c, RefreshJob.class)).addTriggerContentUri(new JobInfo.TriggerContentUri(android.provider.CalendarContract.CONTENT_URI, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS)).setTriggerContentUpdateDelay(4000).setTriggerContentMaxDelay(20000).build());
+        } catch (RuntimeException e) { Log.w(TAG, "calendar not watched: " + e); }
     }
 
     /** As soon as there is a network. Forced (the widget's refresh button): new events and weather whatever their age. Else as needed:
@@ -89,7 +100,7 @@ public class RefreshJob extends JobService {
     static void stop(Context c) {
         try {
             JobScheduler s = c.getSystemService(JobScheduler.class);
-            if (s != null) { s.cancel(EVERY); s.cancel(NOW); s.cancel(WX); }
+            if (s != null) { s.cancel(EVERY); s.cancel(NOW); s.cancel(WX); s.cancel(CALW); }
         } catch (RuntimeException e) { Log.w(TAG, "not stopped: " + e); }
     }
 
@@ -97,6 +108,15 @@ public class RefreshJob extends JobService {
     public boolean onStartJob(JobParameters p) {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && Sites.testBase == null) Sites.testBase = getSharedPreferences("app", MODE_PRIVATE).getString("testBase", null);   // test builds: the stand-in
         if (p.getJobId() == WX) { new Thread(() -> { try { weatherNow(); } finally { jobFinished(p, false); } }).start(); return true; }   // the weather now: no page
+        if (p.getJobId() == CALW) {   // 3.16: something changed in his calendar. A page only if it matters here; then it's set again, in place of jobFinished (Android's way to go on watching)
+            Context a = getApplicationContext();
+            Sites.CAL.execute(() -> {
+                try { if (!MainActivity.visible && !MainActivity.starting()) { boolean own = CalWrite.moved(a), other = Sites.calendarChanged(a, EventsWidget.dayStart()); if (own || other) now(a, false); } }
+                catch (RuntimeException e) { Log.w(TAG, "calendar: " + e); }
+                finally { watchCalendar(a, true); }
+            });
+            return true;
+        }
         if (MainActivity.visible || MainActivity.starting()) { EventsWidget.idle(this); return false; }   // the app is on the screen (3.8: or starting), and keeps the widget up to date itself
         if (params != null) return false;   // the every-4-hours one and a now one can start together: one page does the work of both, and this one ends at once
         Starts.watch(this);   // 3.8: the app's own crashes, written down here too
@@ -175,8 +195,9 @@ public class RefreshJob extends JobService {
         @JavascriptInterface public void fetch(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetch(url, agent); js(Sites.answer(id, r.status, r.body)); }); }
         @JavascriptInterface public void readSource(int id, String url) { Sites.NET.execute(() -> { Sites.Reply r = Sites.fetchSource(url, agent); js(Sites.answer(id, r.status, r.body)); }); }   // 2.6: his own event sources, also in the background
         @JavascriptInterface public String calendarState() { return Sites.calendarOk(RefreshJob.this) ? "granted" : "denied"; }
+        @JavascriptInterface public String calLook(String ask) { return CalWrite.look(getApplicationContext(), ask); }   // 3.16: a plan he took out of his calendar isn't on the widget, or in its reminders
         @JavascriptInterface public void calendar(int id, double from, double to) {
-            Sites.NET.execute(() -> {
+            Sites.CAL.execute(() -> {
                 if (!Sites.calendarOk(RefreshJob.this)) { js(Sites.answer(id, 403, "no permission")); return; }
                 try { js(Sites.answer(id, 200, Sites.calendar(RefreshJob.this, (long) from, (long) to))); }
                 catch (Exception e) { js(Sites.answer(id, 500, String.valueOf(e))); }

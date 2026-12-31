@@ -31,6 +31,8 @@ sleep 1; adb reverse tcp:9334 tcp:9334
 # A signed APK's commit that says "[tested <commit>]" runs the phone test only if its code differs from that commit's, whose test passed
 # (the signed APK itself is still installed and checked below). Notes (*.md) don't count. Anything else, or any doubt, runs the whole test.
 MSG=$(git log -1 --pretty=%B)
+# 3.16: [live] also reads the real sites with the app's own code (test/live.mjs), beside the test: live.txt says what each answered
+if [[ "$MSG" == *"[live]"* ]]; then timeout 420 node test/live.mjs > $OUT/live.txt 2>&1 & fi
 # 3.7: [repro] plays his phone's update instead of the test: the real 3.2, the moving wallpaper, then the real 3.6 over it (test/repro.mjs)
 if [[ "$MSG" == *"[repro]"* ]]; then curl -sSL -o out/v32.apk https://github.com/Misjif/misjif.github.io/releases/download/family-events-v3.2/family-events.apk; curl -sSL -o out/v36.apk https://github.com/Misjif/misjif.github.io/releases/download/family-events-v3.6/family-events.apk; ls -l out/v3*.apk | tee $OUT/repro-files.txt; OUT=$OUT node test/repro.mjs 2>&1 | tee $OUT/test.txt; kill $MOCK 2>/dev/null; wait $MOCK 2>/dev/null; exit 0; fi
 # 3.0: [look] takes pictures of the widget, the notifications and a few pages instead of the test; [only: words|words] runs just those steps

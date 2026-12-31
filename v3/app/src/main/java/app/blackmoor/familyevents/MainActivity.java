@@ -50,7 +50,7 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final String HOST = Sites.HOST, PAGE = Sites.PAGE;
-    private static final int CALENDAR = 1, CAMERA = 2, NOTIFY = 3, CALWRITE = 4, LOC = 5, LOCBG = 6;
+    private static final int CALENDAR = 1, CAMERA = 2, NOTIFY = 3, CALWRITE = 4, LOC = 5, LOCBG = 6, TIXCAM = 7;
     private PermissionRequest camWant;   // the page's ask for the camera (pairing), while Android asks the person
     /** On the screen now: the widget's refresh in the background waits for another time. */
     static volatile boolean visible;
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
         if (saved == null) pageIn(getIntent());   // 3.5: a Family Events link, or "Open in Family Events" from his calendar
         GmailSync.listener = s -> js("window.FEnative&&FEnative.gmail&&FEnative.gmail(" + s + ")");   // 2.13: Gmail's sign-in and checks, heard by the page
         if (saved == null) Sites.NET.execute(() -> Sites.pruneTiles(getApplicationContext()));   // 2.3: the map's old pictures out
-        if (saved != null) { tab = saved.getString("tab", "today"); photoFor = saved.getString("photoFor"); tixFor = saved.getString("tixFor"); }   // a picker open when Android let the app go: its answer still finds its plan
+        if (saved != null) { tab = saved.getString("tab", "today"); photoFor = saved.getString("photoFor"); tixFor = saved.getString("tixFor"); tixCam = saved.getBoolean("tixCam"); }   // a picker open when Android let the app go: its answer still finds its plan
 
         Window w = getWindow();
         w.setDecorFitsSystemWindows(false);
@@ -226,14 +226,14 @@ public class MainActivity extends Activity {
         String u = web.getUrl();
         int i = u == null ? -1 : u.indexOf('#');
         b.putString("tab", i < 0 ? tab : u.substring(i + 1));
-        b.putString("photoFor", photoFor); b.putString("tixFor", tixFor);   // a picker open now: Android may close the app behind it
+        b.putString("photoFor", photoFor); b.putString("tixFor", tixFor); b.putBoolean("tixCam", tixCam);   // a picker open now: Android may close the app behind it
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         visible = true;
-        web.onResume();
+        web.onResume(); watchCalendar(); if (!tixCam) Sites.NET.execute(() -> Files.tidy(getApplicationContext(), 600_000L));   // 3.16: a ticket on its way to Google Wallet doesn't stay behind in the open
         if (ready) js("window.FEnative&&FEnative.resume()");   // the day may have changed, or his calendar
         // 2.12.3: the widget's email on and allowed but Android not running its listener (after an update, or the app stopped): ask again
         if (MailListener.on(this) && MailListener.allowed(this) && !MailListener.listening()) web.postDelayed(() -> { if (!MailListener.listening()) MailListener.relisten(this, false); }, 3000);
@@ -248,7 +248,21 @@ public class MainActivity extends Activity {
         });
     }
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
+    /** 3.16: his calendar changed (in Google's app, on another phone, or by a sync) while this one is open: the page hears it at once, where it
+     *  looked again only every five minutes, or when he came back to it. A sync makes many small changes, so it's told once they pause */
+    private final Runnable calTold = () -> { if (ready && visible) js("window.FEnative&&FEnative.calChanged&&FEnative.calChanged()"); };
+    private final android.database.ContentObserver calWatch = new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
+        private long first = 0;
+        @Override public void onChange(boolean self) { long t = SystemClock.uptimeMillis(); if (t - first > 3000) first = t; watch.removeCallbacks(calTold); watch.postDelayed(calTold, t - first > 2000 ? 0 : 500); }
+    };
+    private boolean calWatching = false;
+    private void watchCalendar() {
+        if (calWatching || !Sites.calendarOk(this)) return;
+        try { getContentResolver().registerContentObserver(CalendarContract.CONTENT_URI, true, calWatch); calWatching = true; } catch (RuntimeException e) { android.util.Log.w("FECal", "not watched: " + e); }
+    }
+
     @Override protected void onDestroy() {
+        if (calWatching) { getContentResolver().unregisterContentObserver(calWatch); calWatching = false; }
         watch.removeCallbacksAndMessages(null); if (trouble != null) { trouble.dismiss(); trouble = null; } if (startingUp == madeUp) startingUp = 0;   // 3.8
         GmailSync.listener = null; frame.removeView(web); web.destroy(); super.onDestroy();
     }
@@ -314,7 +328,7 @@ public class MainActivity extends Activity {
         if (ok.isEmpty()) { whenReady("window.FEnative&&FEnative." + fn + "(" + to + "{\"err\":\"read\"}, 0, 1)"); return; }
         int n = ok.size();
         whenReady("window.FEnative&&FEnative.tixBusy&&FEnative.tixBusy(" + n + ", " + (plan == null) + ")");
-        TICKETS.execute(() -> { for (int k = 0; k < n; k++) { Uri u = ok.get(k); String type = null; try { type = getContentResolver().getType(u); } catch (RuntimeException ignored) { } String got = Tix.keep(getApplicationContext(), u, type); whenReady("window.FEnative&&FEnative." + fn + "(" + to + got + ", " + k + ", " + n + ")"); } });
+        TICKETS.execute(() -> { for (int k = 0; k < n; k++) { Uri u = ok.get(k); String type = null; try { type = getContentResolver().getType(u); } catch (RuntimeException ignored) { } String got = Tix.keep(getApplicationContext(), u, type); if (Files.AUTH.equals(u.getAuthority())) Files.tidy(getApplicationContext(), 0); whenReady("window.FEnative&&FEnative." + fn + "(" + to + got + ", " + k + ", " + n + ")"); } });
     }
     private static final java.util.concurrent.ExecutorService TICKETS = java.util.concurrent.Executors.newSingleThreadExecutor();
 
@@ -410,13 +424,20 @@ public class MainActivity extends Activity {
     // 2.5: Our year: a photo picked for an outing (Photos.java). The page hears back with FEnative.photo(key, id or null)
     private static final int PHOTO = 41, TIX = 42;
     private String photoFor = null, tixFor = null;
+    private boolean tixCam = false;   // 3.16: the answer that's waited for is the camera's
+    private void tixCamera() {   // 3.16: a picture of a paper ticket, taken now, in the phone's own camera
+        String plan = tixFor;
+        try { Uri u = Files.camera(this); tixCam = true; startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION), TIX); }
+        catch (java.io.IOException | RuntimeException e) { tixCam = false; tixFor = null; js("FEnative.tix(" + JSONObject.quote(String.valueOf(plan)) + ", {\"err\":\"camera\"}, 0, 1)"); }
+    }
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == GmailSync.SIGNIN) { GmailSync.onResult(this, data); return; }   // 2.13: Google's sign-in sheet closed
         // the answers wait for the page: after Android closed the app behind the picker, it's only starting again now
         if (req == TIX && tixFor != null) {   // 2.12: a ticket picked for a plan: kept sealed; the page hears back with FEnative.tix(plan, it or null)
-            String plan = tixFor; tixFor = null;
+            String plan = tixFor; boolean cam = tixCam; tixFor = null; tixCam = false;
+            if (cam && res == RESULT_OK) { keepTickets(java.util.Collections.singletonList(new Uri.Builder().scheme("content").authority(Files.AUTH).appendPath(Files.CAM).build()), "tix", plan); return; }
             if (res != RESULT_OK || data == null) { whenReady("FEnative.tix(" + JSONObject.quote(plan) + ", null, 0, 0)"); return; }   // he picked nothing: that's no mistake, so nothing's said
             java.util.List<Uri> L = new java.util.ArrayList<>(); android.content.ClipData cd = data.getClipData();
             if (cd != null) for (int k = 0; k < cd.getItemCount(); k++) L.add(cd.getItemAt(k).getUri());
@@ -438,6 +459,11 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(req, names, results);
         if (req == LOC || req == LOCBG) { js("window.FEnative&&FEnative.loc&&FEnative.loc()"); return; }   // 1.17
         if (req == CALWRITE) { js("window.FEnative&&FEnative.calWrite&&FEnative.calWrite()"); return; }   // 1.16
+        if (req == TIXCAM) {   // 3.16
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) tixCamera();
+            else { String plan = tixFor; tixFor = null; js("FEnative.tix(" + JSONObject.quote(String.valueOf(plan)) + ", {\"err\":\"camera\"}, 0, 1)"); }
+            return;
+        }
         if (req == NOTIFY) { js("window.FEnative&&FEnative.notify&&FEnative.notify()"); return; }   // the nudges' question, answered
         if (req == CAMERA) {
             PermissionRequest w = camWant; camWant = null;
@@ -518,7 +544,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void tixPick(String kind, String plan) {   // a screenshot or photo (the phone's own picker, no permission needed), or a file (a PDF)
             if (plan == null || plan.length() > 300) return;
             runOnUiThread(() -> {
-                tixFor = plan;
+                tixFor = plan; tixCam = false;
+                if ("cam".equals(kind)) { if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) tixCamera(); else requestPermissions(new String[]{Manifest.permission.CAMERA}, TIXCAM); return; }
                 Intent i = "file".equals(kind) ? new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                         : Build.VERSION.SDK_INT >= 33 ? new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(20, android.provider.MediaStore.getPickImagesMaxLimit())) : new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);   // 3.16: everyone's at once
                 try { startActivityForResult(i, TIX); } catch (ActivityNotFoundException e) { tixFor = null; js("FEnative.tix(" + JSONObject.quote(plan) + ", {\"err\":\"picker\"}, 0, 1)"); }
@@ -544,6 +571,18 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public boolean isBright() { return getWindow().getAttributes().screenBrightness == 1f; }
+        /** 3.16: whether Google Wallet is here and takes a picture (Google has let it since the summer of 2025, phone by phone) */
+        private static final String WALLET = "com.google.android.apps.walletnfcrel";
+        @JavascriptInterface public boolean walletCan() { try { return getPackageManager().resolveActivity(new Intent(Intent.ACTION_SEND).setType("image/png").setPackage(WALLET), 0) != null; } catch (RuntimeException e) { return false; } }
+        /** A saved ticket's picture, handed to Google Wallet on his tap: Wallet makes a pass of it, and asks him before it keeps it */
+        @JavascriptInterface public boolean tixWallet(String id, int page) {
+            byte[] b = Tix.page(getApplicationContext(), id, page); if (b == null) return false; String type = Tix.typeOf(b); if (!type.startsWith("image/")) return false;
+            try {
+                Uri u = Files.ticket(getApplicationContext(), b, type.endsWith("png") ? ".png" : type.endsWith("webp") ? ".webp" : ".jpg");
+                Intent i = new Intent(Intent.ACTION_SEND).setType(type).setPackage(WALLET).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(android.content.ClipData.newRawUri("Ticket", u));
+                runOnUiThread(() -> go(i)); return true;
+            } catch (java.io.IOException | RuntimeException e) { return false; }
+        }
         /** A ticket that lives in its own app (Ticketmaster, a wallet): that app, opened */
         @JavascriptInterface public boolean openApp(String pkg) {
             if (pkg == null || !pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) return false;
@@ -730,6 +769,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String calName() { return CalWrite.name(getApplicationContext()); }
         // 2.12: a moved plan changes its own entry; where an entry is (sent to Google, or waiting on the phone); which calendar plans go into
         @JavascriptInterface public boolean calSet(String id, String json) { try { return CalWrite.update(getApplicationContext(), Long.parseLong(id), new JSONObject(json)); } catch (NumberFormatException | JSONException e) { return false; } }
+        @JavascriptInterface public String calLook(String ask) { return CalWrite.look(getApplicationContext(), ask); }   // 3.16: its own entries, as they are in his calendar now
+        @JavascriptInterface public void calSyncNow() { Sites.CAL.execute(() -> CalWrite.syncNow(getApplicationContext())); }
         @JavascriptInterface public String calState(String id) { try { return CalWrite.state(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return ""; } }
         @JavascriptInterface public String calList() { return CalWrite.allowed(MainActivity.this) ? CalWrite.list(getApplicationContext()) : "[]"; }
         @JavascriptInterface public boolean calPick(String id) { try { return CalWrite.allowed(MainActivity.this) && CalWrite.pick(getApplicationContext(), Long.parseLong(id)); } catch (NumberFormatException e) { return false; } }
@@ -793,7 +834,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void calendar(int id, double from, double to) {
-            Sites.NET.execute(() -> {
+            Sites.CAL.execute(() -> {
                 if (!calendarOk()) { js(Sites.answer(id, 403, "no permission")); return; }
                 try { js(Sites.answer(id, 200, Sites.calendar(MainActivity.this, (long) from, (long) to))); }
                 catch (Exception e) { js(Sites.answer(id, 500, String.valueOf(e))); }

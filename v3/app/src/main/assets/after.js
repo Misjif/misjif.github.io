@@ -18,9 +18,10 @@ const calRemind = () => { if (now() - remAt < 3000) return remWas; remAt = now()
 const calTix = id => { try { return TIXON && tixOf(id).some(t => t.w !== 'park'); } catch { return false; } };   // a ticket or a booking; a parking pass alone isn't "the tickets"
 const calJson = (p, rem = calRemind()) => { const o = srcOf(p), where = o.r ? whereTo(o.r) : o.p ? (IDS.whereOf(o.p, p.day)?.a || o.p.addr || '') : (p.place || ''), lv = p.start >= 0 ? leaveAt(p) : null; return JSON.stringify({ title: p.title, where, url: o.r?.url || o.p?.url || '', day: p.day, start: p.start >= 0 ? D.msOf(p.day, p.start) : 0, end: p.start >= 0 ? D.msOf(p.day, endOf(p)) : 0, plan: p.id, leave: lv == null ? 0 : D.msOf(p.day, lv), lw: lv == null ? '' : hmN(lv), tix: calTix(p.id) ? 1 : 0, rem: rem && lv != null ? 1 : 0 }); };
 // what was written, kept on the plan: a short sign of it (calw), and whether the calendar reminds (calr, for its page's line)
-const calKept = (p, j) => { p.calw = hashOf(j); if (JSON.parse(j).rem) p.calr = 1; else delete p.calr; };
+const calKept = (p, j) => { const o = JSON.parse(j); p.calw = hashOf(j); p.cals = calTimes(o); if (o.rem) p.calr = 1; else delete p.calr; };
+const calTimes = o => (o.start > 0 ? [o.start, Math.max(o.end, o.start + 1800000)] : [o.day * DAYMS, 0]);   // 3.16: the times it was written with, as the calendar keeps them (CalWrite.valuesOf)
 const toCal = p => {
-  if (!p || p.cal || p.maybe || WEB || BG || !A?.calAdd || S.prefs.calput === false || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes
+  if (!p || p.cal || p.calno || p.maybe || WEB || BG || !A?.calAdd || S.prefs.calput === false || p.day < today()) return;   // 2.0: a penciled-in maybe stays out until it's a yes
   if (!calWrite()) { askCalWrite(); return; }
   try { const j = calJson(p), id = A.calAdd(j); if (id) { p.cal = id; calKept(p, j); store.set('plans', S.plans); calWatch(p); } } catch (e) { console.log('cal: ' + e.message); }
 };
@@ -32,6 +33,7 @@ const reCal = p => {
   const j = calJson(p); if (p.calw != null && p.calw === hashOf(j)) return;   // 3.5: it already says just this (a second ticket saved, say)
   let ok = false; try { ok = A?.calSet?.(String(p.cal), j) === true; } catch (e) { console.log('cal: ' + e.message); }
   if (ok) { calKept(p, j); CALST.delete(String(p.cal)); calWatch(p); store.set('plans', S.plans); return; }
+  if (calLookAt([p])[p.cal]?.s === 'gone') { calFollow(); return; }   // 3.16: he took it out of his calendar: it isn't put back behind his back
   p.cal = null; toCal(p);
 };
 // 3.5: an entry is written again whenever what it says changes, whatever changed it: Running late, tickets saved or gone, the app's own
@@ -46,6 +48,47 @@ const calFresh = () => {
   }
   if (kept) store.set('plans', S.plans);
 };
+// 3.16: HIS CALENDAR IS HEARD, TOO (31 Dec: "if I remove an event from my calendar it doesn't refresh in the app, even when I hit the refresh button").
+// Until now a plan's entry was written and never looked at again: one he deleted in Google Calendar stayed a plan here for good (and the next
+// change to it put the entry back), and one he dragged to another time kept its old one here. Now each time his calendar is read, the
+// app's own entries are looked at too (CalWrite.look). Taken out: the plan is Not going, kept under Not going with its tickets, and Undo
+// puts both back. Moved: the plan goes along. What can't be told (the calendar is off the phone, or still coming in) changes nothing
+const calLookAt = L => { if (WEB || !A?.calLook || !L.length) return {}; try { return JSON.parse(A.calLook(JSON.stringify(Object.fromEntries(L.map(p => [p.cal, { p: p.id, a: p.cals?.[0] ?? calTimes(JSON.parse(calJson(p, false)))[0], t: p.title }])))) || '{}'); } catch (e) { console.log('cal look: ' + e.message); return {}; } };
+const calMine = () => Object.values(S.plans).filter(p => p.cal && !p.maybe && p.day >= today());
+let calBusy = false;
+const calFollow = () => {
+  if (WEB || BG || calBusy) return; const L = calMine(); if (!L.length) return; calBusy = true;
+  try {
+    const o = calLookAt(L), off = [], moved = []; let kept = false;
+    for (const p of L) {
+      const x = o[p.cal]; if (!x) continue;
+      if (x.s === 'id') { CALST.delete(String(p.cal)); p.cal = String(x.id); kept = true; continue; }
+      if (x.s === 'gone') { if (offOk(p)) off.push(p); else { p.cal = null; p.calno = 1; kept = true; } continue; }   // already on the way, or over: only its entry is gone
+      const j = calJson(p, !!p.calr), was = p.cals ?? (p.calw == null || p.calw === hashOf(j) ? calTimes(JSON.parse(j)) : null); if (!was) continue;   // from before 3.16, and about to be written again anyway
+      if (x.a === was[0] && (x.d || x.e === was[1])) { if (!p.cals) { p.cals = was; kept = true; } continue; }
+      if (offOk(p)) moved.push([p, x]);
+    }
+    if (kept) store.set('plans', S.plans);
+    const undo = [], said = [];
+    for (const [p, x] of moved) { const r = calMoved(p, x); if (r) { undo.push(r[0]); said.push([r[1], r[2]]); } }
+    for (const p of off) { const id = p.id, t = p.title; callOff(id, true); undo.push(() => goAgain(id, 'undo')); said.push([t, 'off']); }
+    if (!said.length) return;
+    const n = said.length, all = said.every(s => s[1] === 'off'), msg = n > 1 ? (all ? cap(nw(n)) + ' plans came off your calendar, so they’re Not going' : cap(nw(n)) + ' plans changed, as in your calendar') : said[0][1] === 'off' ? said[0][0] + ' came off your calendar, so it’s Not going' : said[0][0] + ' is now ' + said[0][1] + ', as in your calendar';
+    setTimeout(() => toast(msg, 'Undo', () => { for (const f of undo.reverse()) f(); paint(); }), 60);
+  } catch (e) { console.log('cal follow: ' + e.message); } finally { calBusy = false; }
+};
+// dragged to another time or day there: the plan goes along, by the same way a time is changed here (when.js). [what undoes it, the words]
+const calMoved = (p, x) => {
+  const s = srcOf(p), day = x.d ? Math.round(x.a / DAYMS) : D.dayOf(x.a), a = x.d ? null : D.clockOf(x.a), e = x.d ? null : a + Math.round((x.e - x.a) / 60000); if (day < today()) return null;
+  let ref = p.ref; const src = p.src === 'ev' ? 'ev' : p.src === 'idea' ? 'idea' : 'own'; const put = () => { p.cals = [x.a, x.d ? 0 : x.e]; store.set('plans', S.plans); };   // seen, so it's said once
+  if (src === 'ev' && day !== p.day) { const y = s.r && othersOf(s.r).find(q => q.day === day && !q.deal); if (y) ref = y.id; else { put(); toast(p.title + ' moved in your calendar, but it isn’t on ' + dayWord(day).replace(/^To/, 'to') + '. Your plan here stays'); return null; } }
+  if (src === 'ev' && x.d) { put(); return null; }   // an event has its time; only his calendar's note of it became all day
+  const n = whenPlan({ p: p.id, src, ref, d: day, a, e, any: !!x.d, t: p.title, w: p.place, home: !!p.home, inv: p.src === 'invite' && !p.me, r: p.rsvp ?? null }) ?? (day === p.day ? { id: p.id, start: a ?? -1, end: e ?? -1, tm: 1, ...pickKeys(p, ['home', 'me', 'rsvp']) } : null); if (!n) { put(); return null; }   // its listing can be gone, or not in yet
+  const was = { ...p }, back = planPut(p, n); if (!back) { put(); return null; }
+  whenFollow(was, S.plans[n.id]); return [back, S.plans[n.id].title, whenSaid(S.plans[n.id]).replace(/^To(day|morrow|night)/, 'to$1')];
+};
+// the widget's own refresh, with the app closed: a plan he took out isn't on it, or in its reminders. Nothing is kept here: the app itself does that when it opens
+const calGone = () => { if (!BG) return; const L = calMine(), o = calLookAt(L); for (const p of L) if (o[p.cal]?.s === 'gone' && offOk(p)) delete S.plans[p.id]; };
 // 3.5: "Open in Family Events" in his calendar app (MainActivity hands over the plan its entry was made for): the plan's own page. One
 // that's gone says so, on Our week, at its day when that's this week
 const calIn = id => {
@@ -87,7 +130,7 @@ const swapPlan = (pl, np, extra = {}) => {
   return n;
 };
 // 3.15: what undoes a swap: the plan that was, back in place of the new one, with its entry and its tickets
-const swapUndo = (pl, id) => { const was = JSON.parse(JSON.stringify(pl)); return () => { const p = S.plans[id]; if (!p) return; const { cal, calw, calr, ...o } = was; swapPlan(p, o, { own: o.own, pack: o.pack, st: o.st }); paint(); }; };
+const swapUndo = (pl, id) => { const was = JSON.parse(JSON.stringify(pl)); return () => { const p = S.plans[id]; if (!p) return; const { cal, calw, calr, cals, calno, ...o } = was; swapPlan(p, o, { own: o.own, pack: o.pack, st: o.st }); paint(); }; };
 const calTried = new Set();   // 1.18: a plan the calendar didn't take is tried once a session, and again when writing is allowed; not at every paint
 const calSync = () => { if (WEB || BG || !A?.calAdd || S.prefs.calput === false || !S.events.length) return; calFresh(); const L = Object.values(S.plans).filter(p => p.day >= today() && !p.cal && !p.maybe && !calTried.has(p.id)); if (!L.length) return; if (!calWrite()) { if (S.calState === 'granted') askCalWrite(); return; } for (const p of L) { calTried.add(p.id); toCal(p); } };   // 2.0: a penciled-in maybe stays out. Asks on its own only where reading is allowed (Android then grants writing without a question)
 const pickPlan = o => ({ ...(o.r ? planOfEvent(o.r) : planOfPlace(o.p, o.day, o.start, o.end)), ...(o.r && o.r.start < 0 ? { start: o.start, end: o.end } : {}), rain: o.backup ? { src: o.backup.r ? 'ev' : 'idea', ref: o.backup.r ? o.backup.r.id : o.backup.p.id, title: o.backup.r ? o.backup.r.title : o.backup.p.n } : null });

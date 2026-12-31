@@ -82,7 +82,7 @@ final class Tix {
                     return pages == 0 ? no("kind") : new JSONObject().put("id", id).put("kind", "pdf").put("pages", pages).put("name", nameOf(c, uri)).toString();
                 } finally { tmp.delete(); }
             }
-            byte[] keep = kept(raw) ? raw : jpeg(c, uri);   // PNG, JPEG, WebP and GIF as they are; anything else (HEIC) as a JPEG
+            byte[] keep = kept(raw) && !vast(raw) ? raw : jpeg(raw);   // PNG, JPEG, WebP and GIF as they are; anything else (HEIC), or a picture of 50 million dots, as a JPEG no page has trouble showing
             if (keep == null) return no("kind");
             if (!Sealed.seal(c, file(c, id, 0), keep)) return no("lock");
             return new JSONObject().put("id", id).put("kind", "pic").put("pages", 1).put("name", nameOf(c, uri)).toString();
@@ -100,10 +100,13 @@ final class Tix {
         return b[0] == 'G' && b[1] == 'I' && b[2] == 'F';
     }
 
-    private static byte[] jpeg(Context c, Uri uri) throws IOException {
-        Bitmap bm = ImageDecoder.decodeBitmap(ImageDecoder.createSource(c.getContentResolver(), uri), (d, info, src) -> {
+    /** 3.16: a new phone's camera takes pictures of 50 million dots and more, 200 MB when shown: more than a page can hold beside the rest */
+    private static boolean vast(byte[] b) { android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length, o); return Math.max(o.outWidth, o.outHeight) > 4200; }
+
+    private static byte[] jpeg(byte[] raw) throws IOException {   // from what's read already: some apps hand a file over only once
+        Bitmap bm = ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(raw)), (d, info, src) -> {
             int w = info.getSize().getWidth(), h = info.getSize().getHeight(), big = Math.max(w, h);
-            if (big > 3000) d.setTargetSize(Math.round(w * 3000f / big), Math.round(h * 3000f / big));
+            if (big > 4000) d.setTargetSize(Math.max(1, Math.round(w * 4000f / big)), Math.max(1, Math.round(h * 4000f / big)));
             d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
         });
         ByteArrayOutputStream out = new ByteArrayOutputStream();

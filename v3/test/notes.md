@@ -1,10 +1,23 @@
-**Lexington Family Events 3.16: tickets you can rely on, and plans at any time.**
+**Lexington Family Events 3.16: your calendar is heard at once, tickets you can rely on, and plans at any time.**
 
 It goes over 3.14, 3.13, 3.12, 3.11, 3.10, 3.9, 3.8.1, 3.8, 3.7, 3.6 or 3.2. Nothing on your phone is cleared. Tickets you've already saved change over by themselves, a few seconds after you open the app. 3.15 wasn't released by itself: it's in here.
 
+**Your calendar, and refresh**
+
+- **Take a plan out of Google Calendar, and it's Not going here.** At once if the app is open, or as you open it. Undo puts it back in both. Before, the app never looked at its own entries again, and could even put one back.
+- **Move it there, and it moves here.** Drag it to another time or day, and the plan, the leave time and the reminders follow.
+- **Refresh reads your calendar first**, and asks Google for its newest. Before, it waited for every event site, up to half a minute each, and did nothing at all if one was already running.
+- **The widget follows too,** within about half a minute, with the app closed.
+- **Not going leaves the page.** On Plans it folds into one line at the end. It's kept until its day, with its tickets.
+- **Cancelled events leave the lists,** and a plan for one says "Cancelled, its listing says". Before, only the morning of the plan said so.
+- **A slow read of your calendar doesn't blank it any more.**
+
 **Tickets**
 
-- **Saving is quick.** Each picture used to go through the phone's security chip, which is made for keys and can take many seconds for a screenshot. Now only the key goes through it. Your tickets are locked just as well.
+- **Pictures save in a moment.** Each one used to go through the phone's security chip, which is made for keys and can take up to a minute for a screenshot, both to save it and to show it. Now only the key goes through it. Your tickets are locked just as well.
+- **Big photos work.** Over 15 MB used to be turned away without a word. And you can take a picture of a paper ticket right there.
+- **From booking to the door, in one spot.** On an event's page: their page, then I have them, then Save them, then Show it.
+- **Google Wallet, honestly.** Google doesn't let another app open one ticket in it, so the button can only open Wallet. A screenshot brings the ticket here in three steps, and one saved here can go to Wallet, if your Wallet takes pictures.
 - **All of them at once.** Pick everyone's screenshots together, or share several from Photos. It says how far it is, and you can say what each is and whose it is afterward.
 - **Kept first, asked second.** A ticket shared to the app is saved before it asks which plan it's for. Go back, or have no plan yet, and it waits under Tickets, on Plans.
 - **Its code by itself, large, at the door.** The app finds the QR codes in a picture or a PDF and shows each one alone, on white, a code a screen. The whole picture is a tap away.
