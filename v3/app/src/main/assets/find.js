@@ -71,6 +71,8 @@ const onceEach = list => {
   for (const g of G.values()) { let best = null; for (const r of g.rs.slice(0, 9)) { const v = visitMemo(r, S.fwho), q = v.q; if (!best || (q.k === 'y' && best.q.k !== 'y')) best = { r, v, q }; if (q.k === 'y') break; } Object.assign(g, best, { days: [...new Set(g.rs.map(r => r.day))], ok: best.q.k === 'y' || (best.q.k === 'w' && best.v.fit.s === 'iffy') }); }
   return [...G.values()];
 };
+// 3.14: how many things those days have, counted as this page counts them: each thing once, not the far ones. Now, Plans and the day pages say this number
+const thingsIn = (a, b = a) => new Set(live().filter(r => r.day >= a && r.day <= b && !r.deal && !farEv(r)).map(D.seriesOf)).size;
 const rankOf = g => evRank(g.r, g.v) + (g.days.length <= 1 ? 8 : g.days.length <= 3 ? 5 : 0) - Math.min(12, g.r.day - today()) * 1.3 - (g.r.town ? 6 : 0) + (bookSoon(g.r) ? 3 : 0);
 const rankAll = L => { const top3 = homePicks().map(o => o.r && D.seriesOf(o.r)).filter(Boolean), at = g => { const i = top3.indexOf(g.k); return i < 0 ? 9 : i; }; return [...L].sort((a, b) => at(a) - at(b) || rankOf(b) - rankOf(a)); };   // Home's picks lead here too, in the same order
 

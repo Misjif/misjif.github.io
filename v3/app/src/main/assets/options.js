@@ -295,14 +295,19 @@ PANELS.far = () => U.hd('How far would you drive?') + U.rows([[0, 'Any distance'
 // ---------- WHAT'S NEW (3.5): a few things a version, in his words, newest first, each with a painting; the release notes can be made from these
 // rows, so there's one text to write. go and at: where a tap takes him and what it points at, as Show me does (showMe, settings.js)
 const NEWS = [
+  { v: '3.14', d: '2026-12-31', say: 'Four repairs. This page was blank in 3.13, so what came in it is right below.', L: [   // asked for 31 Dec: "Ok sounds great go ahead", to the four repairs
+    { pic: 'nature', h: 'The big map has its buttons back', p: 'The close button, and the card for the pin you tap. They were hidden under the map.', go: 'explore', at: '#fseg', w: 'his' },
+    { pic: 'family', h: 'One count for the week', p: 'Now, Plans and Find say the same number, with each thing counted once.', go: 'today', at: '#view [data-act=allweek]' },
+    { pic: 'museum', h: 'Closed today? Plan the next day', p: 'A closed place’s gold button plans the next day it’s open. It used to say Invite.', go: 'ideas', at: '#view .in > .s', w: 'his' },
+  ] },
   { v: '3.13', d: '2026-12-29', say: 'A low-energy day is a shorter day now, an empty day looks empty, and Plan a day starts with her days off.', L: [   // asked for 29 Dec: "improve on it and what it does", and "just make them better"
-    { t: 'A shorter day', s: 'Tap Low energy, and Now says how long until you have help, with one easy idea and the rest of the day in a few lines. It’s off again tomorrow.', go: { h: 'today', at: '#view .b3 [data-act=oneone]' } },
-    { t: 'Ideas for home that ask little of you', s: 'About 25, by age. Each one says if you’d be sitting or lying down.', go: { h: 'today', at: '#view .b3 [data-act=oneone]' } },
-    { t: 'More, or less', s: 'One easy outing, Stay in, or Bare minimum. A plan you’ve made can stay, or move to another day with one tap.' },
-    { t: 'A text, ready to send', s: 'Asking for help is one tap. It opens your share screen, and nothing goes until you send it.' },
-    { t: 'Two other ways to do it', s: 'One idea at a time, or only a countdown. Pick it in Settings, Look.', go: { h: 'look', at: '#lowstyle' } },
-    { t: 'An empty day looks empty', s: 'Keep today empty, and Now stops offering things until tomorrow. So do the reminders.' },
-    { t: 'Plan a day, with her shifts', s: 'The week’s on top. If nothing fits today, it opens on her next day off. Not quite right? Tap Closer, Indoors, Shorter or After the nap.', go: { h: 'today', at: '#view [data-act=mysat]' } },
+    { pic: 'nature', h: 'A shorter day', p: 'Tap Low energy, and Now says how long until you have help, with one easy idea and the rest of the day in a few lines. It’s off again tomorrow.', go: 'today', at: '#view .b3 [data-act=oneone]', w: 'his' },
+    { pic: 'make', h: 'Ideas for home that ask little of you', p: 'About 25, by age. Each one says if you’d be sitting or lying down.', go: 'today', at: '#view .b3 [data-act=oneone]', w: 'his' },
+    { pic: 'park', h: 'More, or less', p: 'One easy outing, Stay in, or Bare minimum. A plan you’ve made can stay, or move to another day with one tap.', w: 'his' },
+    { pic: 'family', h: 'A text, ready to send', p: 'Asking for help is one tap. It opens your share screen, and nothing goes until you send it.', w: 'his' },
+    { pic: 'moving', h: 'Two other ways to do it', p: 'One idea at a time, or only a countdown. Pick it in Settings, Look.', go: 'look', at: '#lowstyle', w: 'his' },
+    { pic: 'storytime', h: 'An empty day looks empty', p: 'Keep today empty, and Now stops offering things until tomorrow. So do the reminders.', w: 'his' },
+    { pic: 'museum', h: 'Plan a day, with her shifts', p: 'The week’s on top. If nothing fits today, it opens on her next day off. Not quite right? Tap Closer, Indoors, Shorter or After the nap.', go: 'today', at: '#view [data-act=mysat]', w: 'his' },
   ] },
   { v: '3.12', d: '2026-12-29', say: 'Now has four looks, your week on one line, and three buttons where you can reach them.', L: [   // asked for 29 Dec: "Go with your pick, and implement the other three you drew as well"
     { pic: 'family', h: 'Your week, on one line', p: 'Her shifts, her days off and what you kept free, at a glance. Tap a day, and it opens underneath.', go: 'today', at: '#view .hhl', w: 'his' },
@@ -368,7 +373,7 @@ const newsView = () => {
   const N = NEWS.filter(n => newsOn(n).length), top = N[0]; if (!top) return U.plain('What’s new', '<div class="in" style="margin-top:28px">' + U.note('Nothing new here yet.', 'check') + '</div>');
   const L = newsOn(top), old = N.slice(1).map(n => U.row(esc(n.v), esc(n.say), { act: 'newsold', d: { v: n.v }, v: esc(monDay(D.dayOf(n.d))), r: S.newsOpen === n.v ? 'up' : 'down', label: n.v + ', ' + n.say + (S.newsOpen === n.v ? '. Fold it' : '. Unfold it') }) +
     (S.newsOpen !== n.v ? '' : U.line(endLast(newsOn(n).map(o => ({ i: o.i, h: esc(o.h), p: esc(o.p), open: o.go ? ['newsgo', { v: n.v, i: o.n }] : null, r: o.go ? ic('right') : '', label: o.h }))), 'margin:6px 0 14px').replace('<ol class="th"', '<ol class="th nt"')));
-  return U.plain('What’s new in ' + esc(top.v), '<div class="in" style="margin-top:30px">' + U.rows(L.map(o => U.row(esc(o.h), esc(o.p), { act: 'newsgo', d: { v: top.v, i: o.n }, pic: U.pic(o.pic), label: o.h + '. Show me' }))) + '</div>' +
+  return U.plain('What’s new in ' + esc(top.v), '<div class="in" style="margin-top:30px">' + U.rows(L.map(o => U.row(esc(o.h), esc(o.p), { act: o.go ? 'newsgo' : '', d: { v: top.v, i: o.n }, pic: U.pic(o.pic), label: o.go ? o.h + '. Show me' : '' }))) + '</div>' +
     (old.length ? U.sec('Before that', U.rows(old)) : ''), { say: esc(top.say), b: L[0].go ? U.gold('Show me the first one', 'newsgo', { v: top.v, i: L[0].n }) : '' });
 };
 // it opens by itself once: the first time the app is opened after an update, never on a new install, and never over a page a notification,

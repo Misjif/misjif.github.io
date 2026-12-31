@@ -123,7 +123,7 @@ const boxLater = L => { if (!L.length) return ''; const s = laterNote(L); let wa
 const tonightPart = (t, who, leads, pl) => {
   const c = clock(), dl = dayLine(t, who, leads), hol = D.holidayOn(t), closed = /Christmas Day|Thanksgiving/.test(hol ?? '');
   return U.head(pl ? 'Today' : c >= 1020 ? 'Tonight' : 'Also today', WEB ? '' : whoBtn(t, who), closed ? 'It’s ' + esc(hol) + ', so most places are closed.' : '') + (dl.L.length ? U.line(dl.L) : '<div class="in">' + U.note('Nothing else today.', 'moon') + '</div>') +
-    (dl.more ? '<div class="in" style="margin-top:22px">' + U.chs([U.ch('All ' + nw(live().filter(r => r.day === t && !r.deal).length) + ' today', 'allday', { d: t })]) + '</div>' : '');
+    (dl.more ? '<div class="in" style="margin-top:22px">' + U.chs([U.ch('All ' + nw(thingsIn(t)) + ' today', 'allday', { d: t })]) + '</div>' : '');
 };
 const homeUnder = ({ t, who, leads, pl, night, one, boxes, notes }) => {
   const kind = homeKind(), ev = S.events.length > 0, from = night ? t + 1 : t, lt = ev ? laterItems(t + 7) : []; let h = night ? '' : bar3(boxes ? 'margin-top:10px' : 'margin-top:12px');

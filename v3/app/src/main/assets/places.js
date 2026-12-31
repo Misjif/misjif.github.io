@@ -55,7 +55,10 @@ const placeVisit = (p, day, plan) => {
   const v = visitOf({ p, day, start: sl[0], end: sl[1] }); v.trip = trip; v.tk = o?.k; return v;
 };
 // the next day it would work: open, with a stretch around the nap, and nothing on your calendar then
-const nextGood = (p, day) => { for (let d = day + 1; d <= today() + 13; d++) { if (['shut', 'unk'].includes(statusWords(p, d).k)) continue; const v = placeVisit(p, d, null); if (v && answerOf(v).k === 'y') return { d, v }; } return null; };
+// 3.14: a day whose hours it isn't sure of (a winter change, say) only when no day it knows is open works; the words say to check first
+const nextGood = (p, day) => { for (const skip of [['shut', 'unk'], ['shut']]) for (let d = day + 1; d <= today() + 13; d++) { if (skip.includes(statusWords(p, d).k)) continue; const v = placeVisit(p, d, null); if (v && answerOf(v).k === 'y') return { d, v }; } return null; };
+// what's like it, and open that day
+const openLike = (p, day) => placesOn().filter(x => x.id !== p.id && !hardP(x) && !farP(x) && (x.c === p.c || (x.io === p.io && x.c !== 'trip'))).map(x => ({ x, y: statusWords(x, day), sl: slotFor(x, day, day === today() ? clock() + 30 : -1) })).filter(o => ['open', 'later'].includes(o.y.k) && o.sl).sort((a, b) => (b.x.c === p.c) - (a.x.c === p.c) || minsToPl(a.x) - minsToPl(b.x)).slice(0, 2);
 const openLine = (p, day, sw) => { const t = today(), st = sw.st, d = day === t ? 'today' : day === t + 1 ? 'tomorrow' : 'on ' + D.sayDay(day, { weekday: 'long' }); return sw.k === 'unk' || st.k === 'daily' ? cap(sw.t) + '.' : st.dusk ? 'Open ' + d + ' until dark.' : sw.k === 'later' ? 'Open ' + d + ' from ' + hmB(st.a) + ' to ' + hmB(st.b) + '.' : day === t ? 'Open today until ' + hmS(st.b) + (st.early ? ', early.' : '.') : 'Open ' + d + ' from ' + hmB(st.a) + ' to ' + hmB(st.b) + '.'; };
 const goingSay = (plan, need = '') => { const lv = leaveAt(plan), m = lv == null ? null : lv - clock(); return need ? U.Y('You’re going.') + ' Next, ' + need + '.' : plan.day === today() && m != null && !plan.gone ? U.Y('You’re going,') + ' ' + (m > 90 ? 'and you leave at ' + hmS(lv) + '.' : m > 1 ? 'so leave in ' + durSay(m) + '.' : 'so it’s time to leave.') : U.Y('You’re going.') + (lv != null && !plan.gone ? ' Leave at ' + esc(hmS(lv)) + '.' : ''); };
 const ideaSheet = id => {
@@ -65,7 +68,7 @@ const ideaSheet = id => {
   const btns = [U.help(), U.rb('share', 'sendopen', { k: 'idea', id: p.id, d: day, m: 'share' }, 'Share it'), WEB ? '' : U.rb('star', 'isave', { id: p.id }, on ? 'Saved. Tap to let it go' : 'Save it for later', on ? 'on' : '')];
   const e = entryOfPlace(p, plan), dr = v?.dr ?? minsToPl(p), dN = day === t ? 'today' : day === t + 1 ? 'tomorrow' : D.sayDay(day, { weekday: 'long', month: 'long', day: 'numeric' });
   // ---------- the top ----------
-  const bd = better ? (better.d === t + 1 ? 'Tomorrow' : D.sayDay(better.d, { weekday: 'long' })) : '', bs = better ? statusWords(p, better.d) : null, bw = better ? U.Y(bd + ' works:') + ' it’s ' + esc(bs.t.charAt(0).toLowerCase() + bs.t.slice(1)) + '.' : '';
+  const bd = better ? (better.d === t + 1 ? 'Tomorrow' : D.sayDay(better.d, { weekday: 'long' })) : '', bs = better ? statusWords(p, better.d) : null, bw = !better ? '' : bs.k === 'unk' ? U.Y(bd + ' could work.') + ' It has ' + esc(bs.t.charAt(0).toLowerCase() + bs.t.slice(1)) + ', so check first.' : U.Y(bd + ' works:') + ' it’s ' + esc(bs.t.charAt(0).toLowerCase() + bs.t.slice(1)) + '.';
   let say;
   if (plan) say = '<b class="wrap">' + esc((day === t ? 'Today' : day === t + 1 ? 'Tomorrow' : D.sayDay(day, { weekday: 'long' })) + ' at ' + hmS(plan.start) + '.') + '</b> ' + (plan.maybe ? 'A maybe, until you both say yes.' : goingSay(plan, !bookedOf(plan) && e.st === 'book' ? 'book it' : ''));
   else if (off) say = '<b class="wrap">' + esc((day === t ? 'Today' : day === t + 1 ? 'Tomorrow' : D.sayDay(day, { weekday: 'long' })) + ' at ' + hmS(off.start) + '.') + '</b> ' + U.B('Not going.');   // 3.7: what it did and what might help are on the line, once
@@ -100,8 +103,7 @@ const ideaSheet = id => {
   } else {
     if (L.length) h += U.line(L, 'margin-top:36px');
     h += '<div class="in" style="margin-top:36px"><p class="say" style="color:var(--ink)">' + esc(dotted(p.what)) + '</p><p class="s" style="margin-top:8px">' + who + '</p></div>';
-    // what's like it, and open that day
-    const like = placesOn().filter(x => x.id !== p.id && !hardP(x) && !farP(x) && (x.c === p.c || (x.io === p.io && x.c !== 'trip'))).map(x => ({ x, y: statusWords(x, day), sl: slotFor(x, day, day === t ? clock() + 30 : -1) })).filter(o => ['open', 'later'].includes(o.y.k) && o.sl).sort((a, b) => (b.x.c === p.c) - (a.x.c === p.c) || minsToPl(a.x) - minsToPl(b.x)).slice(0, 2);
+    const like = openLike(p, day);
     if (like.length && sw.k === 'shut') h += U.sec('Like it, and open ' + (day === t ? 'today' : D.sayDay(day, { weekday: 'long' })), U.line(like.map((o, i) => ({ t: hm0(o.sl[0]), i: o.x.cat.icon, h: esc(o.x.n), p: esc(cap(awaySay(minsToPl(o.x))) + '. ' + dotted(o.y.t)), r: esc(priceOfP(o.x)), c: i === like.length - 1 ? 'end' : '', open: ['wplace', { id: o.x.id, d: day }], label: o.x.n })), 'margin-left:0;margin-right:0'));
   }
   // ---------- under it ----------
@@ -115,13 +117,14 @@ const ideaSheet = id => {
   return U.page([top, h], { art, cls: 'barred', bar: U.bar(placeBar(p, day, { plan, v, q, sw, better, hard, off })) });
 };
 const placeBar = (p, day, { plan, v, q, sw, better, hard, off }) => {
-  const inv = main => (main ? U.gold : U.btn)('Invite', 'sendopen', { k: 'idea', id: p.id, d: day, m: 'invite' }, { i: 'userplus' }), id = p.id;
+  const inv = (main, d = day) => (main ? U.gold : U.btn)('Invite', 'sendopen', { k: 'idea', id: p.id, d, m: 'invite' }, { i: 'userplus' }), id = p.id;
   if (WEB) return inv(true);
   if (off) return U.btn('Share', 'sendopen', { k: 'idea', id, d: day, m: 'share' }, { i: 'share' }) + U.gold('Going after all', 'planidea', { id, d: day, a: off.start, e: off.end }, { i: 'check' });   // 3.7: called off: it comes back as it was
   if (plan?.maybe) return inv() + U.gold('Going', 'rsvp', { p: plan.id, v: 'yes' }, { i: 'check' });   // 3.7: Take it off is Not going, on the line
   if (plan) return inv() + U.gold(plan.gone ? 'The outing' : 'Get ready', 'outing', { p: plan.id }, { i: 'bag' });
-  if (better && (sw.k === 'shut' || !v)) return inv() + U.gold('See ' + (better.d === today() + 1 ? 'tomorrow' : D.sayDay(better.d, { weekday: 'long' })), 'pday', { d: better.d }, { i: 'calendar' });
-  if (!v) return inv(true);
+  // 3.14: shut, or no time left: the gold button plans the next day it works, and with none in two weeks, it's one like it that's open. Never Invite
+  if (better && (sw.k === 'shut' || !v)) { const y = better.v, w = better.d === today() + 1 ? 'tomorrow' : D.sayDay(better.d, { weekday: 'long' }), bd = { id, d: better.d, a: y.s, e: y.e }; return inv(false, better.d) + (S.plans[planIdOf('idea', id, better.d)] ? U.gold('See ' + w, 'pday', { d: better.d }, { i: 'calendar' }) : U.split('Plan ' + w, y.trip ? 'plantrip' : 'planidea', bd, 'planhow', { k: 'idea', ...bd })); }
+  if (!v) { const o = openLike(p, day)[0], keep = main => (main ? U.gold : U.btn)(S.ideas[id] ? 'Saved' : 'Save it', 'isave', { id }, { i: 'star' }); return o ? keep() + U.gold('See one that’s open', 'wplace', { id: o.x.id, d: day }, { i: o.x.cat.icon }) : keep(true); }
   const d = { id, d: day, a: v.s, e: v.e }, more = { k: 'idea', ...d };
   return (hard || q.k === 'n' ? U.btn(S.ideas[id] ? 'Saved' : 'Save it', 'isave', { id }, { i: 'star' }) : inv()) + U.split(hard || q.k === 'n' ? 'Plan it anyway' : 'Plan it', v.trip ? 'plantrip' : 'planidea', d, 'planhow', more);
 };

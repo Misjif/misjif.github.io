@@ -386,7 +386,7 @@ const nextPart = p => {
 };
 const plansPage = () => {
   textZoom(); const t = today(), L = upPlans(), H = sideH(250, L.length ? 212 : 120), btns = U.top([U.help(), U.rb('add', 'planadd', null, 'Add a plan')]), head = say => btns + '<div class="hh"><h1>Plans</h1><p class="isay">' + say + '</p></div>', yr = 'Our year', wl = winsSay();
-  const foot = '<div class="in sec">' + U.rows([U.row('Find something new', esc(cap(nw(live().filter(r => r.day <= t + 6 && !r.deal && !hardFor(r)).length)) + ' things this week'), { act: 'pfind' }), U.row(yr, esc(wl || 'Outings, scores and photos'), { act: 'year' })]) + '</div>';
+  const foot = '<div class="in sec">' + U.rows([U.row('Find something new', esc(cap(plur(thingsIn(t, t + 6), 'thing')) + ' this week'), { act: 'pfind' }), U.row(yr, esc(wl || 'Outings, scores and photos'), { act: 'year' })]) + '</div>';
   const offs = offList(), offH = offs.length ? U.head('Not going', '', 'Going brings one back, until its day.') + U.line(endLast(offs.map(planStop))) : '';   // 3.7: called off, kept at the end with the way back
   if (!L.length) {
     const w = skyNow(t), g = groundOf(t), seenA = new Set(), pk0 = weekBest(t, 7).filter(o => o.o), pk = [...pk0.filter(o => { const k = pickArt(o.o)[0]; return !seenA.has(k) && seenA.add(k); }), ...pk0].filter((o, i, A0) => A0.indexOf(o) === i).slice(0, 3).sort((x, y) => x.d - y.d);

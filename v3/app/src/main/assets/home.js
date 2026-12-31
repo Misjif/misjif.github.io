@@ -204,7 +204,7 @@ const todayView = () => {
   h += homeUnder({ t, who, leads, pl, night, one, boxes, notes });   // 3.12: the bar, then the rest in the layout he picked (homes.js)
   return U.page([top, h], { art: sky.art });
 };
-const allBtn = () => { const n = live().filter(r => r.day <= today() + 6 && !r.deal).length; return '<button' + U.act('allweek') + '>All ' + n + '</button>'; };
+const allBtn = () => '<button' + U.act('allweek') + '>All ' + thingsIn(today(), today() + 6) + '</button>';
 const weekTip = () => { const w = tidbits(today(), dayModel(today())).find(x => x.icon === 'sun'), s = tidbits(today(), dayModel(today())).find(x => x.icon === 'school' && /starts|No school (tomorrow|on|Mon|Tue|Wed|Thu|Fri)/.test(x.text)); return w ? esc(w.text.replace(/ looks best for outdoor plans this weekend: /, ' looks best for going outside: ')) + '.' : s ? esc(s.text) + '.' : 'The best thing for each day.'; };
 const whoBtn = (d, who) => '<button' + U.act('who', { d }) + '>' + esc(who === 'kid' ? (kidName() ? 'You and ' + kidName() : 'You two') : 'Family') + ic('down') + '</button>';
 // ANOTHER DAY: the same page, for that day
@@ -217,7 +217,7 @@ const dayPage = d => {
   const top = h; h = '';
   const dl = dayLine(d, who, leads, 7);
   h += U.head('Your ' + esc(D.sayDay(d, { weekday: 'long' })), WEB ? '' : whoBtn(d, who)) + (dl.L.length ? U.line(dl.L) : '');
-  h += '<div class="in" style="margin-top:28px">' + U.chs([live().filter(r => r.day === d && !r.deal).length ? U.ch('All ' + nw(live().filter(r => r.day === d && !r.deal).length) + ' that day', 'allday', { d }) : '', !pl && !keptFree(d) && !WEB ? U.ch('Keep it empty', 'ofree', { d }, { i: 'moon' }) : '', ...chipsFor(d, who)]) + '</div>';
+  h += '<div class="in" style="margin-top:28px">' + U.chs([thingsIn(d) ? U.ch('All ' + nw(thingsIn(d)) + ' that day', 'allday', { d }) : '', !pl && !keptFree(d) && !WEB ? U.ch('Keep it empty', 'ofree', { d }, { i: 'moon' }) : '', ...chipsFor(d, who)]) + '</div>';
   h += '<div class="in sec"><div class="hrow">' + (d > t + 1 ? U.sm(esc(D.sayDay(d - 1, { weekday: 'long' })), 'wday', { d: d - 1, hop: 1 }, { i: 'left' }) : '') + U.sm(esc(D.sayDay(d + 1, { weekday: 'long' })), 'wday', { d: d + 1, hop: 1 }) + '</div></div>';
   return U.page([top, h], { art: sky.art });
 };
