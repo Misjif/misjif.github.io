@@ -1,0 +1,20 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Lexington Family Events, O=Blackmoor
+V3.0 Signer: certificate SHA-256 digest: 76a37cf7ee46036d1431320af7bee7bb9f649f3b1e155d280ccf3b4fcad43c6d
+V3.0 Signer: certificate SHA-1 digest: 764c2f961f9e7c9b109e15c14e97eabebd753f84
+V3.0 Signer: certificate MD5 digest: d329608d4016459ede76a43062bf5584
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+V3.0 Signer: public key SHA-256 digest: 2189379dde3188a98294a1cca8e28c66089ab8a15bdc052764ffe743fe4f3abe
+V3.0 Signer: public key SHA-1 digest: 65c658af92659506c658516e71a4f77e733c3577
+V3.0 Signer: public key MD5 digest: 8d2bbfe905eb44fbaa6076dfab672492
+aligned for 16 KB pages
+same contents as this build: byte for byte, but the signature

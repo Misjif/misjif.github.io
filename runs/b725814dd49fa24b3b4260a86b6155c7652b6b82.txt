@@ -1,0 +1,318 @@
+ok   asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else
+ok   3.4: the screen saver is in it, for Android’s screen saver settings to list
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+· first start
+TotalTime: 6839
+ok   the events load from the stand-in sites
+Family Events 3.12 on Android 16 (SDK 36), WebView 133.0.6943.137, copied 2026-12-31 14:30:30
+
+The page’s starts, newest first (from its first script to ready):
+- 2026-12-31 14:30:13 (3.12): ready in 1.5 s, 1190 ms before its first script; slow: scripts 898 ms, paint 435 ms
+
+The phone, each screen, newest first (made, then how long until its page said ready):
+- 2026-12-31 14:30:10, from other: ready after 4.2 s
+
+Memory now: 2034 of 3920 MB free
+ok   the tips start on Home: Tips for any page
+ok   2.7.2: the first tip is the “?” at the top, pointed at: Tips for any page
+ok   3.0: only a few come by themselves
+ok   …and “Turn off tips” turns them off
+room 56.3,24.0,0 | screen 448 x 998 x 3 | Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+ok   knows the bar at the top
+ok   version
+events 207 | library 105 | first {"id":"K:click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31:20818","src":"K","slug":"click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31","title":"Kids Eat Free and Cheap Deals","kind":5,"free":false,"tots":false,"deal":true,"day":20818,"start":-1,"end":-1,"place":"","town":"","url":"https://lexfun4kids.com/events/click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31/","many":false,"drive":false}
+ok   the library keeps only events for children and families
+ok   the forecast is in: 40°, partly sunny
+ok   2.1: the painted sky is on Home, at full size
+ok   3.0: the day on the hill under it: Nap · Dark 5:25 · Bed 7
+ok   the week ahead on one line, seven days (3.12: it was a list)
+ok   a day trip to another town is kept apart
+ok   fetched only its own sites, through the stand-in
+  (33 s)
+· the calendar
+(a partial run: notifications and location allowed)
+Failed to write while dumping service activity: Broken pipe
+ok   not asked yet
+ok   Home offers the two minutes of setup
+ok   a made-up calendar entry on the phone (the clash checks need it)
+ok   the setup’s first step is the calendar: What fits your day?
+ok   Android said yes
+ok   …to read it, and to add the plans he commits to (1.16)
+ok   the calendar is read
+calendar entries read: 1 | the setup now: What fits your day?
+ok   3.12: a tap on tomorrow opens it right there: Tomorrow: Lexington Children’s Museum
+ok   …and its own page
+ok   2.7.1: tomorrow’s clouds keep their own place and size, not the rain’s: drift far overcast | 18px | 437px 92px | repeat-x / drift near overcast | 72px | 607px 128px | repeat-x
+ok   tomorrow, the appointment moves events into their own list: Clash with your plans 3
+ok   a clash names the appointment
+ok   Back goes to today
+  (31 s)
+· her work days
+Failed to write while dumping service activity: Broken pipe
+ok   the app finds what may be her shifts
+ok   …and asks, in the setup’s second step: Are these Test’s shifts?
+ok   marked, in the phone’s settings only
+ok   two work days
+ok   the week marks them
+in four days: [
+  'Library Baby Time: out',
+  'Test Storytime: out',
+  'Homework Help: iffy',
+  'LEGO Build Club: iffy',
+  'Winter Lights Drive: out'
+]
+ok   the LEGO club at 4 PM is iffy
+ok   the morning baby time is out
+ok   the evening lights are out (bedtime)
+ok   in three days, nothing is a plain open
+ok   her work day: her shift on the line, until 3, and the two of you first
+ok   who it’s for, a tap away: Who’s going? The whole family After 3 PM, once Test’s home You and your little one While Test works Your little one’s details Name, birth month, nap and daycare
+ok   the whole family: the club she’s only just home for says so
+ok   the rest in a list of its own, with why: Outside family time
+ok   Back goes to today
+  (29 s)
+· plan: her work days’ family time
+Failed to write while dumping service activity: Broken pipe
+ok   Our week
+ok   a row for each of her work days
+ok   the handle moved: [null,[900,990]]
+ok   the LEGO club turns red
+ok   Reset: iffy again
+ok   Back goes to Now
+  (13 s)
+· three picks, one at a time
+Failed to write while dumping service activity: Broken pipe
+ok   3.10: four to eight picks at the top of Home, one in view (it was two or three): 8
+ok   3.10: all week, when ten things or more fit a day, its picks are at least six, of three kinds or more, none twice, an event among them when one fits: 8 of 25, 6 kinds | 8 of 16, 3 kinds | 8 of 29, 8 kinds | 8 of 27, 6 kinds | 8 of 23, 5 kinds | 8 of 29, 8 kinds | 8 of 28, 7 kinds
+ok   3.10: …and what was first on Home counts less the next days (12, 8, 4), and the picks take turns: 5 different firsts in seven days
+ok   Another shows the next: Cardinal Run Park North → Winter Lights Drive
+ok   …and round to the first again
+ok   3.0: a tap on the hill says how much of the day is left: 7 AM 10 1 4 7 PM 2 h 58 min until the nap Enough for one outing Cardinal Run Park North fits, and you’re home before the nap. Nap 12:30 2 h 
+ok   3.0: one at a time: Out 9:50 to 12 Nap Easy pick one of three Cardinal Run Park North Leave in 18 minutes. You’re home before the nap. Free,
+ok   3.0: Home goes down to one easy thing for the day: One easy thing
+ok   …and its switch brings everything back
+  (26 s)
+· home, four ways
+Failed to write while dumping service activity: Broken pipe
+ok   it opens as the week on a hill
+ok   each day on the line says what she does: Thursday, December 31, today, Test’s off, Cardinal Run Park North | Friday, January 1, Test’s off, Lexington Children’s Museum | Saturday, January 2, Test’s off, Library Baby Time | Sunday, January 3, Test works 7 to 4, kept free | Monday, January 4, Test works 7 to 4, kept free | Tuesday, January 5, Test’s shifts aren’t out yet, Test Storytime | Wednesday, January 6, Test’s shifts aren’t out yet, Winter Lights Drive
+ok   a work day kept free, opened, says her shift first: Sunday, kept free Test works 7 to 4. 52° and snow. See Sunday Plan something after all
+ok   the first words name her days off, then what’s kept free: Test’s off today through Saturday. Her shifts after Monday aren’t out yet. · Kept free: Sunday and Monday.
+ok   Plan that day opens its page, with the same idea first: Saturday: Library Baby Time → Library Baby Time
+ok   the week gives the day at the top the same answer
+ok   Later is in the order it happens
+ok   Look shows all four
+ok   Tidy: the three buttons are right under the pick’s, big enough, and nothing is off the side: {"k":"tidy","acts":["mysat","oneone","ofree"],"gap":12,"tall":true,"off":0,"screens":2.57,"else":false,"her":true}
+ok   …and in Tidy’s list the days kept free share a row and say her shift: Fri 1 48° Lexington Children’s Museum Test’s off. Out of the rain. | Sat 2 50° Library Baby Time Test’s off. 10 AM. Free. | Sun 3 to Mon 4 Kept free, on purpose Test works both days. 46° to 52°. | Tue 5 48° Test Storytime Test’s shifts aren’t out yet. 10:30 AM. Free. | Wed 6 50° Winter Lights Drive Not out yet. 11 minutes away.
+ok   One screen: the three buttons are right under the pick’s, big enough, and nothing is off the side: {"k":"one","acts":["mysat","oneone","ofree"],"gap":12,"tall":true,"off":0,"screens":1.08,"else":false,"her":true}
+FAIL …and One screen is one screen: 1.08 
+   got  false 
+   want true
+ok   …with the rest of the week a tap away
+ok   Boxes: the three buttons are right under the pick’s, big enough, and nothing is off the side: {"k":"boxes","acts":["mysat","oneone","ofree"],"gap":26,"tall":true,"off":0,"screens":1.72,"else":false,"her":true}
+ok   The hill: the three buttons are right under the pick’s, big enough, and nothing is off the side: {"k":"hill","acts":["mysat","oneone","ofree"],"gap":12,"tall":true,"off":0,"screens":2.49,"else":false,"her":true}
+ok   Empty today keeps it free: Plan a day Low energy Today’s empty
+ok   …and a tap takes it back
+ok   Kids eat free is in Find, on its day: Dinner out Kids eat free Today. The restaurants with a deal for kids.
+ok   …and opens
+  (87 s)
+· our week: her work days and days off
+ok   a work day kept free says her shift: Kept free, on purpose / Test works 7 to 4.
+ok   …and one with a plan says it first: Library Baby Time / Test works 7 to 4. Leave 9:35, home by 10:45.
+ok   every day’s second line opens with her: Test’s off. New Year’s E | Test’s off. New Year’s D | Test’s off. Two ideas | Test works 7 to 4. | Test works 7 to 4. Leave | Test’s shifts aren’t out | Not out yet. Two ideas
+ok   …beside a small picture, in the same spot every day
+ok   her days off share one lit panel, and nothing else is lit
+ok   a house on the hill for each day off after today, and dots where her schedule isn’t out: 110, 167
+ok   the sentence at the top names them: One outing. Test’s off today, Friday and Saturday.
+ok   the Month button beside the ?, clear of the name
+ok   a day off is brighter than a work day, and than the page beside it (dark): 0.046, 0.008, 0.011
+ok   a day off is brighter than a work day, and than the page beside it (light): 1.000, 0.899, 0.854
+ok   a day off is brighter than a work day, and than the page beside it (phone): 0.046, 0.008, 0.011
+  (16 s)
+· the weekly check-in and this weekend
+ok   Home has Plan a day, whatever the day: Plan a day Low energy Empty today
+ok   …and Our week has Plan the week (3.12: only there)
+ok   3.8: it opens on a day, with Today, Tomorrow and five more to pick: *Today 46° | Tomorrow 48°, rain | Sat 2 50° | Sun 3 52°, snow | Mon 4 46° | Tue 5 48° | Wed 6 50°
+ok   …and proposes one for it: Today, Test Storytime
+ok   3.8: a weekday (Your Monday) proposes only what’s on that day: 1 events and 22 places in turn, from Central Library
+ok   …Another stays on that day: Legacy Trail
+ok   3.8: a place closed that day never comes up (33 closed on one of the week’s days)
+ok   3.8: a day with nothing that fits says so, and offers the next: Nothing fits. There’s one on Tuesday: Test Storytime. (its chip: Mon 4 Nothing fits)
+ok   …and Try takes it there: Your Tuesday, Test Storytime
+ok   Plan it: planned for that day
+ok   Keep it empty, on a weekday: that day, kept free on purpose
+ok   …and on Saturday, the weekend: a rest weekend, on purpose
+ok   Plan the week opens on its first step
+ok   next: Book now
+ok   next: How much energy?
+ok   next: Something for Test
+ok   next: Send it to Test
+ok   Android asks once, and the nudges may come
+ok   Done: That’s the week
+FAIL Home says it’s done for this week: null 
+   got  false 
+   want true
+ok   the nudges are set with Android’s alarms: 7
+ok   the nudge is gone once it’s answered
+ok   its “Keep it empty” marks a rest weekend, with the app closed
+  (66 s)
+· share, the calendar app, directions
+Failed to write while dumping service activity: Broken pipe
+ok   2.1: Share opens its page, with the words that go: Send it To anyone, in any app. Share it Invite them Test Storytime Saturday, January 2, 10:30 to 11 AM At Maple Street Books, free Link to the details A page of
+Failed to write while dumping service activity: Broken pipe
+share opens: com.android.intentresolver/.ChooserActivityLauncher
+ok   Android’s share sheet opens, with the words, the link and the calendar file
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   more ways to plan it: Plan it, your way Plan it In your plans and on your calendar Pencil it in A maybe, until you both say yes Calendar only Not in your plans Not for us It never comes up again
+Failed to write while dumping service activity: Broken pipe
+add to calendar opens: com.google.android.gms/.auth.uiflows.addaccount.ErrorActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+directions open: com.google.android.apps.maps/com.google.android.maps.MapsActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+  (35 s)
+· her days off, on the widget
+ok   nothing planned on her days off: the widget is handed the nudge {"n":3,"w":"Test’s","d":20818,"t":"Test’s off today"}
+ok   …and Home names them, a tap from all of them: Test’s off today through Saturday.
+FAIL the widget shows it: undefined 
+   got  false 
+   want true
+FAIL 2.5: …and on the other sizes: 4 × 1, 2 × 2 and 4 × 3 (0) 
+   got  false 
+   want true
+FAIL the date opens the family calendar 
+   got  false 
+   want true
+FAIL …the days-off nudge, there to tap 
+   got  false 
+   want true
+FAIL her days off, on the widget stopped: not there: #view .ms.off [data-act=orun]
+  (33 s)
+· the phone turned on its side
+Failed to write while dumping service activity: Broken pipe
+ok   3.0: held upright, the sky and the hill reach both edges
+ok   3.4: turned on its side (941 x 448), Home is two columns: the sky and the hill, the answer and its buttons at the left, all on the screen; nothing off the side
+ok   3.11: on its side, Our week is two columns, nothing off the side
+ok   3.11: on its side, Our month is two columns, nothing off the side
+ok   3.11: on its side, Our month’s hills is two columns, nothing off the side
+ok   3.11: on its side, her days off is two columns, nothing off the side
+ok   …and upright again
+  (31 s)
+· big text
+Failed to write while dumping service activity: Broken pipe
+ok   2.7, big text: the app starts and loads
+ok   big text: Home fits the screen’s width
+ok   2.7.1, big text: on Home no words run out of their box
+ok   2.7.2, big text: on Home the “?” is at the top
+ok   big text: Home, tidy fits the screen’s width
+ok   2.7.1, big text: on Home, tidy no words run out of their box
+ok   2.7.2, big text: on Home, tidy the “?” is at the top
+ok   big text: Home, one fits the screen’s width
+ok   2.7.1, big text: on Home, one no words run out of their box
+ok   2.7.2, big text: on Home, one the “?” is at the top
+ok   big text: Home, boxes fits the screen’s width
+ok   2.7.1, big text: on Home, boxes no words run out of their box
+ok   2.7.2, big text: on Home, boxes the “?” is at the top
+ok   big text: another day fits the screen’s width
+ok   2.7.1, big text: on another day no words run out of their box
+ok   2.7.2, big text: on another day the “?” is at the top
+ok   big text: Find fits the screen’s width
+ok   2.7.1, big text: on Find no words run out of their box
+ok   2.7.2, big text: on Find the “?” is at the top
+ok   big text: Our week fits the screen’s width
+ok   2.7.1, big text: on Our week no words run out of their box
+ok   2.7.2, big text: on Our week the “?” is at the top
+ok   big text: Our month, cal fits the screen’s width
+ok   2.7.1, big text: on Our month, cal no words run out of their box
+ok   2.7.2, big text: on Our month, cal the “?” is at the top
+ok   big text: Our month, hills fits the screen’s width
+ok   2.7.1, big text: on Our month, hills no words run out of their box
+ok   2.7.2, big text: on Our month, hills the “?” is at the top
+ok   big text: Our month, days fits the screen’s width
+ok   2.7.1, big text: on Our month, days no words run out of their box
+ok   2.7.2, big text: on Our month, days the “?” is at the top
+ok   big text: Plans fits the screen’s width
+ok   2.7.1, big text: on Plans no words run out of their box
+ok   2.7.2, big text: on Plans the “?” is at the top
+ok   big text: Ideas fits the screen’s width
+ok   2.7.1, big text: on Ideas no words run out of their box
+ok   2.7.2, big text: on Ideas the “?” is at the top
+ok   big text: an event fits the screen’s width
+ok   2.7.1, big text: on an event no words run out of their box
+ok   2.7.2, big text: on an event the “?” is at the top
+ok   big text: tickets fits the screen’s width
+ok   2.7.1, big text: on tickets no words run out of their box
+ok   2.7.2, big text: on tickets the “?” is at the top
+ok   big text: a place fits the screen’s width
+ok   2.7.1, big text: on a place no words run out of their box
+ok   2.7.2, big text: on a place the “?” is at the top
+ok   big text: Settings fits the screen’s width
+ok   2.7.1, big text: on Settings no words run out of their box
+ok   2.7.2, big text: on Settings the “?” is at the top
+ok   big text: Event sources fits the screen’s width
+ok   2.7.1, big text: on Event sources no words run out of their box
+ok   2.7.2, big text: on Event sources the “?” is at the top
+ok   big text: the check-in fits the screen’s width
+ok   2.7.1, big text: on the check-in no words run out of their box
+ok   2.7.2, big text: on the check-in the “?” is at the top
+ok   big text: Decide fits the screen’s width
+ok   2.7.1, big text: on Decide no words run out of their box
+ok   2.7.2, big text: on Decide the “?” is at the top
+FAIL big text: the big and the small widget still show the time, the weather and the answer 
+   got  false 
+   want true
+FAIL 3.0, big text: the time is whole on both, not cut at its end (how wide for its height): [] 
+   got  false 
+   want true
+FAIL big text: Next up, the search bar and Pick for me keep their words 
+   got  false 
+   want true
+  (80 s)
+· settings: every option
+Failed to write while dumping service activity: Broken pipe
+ok   61 options, each on its page, each found by its name and by another word
+ok   18 switches each flip, show it, and flip back: carnap duo offnudge calput brief leave rate plan7 open6 walarm wopen woff wsky still wfence wfenceHome dream tips
+ok   New tags: right after an update, two weeks later, and on a phone that started with 3.1
+ok   a real tap turns “While she works” off
+ok   …and it’s still off after the app was closed
+ok   …and back on
+ok   dragged later: [900,1050] → [[900,1140],"3 to 7",[900,1140]]
+ok   …and back to how it came
+ok   Find a setting opens, ready to type
+ok   two letters find the nap: Nap Your little one 12:30 to 2:30 Name and birth month Your little one Add it Naps in the 
+ok   a switch works right in the list, and what was typed stays
+ok   “Too many alerts” is answered: You get two a day at most. You can go lower. Only when it’s time to leave Notifi
+ok   …and “Only when it’s time to leave” does just that
+  (110 s)
+ok   no crash
+12-31 14:37:50.378  6212  6212 I AndroidRuntime: Using default boot image
+12-31 14:37:50.378  6212  6212 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:37:50.460  6212  6212 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:37:51.495  6212  6212 D AndroidRuntime: Shutting down VM
+12-31 14:37:54.924  6227  6227 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:37:54.927  6227  6227 I AndroidRuntime: Using default boot image
+12-31 14:37:54.927  6227  6227 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:37:55.011  6227  6227 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:37:56.041  6227  6227 D AndroidRuntime: Shutting down VM
+12-31 14:38:00.154  6254  6254 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:38:00.157  6254  6254 I AndroidRuntime: Using default boot image
+12-31 14:38:00.157  6254  6254 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:38:00.242  6254  6254 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:38:01.270  6254  6254 D AndroidRuntime: Shutting down VM
+12-31 14:38:04.184  6270  6270 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:38:04.188  6270  6270 I AndroidRuntime: Using default boot image
+12-31 14:38:04.188  6270  6270 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:38:04.276  6270  6270 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:38:05.300  6270  6270 D AndroidRuntime: Shutting down VM
+12-31 14:39:13.023  6363  6363 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+
+partial run (first start|the calendar|her work days|home, four ways|three picks|check-in|big text|on its side|days off, on the widget|every option): 193 ok, 10 not

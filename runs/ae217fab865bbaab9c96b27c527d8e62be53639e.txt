@@ -1,0 +1,299 @@
+ok   asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else
+ok   3.4: the screen saver is in it, for Android’s screen saver settings to list
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+· first start
+TotalTime: 8251
+ok   the events load from the stand-in sites
+Family Events 3.15 on Android 16 (SDK 36), WebView 133.0.6943.137, copied 2026-12-31 14:30:36
+
+The page’s starts, newest first (from its first script to ready):
+- 2026-12-31 14:30:13 (3.15): ready in 3.5 s, 756 ms before its first script; slow: scripts 1531 ms, paint 1882 ms
+
+The phone, each screen, newest first (made, then how long until its page said ready):
+- 2026-12-31 14:30:10, from other: ready after 6.8 s
+
+Memory now: 1940 of 3920 MB free
+ok   the tips start on Home: Tips for any page
+ok   2.7.2: the first tip is the “?” at the top, pointed at: Tips for any page
+ok   3.0: only a few come by themselves
+ok   …and “Turn off tips” turns them off
+room 24.0,24.0,0 | screen 448 x 998 x 3 | Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+ok   knows the bar at the top
+ok   version
+events 207 | library 105 | first {"id":"K:click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31:20818","src":"K","slug":"click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31","title":"Kids Eat Free and Cheap Deals","kind":5,"free":false,"tots":false,"deal":true,"day":20818,"start":-1,"end":-1,"place":"","town":"","url":"https://lexfun4kids.com/events/click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31/","many":false,"drive":false}
+ok   the library keeps only events for children and families
+ok   the forecast is in: 40°, partly sunny
+ok   2.1: the painted sky is on Home, at full size
+ok   3.0: the day on the hill under it: Nap · Dark 5:25 · Bed 7
+ok   the week ahead on one line, seven days (3.12: it was a list)
+ok   a day trip to another town is kept apart
+ok   fetched only its own sites, through the stand-in
+  (35 s)
+· the calendar
+(a partial run: notifications and location allowed)
+Failed to write while dumping service activity: Broken pipe
+ok   not asked yet
+ok   Home offers the two minutes of setup
+ok   a made-up calendar entry on the phone (the clash checks need it)
+ok   the setup’s first step is the calendar: What fits your day?
+ok   Android said yes
+ok   …to read it, and to add the plans he commits to (1.16)
+ok   the calendar is read
+calendar entries read: 1 | the setup now: What fits your day?
+ok   3.12: a tap on tomorrow opens it right there: Tomorrow: Lexington Children’s Museum
+ok   …and its own page
+ok   2.7.1: tomorrow’s clouds keep their own place and size, not the rain’s: drift far overcast | 18px | 437px 92px | repeat-x / drift near overcast | 72px | 607px 128px | repeat-x
+ok   tomorrow, the appointment moves events into their own list: Clash with your plans 3
+ok   a clash names the appointment
+ok   Back goes to today
+  (31 s)
+· our month
+Failed to write while dumping service activity: Broken pipe
+ok   a tap on Month: Our month, a calendar first
+ok   four weeks from today, and the rest of the last row: 31 days
+ok   Sunday to Saturday, each day of the week under itself
+FAIL her two work days, with the hours 
+   got  [] 
+   want [[3,"7 to 4"],[4,"7 to 4"]]
+FAIL off is only what her schedule says: today and the next two 
+   got  [1,2,3,9,10,16,17,23,24,30] 
+   want [0,1,2]
+FAIL …and every day after her last shift is “not out yet”, never off: Wednesday, January 20, a weekday 
+   got  false 
+   want true
+ok   every day is easy to hit
+FAIL the sentence: Weekends and holidays, until her shifts are marked. 
+   got  false 
+   want true
+FAIL a work day, opened: Sun Jan 3 Open all day Plan something Add your own Keep it free 
+   got  false 
+   want true
+ok   …on the screen, over the tabs
+FAIL our month stopped: not there: #mday [data-act=whours]
+  (12 s)
+· share, the calendar app, directions
+Failed to write while dumping service activity: Broken pipe
+ok   2.1: Share opens its page, with the words that go: Send it To anyone, in any app. Share it Invite them Test Storytime Saturday, January 2, 10:30 to 11 AM At Maple Street Books, free Link to the details A page of
+Failed to write while dumping service activity: Broken pipe
+share opens: com.android.intentresolver/.ChooserActivityLauncher
+ok   Android’s share sheet opens, with the words, the link and the calendar file
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   more ways to plan it: Plan it, your way Plan it In your plans and on your calendar Another time Pick the day, the time, and how long Pencil it in A maybe, until you both say yes Calendar only Not in your plans Not for us It never comes up again
+Failed to write while dumping service activity: Broken pipe
+add to calendar opens: com.google.android.gms/.auth.uiflows.addaccount.ErrorActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+directions open: com.google.android.apps.maps/com.google.android.maps.MapsActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+  (36 s)
+· an outing today
+ok   Home’s answer is the outing: Leave in 50 minutes Six things still to pack.
+ok   2.2: the countdown to leaving is on the lock screen: Leave at 10:20 AM
+                android.chronometerCountDown=Boolean (true)
+ok   the outing opens on when to leave: Leave in 45 minutes
+ok   …with its steps on the line, and We’re leaving and 10 min late: 9
+ok   every item ticked: packed (6 items, 6|6): Everything’s packed. Shoes are next, at 10:05.
+FAIL the widget says when to leave: undefined 
+   got  false 
+   want true
+FAIL 2.11: …under the date, which stays (its tap opens his calendar app): undefined 
+   got  false 
+   want true
+ok   …and gone once the outing is
+  (35 s)
+· your plans
+ok   2.11: Plans is a tab, beside Our week
+ok   2.8: every plan, the next one first: Two, and the first is Sunday.
+ok   …a tap opens its page
+ok   …and Back returns to the list
+ok   …a maybe becomes Going, right there: You’re going. It’s on your calendar
+ok   3.7: every plan has the three words (2 of 2), and Not going is one tap, never a second, with Undo: Not going. Off your calendar Undo
+ok   …and Undo brings it back
+  (20 s)
+· any plan, any day, any time
+ok   Now has Add a plan, and it opens the sheet: Add a plan
+ok   typing finds the app’s own places: The Arboretum 14 minutes away
+ok   …what’s typed stays when a day is picked
+ok   any time, to the minute, and it says what that means: 5:10 to 6:25 PM · Leave at 4:40 PM, home by 6:45 PM. That’s after the nap.
+ok   …planned, on that day, at that time
+ok   …and it says so, with Undo: Planned: Monday, 5:10 to 6:25 PM Undo
+ok   …and it’s in his calendar
+ok   …and in Plans
+ok   its page says it’s his own plan: Your own plan, January 4
+ok   a tap on its time, and it’s later, on another day
+ok   …in his calendar once, not twice
+ok   …and Undo puts it back
+ok   Plan it’s arrow has Another time
+ok   it says when it’s on: Puppet Show Spectacular. It’s 2 to 3 on Saturday.
+FAIL dragging its start moves it (840 to 840): Leave at 1:30 PM, home by 3:20 PM. It runs into the nap, 12:30 to 2:30. 
+   got  false 
+   want true
+FAIL …and that’s when he’s going 
+   got  "[840,null]" 
+   want "[840,1]"
+ok   …its page says his time, and keeps its own: Saturday at 2 PM. You’re going. Leave at 1:30 PM.
+FAIL any plan, any day, any time stopped: not there: #pnl [data-act=wnreset]
+  (38 s)
+· leave at another time
+Failed to write while dumping service activity: Broken pipe
+ok   3.10: its title doesn’t say the time’s own words
+ok   3.6: the car slid half an hour earlier (600 → 570): the time is his, and the plan, Home and the widget say it: Leave at 9:30 AM. Five things to pack.
+ok   …and Reset gives back the app’s own time, the widget’s too
+  (18 s)
+· invitations, and a plan with no set time
+Failed to write while dumping service activity: Broken pipe
+ok   2.13.1: Plans says what each is, never that it’s gone from the listings: Nap Dark 5:25 Bed 7 Plans Two, and the first is today. Next, Gift swap Any time today Five things still to pack. Change the time Get ready Going Maybe Not going After that Change Sun 3 52° Birthday party 2 PM. Answer by Friday. Going Maybe Not going Find something new 13 things this week Our year Outings, scores and photos
+ok   2.13.1: …a tap opens it: Birthday party
+ok   3.7: an invitation’s three states, then Undo: [["Going Maybe Not going",null,"open+cal"],["maybe","Maybe","A maybe. Off your calendar for now"],["yes+cal","Going","You’re going. Remember to tell them"],["off",true,"Not going. Off your calendar"],"yes+cal"]
+ok   …and Back returns to Plans
+ok   3.6: an invitation’s Park stop asks the map nothing by itself: 1:50 Park It’s someone’s home. Tap to look for parking near it.
+ok   …until he taps Look for parking near it: then it’s asked, and the lots near it come up: Free Lot, Test Garage
+ok   2.13.1: today’s, with no set time, on Home: any time today (2.13 had 11:59 – 6 PM, and On now): Any time today Five things still to pack.
+  (38 s)
+· the phone turned on its side
+Failed to write while dumping service activity: Broken pipe
+ok   3.0: held upright, the sky and the hill reach both edges
+ok   3.4: turned on its side (998 x 448), Home is two columns: the sky and the hill, the answer and its buttons at the left, all on the screen; nothing off the side
+ok   3.11: on its side, Our week is two columns, nothing off the side
+ok   3.11: on its side, Our month is two columns, nothing off the side
+ok   3.11: on its side, Our month’s hills is two columns, nothing off the side
+ok   3.11: on its side, her days off is two columns, nothing off the side
+ok   3.15: Add a plan, on its side: its button is on the screen
+ok   3.13: on its side, a low day is two columns, nothing off the side
+ok   3.13: on its side, one at a time is two columns, nothing off the side
+ok   3.13: on its side, the countdown is two columns, nothing off the side
+ok   …with the whole dial on the screen
+ok   3.13: on its side, an empty day is two columns, nothing off the side
+ok   3.13: on its side, Plan a day is two columns, nothing off the side
+ok   …and upright again
+  (46 s)
+· big text
+Failed to write while dumping service activity: Broken pipe
+ok   2.7, big text: the app starts and loads
+ok   big text: Home fits the screen’s width
+ok   2.7.1, big text: on Home no words run out of their box
+ok   2.7.2, big text: on Home the “?” is at the top
+ok   big text: Home, tidy fits the screen’s width
+ok   2.7.1, big text: on Home, tidy no words run out of their box
+ok   2.7.2, big text: on Home, tidy the “?” is at the top
+ok   big text: Home, one fits the screen’s width
+ok   2.7.1, big text: on Home, one no words run out of their box
+ok   2.7.2, big text: on Home, one the “?” is at the top
+ok   big text: Home, boxes fits the screen’s width
+ok   2.7.1, big text: on Home, boxes no words run out of their box
+ok   2.7.2, big text: on Home, boxes the “?” is at the top
+ok   …and it’s the one asked for: Boxes
+ok   big text: a low day fits the screen’s width
+ok   2.7.1, big text: on a low day no words run out of their box
+ok   2.7.2, big text: on a low day the “?” is at the top
+ok   big text: a low day, one at a time fits the screen’s width
+ok   2.7.1, big text: on a low day, one at a time no words run out of their box
+ok   2.7.2, big text: on a low day, one at a time the “?” is at the top
+ok   big text: a low day, counted fits the screen’s width
+ok   2.7.1, big text: on a low day, counted no words run out of their box
+ok   2.7.2, big text: on a low day, counted the “?” is at the top
+ok   big text: an empty day fits the screen’s width
+ok   2.7.1, big text: on an empty day no words run out of their box
+ok   2.7.2, big text: on an empty day the “?” is at the top
+ok   big text: Plan a day fits the screen’s width
+ok   2.7.1, big text: on Plan a day no words run out of their box
+ok   2.7.2, big text: on Plan a day the “?” is at the top
+ok   big text: another day fits the screen’s width
+ok   2.7.1, big text: on another day no words run out of their box
+ok   2.7.2, big text: on another day the “?” is at the top
+ok   big text: Find fits the screen’s width
+ok   2.7.1, big text: on Find no words run out of their box
+ok   2.7.2, big text: on Find the “?” is at the top
+ok   big text: Our week fits the screen’s width
+ok   2.7.1, big text: on Our week no words run out of their box
+ok   2.7.2, big text: on Our week the “?” is at the top
+ok   big text: Our month, cal fits the screen’s width
+ok   2.7.1, big text: on Our month, cal no words run out of their box
+ok   2.7.2, big text: on Our month, cal the “?” is at the top
+ok   big text: Our month, hills fits the screen’s width
+ok   2.7.1, big text: on Our month, hills no words run out of their box
+ok   2.7.2, big text: on Our month, hills the “?” is at the top
+ok   big text: Our month, days fits the screen’s width
+ok   2.7.1, big text: on Our month, days no words run out of their box
+ok   2.7.2, big text: on Our month, days the “?” is at the top
+ok   big text: Plans fits the screen’s width
+ok   2.7.1, big text: on Plans no words run out of their box
+ok   2.7.2, big text: on Plans the “?” is at the top
+ok   big text: Ideas fits the screen’s width
+ok   2.7.1, big text: on Ideas no words run out of their box
+ok   2.7.2, big text: on Ideas the “?” is at the top
+ok   big text: an event fits the screen’s width
+ok   2.7.1, big text: on an event no words run out of their box
+ok   2.7.2, big text: on an event the “?” is at the top
+ok   big text: tickets fits the screen’s width
+ok   2.7.1, big text: on tickets no words run out of their box
+ok   2.7.2, big text: on tickets the “?” is at the top
+ok   big text: a place fits the screen’s width
+ok   2.7.1, big text: on a place no words run out of their box
+ok   2.7.2, big text: on a place the “?” is at the top
+ok   big text: Settings fits the screen’s width
+ok   2.7.1, big text: on Settings no words run out of their box
+ok   2.7.2, big text: on Settings the “?” is at the top
+ok   big text: Event sources fits the screen’s width
+ok   2.7.1, big text: on Event sources no words run out of their box
+ok   2.7.2, big text: on Event sources the “?” is at the top
+ok   big text: the check-in fits the screen’s width
+ok   2.7.1, big text: on the check-in no words run out of their box
+ok   2.7.2, big text: on the check-in the “?” is at the top
+ok   big text: Add a plan fits the screen’s width
+ok   2.7.1, big text: on Add a plan no words run out of their box
+ok   big text: Decide fits the screen’s width
+ok   2.7.1, big text: on Decide no words run out of their box
+ok   2.7.2, big text: on Decide the “?” is at the top
+FAIL big text: the big and the small widget still show the time, the weather and the answer 
+   got  false 
+   want true
+FAIL 3.0, big text: the time is whole on both, not cut at its end (how wide for its height): [] 
+   got  false 
+   want true
+FAIL big text: Next up, the search bar and Pick for me keep their words 
+   got  false 
+   want true
+  (92 s)
+ok   no crash
+12-31 14:36:29.086  6005  6005 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:29.090  6005  6005 I AndroidRuntime: Using default boot image
+12-31 14:36:29.090  6005  6005 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:29.171  6005  6005 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:36:30.201  6005  6005 D AndroidRuntime: Shutting down VM
+12-31 14:36:33.613  6020  6020 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:33.616  6020  6020 I AndroidRuntime: Using default boot image
+12-31 14:36:33.616  6020  6020 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:33.699  6020  6020 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:36:34.720  6020  6020 D AndroidRuntime: Shutting down VM
+12-31 14:36:38.607  6049  6049 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:38.610  6049  6049 I AndroidRuntime: Using default boot image
+12-31 14:36:38.610  6049  6049 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:38.692  6049  6049 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:36:39.716  6049  6049 D AndroidRuntime: Shutting down VM
+12-31 14:36:42.633  6065  6065 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:42.636  6065  6065 I AndroidRuntime: Using default boot image
+12-31 14:36:42.636  6065  6065 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:42.719  6065  6065 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:36:43.750  6065  6065 D AndroidRuntime: Shutting down VM
+· after an update, what’s new once
+Failed to write while dumping service activity: Broken pipe
+ok   3.15 starts and loads, as after an update
+ok   What’s new opens by itself, before any tip: What’s new in 3.15
+ok   3.14: every row has its words: Tap a plan’s time to change it · Add a plan, any day · It says what a time means · Another time, before you plan it · Undo, after every plan
+ok   3.14: …and so has every version’s in the table
+FAIL 3.14: a row takes him there 
+   got  false 
+   want true
+ok   …and seen, it stays seen
+ok   the next start is a plain one, with no What’s new
+  (55 s)
+
+partial run (first start|the calendar|an outing today|any plan, any day|your plans|leave at another time|invitations|our month|turned on its side|big text|after an update): 172 ok, 15 not

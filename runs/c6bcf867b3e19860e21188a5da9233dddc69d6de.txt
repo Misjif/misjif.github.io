@@ -1,0 +1,129 @@
+ok   asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else
+ok   3.4: the screen saver is in it, for Android’s screen saver settings to list
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+· first start
+TotalTime: 4111
+ok   the events load from the stand-in sites
+Family Events 3.14 on Android 16 (SDK 36), WebView 133.0.6943.137, copied 2026-12-31 14:30:23
+
+The page’s starts, newest first (from its first script to ready):
+- 2026-12-31 14:30:09 (3.14): ready in 1.2 s, 649 ms before its first script; slow: scripts 912 ms, paint 225 ms
+
+The phone, each screen, newest first (made, then how long until its page said ready):
+- 2026-12-31 14:30:07, from other: ready after 2.9 s
+
+Memory now: 1915 of 3920 MB free
+ok   the tips start on Home: Tips for any page
+ok   2.7.2: the first tip is the “?” at the top, pointed at: Tips for any page
+ok   3.0: only a few come by themselves
+ok   …and “Turn off tips” turns them off
+room 24.0,24.0,0 | screen 448 x 998 x 3 | Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+ok   knows the bar at the top
+FAIL version 
+   got  "3.14" 
+   want "3.13"
+events 207 | library 105 | first {"id":"K:click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31:20818","src":"K","slug":"click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31","title":"Kids Eat Free and Cheap Deals","kind":5,"free":false,"tots":false,"deal":true,"day":20818,"start":-1,"end":-1,"place":"","town":"","url":"https://lexfun4kids.com/events/click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31/","many":false,"drive":false}
+ok   the library keeps only events for children and families
+ok   the forecast is in: 40°, partly sunny
+ok   2.1: the painted sky is on Home, at full size
+ok   3.0: the day on the hill under it: Nap · Dark 5:25 · Bed 7
+ok   the week ahead on one line, seven days (3.12: it was a list)
+ok   a day trip to another town is kept apart
+ok   fetched only its own sites, through the stand-in
+  (24 s)
+· explore
+(a partial run: notifications and location allowed)
+Failed to write while dumping service activity: Broken pipe
+ok   the Find tab
+ok   it says what it’s showing: Anything this week for all of you · 13 things, and ten fit just as they are.
+ok   3.14: Now and Find count the same week the same
+any day 162 | free 144
+ok   Free narrows the list, and the sentence says so: Anything any day for all of you, free
+ok   sorted by Day
+ok   sorted by Near
+ok   3.10: …its months start with a capital
+ok   sorted by Kind
+ok   sorted by Best
+ok   3.10: Start over is there once anything’s changed, and one tap is everything this week again
+found [ 'Puppet Show Spectacular' ]
+ok   the search finds the puppet show
+ok   any order: “show puppet” finds it too (1)
+ok   a slip of the keys: “pupet” finds it too (1)
+ok   said in words, “free tomorrow”: Free things tomorrow for all of you
+ok   Back goes to Now
+  (49 s)
+· find: places, a shared link, the map
+ok   2.3: a search finds places too: Ashland, the Henry Clay Estate, Lexington Children’s Museum, Living Arts & Science Center, Aviation Museum of Kentucky
+a seasonal pick is on
+ok   2.3: the season’s pick narrows Find: Holiday lights this week for all of you
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   2.3: a link shared to the app opens Add from a link, read from the page
+ok   Add it: the new event’s page: The Nutcracker Jr.
+ok   …and Back to Find
+ok   2.13: Add from a link opens the box, and reads nothing yet
+ok   …a link typed in, then Read it: read
+ok   …a link that lands on Facebook’s sign-in page says so, with a way to try again: Fill in what you know Facebook asked to sign in. Facebook shows this only to people signed in, so the app can’t read it. Fill in what you know below; the link is kept with it. Try again facebook.com s
+ok   …a refusal gives the site’s answer: Fill in what you know lexfun4kids.com wouldn’t share the page. It answered with an error (403). Try again in a moment, or fill in what you know. Try again lexfun4kids.com answered 403. Name Day Time t
+ok   …a Google Maps route’s short link: its stops in order, with their spots, ending where it starts
+ok   …added as a tour: the route on its page, the renamed stop kept, and the whole route in one tap is the route’s own link: {"title":"Light tour","s1":"The fire station","n":4,"loop":true,"stops":6,"main":"Directionsall 4","maps":"https://lexfun4kids.com/fe-test/route"}
+Failed to write while dumping service activity: Broken pipe
+the first stop’s directions open: com.google.android.apps.maps/com.google.android.maps.MapsActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   …stop by stop: after the first, the renamed second is next: {"at":1,"next":"     Next\nThe fire station\n\n4 minutes’ drive. 100 Example Way."}
+ok   2.3: the map shows its pictures
+ok   …and pins, as the Geocoder answers
+ok   3.14: the map’s close button is on top of the map
+ok   2.3: the tiles are asked for by the app’s own name, with no Referer (29: LexFamilyEvents/3.14 (Android app; +https://github.com/Misjif/misjif.github.io))
+ok   …kept on the phone
+ok   a pin’s card: Fire Station #20 Christmas light show Lexington Fire Station #20. Tonight at 5:30. Free Directions 11 min Next nearest
+ok   3.14: …and so is the pin’s card
+ok   …its event opens
+ok   Back: the map again
+ok   Back again: the list
+  (67 s)
+· entry and directions, on every page
+Failed to write while dumping service activity: Broken pipe
+ok   the library’s sign-up pages were read
+ok   its page was read: the organizer’s own page
+ok   2.9: Tickets, left of Directions, with the price: BUTTON Tickets $15 | BUTTON Directions 5 min
+ok   …opening the organizer’s own page, not the listing
+ok   …with why to book first on its line:  Now Book today Its page says it sells out.
+tickets open: com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   back from the page: “Did you get tickets?”
+ok   …yes marks it booked and plans it too
+ok   …and the page says so: BUTTON Your booking | BUTTON Directions 5 min · January 9 at 9 AM. You’re going. Leave at 8:30 AM.
+FAIL planned first: its next step is the tickets, with the button: Now Book today Its page says it sells out. 
+   got  false 
+   want true
+ok   a sign-up that opens later says when: 9:00 Jan 3 Sign‑up opens Spots can go fast. 12:30 Nap until 2:30 
+ok   nothing to book says so, in the same place, not a button: DIV Free, just show up | BUTTON Directions 15 min
+ok   3.14: a place that’s shut one of these days
+ok   …its gold button plans the next day it works: Invite Plan Saturday
+FAIL …and the page is on that day, planned: It’s closed for the holiday. Saturday works: it’s open 10 to 2. 
+   got  false 
+   want true
+ok   a place has the same row: DIV Free, just show up | BUTTON Directions 13 min
+ok   …the same answer first, and the same bar: Invite Plan it
+ok   the light drive’s times on the line, with the dark: 5:05 Sat 2 Leave home 49°, feels like 41°, so take coats. · 5:16 Park at the park’s lots A minute’s walk. Free. A $10 parking fee may apply for events. · 5:19 Kentucky Horse Park 100 Test Rd. Not too busy. · 5:25 Sunset A flashlight helps on the way out. · 5:30 until 10 A made‑up event for the app's
+  (28 s)
+ok   no crash
+· after an update, what’s new once
+Failed to write while dumping service activity: Broken pipe
+ok   3.14 starts and loads, as after an update
+ok   What’s new opens by itself, before any tip: What’s new in 3.14
+ok   3.14: every row has its words: The big map has its buttons back · One count for the week · Closed today? Plan the next day
+ok   3.14: …and so has every version’s in the table
+ok   3.14: a row takes him there
+ok   …and seen, it stays seen
+ok   the next start is a plain one, with no What’s new
+  (30 s)
+
+partial run (first start|explore|find: places|entry and directions|after an update): 75 ok, 3 not
