@@ -1,0 +1,41 @@
+ok   Android accepts its signature and installs it
+ok   version
+ok   asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else
+ok   not a test build
+ok   Android lists its Home screen widget
+args: [-p, app.blackmoor.familyevents, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "app.blackmoor.familyevents"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="app.blackmoor.familyevents"
+data="android.intent.category.LAUNCHER"
+ok   starts from its icon
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   Back on Now leaves it (the first Back closes the tour’s tip, if one is up)
+ok   no crash
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper$$ExternalSyntheticLambda8.run(D8$$SyntheticClass:0)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:995)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:103)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:248)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:338)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: Error reporting crash. Here's the error:
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.os.BinderProxy.transactNative(Native Method)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.os.BinderProxy.transact(BinderProxy.java:592)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at android.app.IActivityManager$Stub$Proxy.handleApplicationCrash(IActivityManager.java:6016)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:170)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-31 14:36:56.340  6324  6335 E AndroidRuntime: 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2442)
+12-31 14:36:58.999  6343  6343 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:59.004  6343  6343 I AndroidRuntime: Using default boot image
+12-31 14:36:59.004  6343  6343 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:59.105  6343  6343 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:37:00.170  6343  6343 D AndroidRuntime: Shutting down VM
+
+8 passed, 0 failed
+RELEASE OK

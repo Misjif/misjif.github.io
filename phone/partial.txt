@@ -1,0 +1,191 @@
+ok   asks for the internet, the calendar (to read it, and to add the plans he commits to), the phone’s alarms, the camera for pairing, notifications for the morning brief and leaving (a Live Update on Android 16), and location to ask how an outing was once he has left (the network state, the alarms, seeing whether calendar sync is on, and 2.13: keeping the Gmail check after a restart, which Android grants with the app), nothing else
+ok   3.4: the screen saver is in it, for Android’s screen saver settings to list
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+· first start
+TotalTime: 5262
+ok   the events load from the stand-in sites
+Family Events 3.16 on Android 16 (SDK 36), WebView 133.0.6943.137, copied 2026-12-31 14:30:40
+
+The page’s starts, newest first (from its first script to ready):
+- 2026-12-31 14:30:22 (3.16): ready in 1.1 s, 678 ms before its first script; slow: scripts 677 ms, paint 359 ms
+
+The phone, each screen, newest first (made, then how long until its page said ready):
+- 2026-12-31 14:30:20, from other: ready after 3.2 s
+
+Memory now: 1857 of 3920 MB free
+ok   the tips start on Home: Tips for any page
+ok   2.7.2: the first tip is the “?” at the top, pointed at: Tips for any page
+ok   3.0: only a few come by themselves
+ok   …and “Turn off tips” turns them off
+room 28.0,24.0,0 | screen 448 x 998 x 3 | Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+ok   knows the bar at the top
+ok   version
+events 207 | library 105 | first {"id":"K:click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31:20818","src":"K","slug":"click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31","title":"Kids Eat Free and Cheap Deals","kind":5,"free":false,"tots":false,"deal":true,"day":20818,"start":-1,"end":-1,"place":"","town":"","url":"https://lexfun4kids.com/events/click-here-for-todays-kids-eat-free-cheap-deals-2026-12-31/","many":false,"drive":false}
+ok   the library keeps only events for children and families
+ok   the forecast is in: 40°, partly sunny
+ok   2.1: the painted sky is on Home, at full size
+ok   3.0: the day on the hill under it: Nap · Dark 5:25 · Bed 7
+ok   the week ahead on one line, seven days (3.12: it was a list)
+ok   a day trip to another town is kept apart
+ok   fetched only its own sites, through the stand-in
+  (30 s)
+· the calendar
+(a partial run: notifications and location allowed)
+Failed to write while dumping service activity: Broken pipe
+ok   not asked yet
+ok   Home offers the two minutes of setup
+ok   a made-up calendar entry on the phone (the clash checks need it)
+ok   the setup’s first step is the calendar: What fits your day?
+ok   Android said yes
+ok   …to read it, and to add the plans he commits to (1.16)
+ok   the calendar is read
+calendar entries read: 1 | the setup now: What fits your day?
+ok   3.12: a tap on tomorrow opens it right there: Tomorrow: Lexington Children’s Museum
+ok   …and its own page
+ok   2.7.1: tomorrow’s clouds keep their own place and size, not the rain’s: drift far overcast | 18px | 437px 92px | repeat-x / drift near overcast | 72px | 607px 128px | repeat-x
+ok   tomorrow, the appointment moves events into their own list: Clash with your plans 3
+ok   a clash names the appointment
+ok   Back goes to today
+  (31 s)
+· her work days
+ok   the app finds what may be her shifts
+ok   …and asks, in the setup’s second step: Are these Test’s shifts?
+ok   marked, in the phone’s settings only
+ok   two work days
+ok   the week marks them
+in four days: [
+  'Library Baby Time: out',
+  'Test Storytime: out',
+  'Homework Help: iffy',
+  'LEGO Build Club: iffy',
+  'Winter Lights Drive: out'
+]
+ok   the LEGO club at 4 PM is iffy
+ok   the morning baby time is out
+ok   the evening lights are out (bedtime)
+ok   in three days, nothing is a plain open
+ok   her work day: her shift on the line, until 3, and the two of you first
+ok   who it’s for, a tap away: Who’s going? The whole family After 3 PM, once Test’s home You and your little one While Test works Your little one’s details Name, birth month, nap and daycare
+ok   the whole family: the club she’s only just home for says so
+ok   the rest in a list of its own, with why: Outside family time
+ok   Back goes to today
+  (29 s)
+· his own event sources
+Failed to write while dumping service activity: Broken pipe
+ok   2.6: Settings, Where events come from: the two built in, with what each has
+ok   the address, typed
+ok   …the page is read, and its Subscribe link is its calendar
+ok   …mostly for little ones, but not all: “only kids and family events” starts on
+ok   turned off: the Science Saturdays too, both already in the app:  Tue 10 AM Science Saturday at the Center Already in the app
+ok   Add: back on Where events come from, with it
+ok   one event from two sources: each Science Saturday once, Lex Fun 4 Kids’, also on the studio’s: [["K","K:science-saturday-2027-01-05:20823","Bluegrass Dance Studio"],["K","K:science-saturday-2027-01-12:20830","Bluegrass Dance Studio"]]
+ok   its dance party, five Saturdays, never the trivia night
+ok   the phone asked the studio’s site for the page and its calendar, and nothing else there
+ok   its page says where it’s from: From Lex Fun 4 Kids, and also on Bluegrass Dance Studio. Times can change, so check their page before you go.
+ok   Back: Where events come from
+ok   3.1: its page: how many, when it last answered, and what’s next: Bluegrass Dance Studio Five events, six weeks ahead. It answered just now. Next from it Sa
+ok   …removing it asks once more
+ok   …and Back leaves it
+ok   Back: Settings
+ok   Back: closed
+  (36 s)
+· tickets, parking and the walk in
+Failed to write while dumping service activity: Broken pipe
+ok   2.12: Running late moves its calendar entry in place (the same one, 10 minutes later): 5 → 5, 10 min
+ok   the outing says none are saved yet, with the way to add them: No tickets saved yet
+ok   …a tap opens Tickets
+ok   3.16: what a ticket is can be changed after it’s saved: Reservation ABC12345
+ok   a confirmation number and a link, sealed on the phone (none in the page’s storage): code/res, link/ticket
+ok   …the first one marks it booked
+ok   the viewer: a ticket a screen, the screen all the way up: Malibu Jack’s 11:25 AM, starts in two hours Reservation ABC12345 Show this at th
+ok   …Next goes to the next one
+ok   …and Back turns the screen down again
+ok   the outing’s line goes on past leaving: park, then inside with the tickets: Now Pack Diapers, wipes Spare clothes Snacks, water A toy or book A way to pay Grip socks Charged phone Add something | 10:50 Shoes on, a fresh diaper In an hour and a half. | 11:00 Leave home 15 minutes’ drive. If the nap runs late, leave anyway. The little one can finish it in the car. | 11:15 Park at Free Lot 3 minutes’ walk. Free. | 11:17 Walk in 3 minutes to the door, at the little one’s pace. | 11:25 to 12:55 Malibu Jack’s Two tickets, saved here. High activity, not too busy. | 12:55 Walk back 3 minutes back to Free Lot. | 1:15 Home If it’s too much, leave early. A short trip still counts.
+ok   …with the closest place to park
+ok   …the closest anyone can use, the private lot and the store’s left out
+ok   …asked of OpenStreetMap each once, 20 a day at most (2), and the outing parks at the closest lot anyone can use: Park at Free Lot 3 minutes’ walk
+ok   3.7: Where to park has Free and Paid, each led by its best: Free Free Lot, Paid Test Garage · Most you’ll pay: No limit. Change
+ok   3.10: each spot’s line says only what its heading doesn’t: Free Lot Likely the closest. 3 minutes’ walk. Not this one Compare with… Going here
+ok   3.7: Most you’ll pay, Free only: the garage is left out, and the line says so (Free Lot · Free only: one paid spot is left out. Change); No limit brings it back: Free Lot, Test Garage
+ok   3.7: the garage closer (on this phone only): the cost/benefit card comes up by itself, in place, and weighs them: Test Garage saves 14 minutes on foot, 7 each way, but its price isn’t known.
+ok   3.10: …only what differs is side by side, and what’s the same is said once under it: Both: leave at 11 AM.
+ok   3.6: Not this one: the first lot is gone from the place’s list for good, the next one stays: Test Garage
+ok   3.6: his own spot, pasted as coordinates, is the plan’s lot: {"n":"Your spot","at":[38.09562,-84.53992],"walk":4,"park":2,"sure":"you","from":"you","on":"2026-12-31","w":""}
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+We’re leaving opens: com.waze/android.app.Activity
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   on the way: the bar says We’ve parked: Directions We’ve parked
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   3.6: We’re leaving, and Directions on the way, go to his spot: ll=38.095620,-84.539920
+ok   parked: the tickets come up, the screen all the way up
+ok   …Back is the outing, saying We’re in
+ok   …and in
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ok   3.6: …and once parked, Directions go to the door: q=2520 Nicholasville Rd, Lexington, KY 40503
+ok   3.16: the stand-in that shares tickets is on the test phone
+ok   3.16: a screenshot shared from another app is kept, sealed, before anything is asked
+ok   …so Back loses nothing
+ok   …several shared at once are all kept: Which plan are they for? Two saved on this phone already. Pick the plan now, or later.
+ok   …and wait in Tickets, on Plans: Tickets Not with a plan yet Ticket 1 Its code, large Ticket 2 Its code, large Ticket 3 Two codes, large Put them with a plan Coming up Malibu Jack’s Today at 11
+ok   …Remove is one tap, and Undo puts it back (2, then 3)
+ok   …and go with the plan he picks: code, link, pic, pic
+ok   3.16: each code by itself, large, a screen each, and the phone’s own screen reads as the ticket it is
+ok   …most of the way across the screen: 79%
+ok   …and not drawn again when something changes behind it
+ok   3.16: a PDF of two pages is kept, and each page’s code is found: [["pdf",2,[0,1]]]
+ok   …and both read off the phone’s own screen
+ok   3.16: one shared while the app was closed is kept too, and the app opens on it
+ok   3.16: two fingers make a picture bigger (2.75 times), with Keep it like this under it
+ok   …and it opens that way from then on
+ok   3.16: tickets locked the way 3.15 did it still open after the update (4 of them), and are changed over by themselves: eef2ccfd,49ca7add → 46455332,46455332
+   one opens in 3 ms (this test phone has no security chip to be slow, so it says nothing about his)
+out/pics/one.png: 1 file pushed, 0 skipped. 159.4 MB/s (13129 bytes in 0.000s)
+out/pics/two.png: 1 file pushed, 0 skipped. 192.7 MB/s (15385 bytes in 0.000s)
+Failed to write while dumping service activity: Broken pipe
+   picker: com.google.android.providers.media.module/com.android.providers.media.photopicker.PhotoPickerActivity ["This app can only access the photos you select","Photo taken on Jan 1, 2027, 2:22:28 AM","Photo taken on Jan 1, 2027, 2:22:28 AM","Photos","Photos"]
+ok   3.16: two picked at once in the phone’s own picker are both saved: Two tickets saved
+ok   3.16: a picture of 8,000 by 6,000 is saved
+ok   …small enough to show, with its code found
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+   the camera: com.android.camera2/com.android.camera.CaptureActivity
+ok   3.16: a picture taken with the camera is saved with the plan
+ok   …and the camera’s own copy is gone
+ok   3.7: once he’s left, its page has no Not going
+ok   taken off: its tickets stay, and its page’s next step is their money back, which opens them: Not going. Off your calendar; tickets kept Undo · Not going Off your calendar; tickets kept. See if you can get your money back.
+  (255 s)
+ok   no crash
+12-31 14:35:48.937  5746  5746 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:35:48.941  5746  5746 I AndroidRuntime: Using default boot image
+12-31 14:35:48.941  5746  5746 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:35:49.048  5746  5746 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:35:50.078  5746  5746 D AndroidRuntime: Shutting down VM
+12-31 14:36:05.672  5816  5816 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:05.676  5816  5816 I AndroidRuntime: Using default boot image
+12-31 14:36:05.676  5816  5816 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:05.779  5816  5816 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:36:06.814  5816  5816 D AndroidRuntime: Shutting down VM
+12-31 14:36:11.763  5918  5918 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:11.774  5918  5918 I AndroidRuntime: Using default boot image
+12-31 14:36:11.774  5918  5918 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:12.535  5918  5918 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:36:13.793  5918  5918 D AndroidRuntime: Shutting down VM
+12-31 14:36:22.937  5969  5969 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:36:22.951  5969  5969 I AndroidRuntime: Using default boot image
+12-31 14:36:22.951  5969  5969 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:36:23.379  5969  5969 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:36:24.681  5969  5969 D AndroidRuntime: Shutting down VM
+
+partial run (^(?:the calendar|her work days|his own event sources|tickets, parking and the walk in)$): 109 ok, 0 not
