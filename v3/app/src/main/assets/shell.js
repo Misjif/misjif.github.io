@@ -14,7 +14,7 @@ const VIEWS = { today: () => todayView(), plan: () => (S.mon ? ourMonthView() : 
 let dragged = false, owed = false, tapAt = -1e9;
 const handsOn = () => dragged || (performance.now() - tapAt > 500 && !!document.activeElement?.matches?.('#panel input:not([type=range]), #panel textarea, #panel [contenteditable], #pnl input:not([type=range]), #pnl textarea, #pnl [contenteditable]')), handsOff = () => { if (owed && !handsOn()) { owed = false; paint(); } };
 if (!BG) {
-  for (const k of ['pointerdown', 'touchstart']) addEventListener(k, e => { dragged = e.target?.type === 'range'; }, { passive: true, capture: true });
+  for (const k of ['pointerdown', 'touchstart']) addEventListener(k, e => { dragged = e.target?.type === 'range' || !!e.target?.closest?.('.slide'); }, { passive: true, capture: true });
   for (const k of ['pointerup', 'touchend', 'touchcancel']) addEventListener(k, () => { if (dragged) { dragged = false; setTimeout(handsOff, 0); } }, { passive: true, capture: true });
   addEventListener('click', () => { tapAt = performance.now(); }, true); addEventListener('keydown', e => { if (e.key === 'Enter') tapAt = performance.now(); }, true); addEventListener('focusout', () => setTimeout(handsOff, 60));
 }

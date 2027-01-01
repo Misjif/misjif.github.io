@@ -8,9 +8,14 @@ It goes over 3.14, 3.13, 3.12, 3.11, 3.10, 3.9, 3.8.1, 3.8, 3.7, 3.6 or 3.2. Not
 - **Move it there, and it moves here.** Drag it to another time or day, and the plan, the leave time and the reminders follow.
 - **Refresh reads your calendar first**, and asks Google for its newest. Before, it waited for every event site, up to half a minute each, and did nothing at all if one was already running.
 - **The widget follows too,** within about half a minute, with the app closed.
+- **The widget's refresh button runs at once.** Before, the phone could put it off for minutes.
+- **What you call off isn't offered again.** The app used to pick the same thing for the same day right away, on Now, Our week and the widget. Find still has it.
+- **Undo brings back exactly what was there.** Planning something twice, or something you'd called off, then Undo, could lose it, and leave its tickets with no plan.
+- **A damaged list no longer stops the app from starting.**
 - **Not going leaves the page.** On Plans it folds into one line at the end. It's kept until its day, with its tickets.
 - **Cancelled events leave the lists,** and a plan for one says "Cancelled, its listing says". Before, only the morning of the plan said so.
 - **A slow read of your calendar doesn't blank it any more.**
+- **Three parks' links work again.** Cardinal Run Park North, Hisle Farm Park and The Arboretum had moved their pages.
 
 **Tickets**
 

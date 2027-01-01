@@ -44,13 +44,13 @@ const weekKey = () => { const t = today(); return t - ((D.partsOf(t).weekday + 6
 const wkState = () => { if (S.wk?.k !== weekKey()) { S.wk = { k: weekKey(), skip: { book: [], kid: [], fam: [] } }; store.set('wk', S.wk); } return S.wk; };
 let wpMemo = null;   // worked out once per change: every place on seven days is a lot of sums
 const weekPicks = () => {
-  const memo = [today(), Math.floor(clock() / 30), JSON.stringify(wkState().skip), S.at, S.wxAt, S.cal?.at ?? 0, JSON.stringify(S.book), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.wins), Object.keys(S.reg).length, Object.keys(S.about).length, optKey()].join('|');   // an event's details can make it one to book
+  const memo = [today(), Math.floor(clock() / 30), JSON.stringify(wkState().skip), offKey(), S.at, S.wxAt, S.cal?.at ?? 0, JSON.stringify(S.book), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.wins), Object.keys(S.reg).length, Object.keys(S.about).length, optKey()].join('|');   // an event's details can make it one to book
   if (wpMemo?.k === memo) return wpMemo.v;
   wpMemo = { k: memo, v: pickWeek() }; return wpMemo.v;
 };
 const pickWeek = () => {
   const t = today(), skip = wkState().skip, days = Array.from({ length: 7 }, (_, i) => t + i), care = d => !!S.prefs.kid?.care?.days?.includes(D.partsOf(d).weekday);
-  const top = (list, n = 5) => { const seen = new Set(), out = []; for (const o of list.sort((a, b) => b.s - a.s)) { if (seen.has(o.key)) continue; seen.add(o.key); out.push(o); if (out.length === n) break; } return out; };
+  const top = (list, n = 5) => { const seen = new Set(), out = []; for (const o of list.sort((a, b) => b.s - a.s)) { if (seen.has(o.key) || offThat(o, o.d)) continue; seen.add(o.key); out.push(o); if (out.length === n) break; } return out; };
   const book = bookList().filter(o => o.b.state !== 'full' && o.b.state !== 'closed' && o.r.day <= t + 35 && !skip.book.includes(o.k)).map(o => ({ key: o.k, r: o.r, d: o.r.day, u: uColor(o.u), ui: uInk(o.u), s: 100 + (3 - Math.max(0, UORDER.indexOf(o.u?.band))) * 25 + (o.u?.score ?? 0) * 20 - (o.f.s === 'iffy' ? 30 : 0) - (o.later ? 10 : 0), when: urgWords(o, true) + ' · ' + D.sayDay(o.r.day, { weekday: 'short', month: 'short', day: 'numeric' }) }));
   const kid = [], fam = [];
   for (const d of days) {

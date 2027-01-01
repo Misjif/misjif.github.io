@@ -10,9 +10,15 @@ const ciWeek = () => wkKey(today() + 1);   // the week the check-in plans: this 
 const plansOn = d => Object.values(S.plans).filter(p => p.day === d).sort((a, b) => a.start - b.start);
 const planIdOf = (src, ref, day) => src + '|' + ref + '|' + day;
 const weekendOf = sat => { const pl = [...plansOn(sat), ...plansOn(sat + 1)]; return pl.length ? { s: 'planned', pl } : S.rest[sat] || (S.off[sat] && S.off[sat + 1]) ? { s: 'rest' } : { s: 'open' }; };
-S.plansOff = store.get('plansOff', {});   // 3.7: plans called off (Not going), id → the plan as it was, with offAt, the time. A key of its own, so 2.13.2 never shows one as a plan
+// 3.16: a plan kept with a part missing gets the part, or goes: one of those stopped every page it was on
+const mendPlans = L => { for (const [k, p] of Object.entries(L)) { if (!p || typeof p !== 'object' || !Number.isInteger(p.day)) { delete L[k]; continue; } p.id ??= k; p.src ??= k.split('|')[0]; if (typeof p.title !== 'string') p.title = 'Your plan'; if (!Number.isFinite(p.start)) p.start = p.end = -1; else if (!Number.isFinite(p.end)) p.end = -1; if (typeof p.place !== 'string') p.place = ''; } return L; };
+mendPlans(S.plans);
+S.plansOff = mendPlans(store.get('plansOff', {}));   // 3.7: plans called off (Not going), id → the plan as it was, with offAt, the time. A key of its own, so 2.13.2 never shows one as a plan
 const savePlans = () => { store.set('plans', S.plans); store.set('rest', S.rest); store.set('plansOff', S.plansOff); share(); };
-const addPlan = p => { const o = offOf(p.id); delete S.plansOff[p.id]; S.plans[p.id] = { at: now(), st: { booked: false, packed: false, done: false }, ...(o ? offBack(o) : {}), ...S.plans[p.id], ...p }; const wd = D.partsOf(p.day).weekday; if (wd === 6) delete S.rest[p.day]; if (wd === 0) delete S.rest[p.day - 1]; if (S.off[p.day]) { delete S.off[p.day]; saveOff(); } parkNew(S.plans[p.id]); savePlans(); toCal(S.plans[p.id]); };   // 3.6: with the parking its page showed   // a plan ends keeping that day free
+// 3.16: what was there under the same plan before it was planned, for Undo (planBack): planning again something called off, then Undo, used to lose
+// that it was called off, and its tickets with it
+const PLWAS = new Map();
+const addPlan = p => { const o = offOf(p.id); PLWAS.set(p.id, JSON.parse(JSON.stringify({ pl: S.plans[p.id] ?? null, off: o ?? null }))); delete S.plansOff[p.id]; S.plans[p.id] = { at: now(), st: { booked: false, packed: false, done: false }, ...(o ? offBack(o) : {}), ...S.plans[p.id], ...p }; const wd = D.partsOf(p.day).weekday; if (wd === 6) delete S.rest[p.day]; if (wd === 0) delete S.rest[p.day - 1]; if (S.off[p.day]) { delete S.off[p.day]; saveOff(); } parkNew(S.plans[p.id]); savePlans(); toCal(S.plans[p.id]); };   // 3.6: with the parking its page showed   // a plan ends keeping that day free
 // 3.0: one that's open for hours is planned for the part you'd go (lights open 5:30 to 10 said "home by 10:20")
 const planOfEvent = r => { const v = r.start >= 0 && !r.deal && r.end - r.start >= LONGDAY ? visitOf({ r }) : null, f = v?.flex && !v.over; return { ...planOfEvent0(r), ...(f ? { start: v.s, end: v.e } : {}) }; };
 const planOfEvent0 = r => ({ id: planIdOf('ev', r.id, r.day), src: 'ev', ref: r.id, day: r.day, start: r.start, end: r.end > r.start ? r.end : r.start < 0 ? -1 : r.start + 60, title: r.title, place: placeLine(r), kind: r.kind });
@@ -54,7 +60,14 @@ const goAgain = (id, how = 'yes') => {
   return S.plans[id];
 };
 // Plan it, undone: gone again, quietly, as if it had never been planned
-const planBack = id => { const p = S.plans[id]; if (!p) return; fromCal(p); delete S.plans[id]; savePlans(); paint(); };
+const planBack = id => {
+  const p = S.plans[id], b = PLWAS.get(id); if (!p) return; PLWAS.delete(id);
+  if (b?.pl) { const { cal, calw, calr, cals } = p; if (b.pl.maybe) fromCal(p); for (const k of Object.keys(p)) delete p[k]; Object.assign(p, b.pl, b.pl.maybe ? { cal: null } : { cal, calw, calr, cals }); savePlans(); reCal(p); paint(); return; }   // it was planned already: as it was then
+  fromCal(p); delete S.plans[id]; if (b?.off) S.plansOff[id] = b.off; savePlans(); paint();
+};
+// 3.16: called off for that day: it isn't picked, suggested or on the widget for that day any more (31 Dec: "cancelled events don't go away
+// immediately": the thing he'd just called off came straight back as the day's pick). Find still has it, and its own page brings it back
+const offThat = (o, d) => { const id = o.r ? planIdOf('ev', o.r.id, o.r.day) : o.p ? planIdOf('idea', o.p.id, d) : ''; return !!id && !!S.plansOff[id] && !S.plans[id]; }, offKey = () => Object.keys(S.plansOff).join();
 // a tap on Going, Maybe or Not going (or an older button that meant one of them)
 const rsvpSet = (id, v) => {
   const pl = S.plans[id], o = offOf(id); if (!pl && !o) return; closePnl();

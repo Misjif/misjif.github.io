@@ -31,6 +31,8 @@ const reCal = p => {
   if (!p || WEB || BG || p.maybe) return;
   if (!p.cal) { toCal(p); return; }
   const j = calJson(p); if (p.calw != null && p.calw === hashOf(j)) return;   // 3.5: it already says just this (a second ticket saved, say)
+  // 3.16: the app only has new words for it (a ticket saved, when to leave), but he moved it or took it out there meanwhile: his change first, or this one would undo it
+  const T = calTimes(JSON.parse(j)); if (p.cals && T[0] === p.cals[0] && T[1] === p.cals[1]) { const x = calLookAt([p])[p.cal]; if (x && (x.s === 'gone' || (x.s === 'here' && (x.a !== T[0] || (!x.d && x.e !== T[1])))) && calFollow()) return; }
   let ok = false; try { ok = A?.calSet?.(String(p.cal), j) === true; } catch (e) { console.log('cal: ' + e.message); }
   if (ok) { calKept(p, j); CALST.delete(String(p.cal)); calWatch(p); store.set('plans', S.plans); return; }
   if (calLookAt([p])[p.cal]?.s === 'gone') { calFollow(); return; }   // 3.16: he took it out of his calendar: it isn't put back behind his back
@@ -57,7 +59,7 @@ const calLookAt = L => { if (WEB || !A?.calLook || !L.length) return {}; try { r
 const calMine = () => Object.values(S.plans).filter(p => p.cal && !p.maybe && p.day >= today());
 let calBusy = false;
 const calFollow = () => {
-  if (WEB || BG || calBusy) return; const L = calMine(); if (!L.length) return; calBusy = true;
+  if (WEB || BG || calBusy) return false; const L = calMine(); if (!L.length) return false; calBusy = true;
   try {
     const o = calLookAt(L), off = [], moved = []; let kept = false;
     for (const p of L) {
@@ -72,10 +74,10 @@ const calFollow = () => {
     const undo = [], said = [];
     for (const [p, x] of moved) { const r = calMoved(p, x); if (r) { undo.push(r[0]); said.push([r[1], r[2]]); } }
     for (const p of off) { const id = p.id, t = p.title; callOff(id, true); undo.push(() => goAgain(id, 'undo')); said.push([t, 'off']); }
-    if (!said.length) return;
+    if (!said.length) return kept;
     const n = said.length, all = said.every(s => s[1] === 'off'), msg = n > 1 ? (all ? cap(nw(n)) + ' plans came off your calendar, so they’re Not going' : cap(nw(n)) + ' plans changed, as in your calendar') : said[0][1] === 'off' ? said[0][0] + ' came off your calendar, so it’s Not going' : said[0][0] + ' is now ' + said[0][1] + ', as in your calendar';
-    setTimeout(() => toast(msg, 'Undo', () => { for (const f of undo.reverse()) f(); paint(); }), 60);
-  } catch (e) { console.log('cal follow: ' + e.message); } finally { calBusy = false; }
+    setTimeout(() => toast(msg, 'Undo', () => { for (const f of undo.reverse()) f(); paint(); }), 60); return true;
+  } catch (e) { console.log('cal follow: ' + e.message); return true; } finally { calBusy = false; }
 };
 // dragged to another time or day there: the plan goes along, by the same way a time is changed here (when.js). [what undoes it, the words]
 const calMoved = (p, x) => {

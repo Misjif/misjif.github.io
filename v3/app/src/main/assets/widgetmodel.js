@@ -81,7 +81,7 @@ const widgetPlans = () => { const t = today(), c = clock(), L = []; for (let d =
 const widgetWeek = () => { const wp = weekPicks(), out = []; for (const [slot] of WSLOTS) { const o = wp[slot]?.[0]; if (o) out.push({ s: slot, d: o.d, u: D.msOf(o.d, 1200), t: o.r ? o.r.title : o.p.n, ...shorter(o.r ? o.r.title : o.p.n), w: o.d === today() ? 'Today' : wdShort(o.d), r: o.r ? (o.when ? o.when.split(' · ')[0] : o.r.start >= 0 ? hmB(o.r.start) : 'All day') : pickNote(o.p), ...(o.r ? { o: o.r.id } : { i: o.p.id }) }); } return out.sort((a, b) => (b.s === 'book') - (a.s === 'book') || a.d - b.d); };
 // somewhere open right now: the best few, of different kinds, quiet ones first. Each is good while it's open
 const widgetOpen = () => {
-  const t = today(), c = clock(), w = IDS.dayWeather(S.wx, t, t, c), L = placesOn().filter(p => !hardP(p) && !farP(p)).map(p => ({ p, sw: statusWords(p, t) })).filter(o => (o.sw.k === 'open' || o.sw.k === 'later') && o.sw.st.b && o.sw.st.b - c > 60 && o.p.c !== 'trip').map(o => ({ ...o, sc: IDS.scoreOf(o.p, t, c, S.wx, w, null, false)?.s ?? -999, cr: ideaCrowd(o.p, t) })).filter(o => o.sc > -500).sort((a, b) => b.sc - a.sc), out = [], n = {};
+  const t = today(), c = clock(), w = IDS.dayWeather(S.wx, t, t, c), L = placesOn().filter(p => !hardP(p) && !farP(p) && !offThat({ p }, t)).map(p => ({ p, sw: statusWords(p, t) })).filter(o => (o.sw.k === 'open' || o.sw.k === 'later') && o.sw.st.b && o.sw.st.b - c > 60 && o.p.c !== 'trip').map(o => ({ ...o, sc: IDS.scoreOf(o.p, t, c, S.wx, w, null, false)?.s ?? -999, cr: ideaCrowd(o.p, t) })).filter(o => o.sc > -500).sort((a, b) => b.sc - a.sc), out = [], n = {};
   for (const o of L) { if ((n[o.p.c] ?? 0) >= 2 || out.length >= 8) continue; n[o.p.c] = (n[o.p.c] ?? 0) + 1; out.push({ i: o.p.id, d: t, f: D.msOf(t, Math.max(0, o.sw.k === 'later' ? o.sw.st.a : 0)), u: D.msOf(t, Math.min(1439, o.sw.st.b - 40)), t: o.p.n, ...shorter(o.p.n), r: pickNote(o.p), b: 'Until ' + hmB(o.sw.st.b) }); }
   return out;
 };
@@ -90,18 +90,19 @@ const rowSay = r => { const pl = r.place ? shortPlace(r.place) : r.town || '', p
 const widgetModel = () => {
   const t = today(), c = clock(), days = [];
   const row = (r, s, lead) => ({ id: r.id, t: r.title, k: r.kind, a: r.start, e: r.end, m: (lead ? D.sayDay(r.day, { weekday: 'short' }) + ' ' + D.partsOf(r.day).n + ' · ' : '') + when(r) + (placeLine(r) ? ' · ' + placeLine(r) : ''), f: r.free ? 1 : 0, y: r.tots || /bab|toddler|infant/i.test(aboutOf(r)?.ages ?? '') ? 1 : 0, n: isNew(r) ? 1 : 0, s: s ?? '', ac: D.actOf(r, aboutOf(r)).n, sv: S.saved[r.id] ? 1 : 0, q: rowSay(r) });
+  const on = L => L.filter(o => !offThat(o.r ? o : { r: o }, 0));   // 3.16: without what he called off
   for (let d = t; d < t + 14; d++) {
     const m = dayModel(d), x = D.wxDay(S.wx, d), st = D.dayStory(S.wx, d, t, c), sch = D.schoolOn(d);
     // her work day: its family window (wl: the yellow line), what is iffy in it, and how many are out
     const w = m.work ? winOf(d) : null;
     days.push({ d, hol: D.holidayOn(d) ?? '', school: sch.known && sch.out && !sch.weekend ? sch.name : '', x: x ? { hi: x.hi, lo: x.lo, g: st?.glyph ?? D.skyOf(x.code), long: st?.long ?? '', short: st?.short ?? '', set: x.set, rise: x.rise } : null,
       work: w ? 1 : 0, wl: w ? cap(hers()) + ' work day · iffy ' + D.span(w[0], w[1]) : '', kl: kidLabel(),
-      kid: w ? live().filter(r => r.day === d && !r.deal).map(r => ({ r, k: kidFit(r) })).filter(o => o.k?.s === 'ok').slice(0, 4).map(o => row(o.r, '')) : [], iffy: m.iffy.map(o => row(o.r, 'Iffy')), out: m.out.length, big: m.big.length, bl: bigTitle(),
-      open: m.open.map(o => row(o.r)), risky: m.risky.map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: m.trips.map(o => row(o.r, o.fit.s === 'iffy' ? 'Iffy' : '')), coming: m.coming.slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });
+      kid: w ? on(live()).filter(r => r.day === d && !r.deal).map(r => ({ r, k: kidFit(r) })).filter(o => o.k?.s === 'ok').slice(0, 4).map(o => row(o.r, '')) : [], iffy: on(m.iffy).map(o => row(o.r, 'Iffy')), out: m.out.length, big: m.big.length, bl: bigTitle(),
+      open: on(m.open).map(o => row(o.r)), risky: on(m.risky).map(o => row(o.r, riskWords(o.risk))), clash: m.clash.map(o => row(o.r, clashWords(o.fit.by))), trips: on(m.trips).map(o => row(o.r, o.fit.s === 'iffy' ? 'Iffy' : '')), coming: on(m.coming).slice(0, 5).map(r => row(r, '', true)), deals: m.deals.map(r => ({ t: r.title, u: r.url })) });
   }
   // the widget's filters list the next 3 weeks by date: what fits the family (iffy ones say so), and anything saved
   const up = [];
-  for (const r of live().sort((a, b) => a.day - b.day || a.start - b.start)) {
+  for (const r of on(live()).sort((a, b) => a.day - b.day || a.start - b.start)) {
     if (r.deal || r.day > t + 20) continue;
     const sv = !!S.saved[r.id], f = D.fitOf(r, S.cal).s;
     if (!sv && (hardFor(r) || f === 'clash' || f === 'out')) continue;

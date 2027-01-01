@@ -54,7 +54,7 @@ const learnBook = () => { if (WEB) return; const h = D.learnBook(S.hist, S.event
 const bookWords = b => (b.state === 'full' ? 'Full' : b.state === 'closed' ? 'Sign-up closed' : b.state === 'soon' ? 'Opens ' + dayShort(D.dayOf(b.opens)) + ' ' + D.hm(D.clockOf(b.opens)) : b.by <= today() ? (b.how === 'Tickets' ? 'Book now' : 'Sign up now') : 'Book by ' + dayShort(b.by));
 const bookList = () => {
   const t = today(), n = now(), wk = Object.keys(S.cal?.work ?? {}).map(Number), last = S.prefs.shift && wk.length ? Math.max(...wk) : null, seen = new Set(), shut = new Map(), out = [];
-  for (const r of live().filter(r => !r.deal).sort(byTime)) {
+  for (const r of live().filter(r => !r.deal && !offThat({ r }, r.day)).sort(byTime)) {
     const k = D.seriesOf(r); if (seen.has(k) || S.book[k]) continue;   // booked and skipped ones are kept apart
     if (hardFor(r)) continue;   // a hike or an older kids' program isn't one to book for the family
     const b = D.bookOf(r, aboutOf(r), r.src === 'L' ? S.reg[r.lid] : null, t, n); if (!b) continue;

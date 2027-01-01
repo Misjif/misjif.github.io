@@ -19,7 +19,7 @@ S.led = store.get('led', {});
 const ledNow = o => { const t = today(), k = sameAs(o); if (o.day !== t || S.led[k] === t) return; S.led = { ...Object.fromEntries(Object.entries(S.led).filter(([, d]) => t - d < 7)), [k]: t }; store.set('led', S.led); };
 const ledLess = (key, day) => { const n = day - (S.led?.[key] ?? -99); return n >= 1 && n <= 3 ? 16 - 4 * n : 0; };   // 12 the day after, then 8, then 4; nothing today, so it holds still while he looks
 // what everything worked out depends on: when it changes, the sums are done again (each plan's day and time, the stars and the ratings too)
-const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.parkV, S.cal?.at ?? 0, Object.values(S.plans).map(p => p.id + '@' + p.start).join(), Object.keys(S.saved).join(), Object.values(S.history ?? {}).map(h => [h.score, h.liked, h.again, h.kid].join(':')).join(), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length, optKey()].join('|');
+const worldKey = () => [today(), Math.floor(clock() / 10), S.at, S.wxAt, S.parkV, S.cal?.at ?? 0, Object.values(S.plans).map(p => p.id + '@' + p.start).join(), offKey(), Object.keys(S.saved).join(), Object.values(S.history ?? {}).map(h => [h.score, h.liked, h.again, h.kid].join(':')).join(), S.prefs.shift, JSON.stringify(S.prefs.kid ?? null), JSON.stringify(S.prefs.nap ?? null), S.prefs.home, S.prefs.bed, JSON.stringify(S.wins), Object.keys(S.about).length, Object.keys(GEO).length, lowOn(), JSON.stringify(S.mode), Object.keys(S.reg).length, JSON.stringify(S.book).length, optKey()].join('|');
 let pfMemo = { k: '', v: new Map() };   // worked out once per change: every place and event against the day is a lot of sums
 // a mix, not the top of the list: six libraries in a row used to be thrown out one by one until the tries ran out, and two were left (3.10).
 // Each time a kind has been picked, the next one of it counts less (a branch library most: they're much alike), and until there's an event
@@ -38,7 +38,7 @@ const picksFor = (day, n = 3, skip = []) => {
   const k = worldKey();
   if (pfMemo.k !== k) pfMemo = { k, v: new Map() };
   const q = day + '|' + skip.join(','); let L = pfMemo.v.get(q);
-  if (!L) { const R = dayRank(day, lowOn() && day === today() ? 'low' : 'ok'); if (skip.length) R.out = R.out.filter(o => !skip.includes(o.key)); L = mixOf(R.out).map(o => withBackup(o, R)); pfMemo.v.set(q, L); }
+  if (!L) { const R = dayRank(day, lowOn() && day === today() ? 'low' : 'ok'); R.out = R.out.filter(o => !skip.includes(o.key) && !offThat(o, day)); L = mixOf(R.out).map(o => withBackup(o, R)); pfMemo.v.set(q, L); }
   return L.slice(0, n);
 };
 const NEXT_ACTS = {

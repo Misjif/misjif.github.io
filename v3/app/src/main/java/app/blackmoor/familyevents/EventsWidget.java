@@ -224,7 +224,7 @@ public class EventsWidget extends AppWidgetProvider {
     /** 3.3: whether his calendar changed is a read of it, so it's done off the main thread (Sites.NET), and the broadcast is held open until it's done. */
     private void calendarLater(Context c) {
         Context app = c.getApplicationContext(); long day0 = dayStart(); PendingResult done = goAsync();
-        try { Sites.NET.execute(() -> { try { if (Sites.calendarChanged(app, day0)) RefreshJob.now(app, false); } catch (RuntimeException e) { Log.w(TAG, "calendar: " + e); } finally { done.finish(); } }); }
+        try { Sites.NET.execute(() -> { try { if (Sites.calendarChanged(app, day0)) RefreshJob.calendarNow(app); } catch (RuntimeException e) { Log.w(TAG, "calendar: " + e); } finally { done.finish(); } }); }
         catch (RuntimeException e) { done.finish(); }   // no thread for it now: the next half hour asks again
     }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }

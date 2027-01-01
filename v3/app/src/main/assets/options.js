@@ -298,7 +298,7 @@ const NEWS = [
   { v: '3.16', d: '2026-12-31', say: 'Your calendar is heard at once, and tickets are made over: quick to save, and large at the door. A new way to plan is right below, in 3.15.', L: [   // asked for 31 Dec: "the whole save my ticket feature kinda sucks … It needs some MAJOR TLC"; "if I remove an event from my calendar it doesn't refresh in the app"; "saving a picture doesn't work at all"
     { pic: 'nature', h: 'Your calendar is heard at once', p: 'Delete a plan in Google Calendar and it’s Not going here, with Undo. Move it there, and it moves here.', w: 'his' },
     { pic: 'train', h: 'Refresh means refresh', p: 'It reads your calendar first and asks Google for the newest. Before, it waited for every event site.', w: 'his' },
-    { pic: 'party', h: 'Not going leaves the page', p: 'It folds away at the end of Plans, and cancelled events leave the lists. A plan for one says so.', go: 'plans', w: 'his' },
+    { pic: 'party', h: 'Not going really goes', p: 'It folds away at the end of Plans, and isn’t picked for that day again. Cancelled events leave the lists, and a plan for one says so.', go: 'plans', w: 'his' },
     { pic: 'storytime', h: 'Pictures save in a moment', p: 'Each one used to go through the phone’s security chip, which is slow. Big photos work too, and you can take a picture of a paper ticket.', w: 'his' },
     { pic: 'shows', h: 'Book it, then save it', p: 'One spot on an event’s page: their page, then I have them, then the ticket, one tap from the door.', w: 'his' },
     { pic: 'shop', h: 'From Google Wallet, honestly', p: 'Google doesn’t let another app open one ticket in it. So a screenshot brings it here, in three steps.', w: 'his' },
@@ -450,7 +450,7 @@ const holdable = t => t?.closest?.('[data-hold], button[data-act=open], button[d
 const letGo = () => { if (!heldAt) return; clearTimeout(heldAt.t); if (heldAt.on) { const h = heldAt; setTimeout(() => { if (heldAt === h) heldAt = null; }, 350); } else heldAt = null; };   // the tap that follows a hold comes within that
 if (!BG) {
   addEventListener('pointerdown', e => {
-    const el = e.isPrimary && !e.button ? holdable(e.target) : null; if (!el || e.target.closest('input, .sw')) { heldAt = null; return; }
+    const el = e.isPrimary && !e.button ? holdable(e.target) : null; if (!el || e.target.closest('input, .sw, .slide')) { heldAt = null; return; }
     const h = heldAt = { x: e.clientX, y: e.clientY, on: false }; h.t = setTimeout(() => { if (heldAt !== h || !el.isConnected || S.pnl || tour) return; h.on = true; try { A?.buzz?.(); } catch { } HOLD[el.dataset.hold ?? (el.dataset.act === 'open' ? 'ev' : 'pl')]?.(el); }, 450);
   }, { passive: true });
   addEventListener('pointermove', e => { if (heldAt && !heldAt.on && Math.hypot(e.clientX - heldAt.x, e.clientY - heldAt.y) > 8) letGo(); }, { passive: true });

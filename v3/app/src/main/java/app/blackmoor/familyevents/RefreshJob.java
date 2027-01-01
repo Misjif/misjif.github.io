@@ -85,7 +85,12 @@ public class RefreshJob extends JobService {
         } catch (JSONException e) { Log.w(TAG, "weather now: " + e); }
     }
 
-    static void now(Context c, boolean force) {
+    static void now(Context c, boolean force) { now(c, force, true); }
+
+    /** 3.16: net false: what changed is in his calendar, here on the phone, so it doesn't wait for a signal (a page with no network keeps its old events) */
+    static void calendarNow(Context c) { now(c, false, false); }
+
+    private static void now(Context c, boolean force, boolean net) {
         try {
             JobScheduler s = c.getSystemService(JobScheduler.class);
             if (s == null) return;
@@ -93,7 +98,14 @@ public class RefreshJob extends JobService {
             if (!force && pending != null && pending.getExtras().getInt("force", 0) == 1) return;
             PersistableBundle x = new PersistableBundle();
             x.putInt("force", force ? 1 : 0);
-            s.schedule(new JobInfo.Builder(NOW, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setExtras(x).build());
+            JobInfo.Builder b = new JobInfo.Builder(NOW, new ComponentName(c, RefreshJob.class)).setRequiredNetworkType(net ? JobInfo.NETWORK_TYPE_ANY : JobInfo.NETWORK_TYPE_NONE).setExtras(x);
+            if (!net) b.setMinimumLatency(0);   // Android wants each job to have some condition
+            if (force) {   // 3.16: he pressed it: at once, ahead of the phone's own order of things (a plain job can wait minutes), and Google is asked for his calendar's newest
+                Sites.CAL.execute(() -> CalWrite.syncNow(c.getApplicationContext()));
+                if (android.os.Build.VERSION.SDK_INT >= 31) try { if (s.schedule(b.setExpedited(true).build()) == JobScheduler.RESULT_SUCCESS) return; } catch (RuntimeException e) { Log.w(TAG, "not at once: " + e); }
+                if (android.os.Build.VERSION.SDK_INT >= 31) b.setExpedited(false);
+            }
+            s.schedule(b.build());
         } catch (RuntimeException e) { Log.w(TAG, "not now: " + e); }
     }
 
@@ -111,7 +123,7 @@ public class RefreshJob extends JobService {
         if (p.getJobId() == CALW) {   // 3.16: something changed in his calendar. A page only if it matters here; then it's set again, in place of jobFinished (Android's way to go on watching)
             Context a = getApplicationContext();
             Sites.CAL.execute(() -> {
-                try { if (!MainActivity.visible && !MainActivity.starting()) { boolean own = CalWrite.moved(a), other = Sites.calendarChanged(a, EventsWidget.dayStart()); if (own || other) now(a, false); } }
+                try { if (!MainActivity.visible && !MainActivity.starting()) { boolean own = CalWrite.moved(a), other = Sites.calendarChanged(a, EventsWidget.dayStart()); if (own || other) calendarNow(a); } }
                 catch (RuntimeException e) { Log.w(TAG, "calendar: " + e); }
                 finally { watchCalendar(a, true); }
             });

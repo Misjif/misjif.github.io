@@ -15,6 +15,7 @@ let vaultSeen = null;   // what the vault last held (JSON, '' when empty); null 
 const store = {
   get: (k, f) => {
     let v; try { const s = localStorage.getItem(KEY + k); v = s == null ? f : JSON.parse(s); } catch { v = f; }
+    if (f && typeof f === 'object' && (!v || typeof v !== 'object' || Array.isArray(v) !== Array.isArray(f))) v = f;   // 3.16: something kept badly (a list where a table belongs, nothing at all) is as if it weren't there, so the app starts
     if (k !== 'prefs' || !VAULT || !v || typeof v !== 'object') return v;
     const { kid, ...rest } = v;
     // 3.8: the vault is the phone's (a call into it, and a key to unlock): if it throws, it's as when it can't be opened, and the start goes on
@@ -97,7 +98,7 @@ window.FEnative = {
   photo: (k, id) => { if (id) { (S.photos[k] ??= []).push(id); store.set('photos', S.photos); toast('Added to Our year'); } if (S.info === 'year') paintSheet(); },   // 2.5: a photo picked for an outing (or none)
   room: r => setRoom(r),
   resume: () => resume(),
-  calChanged: () => { if (!BG) calNow(); },
+  calChanged: () => { if (!BG) calNow(true); },
   notify: () => paint(),   // the answer to the notifications question
   calWrite: () => { calTried.clear(); calSync(); paint(); },   // 1.16: writing to his calendar, allowed (or not)
   loc: () => { toLeave(); hereAfter(); paint(); if (!SHEET.hidden) paintSheet(); },   // 1.17: the location question, answered (3.6: and I'm here now goes on)
@@ -117,24 +118,25 @@ const BG = /^#bg/.test(location.hash), FORCE = location.hash === '#bg!';   // th
 const setRoom = r => { const [t, b, k] = String(r || '24,16,0').split(',').map(Number); const s = document.documentElement.style; s.setProperty('--safe-t', (t || 0) + 'px'); s.setProperty('--safe-b', (b || 0) + 'px'); document.body.classList.toggle('typing', k === 1); };
 
 // HIS CALENDAR, read on the phone; nothing leaves it. Her shifts in it (once he says which entries they are) mark her work days
-let calTurn = 0;
+let calTurn = 0, calRaw = null;   // the answer before this one: the same again isn't news
 const readCalendar = async () => {
   if (WEB) { S.calState = S.cal ? 'shared' : 'none'; return; }   // her app: what fits the family comes with the events
   S.calState = A ? A.calendarState() : 'none';
   if (S.calState !== 'granted') { S.cal = null; return; }
   const from = today(), to = from + D.AHEAD + 1, turn = ++calTurn;
   try {
-    const list = JSON.parse(await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000)); if (turn !== calTurn) return;   // 3.16: a newer read has started, and it's the one that counts
-    calFollow(); const hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
+    const raw = from + (S.prefs.shift ?? '') + await call(id => A.calendar(id, D.msOf(from), D.msOf(to + 1)), 15000), list = JSON.parse(raw.slice(raw.indexOf('['))); if (turn !== calTurn) return;   // 3.16: a newer read has started, and it's the one that counts
+    const news = calFollow() || raw !== calRaw; calRaw = raw; const hers = S.prefs.shift ? D.shiftTest(S.prefs.shift) : () => false;
     S.cal = { from, to, busy: D.busyOf(list.filter(e => !hers(e))), work: S.prefs.shift ? D.shiftDays(list, hers) : {}, win: S.wins, w0: famWin(), n: list.length, at: now(), guess: S.prefs.shift == null ? D.shiftGuess(list) : null };
     const wk = Object.keys(S.cal.work).map(Number), last = wk.length ? Math.max(...wk) : null; if (S.prefs.shift && S.prefs.knownBy !== S.prefs.shift) { if (S.prefs.knownBy != null) delete S.prefs.knownTo; S.prefs.knownBy = S.prefs.shift; store.set('prefs', S.prefs); }   // 3.11: other entries picked as hers: what was known of the old ones goes
     const was = S.prefs.knownTo;   // her schedule, known through
     if (last != null && (was == null || last > was)) { if (was != null && last > was) S.prefs.newSched = { from: Math.max(was + 1, from), to: last }; S.prefs.knownTo = last; store.set('prefs', S.prefs); }
+    return news;
   }
   catch (e) { console.log('calendar: ' + e.message); }   // 3.16: a slow or failed read keeps what was known; before, her work days and everything on it went blank until the next one
 };
 // 3.16: his calendar changed while the app is open (MainActivity watches it), or he asked for the newest: read again, and drawn, whatever page is open
-const calNow = () => (WEB ? Promise.resolve() : readCalendar().then(() => { fresh(); paint(); share(); }));
+const calNow = (quiet = false) => (WEB ? Promise.resolve() : readCalendar().then(news => { if (quiet && !news) return; fresh(); paint(); share(); }));   // quiet: heard from the phone, and drawn again only when something is different (the app's own writing comes back this way, too)
 
 // LOADING
 const save = () => { store.set('events', S.events); store.set('at', S.at); };
