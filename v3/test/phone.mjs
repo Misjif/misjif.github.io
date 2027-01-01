@@ -738,7 +738,7 @@ await step('the Home screen widget', async () => {
   const tomorrow = () => model()?.days?.[1], lights = () => (tomorrow()?.clash ?? []).some(e => /Winter Lights/.test(e.t)); is('tomorrow evening is free at first', lights(), false);
   try {
     const d = tomorrow().d, a = await (async () => { await start(); await attach(); const v = await js(`[D.msOf(${d}, 1020), D.msOf(${d}, 1320)]`); await key('HOME', 3000); return v; })();   // the app has handed over its news by then
-    await event('Evening plans', a[0], a[1]); await lab('374x419', 1500); yes('…and the widget learns it: Winter Lights Drive moves to the clashes', (await job()) && lights()); await lab('374x419', 1500); await shot('18-widget-after-calendar-change');
+    await event('Evening plans', a[0], a[1]); await lab('374x419', 1500); yes('…and the widget learns it: Winter Lights Drive moves to the clashes', await (async () => { for (let i = 0; i < 40 && !lights(); i++) await wait(1000); if (!lights()) await job(); return lights(); })()); await lab('374x419', 1500); await shot('18-widget-after-calendar-change');   // 3.16: by itself, or by the refresh that's asked for
   } catch (e) { yes('calendar change: ' + String(e.message).split('\n')[0], false); }
   // 3.16: a plan's entry deleted there with the app closed: Android wakes the app's own watch (no half hour to wait), and the widget drops the plan
   if (!FAKE) try {
