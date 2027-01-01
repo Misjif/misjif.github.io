@@ -193,3 +193,29 @@ it does has another way that isn't one.
 - Large type grows with the phone's text size only so far (`hi`): the time and the weather to 1.15, labels to 1.5. Rows go before words get cut.
 - What goes first when it's small: the third row, the second, the high and low, the day's name. Never the time, the weather, what's next, the shutter.
 - Something to press is 48 points, even where it looks smaller.
+
+## Any plan, any time (3.15)
+
+- One sheet (`when.js`) for the time of anything: an event, a place, an invitation, a plan of his own. It opens from the time itself, underlined, wherever the plan shows.
+- Decided on the merits: a separate planner page would be a fifth place that plans a day, and he has a calendar; a time setting on each page would leave out his own plans and differ page to page.
+- It tells, and never stops: when to leave, when you're home, and what's in the way (the nap, her shift, his calendar, a closed door). A time he picked is never moved by the app.
+- Save is a button, and Undo comes after. The listing's own time is one tap away.
+- An address he types is somebody's home as often as not: the map is asked how far only when he taps Work out the drive.
+- A line with two ends: the end nearest the finger moves (`ui.js`), and it's easy to catch a little above or below the line.
+
+## His calendar, both ways (3.16)
+
+- The app's own entries are his to change: deleted there is Not going here, moved there moves here, each said once with Undo. What can't be told (the calendar is off the phone, or still being read in) changes nothing.
+- Never put back what he took out. Already on the way: the outing goes on, only its entry is gone.
+- A refresh he presses reads his calendar before any site.
+- Something called off isn't offered again for that day. Find still has it.
+- A change in his calendar reaches the widget with no signal too (`RefreshJob.calendarNow`): it's read on the phone.
+
+## Tickets (3.16)
+
+- Kept first, asked second. A file handed to the app is sealed and on a list before any question; what it is, whose, and which plan come after, whenever he likes. Back never loses one.
+- At the door, only the code: found by the app, alone, large, on white, a code a screen, as bright as the phone goes. The whole picture is a tap away. What has no QR code shows as wide as the screen, bigger with two fingers.
+- The security chip holds a key, never a picture. Nothing is deleted because a lock won't open: it's tried again, then said, then set aside only if he starts again.
+- Say what's happening (Saving 2 of 3) and what went wrong, with what to do instead. Picking nothing isn't a mistake, so it says nothing.
+- Undo, not "are you sure". What's removed is really gone a day later.
+- A page of tickets that hasn't changed isn't drawn again.
